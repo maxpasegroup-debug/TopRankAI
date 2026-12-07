@@ -1,10 +1,7 @@
 import { findRegistrationExam } from "@/shared/exam-directory";
 import { AuthIntro } from "@/components/platform/auth/AuthIntro";
-import Link from "next/link";
+import { SiteHeader } from "@/components/platform/SiteHeader";
 import { redirect } from "next/navigation";
-import { Icon } from "@/components/platform/Icon";
-import { Logo } from "@/components/platform/Logo";
-import { ThemeCycle } from "@/components/platform/ThemeCycle";
 import { RegisterConversation } from "@/components/platform/auth/RegisterConversation";
 import { getCurrentUser } from "@/server/auth/session";
 import { getRegistrationOptions } from "@/server/platform/public";
@@ -28,17 +25,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
 
   return (
     <div className="tp-register-stage">
-      <header className="mx-auto flex w-full max-w-page items-center justify-between gap-4 px-[clamp(16px,4vw,34px)] py-4">
-        <Link className="tp-brand" href="/" aria-label="TopRank AI home">
-          <Logo />
-        </Link>
-        <div className="flex items-center gap-2">
-          <ThemeCycle />
-          <Link className="tp-btn tp-btn-ghost tp-btn-sm" href="/">
-            <Icon name="arrow-left" size={15} /> Home
-          </Link>
-        </div>
-      </header>
+      <SiteHeader user={null} />
 
       <main className="tp-auth-main tp-auth-layout" id="main">
         <AuthIntro />

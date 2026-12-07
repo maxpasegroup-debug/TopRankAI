@@ -94,7 +94,7 @@ export default async function DashboardPage() {
         />
       ) : null}
 
-<nav className="tp-workspace-shortcuts grid grid-cols-2 gap-0 border-y border-line md:grid-cols-4" aria-label="Preparation shortcuts">{[{href:"/app/daily",label:"Daily papers",icon:"pen" as const},{href:"/app/learn",label:"Study a topic",icon:"book" as const},{href:"/app/planner",label:"Your planner",icon:"calendar" as const},{href:"/app/analytics",label:"View progress",icon:"chart" as const}].map(item=><Link key={item.href} href={item.href} className="flex items-center gap-3 px-3 py-5 text-sm font-semibold"><Icon name={item.icon} size={20}/><span>{item.label}</span><Icon name="arrow-right" size={15} className="ml-auto"/></Link>)}</nav>
+<nav className="tp-workspace-shortcuts grid grid-cols-2 md:grid-cols-4" aria-label="Preparation shortcuts">{[{href:"/app/daily",label:"Daily papers",icon:"pen" as const},{href:"/app/learn",label:"Study a topic",icon:"book" as const},{href:"/app/planner",label:"Your planner",icon:"calendar" as const},{href:"/app/analytics",label:"View progress",icon:"chart" as const}].map(item=><Link key={item.href} href={item.href} className="flex items-center gap-3 px-3 py-5 text-sm font-semibold"><Icon name={item.icon} size={20}/><span>{item.label}</span><Icon name="arrow-right" size={15} className="ml-auto"/></Link>)}</nav>
       <div className="tp-dash tp-dashboard-layout">
         <div className="tp-stack tp-gap-20">
           <section className="tp-daily-card tp-daily-feature">

@@ -1,24 +1,25 @@
+import Image from "next/image";
 import { Icon, type IconName } from "./Icon";
 
-const identities: Record<string, { icon: IconName; label: string; themes: string[] }> = {
-  "civil-services-psc": { icon: "landmark", label: "Public service", themes: ["Society", "Governance", "Current affairs"] },
-  "central-recruitment": { icon: "landmark", label: "Government careers", themes: ["Reasoning", "Aptitude", "Awareness"] },
-  defence: { icon: "shield", label: "Defence & leadership", themes: ["Knowledge", "Discipline", "Service"] },
-  "banking-insurance": { icon: "bank", label: "Finance & opportunity", themes: ["Numbers", "Reasoning", "Awareness"] },
-  railways: { icon: "compass", label: "Connecting India", themes: ["Aptitude", "Technical skills", "Awareness"] },
-  "engineering-technology": { icon: "cpu", label: "Ideas into innovation", themes: ["Mathematics", "Science", "Problem solving"] },
-  "medical-health": { icon: "pulse", label: "A future in healthcare", themes: ["Science", "Understanding", "Care"] },
-  management: { icon: "chart", label: "Think. Decide. Lead.", themes: ["Quantitative skills", "Language", "Reasoning"] },
-  law: { icon: "scale", label: "A voice for justice", themes: ["Reading", "Reasoning", "Legal awareness"] },
-  "design-architecture": { icon: "pen", label: "Imagine what comes next", themes: ["Observation", "Creativity", "Spatial thinking"] },
-  "teaching-research": { icon: "book", label: "Inspire the next generation", themes: ["Learning", "Subject knowledge", "Research"] },
-  "university-admissions": { icon: "cap", label: "Your next academic chapter", themes: ["Subject knowledge", "Discovery", "Opportunity"] },
-  "state-entrance": { icon: "map-pin", label: "Opportunity closer to home", themes: ["Your state", "Your course", "Your future"] },
-  agriculture: { icon: "sun", label: "Growing a better tomorrow", themes: ["Science", "Sustainability", "Innovation"] },
-  hospitality: { icon: "compass", label: "A world of possibilities", themes: ["Service", "Communication", "Aptitude"] },
-  professional: { icon: "medal", label: "Take your expertise further", themes: ["Knowledge", "Application", "Professional skills"] },
-  "school-entrance": { icon: "book", label: "Build strong foundations", themes: ["Language", "Mathematics", "Curiosity"] },
-  "state-recruitment": { icon: "map-pin", label: "Serve your community", themes: ["Local knowledge", "Aptitude", "Public service"] },
+const identities: Record<string, { icon: IconName; label: string; image: string; alt: string }> = {
+  "civil-services-psc": { icon: "landmark", label: "Public service. Real purpose.", image: "civic", alt: "Indian public-service aspirants studying with a civic building beyond the library" },
+  "central-recruitment": { icon: "landmark", label: "Your next government career", image: "civic", alt: "Aspirants preparing for public-service examinations" },
+  defence: { icon: "shield", label: "Discipline. Leadership. Service.", image: "defence", alt: "Adult cadets training together on an academy-style ground" },
+  "banking-insurance": { icon: "bank", label: "A future in finance", image: "finance", alt: "A financial district with quantitative study notes, charts and a calculator" },
+  railways: { icon: "compass", label: "Be part of what moves India", image: "railways", alt: "A blue passenger train beside a railway platform at sunrise" },
+  "engineering-technology": { icon: "cpu", label: "Turn curiosity into possibility", image: "engineering", alt: "Engineering students examining a circuit board in an electronics laboratory" },
+  "medical-health": { icon: "pulse", label: "Knowledge that changes lives", image: "medical", alt: "Medical students studying anatomy in a teaching laboratory" },
+  management: { icon: "chart", label: "Learn to think. Prepare to lead.", image: "finance", alt: "A modern financial district seen from a workspace with charts and study materials" },
+  law: { icon: "scale", label: "A future shaped by justice", image: "law", alt: "A woman studying a legal reference book in a law library" },
+  "design-architecture": { icon: "pen", label: "Make room for your imagination", image: "design", alt: "An architecture student working with a detailed scale model and drawings" },
+  "teaching-research": { icon: "book", label: "Inspire the next generation", image: "learning", alt: "Learners of different ages studying together in a library" },
+  "university-admissions": { icon: "cap", label: "Your next academic chapter", image: "learning", alt: "Adult learners exploring their next academic chapter" },
+  "state-entrance": { icon: "map-pin", label: "Find your place. Build your future.", image: "learning", alt: "Students studying in a sunlit library" },
+  agriculture: { icon: "sun", label: "Science for a greener future", image: "agriculture", alt: "An agricultural researcher and student inspecting rice plants in a research field" },
+  hospitality: { icon: "compass", label: "Open a world of opportunity", image: "hospitality", alt: "A hospitality trainee preparing a welcoming hotel dining room" },
+  professional: { icon: "medal", label: "Take your expertise further", image: "finance", alt: "Quantitative study materials and a calculator overlooking a financial district" },
+  "school-entrance": { icon: "book", label: "Build strong foundations", image: "campus", alt: "A bright contemporary library and campus study setting" },
+  "state-recruitment": { icon: "map-pin", label: "Serve your community", image: "civic", alt: "Public-service aspirants studying with a civic setting in the background" },
 };
 
 export function ExamSymbol({ category, size = 24 }: { category: string; size?: number }) {
@@ -27,15 +28,15 @@ export function ExamSymbol({ category, size = 24 }: { category: string; size?: n
 
 export function ExamIdentity({ category, code, state }: { category: string; code: string; state?: string }) {
   const identity = identities[category] ?? identities["university-admissions"];
-  return <div className="tp-exam-identity" aria-hidden="true">
-    <div className="tp-identity-top"><span>THE NEXT CHAPTER</span><span>{state ?? "INDIA"}</span></div>
-    <div className="tp-identity-scene">
-      <div className="tp-identity-orbit tp-identity-orbit-one"/><div className="tp-identity-orbit tp-identity-orbit-two"/>
-      <div className="tp-identity-paper"><span/><span/><span/><Icon name="check" size={20}/></div>
-      <div className="tp-identity-emblem"><ExamSymbol category={category} size={100}/></div>
-      <div className="tp-identity-star"><Icon name="spark" size={25}/></div>
-      <span className="tp-identity-coordinate">KNOWLEDGE → POSSIBILITY</span>
-    </div>
-    <div className="tp-identity-bottom"><strong>{code.replace(/_/g, " ")}</strong><p>{identity.label}</p><div>{identity.themes.map(theme=><span key={theme}>{theme}</span>)}</div></div>
-  </div>;
+  const src = identity.image === "learning" ? "/brand/about-learning.webp" : identity.image === "campus" ? "/brand/future-campus.webp" : `/brand/exams/${identity.image}.webp`;
+  return <figure className="tp-exam-photo">
+    <Image src={src} alt={identity.alt} fill sizes="100vw" quality={90} loading="eager" className="tp-exam-photo-image" />
+    <div className="tp-exam-photo-shade" />
+    <figcaption>
+      <span className="tp-exam-photo-location"><Icon name="map-pin" size={14}/>{state ?? "Across India"}</span>
+      <strong>{code.replace(/_/g, " ")}</strong>
+      <span>{identity.label}</span>
+    </figcaption>
+    <span className="tp-exam-photo-note">Illustrative scene</span>
+  </figure>;
 }

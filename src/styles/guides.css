@@ -107,23 +107,6 @@
 .tp-guide-related small { font-size: 10px; color: var(--tp-muted); }
 .tp-guide-related strong { display: block; font-size: 15px; line-height: 1.5; margin-top: 8px; }
 .tp-guide-related a > svg { margin-left: auto; flex-shrink: 0; color: var(--tp-brand); }
-.tp-exam-identity { background: #f1e8db; color: #800b30; border: 1px solid #a0766640; border-radius: 18px; padding: 25px; box-shadow: 0 18px 40px -20px #35101f40; overflow: hidden; position: relative; }
-.tp-identity-top { display: flex; justify-content: space-between; gap: 18px; font-size: 8px; letter-spacing: .16em; font-weight: 700; padding-bottom: 18px; border-bottom: 1px solid #800b3020; }
-.tp-identity-scene { position: relative; min-height: 215px; display: grid; place-items: center; }
-.tp-identity-orbit { position: absolute; border: 1px solid #800b3025; border-radius: 50%; width: 250px; height: 150px; transform: rotate(-27deg); }
-.tp-identity-orbit-two { width: 200px; height: 200px; transform: rotate(25deg); border-style: dashed; }
-.tp-identity-emblem { width: 156px; height: 156px; display: grid; place-items: center; border-radius: 30px; background: #800b30; color: #f7e8dc; transform: rotate(-8deg); box-shadow: 11px 15px 0 #800b3015,0 18px 30px -20px #32121b; }
-.tp-identity-emblem > svg { stroke-width: 1.2; }
-.tp-identity-paper { position: absolute; right: 6%; bottom: 24px; width: 74px; height: 94px; background: #fffdf8; border: 1px solid #800b3033; transform: rotate(12deg); border-radius: 4px; padding: 14px 10px; box-shadow: 0 6px 14px #5a1d2c12; z-index: 1; }
-.tp-identity-paper span { display: block; height: 2px; background: #800b3033; margin-bottom: 8px; }
-.tp-identity-paper svg { margin: 8px 0 0 22px; }
-.tp-identity-star { position: absolute; left: 10%; top: 15%; width: 43px; height: 43px; border: 1px solid #800b3020; background: #fffdf8; display: grid; place-items: center; border-radius: 50%; }
-.tp-identity-coordinate { position: absolute; left: 0; bottom: 8px; font-size: 7px; letter-spacing: .16em; writing-mode: vertical-rl; transform: rotate(180deg); }
-.tp-identity-bottom { position: relative; border-top: 1px solid #800b3020; padding-top: 18px; }
-.tp-identity-bottom > strong { display: block; font: 600 clamp(23px,2.5vw,42px)/1.1 var(--tp-display); letter-spacing: -.04em; overflow-wrap: anywhere; }
-.tp-identity-bottom > p { font-size: 12px; margin-top: 8px; color: #654a50; }
-.tp-identity-bottom > div { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 17px; }
-.tp-identity-bottom > div > span { border: 1px solid #800b3025; padding: 6px 9px; border-radius: 30px; font-size: 8px; color: #654a50; }
 .tp-practice-detail { scroll-margin-top: 105px; }
 .tp-exam-detail-page .tp-exam-section { border-bottom: 1px solid var(--tp-line); }
 .tp-exam-detail-page .tp-unit { border: 1px solid var(--tp-line); border-radius: 10px; background: var(--tp-surface); margin-block: 12px; }
@@ -133,12 +116,6 @@
  .tp-guide-hero-grid { gap: 28px; grid-template-columns: 1.2fr .8fr; }
  .tp-guide-overview,.tp-guide-plan,.tp-guide-faq { gap: 35px; }
  .tp-guide-related > div:last-child { grid-template-columns: 1fr; }
- .tp-identity-scene { min-height: 190px; }
- .tp-identity-emblem { width: 125px; height: 125px; }
- .tp-identity-emblem > svg { width: 78px; height: 78px; }
- .tp-identity-orbit { width: 190px; }
- .tp-identity-paper { right: 0; width: 58px; height: 78px; }
- .tp-identity-paper svg { margin-left: 8px; }
 }
 @media(max-width:767px) {
  .tp-home-questions { grid-template-columns: 1fr; padding-block: 45px; gap: 26px; }
@@ -153,19 +130,6 @@
  .tp-guide-hero-grid { grid-template-columns: 1fr; padding-block: 23px 30px; }
  .tp-guide-intro h1 { font-size: clamp(33px,8vw,48px); }
  .tp-guide-intro > p { font-size: 13px; }
- .tp-guide-hero .tp-exam-identity { display: grid; grid-template-columns: 130px 1fr; padding: 18px; gap: 15px; align-items: center; }
- .tp-guide-hero .tp-identity-top { grid-column: 1/-1; padding-bottom: 12px; }
- .tp-guide-hero .tp-identity-scene { min-height: 140px; }
- .tp-guide-hero .tp-identity-orbit { width: 135px; height: 115px; }
- .tp-guide-hero .tp-identity-emblem { width: 94px; height: 94px; border-radius: 19px; }
- .tp-guide-hero .tp-identity-emblem > svg { width: 65px; height: 65px; }
- .tp-guide-hero .tp-identity-paper { width: 44px; height: 60px; right: 0; padding: 8px; bottom: 8px; }
- .tp-guide-hero .tp-identity-paper span { margin-bottom: 5px; }
- .tp-guide-hero .tp-identity-paper svg { margin: 0 0 0 7px; width: 13px; }
- .tp-guide-hero .tp-identity-star { width: 28px; height: 28px; top: 8px; left: 3px; }
- .tp-guide-hero .tp-identity-star svg { width: 17px; }
- .tp-guide-hero .tp-identity-coordinate { display: none; }
- .tp-guide-hero .tp-identity-bottom { border: 0; padding: 0; }
  .tp-guide-facts { grid-template-columns: 1fr 1fr; gap: 20px; }
  .tp-guide-nav { gap: 0 22px; }
  .tp-guide-nav a { font-size: 11px; }

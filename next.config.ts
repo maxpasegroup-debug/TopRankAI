@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  images: { qualities: [75, 90] },
   outputFileTracingIncludes: { "/*": ["./syllabus/*/*.txt"] },
   // These were previously set by `middleware.ts`. Next 16 ships the legacy
   // middleware entry as an unbundled Node module on Vercel, which fails on the

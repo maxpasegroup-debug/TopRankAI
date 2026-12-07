@@ -20,6 +20,7 @@
 @import "./progress-method.css" layer(components);
 @import "./guides.css" layer(components);
 @import "./about.css" layer(components);
+@import "./journey.css" layer(components);
 
 /* Design tokens exposed to Tailwind. Values reference the existing CSS
    variables, so light/dark/system themes keep working exactly as before. */

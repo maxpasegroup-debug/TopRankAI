@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { HeroCarousel } from "@/components/platform/HeroCarousel";
 import { ExamSymbol } from "@/components/platform/ExamIdentity";
 import Link from "next/link";
 import { Icon } from "@/components/platform/Icon";
@@ -20,41 +20,7 @@ export default async function HomePage() {
   return (
     <PublicShell className="tp-home-next">
       <div className="tp-new-landing">
-        <section className="tp-future-hero relative isolate grid gap-0 overflow-hidden" aria-labelledby="future-title">
-          <div className="tp-future-visual">
-          <Image
-            src="/brand/future-campus.webp"
-            alt="Three Indian adult learners walking together with notebooks in a sunlit campus courtyard"
-            fill unoptimized loading="eager" fetchPriority="high"
-            className="tp-future-image"
-          />
-          </div>
-          <div className="tp-future-wash absolute inset-0" aria-hidden="true" />
-          <div className="tp-future-copy relative z-10 flex flex-col justify-center px-[var(--page-gutter)]">
-            <span className="tp-future-eyebrow"><span /> FOR EVERY KIND OF AMBITION</span>
-            <h1 id="future-title">Your future.<br /><em>Starts here.</em></h1>
-            <p>From the exam you dream of clearing<br className="hidden sm:block" /> to the work that gets you there.</p>
-            <div className="tp-future-actions flex flex-wrap items-center gap-5">
-              <Link className="tp-btn" href="/register">Start preparing <Icon name="arrow-right" size={20} /></Link>
-              <a className="tp-future-explore" href="#find-your-exam">Find your exam <Icon name="chevron-down" size={17} /></a>
-            </div>
-            <div className="tp-future-proof flex items-center gap-2"><Icon name="check" size={15} /> Free to start. A pace of your own.</div>
-          </div>
-          <div className="tp-future-caption absolute z-10 hidden lg:block"><span>Different journeys.</span><strong>The same determination.</strong></div>
-          <nav className="tp-starting-lines relative z-10 grid gap-0" aria-label="Featured exam pathways">
-            <div className="tp-starting-intro"><span>YOUR STARTING LINE</span><strong>Where will you go?</strong></div>
-            <Link href="/exams?category=civil-services-psc" className="tp-starting-link group">
-              <Icon name="landmark" size={29} />
-              <div><strong>PSC & civil services</strong><span>A future in public service</span></div>
-              <Icon name="arrow-right" size={24} className="transition-transform group-hover:translate-x-1" />
-            </Link>
-            <Link href="/exams/nda" className="tp-starting-link group">
-              <Icon name="shield" size={29} />
-              <div><strong>NDA & naval academy</strong><span>Prepare for a life in uniform</span></div>
-              <Icon name="arrow-right" size={24} className="transition-transform group-hover:translate-x-1" />
-            </Link>
-          </nav>
-        </section>
+        <HeroCarousel />
 
         <section id="find-your-exam" className="tp-discover px-[var(--page-gutter)] py-16 lg:py-24" aria-labelledby="discover-title">
           <div className="grid gap-8 lg:grid-cols-[1.1fr_1fr] lg:items-end lg:gap-20">

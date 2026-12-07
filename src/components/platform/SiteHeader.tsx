@@ -84,7 +84,7 @@ export function SiteHeader({ user }: { user: HeaderUser }) {
         </div>
       </div>
 
-      <div className="mx-auto w-full max-w-page px-[clamp(18px,4vw,34px)] min-[900px]:hidden">
+      <div className="mx-auto w-full max-w-page px-[clamp(18px,4vw,34px)] min-[901px]:hidden">
         <nav
           className={`${open ? "flex" : "hidden"} flex-col gap-1 border-t border-line pb-5 pt-3`}
           id="tp-mobile-nav"

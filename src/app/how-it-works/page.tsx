@@ -1,4 +1,4 @@
-import { PageHeading } from "@/components/platform/PageHeading";
+import { PreparationDemo } from "@/components/platform/PreparationDemo";
 import { EditorialCta } from "@/components/platform/EditorialCta";
 import Link from "next/link";
 import { Icon, type IconName } from "@/components/platform/Icon";
@@ -58,13 +58,9 @@ const loop: { icon: IconName; title: string; body: string; points: string[] }[] 
 
 export default function HowItWorksPage() {
   return <PublicShell className="tp-how-page">
-    <PageHeading eyebrow="THE TOPRANK WAY" title="A big goal." accent="A clear next step." description="Choose your direction, build your practice rhythm and learn from each result. Here’s how your preparation comes together."/>
-    <nav aria-label="Preparation steps" className="tp-process-nav grid grid-cols-2 gap-0 px-[var(--page-gutter)] md:grid-cols-4">{["Choose your path","Practise daily","See your progress","Learn & revise"].map((label,index)=><a key={label} href={`#step-${index+1}`} className="flex items-center gap-3 border-t border-line py-6 text-sm font-semibold"><span className="text-brand">0{index+1}</span>{label}<Icon name="arrow-right" size={16}/></a>)}</nav>
-    <section className="px-[var(--page-gutter)] pb-14 lg:pb-20">{loop.map((item,index)=><article key={item.title} id={`step-${index+1}`} className="tp-process-step grid gap-6 border-t border-line py-10 md:grid-cols-[100px_.8fr_1.2fr] md:gap-10 lg:py-14">
-      <span className="text-6xl font-medium tracking-[-.05em] text-brand">0{index+1}</span>
-      <div><Icon name={item.icon} size={30}/><h2 className="mt-5 text-3xl font-semibold leading-tight tracking-[-.03em]">{["Choose your direction.","Make practice a habit.","Understand your result.","Come back stronger."][index]}</h2></div>
-      <div><p className="text-[15px] leading-relaxed text-muted">{item.body}</p><ul className="mt-6 space-y-4">{item.points.map(point=><li key={point} className="flex items-start gap-3 text-sm leading-relaxed text-muted"><Icon name="check" size={17} className="mt-1 shrink-0 text-brand"/><span>{point}</span></li>)}</ul></div>
-    </article>)}</section>
+    <header className="tp-method-intro"><div><span className="tp-section-label">HOW TOPRANK WORKS</span><h1>Know what to do.<br/><em>Every single day.</em></h1></div><div><p>A goal becomes a routine. A paper becomes feedback. A mistake becomes your next lesson. See how it all connects.</p><Link href="/register" className="tp-btn">Create your study plan<Icon name="arrow-right" size={18}/></Link><span className="tp-method-note">Or try the walkthrough below. No account needed.</span></div></header>
+    <div className="tp-method-demo-wrap"><PreparationDemo/></div>
+    <section className="tp-method-details"><div><span className="tp-section-label">THE DETAILS, WHEN YOU NEED THEM</span><h2>Good preparation.<br/><em>Clear rules.</em></h2><p>Understand what’s included, how papers work and how your progress is recorded.</p></div><div className="tp-method-accordions">{loop.map(item=><details key={item.title}><summary><Icon name={item.icon} size={21}/><span>{item.title}</span><Icon name="plus" size={18}/></summary><div><p>{item.body}</p><ul>{item.points.map(point=><li key={point}>{point}</li>)}</ul></div></details>)}</div></section>
     <section className="tp-learning-promise grid gap-10 px-[var(--page-gutter)] py-12 md:grid-cols-2 lg:py-16"><div><span className="tp-kicker text-brand">SUPPORT FOR YOUR STUDY</span><h2 className="mt-4 text-3xl font-semibold tracking-[-.03em]">Helpful feedback.<br/>Scores you can trust.</h2><p className="mt-5 max-w-[520px] text-sm leading-relaxed text-muted">AI can help explain your results, suggest a study plan and support study notes. Your marks and accuracy are calculated from the answer key. AI never decides your score.</p></div><div><span className="tp-kicker text-brand">KNOW YOUR SOURCES</span><h2 className="mt-4 text-3xl font-semibold tracking-[-.03em]">Your syllabus.<br/>Linked to the source.</h2><p className="mt-5 max-w-[520px] text-sm leading-relaxed text-muted">Explore official syllabus passages, reviewed topics and linked resources. Exam dates appear when a sourced event is recorded; unconfirmed dates remain clearly marked.</p><Link className="tp-text-link mt-6" href="/exams">Explore exam pathways <Icon name="arrow-right" size={18}/></Link></div></section>
     <EditorialCta title="Find your rhythm. Make today count."/>
   </PublicShell>;

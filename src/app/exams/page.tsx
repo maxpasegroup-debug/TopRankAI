@@ -31,7 +31,7 @@ export default async function ExamsPage({ searchParams }: { searchParams: Promis
     <section className="grid gap-8 px-[var(--page-gutter)] pt-8 pb-14 lg:grid-cols-[230px_minmax(0,1fr)] lg:gap-12">
       <aside>
         <details className="tp-directory-mobile-filter lg:hidden"><summary>Browse categories <Icon name="chevron-down" size={16}/></summary><nav aria-label="Mobile exam categories" className="py-3"><CategoryLinks directory={directory} filters={filters}/></nav></details>
-        <nav className="hidden lg:block" aria-label="Exam categories"><h2 className="mb-4 text-xs font-bold uppercase tracking-[.12em] text-muted">Explore your interests</h2><CategoryLinks directory={directory} filters={filters}/></nav>
+        <nav className="tp-directory-rail hidden lg:block" aria-label="Exam categories" tabIndex={0}><h2 className="mb-4 text-xs font-bold uppercase tracking-[.12em] text-muted">Explore your interests</h2><CategoryLinks directory={directory} filters={filters}/></nav>
       </aside>
       <div className="min-w-0" id="results">
         <div className="tp-directory-result-head flex flex-wrap items-end justify-between gap-4 pb-5">

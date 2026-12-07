@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useFormStatus } from "react-dom";
 import { Icon, type IconName } from "../Icon";
 import { Logo } from "../Logo";
@@ -79,6 +79,7 @@ function titleForPath(pathname: string) {
 export function AppShell({ user, exams, activeCode, unread, pro, planName, children }: AppShellProps) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const menuTrigger = useRef<HTMLButtonElement>(null);
   const [pending, startTransition] = useTransition();
 
   useEffect(() => {
@@ -110,7 +111,8 @@ export function AppShell({ user, exams, activeCode, unread, pro, planName, child
   return (
     <div className="tp-app tp-student-workspace" data-page={pathname.split("/")[2] ?? "dashboard"}>
       {open ? <div className="tp-sidebar-scrim" onClick={() => setOpen(false)} aria-hidden="true" /> : null}
-      <aside className="tp-sidebar" data-open={open}>
+      <aside className="tp-sidebar" data-open={open} onKeyDown={event => { if (event.key === "Escape") { setOpen(false); menuTrigger.current?.focus(); } }}>
+        <button type="button" className="tp-sidebar-close" aria-label="Close workspace menu" onClick={() => { setOpen(false); menuTrigger.current?.focus(); }}><Icon name="x" size={18}/></button>
         <Link className="tp-brand" href="/app" aria-label="TopRank AI workspace">
           <Logo />
         </Link>
@@ -162,7 +164,7 @@ export function AppShell({ user, exams, activeCode, unread, pro, planName, child
 
       <div className="tp-main">
         <div className="tp-topbar">
-          <button type="button" className="tp-menu-btn tp-mobile-bar" aria-label="Open menu" onClick={() => setOpen(true)}>
+          <button type="button" ref={menuTrigger} className="tp-menu-btn tp-mobile-bar" aria-expanded={open} aria-label="Open menu" onClick={() => setOpen(true)}>
             <Icon name="menu" />
           </button>
           <div className="tp-workspace-breadcrumb"><span>My workspace</span><Icon name="chevron-right" size={13} /><strong className="tp-topbar-title">{title}</strong></div>
