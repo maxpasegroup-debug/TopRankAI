@@ -34,7 +34,7 @@ export default async function DashboardPage() {
   if (!data.selected || !readiness) {
     return (
       <>
-        <div className="tp-page-head">
+        <div className="tp-page-head tp-dashboard-greeting">
           <div>
             <div className="tp-eyebrow">Workspace</div>
             <h1>{greeting()}, {user.name.split(" ")[0]}</h1>
@@ -65,7 +65,7 @@ export default async function DashboardPage() {
 
   return (
     <>
-      <div className="tp-page-head">
+      <div className="tp-page-head tp-dashboard-greeting">
         <div>
           <div className="tp-eyebrow">{exam.category ?? "Your plan"} · {levelLabel(exam.level)}</div>
           <h1>{greeting()}, {user.name.split(" ")[0]}</h1>
@@ -94,9 +94,10 @@ export default async function DashboardPage() {
         />
       ) : null}
 
-      <div className="tp-dash">
+<nav className="tp-workspace-shortcuts grid grid-cols-2 gap-0 border-y border-line md:grid-cols-4" aria-label="Preparation shortcuts">{[{href:"/app/daily",label:"Daily papers",icon:"pen" as const},{href:"/app/learn",label:"Study a topic",icon:"book" as const},{href:"/app/planner",label:"Your planner",icon:"calendar" as const},{href:"/app/analytics",label:"View progress",icon:"chart" as const}].map(item=><Link key={item.href} href={item.href} className="flex items-center gap-3 px-3 py-5 text-sm font-semibold"><Icon name={item.icon} size={20}/><span>{item.label}</span><Icon name="arrow-right" size={15} className="ml-auto"/></Link>)}</nav>
+      <div className="tp-dash tp-dashboard-layout">
         <div className="tp-stack tp-gap-20">
-          <section className="tp-daily-card">
+          <section className="tp-daily-card tp-daily-feature">
             <div className="tp-row-between">
               <span className="tp-eyebrow">Daily paper{paperMeta ? ` · ${paperMeta.mode === "FULL_MOCK" ? "full official mock" : "practice set"}` : ""}</span>
               <span className="tp-pill tp-pill-accent">
@@ -185,7 +186,7 @@ export default async function DashboardPage() {
             </div>
           </div>
 
-          <section className="tp-card tp-card-pad">
+          <section className="tp-card tp-card-pad tp-dashboard-section">
             <div className="tp-row-between" style={{ marginBottom: 14 }}>
               <div>
                 <h3 style={{ fontSize: 17 }}>Today&apos;s goals</h3>
@@ -216,7 +217,7 @@ export default async function DashboardPage() {
             )}
           </section>
 
-          <section className="tp-card tp-card-pad">
+          <section className="tp-card tp-card-pad tp-dashboard-section">
             <div className="tp-row-between" style={{ marginBottom: 6 }}>
               <h3 style={{ fontSize: 17 }}>Recent papers</h3>
               <Link className="tp-btn tp-btn-ghost tp-btn-sm" href="/app/daily">All papers</Link>
@@ -245,7 +246,7 @@ export default async function DashboardPage() {
         </div>
 
         <aside className="tp-stack tp-gap-20">
-          <section className="tp-card tp-card-pad">
+          <section className="tp-card tp-card-pad tp-dashboard-section">
             <div className="tp-row-between">
               <h3 style={{ fontSize: 17 }}>Readiness</h3>
               <span className="tp-pill tp-pill-brand">{readiness.score}/100</span>
@@ -284,7 +285,7 @@ export default async function DashboardPage() {
             <Link className="tp-btn tp-btn-ghost tp-btn-sm tp-btn-block tp-mt-16" href="/app/analytics">Full analytics</Link>
           </section>
 
-          <section className="tp-card tp-card-pad">
+          <section className="tp-card tp-card-pad tp-dashboard-section">
             <div className="tp-row-between" style={{ marginBottom: 14 }}>
               <h3 style={{ fontSize: 17 }}>Next exam event</h3>
               <Icon name="calendar" size={17} />
@@ -317,7 +318,7 @@ export default async function DashboardPage() {
             )}
           </section>
 
-          <section className="tp-card tp-card-pad">
+          <section className="tp-card tp-card-pad tp-dashboard-section">
             <div className="tp-row-between" style={{ marginBottom: 14 }}>
               <h3 style={{ fontSize: 17 }}>Last two weeks</h3>
               <span className="tp-xs tp-faint">{lastPerformance.length} recorded days</span>
@@ -340,7 +341,7 @@ export default async function DashboardPage() {
             )}
           </section>
 
-          <section className="tp-card tp-card-pad">
+          <section className="tp-card tp-card-pad tp-dashboard-section">
             <div className="tp-row-between" style={{ marginBottom: 8 }}>
               <h3 style={{ fontSize: 17 }}>Official pattern</h3>
               {exam.part ? (

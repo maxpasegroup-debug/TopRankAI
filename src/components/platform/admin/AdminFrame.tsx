@@ -65,7 +65,7 @@ export function AdminFrame({ user, children }: AdminFrameProps) {
     .join("");
 
   return (
-    <div className="tp-app">
+    <div className="tp-app tp-admin-workspace" data-page={pathname.split("/")[2] ?? "overview"}>
       {open ? <div className="tp-sidebar-scrim" onClick={() => setOpen(false)} aria-hidden="true" /> : null}
       <aside className="tp-sidebar" data-open={open}>
         <Link className="tp-brand" href="/admin" aria-label="TopRank AI administration">

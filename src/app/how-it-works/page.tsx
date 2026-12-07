@@ -1,3 +1,5 @@
+import { PageHeading } from "@/components/platform/PageHeading";
+import { EditorialCta } from "@/components/platform/EditorialCta";
 import Link from "next/link";
 import { Icon, type IconName } from "@/components/platform/Icon";
 import { PublicShell } from "@/components/platform/PublicShell";
@@ -55,103 +57,15 @@ const loop: { icon: IconName; title: string; body: string; points: string[] }[] 
 ];
 
 export default function HowItWorksPage() {
-  return (
-    <PublicShell>
-      <section className="tp-section" style={{ paddingBottom: 0 }}>
-        <div className="tp-shell">
-          <div className="tp-section-head" style={{ maxWidth: 780 }}>
-            <span className="tp-eyebrow">How it works</span>
-            <h1 style={{ fontSize: "clamp(32px, 4.4vw, 52px)", letterSpacing: "-0.035em", margin: "14px 0" }}>
-              A preparation loop built on <span className="tp-gradient-text">real work.</span>
-            </h1>
-            <p className="tp-lede">
-              TopRank AI is not a video library with a progress bar. It is a daily exam loop with
-              server-side scoring, a syllabus that maps to your paper and analytics you can actually
-              defend.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <section className="tp-section">
-        <div className="tp-shell tp-grid tp-grid-2">
-          {loop.map((item) => (
-            <article className="tp-card tp-card-pad tp-card-lift" key={item.title} data-reveal>
-              <span className="tp-feature-icon"><Icon name={item.icon} /></span>
-              <h3 style={{ fontSize: 21, marginBottom: 8 }}>{item.title}</h3>
-              <p className="tp-small tp-muted" style={{ lineHeight: 1.65 }}>{item.body}</p>
-              <ul style={{ margin: "16px 0 0", padding: 0, listStyle: "none" }} className="tp-stack tp-gap-8">
-                {item.points.map((point) => (
-                  <li className="tp-row tp-gap-8 tp-small" key={point} style={{ alignItems: "flex-start" }}>
-                    <span style={{ color: "var(--tp-ok)", marginTop: 1 }}><Icon name="check" size={16} /></span>
-                    <span className="tp-muted">{point}</span>
-                  </li>
-                ))}
-              </ul>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section className="tp-section" style={{ paddingTop: 0 }}>
-        <div className="tp-shell">
-          <div className="tp-grid tp-grid-2">
-            <div className="tp-card tp-card-pad" data-reveal>
-              <span className="tp-pill tp-pill-brand">AI, honestly</span>
-              <h2 style={{ fontSize: 26, margin: "14px 0 10px", letterSpacing: "-0.03em" }}>What the AI does — and does not do</h2>
-              <div className="tp-stack tp-gap-12 tp-small tp-muted">
-                <p><strong style={{ color: "var(--tp-ink)" }}>It explains:</strong> post-exam feedback references your exact recorded numbers.</p>
-                <p><strong style={{ color: "var(--tp-ink)" }}>It drafts:</strong> admins can generate question drafts, but every draft is unpublished until a human reviews it.</p>
-                <p><strong style={{ color: "var(--tp-ink)" }}>It plans:</strong> a daily study plan is suggested from your weak topics and available minutes.</p>
-                <p><strong style={{ color: "var(--tp-ink)" }}>It never scores:</strong> marks, negative marking and accuracy are computed deterministically on the server.</p>
-                <p><strong style={{ color: "var(--tp-ink)" }}>It never invents:</strong> exam dates, ranks, cut-offs or seat guarantees are outside its remit.</p>
-              </div>
-              <div className="tp-note tp-mt-24">
-                <strong>Provider.</strong> Google Gemini assists with feedback wording, study notes and draft questions.
-                Every score is calculated by the platform, never by the AI.
-              </div>
-            </div>
-
-            <div className="tp-card tp-card-pad" data-reveal>
-              <span className="tp-pill tp-pill-accent">Content, honestly</span>
-              <h2 style={{ fontSize: 26, margin: "14px 0 10px", letterSpacing: "-0.03em" }}>Where the syllabus comes from</h2>
-              <div className="tp-stack tp-gap-12 tp-small tp-muted">
-                <p>
-                  There is no single free official API that publishes every Indian competitive exam
-                  syllabus and date in a machine-readable form. Claiming otherwise would be dishonest.
-                </p>
-                <p>
-                  Instead, the platform ships a curated syllabus library built from publicly published
-                  official syllabi, with the official website linked on each exam. Administrators can add
-                  or edit units, chapters and topics. A provider interface is in place for importing from
-                  a future official source.
-                </p>
-                <p>
-                  Exam dates are only displayed when an administrator records the event with a source
-                  link. Until then, the calendar honestly says <em>not announced</em>.
-                </p>
-              </div>
-              <div className="tp-row tp-gap-12 tp-mt-24 tp-wrap">
-                <Link className="tp-btn tp-btn-soft" href="/exams">Browse the catalogue</Link>
-                <Link className="tp-btn tp-btn-ghost" href="/faq">Read the FAQ</Link>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="tp-section" style={{ paddingTop: 0 }}>
-        <div className="tp-shell">
-          <div className="tp-band" data-reveal>
-            <h2>Ready to start the loop?</h2>
-            <p>Create an account, pick your exams and level, and the first daily paper is prepared for you.</p>
-            <div className="tp-band-actions">
-              <Link className="tp-btn tp-btn-accent tp-btn-lg" href="/register">Create free account</Link>
-              <Link className="tp-btn tp-btn-ghost tp-btn-lg" href="/exams">See exam pathways</Link>
-            </div>
-          </div>
-        </div>
-      </section>
-    </PublicShell>
-  );
+  return <PublicShell className="tp-how-page">
+    <PageHeading eyebrow="THE TOPRANK WAY" title="A big goal." accent="A clear next step." description="Choose your direction, build your practice rhythm and learn from each result. Here’s how your preparation comes together."/>
+    <nav aria-label="Preparation steps" className="tp-process-nav grid grid-cols-2 gap-0 px-[var(--page-gutter)] md:grid-cols-4">{["Choose your path","Practise daily","See your progress","Learn & revise"].map((label,index)=><a key={label} href={`#step-${index+1}`} className="flex items-center gap-3 border-t border-line py-6 text-sm font-semibold"><span className="text-brand">0{index+1}</span>{label}<Icon name="arrow-right" size={16}/></a>)}</nav>
+    <section className="px-[var(--page-gutter)] pb-14 lg:pb-20">{loop.map((item,index)=><article key={item.title} id={`step-${index+1}`} className="tp-process-step grid gap-6 border-t border-line py-10 md:grid-cols-[100px_.8fr_1.2fr] md:gap-10 lg:py-14">
+      <span className="text-6xl font-medium tracking-[-.05em] text-brand">0{index+1}</span>
+      <div><Icon name={item.icon} size={30}/><h2 className="mt-5 text-3xl font-semibold leading-tight tracking-[-.03em]">{["Choose your direction.","Make practice a habit.","Understand your result.","Come back stronger."][index]}</h2></div>
+      <div><p className="text-[15px] leading-relaxed text-muted">{item.body}</p><ul className="mt-6 space-y-4">{item.points.map(point=><li key={point} className="flex items-start gap-3 text-sm leading-relaxed text-muted"><Icon name="check" size={17} className="mt-1 shrink-0 text-brand"/><span>{point}</span></li>)}</ul></div>
+    </article>)}</section>
+    <section className="tp-learning-promise grid gap-10 px-[var(--page-gutter)] py-12 md:grid-cols-2 lg:py-16"><div><span className="tp-kicker text-brand">SUPPORT FOR YOUR STUDY</span><h2 className="mt-4 text-3xl font-semibold tracking-[-.03em]">Helpful feedback.<br/>Scores you can trust.</h2><p className="mt-5 max-w-[520px] text-sm leading-relaxed text-muted">AI can help explain your results, suggest a study plan and support study notes. Your marks and accuracy are calculated from the answer key. AI never decides your score.</p></div><div><span className="tp-kicker text-brand">KNOW YOUR SOURCES</span><h2 className="mt-4 text-3xl font-semibold tracking-[-.03em]">Your syllabus.<br/>Linked to the source.</h2><p className="mt-5 max-w-[520px] text-sm leading-relaxed text-muted">Explore official syllabus passages, reviewed topics and linked resources. Exam dates appear when a sourced event is recorded; unconfirmed dates remain clearly marked.</p><Link className="tp-text-link mt-6" href="/exams">Explore exam pathways <Icon name="arrow-right" size={18}/></Link></div></section>
+    <EditorialCta title="Find your rhythm. Make today count."/>
+  </PublicShell>;
 }

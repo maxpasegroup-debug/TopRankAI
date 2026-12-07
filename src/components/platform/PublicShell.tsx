@@ -13,10 +13,10 @@ export async function getViewer() {
   }
 }
 
-export async function PublicShell({ children }: { children: React.ReactNode }) {
+export async function PublicShell({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   const viewer = await getViewer();
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className={`tp-public-site flex min-h-screen flex-col ${className}`}>
       <SiteHeader user={viewer} />
       <main className="tp-site-main flex-1" id="main">
         {children}

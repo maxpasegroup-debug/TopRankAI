@@ -97,7 +97,7 @@ export function AppShell({ user, exams, activeCode, unread, pro, planName, child
   const title = titleForPath(pathname);
 
   return (
-    <div className="tp-app">
+    <div className="tp-app tp-student-workspace" data-page={pathname.split("/")[2] ?? "dashboard"}>
       {open ? <div className="tp-sidebar-scrim" onClick={() => setOpen(false)} aria-hidden="true" /> : null}
       <aside className="tp-sidebar" data-open={open}>
         <Link className="tp-brand" href="/" aria-label="TopRank AI home">
@@ -157,7 +157,7 @@ export function AppShell({ user, exams, activeCode, unread, pro, planName, child
           <button type="button" className="tp-menu-btn tp-mobile-bar" aria-label="Open menu" onClick={() => setOpen(true)}>
             <Icon name="menu" />
           </button>
-          <span className="tp-topbar-title">{title}</span>
+          <div className="tp-workspace-breadcrumb"><span>My workspace</span><Icon name="chevron-right" size={13} /><strong className="tp-topbar-title">{title}</strong></div>
           <div className="tp-topbar-actions">
             {exams.length > 0 ? (
               <label className="tp-exam-switch" title="Active exam">
@@ -182,8 +182,12 @@ export function AppShell({ user, exams, activeCode, unread, pro, planName, child
           </div>
         </div>
 
-        <div className="tp-page" id="main">{children}</div>
+        <main className="tp-page" id="main">{children}</main>
       </div>
+      <nav className="tp-mobile-dock" aria-label="Quick navigation">
+        {[{href:"/app",label:"Today",icon:"compass" as const},{href:"/app/daily",label:"Papers",icon:"pen" as const},{href:"/app/learn",label:"Learn",icon:"book" as const},{href:"/app/planner",label:"Planner",icon:"calendar" as const}].map(item=><Link key={item.href} href={item.href} data-active={isActive(item.href,item.href==="/app")} aria-current={isActive(item.href,item.href==="/app")?"page":undefined}><Icon name={item.icon} size={21}/><span>{item.label}</span></Link>)}
+        <button type="button" onClick={()=>setOpen(value=>!value)} aria-label="More workspace pages" aria-expanded={open}><Icon name="menu" size={21}/><span>More</span></button>
+      </nav>
     </div>
   );
 }

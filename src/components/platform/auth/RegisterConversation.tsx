@@ -262,7 +262,7 @@ export function RegisterConversation({ groups, currentYear }: { groups: Group[];
 
   return (
     <section
-      className="flex w-full max-w-[620px] flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-lg"
+      className="tp-auth-form-surface flex w-full min-w-0 flex-col"
       aria-labelledby="registration-question"
     >
       <header className="flex items-center justify-between gap-3 border-b border-line bg-surface-2 px-4 py-3 sm:px-5">

@@ -35,14 +35,14 @@ export default async function AdminLoginPage() {
       <main className="tp-auth-main tp-auth-layout" id="main">
         <AuthIntro admin />
         <section
-          className="w-full max-w-[460px] overflow-hidden rounded-xl border border-line bg-surface shadow-lg"
+          className="tp-auth-form-surface w-full min-w-0"
           aria-labelledby="admin-login-title"
         >
           <div className="px-4 pt-4 sm:px-5">
             <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.12em] text-faint">Administration</p>
             <h1
               id="admin-login-title"
-              className="text-[clamp(22px,3.6vw,26px)] font-bold leading-tight tracking-[-0.02em] text-ink"
+              className="text-[clamp(28px,3vw,38px)] font-bold leading-tight tracking-[-0.02em] text-ink"
             >
               Administrator access
             </h1>

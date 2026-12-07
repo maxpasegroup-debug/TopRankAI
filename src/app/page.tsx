@@ -20,20 +20,20 @@ export default async function HomePage() {
   return (
     <PublicShell>
       <div className="tp-landing">
-        <section className="tp-campaign relative isolate flex min-h-[max(690px,calc(100svh-86px))] flex-col justify-center px-[var(--campaign-gutter)] pt-16 pb-28 max-sm:min-h-[calc(100svh-76px)] max-sm:pt-14 max-sm:pb-24" aria-labelledby="campaign-title">
-          <Image src="/brand/study-hero.webp" alt="Learners of different ages preparing together in a sunlit library" fill sizes="100vw" loading="eager" fetchPriority="high" className="tp-campaign-image" />
-          <div className="tp-campaign-shade" />
-          <div className="tp-campaign-copy relative z-10 w-full max-w-[760px] [&_h1]:my-7 [&>p]:mb-8">
-            <span className="tp-kicker"><span /> YOUR AMBITION BELONGS HERE</span>
-            <h1 id="campaign-title">A big future.<br />A little closer.<br /><em>Every day.</em></h1>
-            <p>For your first attempt. Your fresh start. Your next chapter. Turn the exam you dream of clearing into a plan you can follow.</p>
-            <div className="tp-campaign-actions flex flex-wrap items-center gap-x-7 gap-y-5 mb-6">
-              <Link className="tp-btn tp-btn-lg" href="/register">Start your preparation <Icon name="arrow-right" size={19} /></Link>
-              <Link className="tp-campaign-secondary" href="/exams">Find your exam <Icon name="arrow-right" size={17} /></Link>
-            </div>
-            <span className="tp-campaign-note"><Icon name="check" size={15} /> Free to begin. Built around your pace.</span>
+        <section className="tp-campaign-split grid gap-0 lg:grid-cols-[1fr_1fr]" aria-labelledby="campaign-title">
+          <div className="tp-campaign-content flex flex-col justify-center px-[var(--campaign-gutter)] py-12 lg:py-20">
+            <span className="tp-kicker text-brand">YOUR AMBITION BELONGS HERE</span>
+            <h1 id="campaign-title" className="my-6 text-[clamp(42px,4.9vw,82px)] font-semibold leading-[1.07] tracking-[-.035em]">A big future.<br/>A little closer.<br/><span className="text-brand">Every day.</span></h1>
+            <p className="max-w-[450px] text-[15px] leading-[1.8] text-muted">For your first attempt. Your fresh start. Your next chapter. Turn the exam you dream of clearing into a plan you can follow.</p>
+            <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-5"><Link className="tp-btn tp-btn-lg" href="/register">Start your preparation <Icon name="arrow-right" size={18}/></Link><Link className="tp-text-link" href="/exams">Find your exam <Icon name="arrow-right" size={17}/></Link></div>
+            <span className="mt-6 flex items-center gap-2 text-xs text-muted"><Icon name="check" size={15} className="text-brand"/>Free to begin. Built around your pace.</span>
           </div>
-          <div className="tp-campaign-bottom absolute bottom-0 inset-x-[var(--campaign-gutter)] z-10 flex items-center justify-between gap-4 py-5 [&>span:last-child]:hidden lg:[&>span:last-child]:inline max-sm:[&>span:first-child]:max-w-[160px]"><span>PSC · NDA · AND YOUR NEXT POSSIBILITY</span><a href="#your-direction">Explore what’s ahead <Icon name="chevron-down" size={18} /></a><span>PREPARE. PRACTISE. PROGRESS.</span></div>
+          <figure className="tp-campaign-photo relative m-0 min-w-0 overflow-hidden">
+            <div className="tp-campaign-photo-frame relative aspect-[16/9] w-full lg:aspect-auto lg:h-full lg:min-h-[540px]">
+              <Image src="/brand/study-original.webp" alt="Learners preparing with books and notes in a sunlit library" fill unoptimized loading="eager" fetchPriority="high" className="object-cover object-[78%_center]"/>
+            </div>
+            <figcaption className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-4 bg-[#241219e6] px-6 py-4 text-xs text-[#fff5f7] lg:px-8"><span>Different journeys. Shared determination.</span><span className="hidden sm:inline">PSC · NDA · AND BEYOND</span></figcaption>
+          </figure>
         </section>
 
         <section className="tp-live-numbers grid grid-cols-2 items-center gap-x-6 gap-y-7 px-[var(--campaign-gutter)] py-10 sm:grid-cols-4 xl:grid-cols-[1.2fr_repeat(4,1fr)]" aria-label="Inside TopRank AI">

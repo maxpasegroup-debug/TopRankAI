@@ -9,9 +9,9 @@ export const metadata = {
 
 export default function TermsPage() {
   return (
-    <PublicShell>
+    <PublicShell className="tp-reading-page">
       <section className="tp-section">
-        <div className="tp-shell" style={{ maxWidth: 820 }}>
+        <div className="tp-shell tp-reading-layout">
           <span className="tp-eyebrow">Legal</span>
           <h1 style={{ fontSize: "clamp(30px, 4vw, 44px)", letterSpacing: "-0.035em", margin: "14px 0 10px" }}>Terms of use</h1>
           <p className="tp-small tp-muted">Policy version {ACCOUNT_POLICY_VERSION} · Operated by {ACCOUNT_OPERATING_ENTITY}</p>

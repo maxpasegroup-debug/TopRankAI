@@ -13,7 +13,7 @@ The header, footer and workspace logo wrappers have no background. Dark mode add
 
 ## Landing-page artwork
 
-`public/brand/study-hero.webp` is a 1672 × 941 WebP, generated with the built-in imagegen tool and encoded at quality 86 for the website. It is separate from the user's logo. The original generated PNG is retained in the local generated-images folder.
+`public/brand/study-original.webp` is a lossless 1672 × 941 WebP converted from the original generated PNG. The split hero displays it within a smaller image area instead of stretching it across the viewport. On phones, the photo follows the text and uses a landscape crop. Next.js serves it without another lossy encoding pass. The earlier quality-86 `study-hero.webp` is no longer used. This artwork is separate from the user's unchanged logo.
 
 Generation prompt:
 

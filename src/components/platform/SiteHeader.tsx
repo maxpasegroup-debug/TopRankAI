@@ -52,7 +52,7 @@ export function SiteHeader({ user }: { user: HeaderUser }) {
         <div className="tp-header-actions">
           <ThemeCycle />
           {workspace ? (
-            <Link className="tp-btn tp-btn-sm tp-workspace-link" href={workspace}>My workspace</Link>
+            <Link className="tp-btn tp-btn-sm tp-workspace-link hidden min-[641px]:inline-flex" href={workspace}>My workspace</Link>
           ) : (
             <>
               <Link className="tp-btn tp-btn-ghost tp-btn-sm hidden min-[641px]:inline-flex" href="/login">Sign in</Link>

@@ -22,7 +22,7 @@ export default async function ExamDetailPage({ params }: { params: Promise<{ cod
   const primaryPart = exam.parts[0] ?? null;
 
   return (
-    <PublicShell>
+    <PublicShell className="tp-exam-detail-page">
       <section className="tp-exam-section">
         <div className="tp-shell">
           <div className="tp-row tp-gap-8 tp-small tp-muted" style={{ marginBottom: 20 }}>
@@ -31,7 +31,7 @@ export default async function ExamDetailPage({ params }: { params: Promise<{ cod
             <span>{exam.category}</span>
           </div>
 
-          <div className="tp-dash tp-exam-overview">
+          <div className="tp-exam-overview grid gap-10 lg:grid-cols-[1.35fr_1fr] lg:gap-16">
             <div>
               <span className="tp-pill tp-pill-brand">{exam.category}</span>
               <h1 style={{ fontSize: "clamp(32px, 4.4vw, 52px)", letterSpacing: "-0.035em", margin: "16px 0 12px" }}>{exam.name}</h1>
@@ -45,7 +45,7 @@ export default async function ExamDetailPage({ params }: { params: Promise<{ cod
               </div>
             </div>
 
-            <aside className="tp-card tp-card-pad">
+            <aside className="tp-exam-facts-panel p-6 lg:p-9">
               <h3 style={{ fontSize: 17, marginBottom: 16 }}>Paper snapshot</h3>
               <div className="tp-stack tp-gap-12">
                 {[
@@ -88,9 +88,9 @@ export default async function ExamDetailPage({ params }: { params: Promise<{ cod
           <div className="tp-shell">
             <span className="tp-eyebrow">Paper pattern</span>
             <h2 style={{ fontSize: 28, margin: "12px 0 18px", letterSpacing: "-0.03em" }}>Choose the paper that matches your goal</h2>
-            <div className="tp-paper-variants">
+            <div className="tp-paper-variants tp-pattern-list">
               {exam.parts.map((part) => (
-                <article className="tp-card tp-card-pad" key={part.code}>
+                <article className="tp-pattern-row grid gap-6 py-7 md:grid-cols-2" key={part.code}>
                   <div className="tp-row-between tp-wrap tp-gap-8">
                     <h3 style={{ fontSize: 17 }}>{part.name}</h3>
                     <span className={`tp-pill ${part.verified ? "tp-pill-ok" : "tp-pill-warn"}`}>

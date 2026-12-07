@@ -1,16 +1,12 @@
 import Link from "next/link";
 import { ExamCard } from "@/components/platform/ExamCard";
-import { ExamSpotlight } from "@/components/platform/ExamSpotlight";
 import { Icon } from "@/components/platform/Icon";
+import { PageHeading } from "@/components/platform/PageHeading";
 import { PublicShell } from "@/components/platform/PublicShell";
 import { getPublicCatalogue } from "@/server/platform/public";
 
 export const dynamic = "force-dynamic";
-
-export const metadata = {
-  title: "Exam catalogue",
-  description: "Browse engineering, medical, law, management, civil services, banking, defence, design and research entrance exams.",
-};
+export const metadata = { title: "Exam catalogue", description: "Find your exam, explore the syllabus and choose your preparation pathway." };
 
 export default async function ExamsPage({ searchParams }: { searchParams: Promise<{ category?: string; q?: string }> }) {
   const { category, q } = await searchParams;
@@ -21,84 +17,32 @@ export default async function ExamsPage({ searchParams }: { searchParams: Promis
     const matchesQuery = !query || `${exam.name} ${exam.code} ${exam.subjectNames.join(" ")}`.toLowerCase().includes(query);
     return matchesCategory && matchesQuery;
   });
-
-  return (
-    <PublicShell>
-      <section className="tp-section" style={{ paddingBottom: 0 }}>
-        <div className="tp-shell">
-          <div className="tp-section-head" style={{ maxWidth: 760 }}>
-            <span className="tp-eyebrow">Exam catalogue</span>
-            <h1 style={{ fontSize: "clamp(32px, 4.4vw, 52px)", letterSpacing: "-0.035em", margin: "14px 0" }}>
-              Find your exam.<br /><span className="tp-gradient-text">Make it your next chapter.</span>
-            </h1>
-            <p className="tp-lede">
-              Choose the exam you are preparing for. Each pathway carries its own syllabus, marking
-              model and reviewed question bank. Patterns change — always confirm the current bulletin
-              on the official website.
-            </p>
-          </div>
-
-          {!category && !q ? <ExamSpotlight compact /> : null}
-          <form className="tp-row tp-gap-12 tp-wrap" method="get" style={{ marginBottom: 24 }}>
-            <div className="tp-grow" style={{ minWidth: 220 }}>
-              <label className="tp-sr" htmlFor="exam-search">Search exams</label>
-              <div style={{ position: "relative" }}>
-                <span style={{ position: "absolute", left: 14, top: 14, color: "var(--tp-faint)" }}>
-                  <Icon name="search" size={18} />
-                </span>
-                <input
-                  id="exam-search"
-                  name="q"
-                  defaultValue={q ?? ""}
-                  className="tp-input"
-                  style={{ paddingLeft: 42 }}
-                  placeholder="Search by exam or subject…"
-                />
-              </div>
-            </div>
-            {category ? <input type="hidden" name="category" value={category} /> : null}
-            <button className="tp-btn" type="submit">Search</button>
-            {q || category ? <Link className="tp-btn tp-btn-ghost" href="/exams">Clear</Link> : null}
-          </form>
-
-          <div className="tp-cat-strip" style={{ marginBottom: 34 }}>
-            <Link className="tp-cat-chip" data-active={!category} href="/exams">All exams</Link>
-            {catalogue.categories.map((item) => (
-              <Link className="tp-cat-chip" data-active={category === item.slug} href={`/exams?category=${item.slug}`} key={item.slug}>
-                {item.name} <span style={{ opacity: 0.6 }}>{item.count}</span>
-              </Link>
-            ))}
-          </div>
+  return <PublicShell className="tp-catalogue-page">
+    <PageHeading eyebrow="FIND YOUR DIRECTION" title="Your ambition." accent="Your exam." description="Explore the syllabus, understand the paper and find a preparation path that fits your goal.">
+      <div className="mt-7 flex flex-wrap gap-5 text-sm font-semibold"><Link className="tp-text-link" href="/exams?q=PSC"><Icon name="landmark" size={20} /> PSC preparation ↗</Link><Link className="tp-text-link" href="/exams?q=NDA"><Icon name="shield" size={20} /> NDA preparation ↗</Link></div>
+    </PageHeading>
+    <section className="grid gap-8 px-[var(--page-gutter)] py-10 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-12 lg:py-14">
+      <aside className="tp-catalogue-filters min-w-0">
+        <h2 className="mb-4 text-xs font-bold uppercase tracking-[.14em] text-muted">Explore by category</h2>
+        <nav className="flex flex-nowrap gap-2 overflow-x-auto pb-2 lg:flex-col lg:flex-wrap lg:gap-1 lg:overflow-visible lg:pb-0" aria-label="Exam categories">
+          <Link className="tp-category-option" data-active={!category} href="/exams"><span>All exams</span><span>{catalogue.exams.length}</span></Link>
+          {catalogue.categories.map(item=><Link className="tp-category-option" data-active={category===item.slug} href={`/exams?category=${item.slug}`} key={item.slug}><span>{item.name}</span><span>{item.count}</span></Link>)}
+        </nav>
+        <p className="mt-7 hidden text-xs leading-relaxed text-muted lg:block">Patterns can change. Always check the latest bulletin on your exam’s official website.</p>
+      </aside>
+      <div className="min-w-0">
+        <form method="get" className="tp-catalogue-search flex flex-wrap gap-3 pb-6" role="search">
+          <label className="relative min-w-0 flex-1 basis-full sm:basis-0"><span className="tp-sr">Search exams</span><Icon name="search" size={20} className="absolute left-4 top-3.5 text-muted" /><input className="tp-input pl-12" name="q" defaultValue={q??""} placeholder="Search exams or subjects" /></label>
+          {category ? <input type="hidden" name="category" value={category}/> : null}
+          <button className="tp-btn" type="submit">Search</button>
+          {q || category ? <Link className="tp-btn tp-btn-ghost" href="/exams">Clear</Link>:null}
+        </form>
+        <div className="mb-4 flex items-center justify-between gap-4 text-xs text-muted"><span>{filtered.length} {filtered.length===1?"exam":"exams"} to explore</span><span>Choose your next chapter</span></div>
+        <div className="tp-catalogue-rows">
+          {filtered.length ? filtered.map(exam=><ExamCard exam={exam} key={exam.code}/>) : <div className="tp-empty"><Icon name="search" size={32}/><h3>No exam matched that search</h3><p>Try another subject or browse all the available pathways.</p><Link className="tp-btn tp-btn-soft" href="/exams">Reset filters</Link></div>}
         </div>
-      </section>
-
-      <section className="tp-section" style={{ paddingTop: 0 }}>
-        <div className="tp-shell">
-          {filtered.length ? (
-            <div className="tp-grid tp-grid-3">
-              {filtered.map((exam) => <ExamCard exam={exam} key={exam.code} />)}
-            </div>
-          ) : (
-            <div className="tp-empty">
-              <span className="tp-feature-icon" style={{ margin: 0 }}><Icon name="search" /></span>
-              <h3>No exam matched that search</h3>
-              <p>Try a different subject, or browse the full catalogue. New pathways are added as their syllabus is verified.</p>
-              <Link className="tp-btn tp-btn-soft" href="/exams">Reset filters</Link>
-            </div>
-          )}
-        </div>
-      </section>
-
-      <section className="tp-section" style={{ paddingTop: 0 }}>
-        <div className="tp-shell">
-          <div className="tp-note" style={{ maxWidth: 820 }}>
-            <strong>About this catalogue.</strong> Exam names, papers and marking notes are curated from
-            publicly published official information. There is no single free official API for every
-            Indian exam syllabus or date, so dates are shown only when an administrator records a
-            verified source. Exam dates that are not confirmed are never invented.
-          </div>
-        </div>
-      </section>
-    </PublicShell>
-  );
+      </div>
+    </section>
+    <p className="px-[var(--page-gutter)] pb-12 text-xs leading-relaxed text-muted">Exam names, syllabi and marking notes are curated from official information. Dates are shown when a verified source is recorded.</p>
+  </PublicShell>;
 }
