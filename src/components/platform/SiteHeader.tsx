@@ -8,12 +8,10 @@ import { Logo } from "./Logo";
 import { ThemeCycle } from "./ThemeCycle";
 
 const links = [
-  { href: "/exams?q=PSC", label: "PSC" },
-  { href: "/exams?q=NDA", label: "NDA" },
   { href: "/exams", label: "Exams" },
   { href: "/how-it-works", label: "How it works" },
   { href: "/about", label: "About" },
-  { href: "/faq", label: "FAQ" },
+  { href: "/#questions", label: "Questions" },
 ];
 
 export type HeaderUser = { name: string; role: string } | null;
@@ -43,7 +41,7 @@ export function SiteHeader({ user }: { user: HeaderUser }) {
             <Link
               key={link.href}
               href={link.href}
-              className={`tp-nav-link${link.label === "PSC" || link.label === "NDA" ? " tp-nav-priority" : ""}`}
+              className="tp-nav-link"
               aria-current={isActive(link.href) ? "page" : undefined}
             >
               {link.label}

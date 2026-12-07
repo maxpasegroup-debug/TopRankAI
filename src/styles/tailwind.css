@@ -14,6 +14,7 @@
 @import "./experience.css" layer(components);
 @import "./platform.css" layer(components);
 @import "./brand.css" layer(components);
+@import "./landing.css" layer(components);
 
 /* Design tokens exposed to Tailwind. Values reference the existing CSS
    variables, so light/dark/system themes keep working exactly as before. */

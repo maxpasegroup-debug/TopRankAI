@@ -1,24 +1,16 @@
+import Image from "next/image";
 import Link from "next/link";
-import { ExamCard } from "@/components/platform/ExamCard";
-import { ExamSpotlight } from "@/components/platform/ExamSpotlight";
-import { Icon, type IconName } from "@/components/platform/Icon";
+import { Icon } from "@/components/platform/Icon";
 import { PublicShell } from "@/components/platform/PublicShell";
+import { HomeQuestions } from "@/components/platform/HomeQuestions";
 import { getPlatformStats, getPublicCatalogue } from "@/server/platform/public";
 
 export const dynamic = "force-dynamic";
 
-const features: { icon: IconName; title: string; body: string }[] = [
-  { icon: "calendar", title: "Make every day count.", body: "Build your rhythm with a fresh daily paper from the reviewed question bank, following your exam’s marking rules." },
-  { icon: "target", title: "Know where you stand.", body: "See your marks, accuracy and topic breakdowns from actual attempts. Clear feedback for your next study session." },
-  { icon: "book", title: "Give every topic a plan.", body: "Follow your exam’s syllabus, study the explanations and bring missed concepts back into your revision queue." },
-  { icon: "chart", title: "See your effort add up.", body: "Track your consistency, syllabus coverage and readiness. Earn milestones through the work you put in." },
-];
-
-const steps = [
-  { title: "Choose your direction", body: "Pick your exams and a preparation level that meets you where you are." },
-  { title: "Put it into practice", body: "Take your daily timed paper. Answer, flag and revisit before the clock runs out." },
-  { title: "Learn from the result", body: "Understand your score and work through the explanations, topic by topic." },
-  { title: "Come back stronger", body: "Follow your revision queue and turn today’s learning into tomorrow’s progress." },
+const journey = [
+  { title: "Find your direction.", body: "Choose the exams you’re working towards and a level that fits where you are today.", detail: "Your exams. Your starting point.", icon: "compass" as const },
+  { title: "Make practice a habit.", body: "Set your study time. Take a daily timed paper, with the marking rules of your exam.", detail: "A little focus, every day.", icon: "pen" as const },
+  { title: "Understand. Then improve.", body: "See your score and topic breakdown. Revisit what you missed, and build on what you know.", detail: "Clear feedback. A clearer next step.", icon: "chart" as const },
 ];
 
 export default async function HomePage() {
@@ -27,66 +19,60 @@ export default async function HomePage() {
 
   return (
     <PublicShell>
-      <section className="tp-home-hero">
-        <div className="tp-shell tp-home-hero-grid">
-          <div className="tp-home-intro" data-reveal>
-            <span className="tp-eyebrow">For the ambition in you</span>
-            <h1>Your next chapter.<br /><span>Your top rank.</span></h1>
-            <p className="tp-lede">From PSC to NDA and beyond, turn a big goal into a clear daily plan. Learn with purpose. Practise with focus. See how far you can go.</p>
-            <div className="tp-home-actions">
-              <Link href="/register" className="tp-btn tp-btn-lg">Start your preparation <Icon name="arrow-right" size={18} /></Link>
-              <Link href="/how-it-works" className="tp-text-link"><span className="tp-play-icon"><Icon name="play" size={14} /></span> See how it works</Link>
+      <div className="tp-landing">
+        <section className="tp-campaign relative isolate flex min-h-[max(690px,calc(100svh-86px))] flex-col justify-center px-[var(--campaign-gutter)] pt-16 pb-28 max-sm:min-h-[calc(100svh-76px)] max-sm:pt-14 max-sm:pb-24" aria-labelledby="campaign-title">
+          <Image src="/brand/study-hero.webp" alt="Learners of different ages preparing together in a sunlit library" fill sizes="100vw" loading="eager" fetchPriority="high" className="tp-campaign-image" />
+          <div className="tp-campaign-shade" />
+          <div className="tp-campaign-copy relative z-10 w-full max-w-[760px] [&_h1]:my-7 [&>p]:mb-8">
+            <span className="tp-kicker"><span /> YOUR AMBITION BELONGS HERE</span>
+            <h1 id="campaign-title">A big future.<br />A little closer.<br /><em>Every day.</em></h1>
+            <p>For your first attempt. Your fresh start. Your next chapter. Turn the exam you dream of clearing into a plan you can follow.</p>
+            <div className="tp-campaign-actions flex flex-wrap items-center gap-x-7 gap-y-5 mb-6">
+              <Link className="tp-btn tp-btn-lg" href="/register">Start your preparation <Icon name="arrow-right" size={19} /></Link>
+              <Link className="tp-campaign-secondary" href="/exams">Find your exam <Icon name="arrow-right" size={17} /></Link>
             </div>
-            <div className="tp-home-assurance"><span><Icon name="check" size={15} /> Free to get started</span><span><Icon name="check" size={15} /> Your pace. Your progress.</span></div>
+            <span className="tp-campaign-note"><Icon name="check" size={15} /> Free to begin. Built around your pace.</span>
           </div>
-          <div className="tp-home-pathways" data-reveal>
-            <div className="tp-pathway-caption"><span>YOUR AMBITION, IN FOCUS</span><span>01 / 02</span></div>
-            <ExamSpotlight />
-            <div className="tp-pathway-note"><span className="tp-pathway-note-icon"><Icon name="spark" size={18} /></span><p>A little progress, every day.<br /><strong>That’s how big things begin.</strong></p><span className="tp-pathway-line" /></div>
+          <div className="tp-campaign-bottom absolute bottom-0 inset-x-[var(--campaign-gutter)] z-10 flex items-center justify-between gap-4 py-5 [&>span:last-child]:hidden lg:[&>span:last-child]:inline max-sm:[&>span:first-child]:max-w-[160px]"><span>PSC · NDA · AND YOUR NEXT POSSIBILITY</span><a href="#your-direction">Explore what’s ahead <Icon name="chevron-down" size={18} /></a><span>PREPARE. PRACTISE. PROGRESS.</span></div>
+        </section>
+
+        <section className="tp-live-numbers grid grid-cols-2 items-center gap-x-6 gap-y-7 px-[var(--campaign-gutter)] py-10 sm:grid-cols-4 xl:grid-cols-[1.2fr_repeat(4,1fr)]" aria-label="Inside TopRank AI">
+          <div className="tp-live-intro hidden xl:block [&>p]:mt-2"><span className="tp-kicker">ROOM TO GROW</span><p>One platform.<br /><strong>So many possibilities.</strong></p></div>
+          {[[stats.exams, "Exam pathways"], [stats.topics.toLocaleString("en-IN"), "Syllabus topics"], [stats.questions.toLocaleString("en-IN"), "Reviewed questions"], [stats.categories, "Exam categories"]].map(([value, label]) => <div className="tp-live-number [&>span]:mt-2 [&>span]:block" key={label}><strong>{value}<span>↗</span></strong><span>{label}</span></div>)}
+        </section>
+
+        <section id="your-direction" className="tp-direction" aria-labelledby="direction-title">
+          <div className="tp-wide-heading grid gap-7 px-[var(--campaign-gutter)] pt-20 pb-12 md:grid-cols-[1.2fr_1fr] md:items-end md:gap-16 lg:pt-24 lg:pb-16 [&_h2]:mt-5 md:[&>p]:justify-self-end md:[&>div:last-child]:justify-self-end" data-reveal><div><span className="tp-kicker">DIFFERENT DREAMS. THE SAME DETERMINATION.</span><h2 id="direction-title">Where do you<br />want to <em>go?</em></h2></div><p>A career in public service. A life in uniform. Whatever calls you forward, give your ambition a place to begin.</p></div>
+          <div className="tp-ambitions grid gap-0 md:grid-cols-2">
+            <article className="tp-ambition tp-ambition-psc flex flex-col gap-8 px-[var(--campaign-gutter)] pt-9 pb-7 lg:pt-11">
+              <div className="tp-ambition-top flex items-center justify-between gap-3"><span>01 / PUBLIC SERVICE</span><Icon name="landmark" size={28} /></div>
+              <div className="tp-ambition-body flex-1 [&_h3]:mt-6 [&_p]:mt-5"><span className="tp-ambition-acronym" aria-hidden="true">PSC</span><div className="tp-ambition-orbit" aria-hidden="true"><Icon name="landmark" size={118} /></div><h3>Be part of<br />something bigger.</h3><p>Bring purpose to your preparation for public service. Build your foundations, sharpen your knowledge, and keep moving forward.</p></div>
+              <Link href="/exams?q=PSC" className="tp-ambition-link flex items-center justify-between gap-4 pt-6 mt-3"><span>Explore PSC preparation</span><span className="tp-round-arrow"><Icon name="arrow-right" size={24} /></span></Link>
+            </article>
+            <article className="tp-ambition tp-ambition-nda flex flex-col gap-8 px-[var(--campaign-gutter)] pt-9 pb-7 lg:pt-11">
+              <div className="tp-ambition-top flex items-center justify-between gap-3"><span>02 / DEFENCE & LEADERSHIP</span><Icon name="shield" size={28} /></div>
+              <div className="tp-ambition-body flex-1 [&_h3]:mt-6 [&_p]:mt-5"><span className="tp-ambition-acronym" aria-hidden="true">NDA</span><div className="tp-ambition-orbit" aria-hidden="true"><Icon name="shield" size={118} /></div><h3>Aim high.<br />Prepare with purpose.</h3><p>A future in uniform starts with the work you put in today. Find your focus in mathematics, general ability, and consistent practice.</p></div>
+              <Link href="/exams?q=NDA" className="tp-ambition-link flex items-center justify-between gap-4 pt-6 mt-3"><span>Explore NDA preparation</span><span className="tp-round-arrow"><Icon name="arrow-right" size={24} /></span></Link>
+            </article>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <section className="tp-proof-strip" aria-label="Platform at a glance">
-        <div className="tp-shell tp-proof-grid">
-          <p>ONE PLATFORM.<br /><strong>So many possibilities.</strong></p>
-          {[[stats.exams, "Exam pathways"], [stats.topics.toLocaleString("en-IN"), "Syllabus topics"], [stats.questions.toLocaleString("en-IN"), "Reviewed questions"], [stats.categories, "Exam categories"]].map(([value, label]) => <div key={label}><strong>{value}</strong><span>{label}</span></div>)}
-        </div>
-      </section>
+        <section className="tp-manifesto px-[var(--campaign-gutter)] py-16 text-center lg:py-24 [&>p]:mt-6 [&>div]:mt-8 [&>div]:flex [&>div]:flex-wrap [&>div]:justify-center [&>div]:items-center [&>div]:gap-x-5 [&>div]:gap-y-3" aria-label="Our approach"><span className="tp-kicker">YOUR STARTING POINT DOESN’T DEFINE YOUR FINISH.</span><p>More than another attempt.<br /><span>A chance to move forward.</span></p><div><span>First-time aspirant</span><Icon name="spark" size={22} /><span>Finding your way back</span><Icon name="spark" size={22} /><span>Ready for what’s next</span></div></section>
 
-      <section className="tp-section tp-home-features">
-        <div className="tp-shell">
-          <div className="tp-editorial-heading" data-reveal><div><span className="tp-eyebrow">Preparation, with a purpose</span><h2>Less overwhelm.<br />More forward.</h2></div><p className="tp-lede">Your syllabus, practice and progress, together in one place. So you can spend less time figuring out what’s next, and more time getting there.</p></div>
-          <div className="tp-home-feature-grid">
-            {features.map((feature, index) => <article className="tp-home-feature" key={feature.title} data-reveal><div className="tp-row-between"><span className="tp-feature-icon"><Icon name={feature.icon} size={24} /></span><span className="tp-feature-number">0{index + 1}</span></div><h3>{feature.title}</h3><p>{feature.body}</p></article>)}
-          </div>
-        </div>
-      </section>
+        <section className="tp-preparation grid gap-12 px-[var(--campaign-gutter)] py-20 md:grid-cols-[1fr_1.1fr] md:gap-16 lg:py-28 lg:gap-24" aria-labelledby="preparation-title">
+          <div className="tp-preparation-intro [&_h2]:mt-6 [&>p]:mt-7 [&>.tp-text-link]:mt-7" data-reveal><span className="tp-kicker">FROM “WHERE DO I START?” TO “I’VE GOT THIS.”</span><h2 id="preparation-title">Big goals.<br />Clear steps.<br /><em>Your pace.</em></h2><p>You bring the determination. We bring your syllabus, practice and progress into one connected workspace.</p><Link href="/how-it-works" className="tp-text-link">See how TopRank works <Icon name="arrow-right" size={18} /></Link><div className="tp-preparation-seal mt-12 max-md:hidden" aria-hidden="true"><Icon name="target" size={50} /><span>ONE DAY<br />AT A TIME.</span></div></div>
+          <div className="tp-journey">{journey.map((step, index) => <article key={step.title} className="tp-journey-step grid grid-cols-[60px_1fr] gap-6 py-8 lg:grid-cols-[90px_1fr] [&_h3]:mt-5 [&_p]:mt-4 [&_.tp-journey-detail]:mt-5 [&_.tp-journey-detail]:block" data-reveal><span className="tp-journey-number">0{index + 1}</span><div><Icon name={step.icon} size={28} /><h3>{step.title}</h3><p>{step.body}</p><span className="tp-journey-detail">{step.detail}</span></div></article>)}</div>
+        </section>
 
-      <section className="tp-section tp-routine-section">
-        <div className="tp-shell tp-routine-grid">
-          <div className="tp-routine-board" data-reveal>
-            <div className="tp-routine-board-head"><span><Icon name="calendar" size={18} /> YOUR DAILY RHYTHM</span><span className="tp-routine-dot" /></div>
-            <h3>Small steps.<br /><span>Serious progress.</span></h3>
-            <div className="tp-routine-tasks">
-              {[{ icon: "book" as const, title: "Learn something new", detail: "Your syllabus. One topic at a time." }, { icon: "pen" as const, title: "Give it your best attempt", detail: "Focused, exam-style practice." }, { icon: "refresh" as const, title: "Make the learning stick", detail: "Review. Understand. Return." }].map((task, index) => <div className="tp-routine-task" key={task.title}><span><Icon name={task.icon} size={20} /></span><div><strong>{task.title}</strong><small>{task.detail}</small></div><b>0{index + 1}</b></div>)}
-            </div>
-            <div className="tp-routine-board-foot"><Icon name="target" size={18} /> Built around your goals, at your level.</div>
-          </div>
-          <div data-reveal><span className="tp-eyebrow">The TopRank way</span><h2 className="tp-routine-title">A plan you can<br />come back to.</h2><div className="tp-home-steps">{steps.map((step, index) => <div className="tp-home-step" key={step.title}><span>0{index + 1}</span><div><h3>{step.title}</h3><p>{step.body}</p></div></div>)}</div><Link href="/how-it-works" className="tp-text-link">Get to know your workspace <Icon name="arrow-right" size={17} /></Link></div>
-        </div>
-      </section>
+        <section className="tp-explore-section pb-20 lg:pb-24" aria-labelledby="explore-title">
+          <div className="tp-wide-heading grid gap-7 px-[var(--campaign-gutter)] pt-20 pb-12 md:grid-cols-[1.2fr_1fr] md:items-end md:gap-16 lg:pt-24 lg:pb-16 [&_h2]:mt-5 md:[&>p]:justify-self-end md:[&>div:last-child]:justify-self-end" data-reveal><div><span className="tp-kicker">THERE’S A PATH FOR YOUR AMBITION</span><h2 id="explore-title">Find your<br /><em>next chapter.</em></h2></div><div><p>From engineering and medicine to banking and civil services. Explore the exams and find your starting line.</p><Link href="/exams" className="tp-text-link">View all {stats.exams} exams <Icon name="arrow-right" size={18} /></Link></div></div>
+          <div className="tp-exam-directory grid px-[var(--campaign-gutter)] md:grid-cols-2 md:gap-x-12">{featured.map((exam,index) => <Link key={exam.code} href={`/exams/${exam.code.toLowerCase()}`} className="tp-directory-link flex items-center gap-5 py-7 px-2 [&>div]:flex-1 [&_h3]:mt-1"><span className="tp-directory-number">{String(index+1).padStart(2,"0")}</span><div><span>{exam.category}</span><h3>{exam.shortName ?? exam.name}</h3></div><Icon name="arrow-right" size={24} /></Link>)}</div>
+        </section>
 
-      <section className="tp-section">
-        <div className="tp-shell">
-          <div className="tp-editorial-heading" data-reveal><div><span className="tp-eyebrow">Find your direction</span><h2>One ambition.<br />A world of possibilities.</h2></div><div className="tp-catalogue-intro"><p className="tp-lede">PSC, NDA, engineering, medicine and more. Find the exam you’re working toward.</p><Link className="tp-text-link" href="/exams">Explore all exams <Icon name="arrow-right" size={17} /></Link></div></div>
-          <div className="tp-grid tp-grid-3">{featured.map((exam) => <ExamCard exam={exam} key={exam.code} />)}</div>
-        </div>
-      </section>
+        <HomeQuestions />
 
-      <section className="tp-section tp-final-section">
-        <div className="tp-shell"><div className="tp-brand-cta" data-reveal><div><span className="tp-eyebrow">Your future starts with today</span><h2>Big dreams.<br />One first step.</h2><p>Choose your exam. Find your rhythm. Make today count.</p><Link href="/register" className="tp-btn tp-btn-lg tp-btn-paper">Let’s get you started <Icon name="arrow-right" size={18} /></Link></div><div className="tp-cta-art" aria-hidden="true"><span>TOP</span><span>RANK<span className="tp-cta-star">✳</span></span><small>PREPARE. PRACTISE. PROGRESS.</small></div></div></div>
-      </section>
+        <section className="tp-begin grid gap-8 px-[var(--campaign-gutter)] pt-16 md:grid-cols-[1.4fr_1fr] md:items-end lg:pt-24 [&_h2]:mt-6 [&_.tp-btn]:mt-7" aria-labelledby="begin-title"><div><span className="tp-kicker">MAKE TODAY YOUR STARTING POINT</span><h2 id="begin-title">Your ambition.<br /><em>Let’s take it further.</em></h2></div><div><p>You don’t need to have it all figured out.<br />You just need to begin.</p><Link className="tp-btn tp-btn-lg tp-btn-paper" href="/register">Let’s get you started <Icon name="arrow-right" size={20} /></Link></div><span className="tp-begin-word" aria-hidden="true">TOPRANK</span></section>
+      </div>
     </PublicShell>
   );
 }

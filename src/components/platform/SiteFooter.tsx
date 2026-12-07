@@ -15,7 +15,7 @@ const groups = [
     title: "Platform",
     links: [
       { href: "/about", label: "About TopRank" },
-      { href: "/faq", label: "Questions & answers" },
+      { href: "/#questions", label: "Questions & answers" },
       { href: "/contact", label: "Contact" },
     ],
   },
@@ -31,7 +31,7 @@ const groups = [
 export function SiteFooter() {
   return (
     <footer className="tp-footer">
-      <div className="mx-auto w-full max-w-page px-[clamp(18px,4vw,34px)]">
+      <div className="tp-footer-inner">
         <div className="tp-footer-top"><p>A little more prepared. Every single day.</p><div className="tp-footer-focus"><Link href="/exams?q=PSC">PSC preparation ↗</Link><Link href="/exams?q=NDA">NDA preparation ↗</Link></div></div>
         <div className="grid grid-cols-1 gap-10 pt-[clamp(36px,5vw,60px)] pb-7 min-[901px]:grid-cols-2 min-[1081px]:grid-cols-[1.5fr_repeat(3,1fr)]">
           <div>

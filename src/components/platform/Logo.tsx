@@ -1,10 +1,10 @@
 import Image from "next/image";
 
-/** The supplied wordmark, losslessly converted to WebP. */
+/** The original supplied artwork, with its white background removed. */
 export function Logo() {
   return (
     <span className="tp-logo-plate">
-      <Image src="/brand/toprank-logo.webp" alt="TopRank AI Private Limited" width={252} height={59} unoptimized className="tp-logo-image" />
+      <Image src="/brand/toprank-logo.webp" alt="TopRank AI Private Limited" width={254} height={61} unoptimized className="tp-logo-image" />
     </span>
   );
 }
