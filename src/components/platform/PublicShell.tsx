@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { getCurrentUser } from "@/server/auth/session";
 import { RevealProvider } from "./RevealProvider";
 import { SiteFooter } from "./SiteFooter";
@@ -7,7 +6,7 @@ import { SiteHeader } from "./SiteHeader";
 export async function getViewer() {
   try {
     const user = await getCurrentUser(true);
-    return user ? { name: user.name, role: user.role as string } : null;
+    return user ? { role: user.role as string, requiresLegalConsent: user.requiresLegalConsent } : null;
   } catch {
     return null;
   }

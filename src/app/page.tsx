@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { ExamSymbol } from "@/components/platform/ExamIdentity";
 import Link from "next/link";
 import { Icon } from "@/components/platform/Icon";
 import { PublicShell } from "@/components/platform/PublicShell";
@@ -11,7 +12,7 @@ export const dynamic = "force-dynamic";
 const dailySteps = [
   { number: "01", title: "Know your next move.", body: "Choose your exam and see the syllabus, paper pattern and topics that matter.", label: "Find your exam", href: "/exams", icon: "compass" as const },
   { number: "02", title: "Put your knowledge to work.", body: "Build a routine with timed papers and focused study. A little progress, every day.", label: "See how practice works", href: "/how-it-works#step-2", icon: "pen" as const },
-  { number: "03", title: "Come back stronger.", body: "Understand your answers, revisit weak topics and see what your effort adds up to.", label: "Understand your progress", href: "/how-it-works#step-3", icon: "chart" as const },
+  { number: "03", title: "Come back stronger.", body: "Understand your answers, revisit weak topics and see what your effort adds up to.", label: "Understand your progress", href: "/progress-method", icon: "chart" as const },
 ];
 
 export default async function HomePage() {
@@ -68,10 +69,10 @@ export default async function HomePage() {
               </form>
             </div>
           </div>
-          <div className="tp-pathway-index mt-12 grid md:grid-cols-2 xl:grid-cols-3">
-            {directory.categories.map((category, index) => (
+          <div className="tp-pathway-index mt-10 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {directory.categories.map((category) => (
               <Link key={category.slug} href={`/exams?category=${category.slug}`} className="tp-pathway-row group flex items-center gap-4">
-                <span className="tp-pathway-number">{String(index + 1).padStart(2, "0")}</span>
+                <span className="tp-pathway-symbol"><ExamSymbol category={category.slug} size={25}/></span>
                 <div className="min-w-0 flex-1"><h3>{category.name}</h3><p>{category.count} exam {category.count === 1 ? "pathway" : "pathways"}</p></div>
                 <Icon name="arrow-right" size={20} className="shrink-0 transition-transform group-hover:-rotate-45" />
               </Link>
@@ -100,12 +101,12 @@ export default async function HomePage() {
           </Link>
         </section>
 
-        <section className="tp-daily-story px-[var(--page-gutter)] py-16 lg:py-24" aria-labelledby="daily-story-title">
+        <section className="tp-daily-story px-[var(--page-gutter)] py-14 lg:py-16" aria-labelledby="daily-story-title">
           <div className="grid gap-8 md:grid-cols-2 md:items-end">
             <div><span className="tp-section-label">A ROUTINE THAT MOVES YOU FORWARD</span><h2 id="daily-story-title" className="tp-editorial-title mt-5">Small steps.<br /><em>Serious progress.</em></h2></div>
             <p className="max-w-[400px] text-sm leading-7 text-muted md:justify-self-end">You bring the commitment. TopRank connects what to study, where to practise and what to improve next.</p>
           </div>
-          <div className="tp-daily-timeline mt-12 grid gap-8 lg:grid-cols-3 lg:gap-12">
+          <div className="tp-daily-timeline mt-10 grid gap-5 lg:grid-cols-3">
             {dailySteps.map(step => (
               <article key={step.number} className="tp-daily-step">
                 <div className="tp-step-rule"><span>{step.number}</span><Icon name={step.icon} size={24} /></div>
@@ -115,7 +116,7 @@ export default async function HomePage() {
               </article>
             ))}
           </div>
-          <div className="tp-evidence-strip mt-14 grid grid-cols-2 gap-8 border-t border-line pt-10 md:grid-cols-4">
+          <div className="tp-evidence-strip mt-8 grid grid-cols-2 gap-8 md:grid-cols-4">
             {[[stats.exams, "Preparation pathways"], [stats.topics.toLocaleString("en-IN"), "Syllabus topics"], [stats.questions.toLocaleString("en-IN"), "Reviewed questions"], [directory.exams.length, "Directory entries"]].map(([value, label]) => <div key={label}><strong>{value}</strong><span>{label}</span></div>)}
           </div>
         </section>

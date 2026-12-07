@@ -6,20 +6,25 @@ import { useEffect, useRef, useState } from "react";
 import { Icon } from "./Icon";
 import { Logo } from "./Logo";
 import { ThemeCycle } from "./ThemeCycle";
+import { observeViewerSession, type NavigationViewer } from "./session-navigation";
 
 const links = [
   { href: "/exams", label: "Exams" },
   { href: "/how-it-works", label: "How it works" },
   { href: "/about", label: "About" },
-  { href: "/#questions", label: "Questions" },
 ];
 
-export type HeaderUser = { name: string; role: string } | null;
+export type HeaderUser = NavigationViewer;
 
 export function SiteHeader({ user }: { user: HeaderUser }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [viewer, setViewer] = useState(user);
   const menuButton = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => setViewer(user), [user]);
+
+  useEffect(() => observeViewerSession(setViewer, { window, document, fetch }), [pathname]);
 
   useEffect(() => {
     setOpen(false);
@@ -27,7 +32,10 @@ export function SiteHeader({ user }: { user: HeaderUser }) {
 
   // The public site deliberately stays public for administrators. They have a
   // separate console at /login/admin that is not linked from public pages.
-  const workspace = user && user.role !== "PLATFORM_ADMIN" ? "/app" : null;
+  const candidate = viewer?.role === "CANDIDATE" || viewer?.role === "STUDENT";
+  const workspace = candidate && !viewer?.requiresLegalConsent ? "/app" : null;
+  const account = viewer && (viewer.requiresLegalConsent || viewer.role === "PARENT") ? "/account/consent" : null;
+  const accountLabel = viewer?.requiresLegalConsent ? "Finish account setup" : "My account";
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
   return (
@@ -54,6 +62,8 @@ export function SiteHeader({ user }: { user: HeaderUser }) {
           <ThemeCycle />
           {workspace ? (
             <Link className="tp-btn tp-btn-sm tp-workspace-link hidden min-[641px]:inline-flex" href={workspace}>My workspace</Link>
+          ) : account ? (
+            <Link className="tp-btn tp-btn-sm hidden min-[641px]:inline-flex" href={account}>{accountLabel}</Link>
           ) : (
             <>
               <Link className="tp-btn tp-btn-ghost tp-btn-sm hidden min-[641px]:inline-flex" href="/login">Sign in</Link>
@@ -94,6 +104,8 @@ export function SiteHeader({ user }: { user: HeaderUser }) {
           ))}
           {workspace ? (
             <Link className="rounded-sm px-3.5 py-3 font-semibold text-muted hover:bg-surface-3 hover:text-ink" href={workspace}>My workspace</Link>
+          ) : account ? (
+            <Link className="rounded-sm px-3.5 py-3 font-semibold text-muted hover:bg-surface-3 hover:text-ink" href={account}>{accountLabel}</Link>
           ) : (
             <>
               <Link className="rounded-sm px-3.5 py-3 font-semibold text-muted hover:bg-surface-3 hover:text-ink" href="/login">Sign in</Link>

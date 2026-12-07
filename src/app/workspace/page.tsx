@@ -8,7 +8,7 @@ export default async function Page() {
   // Navigation is not authorization: each destination rechecks its own scope.
   switch (user.role) {
     case "CANDIDATE":
-    case "STUDENT": redirect("/home");
+    case "STUDENT": redirect("/app");
     case "PARENT": redirect("/account/consent");
     case "PLATFORM_ADMIN": redirect("/admin");
     default: redirect("/unauthorized");

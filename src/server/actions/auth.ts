@@ -173,7 +173,7 @@ export async function logoutUser() {
   // Public pages are cached as server components; clear the layout cache so the
   // header immediately renders as signed-out after an administrator signs out.
   revalidatePath("/", "layout");
-  redirect("/");
+  redirect("/login");
 }
 
 export async function loginAdmin(raw: { email: string; password: string }): Promise<AuthActionResult> {

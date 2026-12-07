@@ -16,7 +16,10 @@ export const metadata = {
 
 export default async function LoginPage() {
   const user = await getCurrentUser(true);
-  if (user && !user.requiresLegalConsent) redirect(user.role === "PLATFORM_ADMIN" ? "/admin" : "/app");
+  if (user) {
+    if (user.requiresLegalConsent || user.role === "PARENT") redirect("/account/consent");
+    redirect(user.role === "PLATFORM_ADMIN" ? "/admin" : "/app");
+  }
 
   return (
     <div className="tp-register-stage">

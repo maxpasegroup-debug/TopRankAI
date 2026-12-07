@@ -1,27 +1,96 @@
+import Image from "next/image";
 import Link from "next/link";
-import { Icon } from "@/components/platform/Icon";
+import { Icon, type IconName } from "@/components/platform/Icon";
 import { PublicShell } from "@/components/platform/PublicShell";
-import { PageHeading } from "@/components/platform/PageHeading";
-import { EditorialCta } from "@/components/platform/EditorialCta";
-import { getPlatformStats } from "@/server/platform/public";
-export const dynamic = "force-dynamic";
-export const metadata = {title:"About",description:"A preparation platform built around clear goals, focused practice and honest progress."};
-const principles = [
- ["Your effort, made visible.","See your marks, accuracy and topic progress from the work you actually complete."],
- ["Good questions come first.","Practice papers draw from a reviewed question bank, with explanations to help you understand your answers."],
- ["A plan that belongs to you.","Choose your exams, your level and your study time. Adjust the plan as your preparation grows."],
- ["Clarity you can trust.","Exam information links to official sources. Confirmed dates and recorded progress are clearly distinguished from what is still unknown."]
+
+export const metadata = {
+  title: "About TopRank AI",
+  description: "Meet TopRank AI: our purpose, mission and vision for clearer exam preparation, meaningful practice and progress you can understand.",
+};
+
+const method: { icon: IconName; title: string; body: string }[] = [
+  { icon: "compass", title: "Find your direction", body: "Explore your exam, understand the syllabus and choose a preparation level that fits you." },
+  { icon: "pen", title: "Build your practice", body: "Make time for a daily paper. Practise answering questions with the focus of a timed sitting." },
+  { icon: "chart", title: "Understand your result", body: "Review your marks, accuracy and answers to see what is working and what needs attention." },
+  { icon: "book", title: "Return with a plan", body: "Revisit mistakes, study the relevant topics and turn each attempt into a useful next step." },
 ];
-export default async function AboutPage(){
- const stats=await getPlatformStats();
- return <PublicShell className="tp-about-page">
-  <PageHeading eyebrow="ABOUT TOPRANK AI" title="Big ambitions." accent="Everyday progress." description="Preparation is a personal journey. We’re here to bring a little more direction to the work you put in, one day at a time."/>
-  <section className="tp-about-statement grid gap-10 px-[var(--page-gutter)] py-12 md:grid-cols-2 md:items-center lg:py-20">
-   <div><span className="tp-kicker">WHY WE’RE HERE</span><h2 className="mt-6 text-[clamp(34px,4vw,60px)] font-semibold leading-[1.1] tracking-[-.04em]">For the person<br/>who keeps<br/><span>showing up.</span></h2></div>
-   <div className="max-w-[520px] space-y-5 text-[15px] leading-[1.9]"><p>Your first attempt or your next one. A new direction or a long-held goal. Meaningful preparation begins with knowing what to do today.</p><p>TopRank brings your exam syllabus, timed practice, revision and progress into one place. Take a paper. Understand the result. Return to the topics that need your attention.</p><p>Build a routine that works around your life, with a preparation level and daily schedule you can change as you go.</p><Link className="tp-text-link" href="/how-it-works">See the preparation journey <Icon name="arrow-right" size={18}/></Link></div>
-  </section>
-  <section className="tp-public-stat-strip grid grid-cols-2 gap-8 px-[var(--page-gutter)] py-10 md:grid-cols-4">{[[stats.exams,"Exam pathways"],[stats.topics.toLocaleString("en-IN"),"Syllabus topics"],[stats.questions.toLocaleString("en-IN"),"Reviewed questions"],[stats.achievements,"Achievements"]].map(([value,label])=><div key={label}><strong className="block text-[clamp(32px,4vw,54px)] font-semibold tracking-[-.04em]">{value}</strong><span className="mt-2 block text-xs text-muted">{label}</span></div>)}</section>
-  <section className="grid gap-10 px-[var(--page-gutter)] py-14 lg:grid-cols-[.8fr_1.2fr] lg:gap-20 lg:py-20"><div><span className="tp-kicker text-brand">WHAT WE BELIEVE</span><h2 className="mt-5 text-[clamp(32px,3.4vw,50px)] font-semibold leading-tight tracking-[-.035em]">A clear path.<br/>An honest measure.</h2></div><div>{principles.map(([title,body],index)=><article key={title} className="grid grid-cols-[38px_1fr] gap-5 border-t border-line py-7"><span className="text-sm text-brand">0{index+1}</span><div><h3 className="text-xl font-semibold tracking-[-.02em]">{title}</h3><p className="mt-3 text-sm leading-relaxed text-muted">{body}</p></div></article>)}</div></section>
-  <EditorialCta/>
- </PublicShell>;
+
+const commitments: { icon: IconName; title: string; body: string }[] = [
+  { icon: "target", title: "Progress that means something", body: "Your progress comes from the work you complete: papers attempted, answers reviewed and syllabus topics studied." },
+  { icon: "shield", title: "Clarity in every score", body: "Your marks are calculated from the answer key and marking rules. AI can help interpret your results; it does not decide your objective score." },
+  { icon: "calendar", title: "Room for your real life", body: "Choose your exams, preparation level and daily study time. Adjust them as your routine and confidence change." },
+  { icon: "layers", title: "Context behind the content", body: "Reviewed questions, explanations and syllabus sources help you understand what you are learning. Our support channels give you a way to flag a correction." },
+];
+
+export default function AboutPage() {
+  return (
+    <PublicShell className="tp-about-story-page">
+      <section className="tp-about-hero" aria-labelledby="about-title">
+        <div className="tp-about-hero-copy">
+          <span className="tp-about-eyebrow"><span /> ABOUT TOPRANK AI</span>
+          <h1 id="about-title">Ambition deserves<br /><span>a clear way forward.</span></h1>
+          <p className="tp-about-intro">We bring structure to the work behind your next exam — so you can spend less time figuring out where to begin, and more time preparing.</p>
+          <p className="tp-about-hero-note">A first attempt. A fresh start. The next step in your career. Your goal is personal. Your preparation should make room for it.</p>
+          <div className="tp-about-hero-actions">
+            <Link className="tp-btn tp-btn-primary" href="/exams">Explore your exam <Icon name="arrow-right" size={18} /></Link>
+            <a className="tp-text-link" href="#our-purpose">What we stand for <Icon name="chevron-down" size={17} /></a>
+          </div>
+          <div className="tp-about-identity"><span className="tp-about-identity-mark" aria-hidden="true"><Icon name="cap" size={21} /></span><div><strong>TOP RANK AI PRIVATE LIMITED</strong><span>Built around the learner. Focused on preparation.</span></div></div>
+        </div>
+        <figure className="tp-about-hero-figure">
+          <div className="tp-about-photo">
+            <Image src="/brand/about-learning.webp" alt="" fill unoptimized sizes="(max-width: 900px) 100vw, 52vw" loading="eager" fetchPriority="high" />
+          </div>
+          <div className="tp-about-photo-note"><Icon name="book" size={19} /><span>Everyday effort.<br /><strong>Lasting possibility.</strong></span></div>
+          <figcaption><span>THE REASON WE BUILD</span><p>Behind every exam is a person with a future in mind.</p></figcaption>
+        </figure>
+      </section>
+
+      <section id="our-purpose" className="tp-about-purpose" aria-labelledby="purpose-title">
+        <div className="tp-about-section-heading" data-reveal>
+          <div><span className="tp-about-eyebrow">OUR PURPOSE</span><h2 id="purpose-title">Make preparation<br />feel more possible.</h2></div>
+          <p>A large syllabus can feel overwhelming. TopRank brings the pieces together: your exam, a daily practice routine, focused revision and a record of your progress. Each part helps you answer one useful question: <strong>what should I work on next?</strong></p>
+        </div>
+        <div className="tp-about-purpose-grid">
+          <article className="tp-about-mission" data-reveal>
+            <div className="tp-about-principle-top"><span>01 / OUR MISSION</span><Icon name="compass" size={30} /></div>
+            <h3>Give every learner<br />a clear next step.</h3>
+            <p>Our mission is to make exam preparation easier to navigate through a structured syllabus, purposeful practice and feedback that learners can act on.</p>
+            <div className="tp-about-principle-foot"><span>Clarity</span><span>Consistency</span><span>Confidence</span></div>
+          </article>
+          <article className="tp-about-vision" data-reveal data-reveal-delay="0.08">
+            <div className="tp-about-principle-top"><span>02 / OUR VISION</span><Icon name="flag" size={30} /></div>
+            <h3>A fairer starting<br />point for ambition.</h3>
+            <p>We want learners at every stage of life to feel equipped to pursue their goals, with a preparation routine they can understand, adapt and sustain.</p>
+            <div className="tp-about-principle-foot"><span>Your pace</span><span>Your direction</span><span>Your possibility</span></div>
+          </article>
+        </div>
+      </section>
+
+      <section className="tp-about-method" aria-labelledby="method-title">
+        <div className="tp-about-method-heading" data-reveal><div><span className="tp-about-eyebrow">PURPOSE, PUT INTO PRACTICE</span><h2 id="method-title">One connected preparation routine.</h2></div><Link className="tp-text-link" href="/how-it-works">See how TopRank works <Icon name="arrow-right" size={18} /></Link></div>
+        <ol className="tp-about-method-list">
+          {method.map((step, index) => <li key={step.title} data-reveal data-reveal-delay={index * 0.05}>
+            <div className="tp-about-method-marker"><span className="tp-about-method-icon"><Icon name={step.icon} size={25} /></span><span className="tp-about-method-number">0{index + 1}</span></div>
+            <h3>{step.title}</h3><p>{step.body}</p>
+          </li>)}
+        </ol>
+      </section>
+
+      <section className="tp-about-commitments" aria-labelledby="commitments-title">
+        <div className="tp-about-commitment-intro" data-reveal>
+          <span className="tp-about-eyebrow">WHAT YOU CAN EXPECT</span>
+          <h2 id="commitments-title">Useful support.<br /><span>Honest progress.</span></h2>
+          <p>Technology has a place in preparation when it helps you learn, makes your next step clearer and respects the effort you put in.</p>
+          <Link className="tp-text-link" href="/contact">Share a suggestion <Icon name="arrow-right" size={18} /></Link>
+        </div>
+        <div className="tp-about-commitment-list">{commitments.map((item) => <article key={item.title} data-reveal><span className="tp-about-commitment-icon"><Icon name={item.icon} size={23} /></span><div><h3>{item.title}</h3><p>{item.body}</p></div></article>)}</div>
+      </section>
+
+      <section className="tp-about-company" aria-labelledby="company-title">
+        <div className="tp-about-company-copy"><span className="tp-about-eyebrow">THE COMPANY BEHIND THE PLATFORM</span><h2 id="company-title">TOP RANK AI<br />PRIVATE LIMITED</h2><p>We build TopRank AI around a simple commitment: help learners turn a long-term exam goal into focused work they can do today.</p><div className="tp-about-company-links"><Link href="/privacy">Privacy</Link><Link href="/terms">Terms of use</Link><Link href="/contact">Contact & support <Icon name="arrow-right" size={16} /></Link></div></div>
+        <div className="tp-about-next"><span className="tp-about-next-icon"><Icon name="compass" size={29} /></span><h3>Your next chapter<br />starts with a direction.</h3><p>Explore the exams, understand your options and find your starting point.</p><Link className="tp-btn tp-btn-primary" href="/exams">Find your exam <Icon name="arrow-right" size={18} /></Link></div>
+      </section>
+    </PublicShell>
+  );
 }

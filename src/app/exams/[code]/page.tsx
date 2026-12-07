@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { ExamGuideHero } from "@/components/platform/ExamGuideHero";
+import { ExamGuideBody } from "@/components/platform/ExamGuideBody";
 import { ExamOverview } from "@/components/platform/ExamOverview";
 import { getDirectoryExam, getExamDirectory } from "@/server/platform/exam-directory";
 import { canonicalExamCode } from "@/shared/exam-directory";
@@ -27,67 +29,19 @@ export default async function ExamDetailPage({ params }: { params: Promise<{ cod
     return <ExamOverview exam={entry} related={related}/>;
   }
   const { exam, subjects, dates, topicCount } = data;
-  const primaryPart = exam.parts[0] ?? null;
+  const entry = await getDirectoryExam(code);
+  if (!entry) notFound();
 
   return (
     <PublicShell className="tp-exam-detail-page">
-      <section className="tp-exam-section">
+      <ExamGuideHero exam={entry}/>
+      <ExamGuideBody exam={entry}/>
+      <section id="practice-details" className="tp-exam-section tp-practice-detail">
         <div className="tp-shell">
-          <div className="tp-row tp-gap-8 tp-small tp-muted" style={{ marginBottom: 20 }}>
-            <Link href="/exams" className="tp-link">Exams</Link>
-            <Icon name="chevron-right" size={14} />
-            <span>{exam.category}</span>
-          </div>
-
-          <div className="tp-exam-overview grid gap-10 lg:grid-cols-[1.35fr_1fr] lg:gap-16">
-            <div>
-              <span className="tp-pill tp-pill-brand">{exam.category}</span>
-              <h1 style={{ fontSize: "clamp(32px, 4.4vw, 52px)", letterSpacing: "-0.035em", margin: "16px 0 12px" }}>{exam.name}</h1>
-              <p className="tp-lede" style={{ maxWidth: 640 }}>{exam.description}</p>
-              <div className="tp-row tp-gap-8 tp-wrap tp-mt-24">
-                {exam.subjectNames.map((subject) => <span className="tp-pill" key={subject}>{subject}</span>)}
-              </div>
-              <div className="tp-hero-actions">
-                <Link className="tp-btn tp-btn-lg" href={`/register?exam=${encodeURIComponent(exam.code)}`}>Prepare for {exam.shortName ?? exam.name}</Link>
-                <Link className="tp-btn tp-btn-ghost tp-btn-lg" href="/how-it-works">How the daily loop works</Link>
-              </div>
-            </div>
-
-            <aside className="tp-exam-facts-panel p-6 lg:p-9">
-              <h3 style={{ fontSize: 17, marginBottom: 16 }}>Paper snapshot</h3>
-              <div className="tp-stack tp-gap-12">
-                {[
-                  ["Duration", `${primaryPart?.durationMinutes ?? exam.durationMinutes} minutes`],
-                  ["Total questions", `${primaryPart?.totalQuestions ?? exam.totalQuestions}`],
-                  ["Total marks", primaryPart ? `${primaryPart.totalMarks}` : `+${exam.positiveMarks} per correct`],
-                  ["Daily papers", "1–8 · start time per exam"],
-                  ["Marking", `+${exam.positiveMarks} / −${exam.negativeMarks}`],
-                  ["Paper variants", `${exam.parts.length || 1}`],
-                  ["Syllabus topics", topicCount.toLocaleString("en-IN")],
-                  ["Reviewed questions", `${exam.questionCount}`],
-                ].map(([label, value]) => (
-                  <div className="tp-snapshot-row tp-small" key={label}>
-                    <span className="tp-muted">{label}</span>
-                    <span style={{ fontWeight: 650 }}>{value}</span>
-                  </div>
-                ))}
-              </div>
-              {exam.officialUrl ? (
-                <>
-                  <div className="tp-divider" style={{ margin: "18px 0" }} />
-                  <a className="tp-btn tp-btn-soft tp-btn-block" href={exam.officialUrl} target="_blank" rel="noopener noreferrer">
-                    Official website <Icon name="arrow-right" size={15} />
-                  </a>
-                </>
-              ) : null}
-            </aside>
-          </div>
-
-          {exam.markingNote ? (
-            <div className="tp-note tp-mt-32" style={{ maxWidth: 900 }}>
-              <strong>Marking model.</strong> {exam.markingNote}
-            </div>
-          ) : null}
+          <span className="tp-section-label">AVAILABLE ON TOPRANK</span>
+          <div className="tp-guide-section-head"><div><h2>Put your preparation into practice.</h2><p className="tp-small tp-muted">{topicCount.toLocaleString("en-IN")} syllabus topics · {exam.questionCount} reviewed questions · {exam.parts.length || 1} paper variants</p></div>
+          <Link className="tp-btn" href={"/register?exam="+encodeURIComponent(exam.code)}>Start preparing <Icon name="arrow-right" size={18}/></Link></div>
+          <p className="tp-small tp-muted">Choose your level and daily schedule in your account. Full mocks follow verified patterns when the reviewed question bank covers every section; shorter practice sets are clearly labelled.</p>
         </div>
       </section>
 

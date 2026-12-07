@@ -14,6 +14,7 @@ export const dynamic = "force-dynamic";
 export default async function CandidateLayout({ children }: { children: React.ReactNode }) {
   const user = await requireAuth();
   if (user.role === "PLATFORM_ADMIN") redirect("/admin");
+  if (user.role !== "CANDIDATE" && user.role !== "STUDENT") redirect("/account/consent");
 
   const [exams, active, subscription] = await Promise.all([
     getCandidateExams(user.id),

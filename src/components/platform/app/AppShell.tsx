@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
+import { useFormStatus } from "react-dom";
 import { Icon, type IconName } from "../Icon";
 import { Logo } from "../Logo";
 import { ThemeCycle } from "../ThemeCycle";
@@ -11,6 +12,16 @@ import { setActiveExam } from "@/server/actions/platform";
 import { toast } from "../AppToaster";
 
 export type ShellExam = { code: string; label: string; level: string };
+
+function SignOutButton() {
+  const { pending } = useFormStatus();
+  return (
+    <button className="tp-side-link" type="submit" disabled={pending} aria-busy={pending} style={{ width: "100%", border: 0, background: "transparent", cursor: pending ? "wait" : "pointer" }}>
+      <Icon name="logout" />
+      <span>{pending ? "Signing out…" : "Sign out"}</span>
+    </button>
+  );
+}
 
 const navGroups: { label: string; items: { href: string; label: string; icon: IconName; exact?: boolean }[] }[] = [
   {
@@ -100,7 +111,7 @@ export function AppShell({ user, exams, activeCode, unread, pro, planName, child
     <div className="tp-app tp-student-workspace" data-page={pathname.split("/")[2] ?? "dashboard"}>
       {open ? <div className="tp-sidebar-scrim" onClick={() => setOpen(false)} aria-hidden="true" /> : null}
       <aside className="tp-sidebar" data-open={open}>
-        <Link className="tp-brand" href="/" aria-label="TopRank AI home">
+        <Link className="tp-brand" href="/app" aria-label="TopRank AI workspace">
           <Logo />
         </Link>
 
@@ -144,10 +155,7 @@ export function AppShell({ user, exams, activeCode, unread, pro, planName, child
             </div>
           </div>
           <form action={logoutUser}>
-            <button className="tp-side-link" type="submit" style={{ width: "100%", border: 0, background: "transparent", cursor: "pointer" }}>
-              <Icon name="logout" />
-              <span>Sign out</span>
-            </button>
+            <SignOutButton />
           </form>
         </div>
       </aside>

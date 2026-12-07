@@ -1,21 +1,13 @@
 import Link from "next/link";
 import { Icon } from "./Icon";
 import { PublicShell } from "./PublicShell";
+import { ExamGuideHero } from "./ExamGuideHero";
+import { ExamGuideBody } from "./ExamGuideBody";
+import { ExamSymbol } from "./ExamIdentity";
 import { directoryHref, examHref, type DirectoryExam } from "@/shared/exam-directory";
 
 export function ExamOverview({ exam, related }: { exam: DirectoryExam; related: DirectoryExam[] }) {
-  return <PublicShell className="tp-directory-detail">
-    <section className="tp-directory-overview px-[var(--page-gutter)] py-8 md:py-12">
-      <nav aria-label="Breadcrumb" className="mb-10 flex flex-wrap items-center gap-2 text-xs text-muted"><Link className="tp-link" href="/exams">Exams</Link><span>/</span><Link className="tp-link" href={directoryHref({category:exam.category})}>{exam.categoryName}</Link></nav>
-      <div className="grid gap-10 lg:grid-cols-[1.5fr_1fr] lg:gap-20">
-        <div><span className="tp-section-label">{exam.kind === "family" ? "EXAM FAMILY" : exam.kind === "qualification" ? "PROFESSIONAL QUALIFICATION" : "EXAM OVERVIEW"}{exam.state ? ` · ${exam.state}` : ""}</span><h1 className="mt-5 max-w-4xl text-[clamp(34px,4vw,62px)] font-semibold leading-[1.12] tracking-[-.04em]">{exam.name}</h1><p className="mt-6 max-w-2xl text-[15px] leading-8 text-muted">{exam.summary}</p><dl className="mt-8 border-t border-line pt-5 text-sm"><dt className="text-xs text-muted">Conducting body</dt><dd className="mt-2 ml-0 font-semibold">{exam.authority}</dd></dl></div>
-        <aside className="tp-overview-availability self-start p-7 md:p-9"><span className="tp-availability">Information only</span><h2 className="mt-5 text-2xl font-semibold tracking-tight">Know your options.<br/>Plan your next step.</h2><p className="mt-4 text-sm leading-7 text-muted">Preparation for {exam.name} is not currently published on TopRank. This page helps you explore the exam; it does not enrol you in a practice course.</p><Link className="tp-btn mt-6" href="/exams?mode=preparation">Find available preparation <Icon name="arrow-right" size={16}/></Link></aside>
-      </div>
-    </section>
-    <section className="grid gap-8 px-[var(--page-gutter)] py-12 md:grid-cols-[.8fr_1.2fr] md:gap-20">
-      <div><span className="tp-section-label">BEFORE YOU APPLY</span><h2 className="mt-4 text-3xl font-semibold tracking-tight">Start with the<br/>right information.</h2></div>
-      <div><ol className="tp-overview-checks">{[["Check the exact notification",exam.kind==="family"?"This is a group of examinations. Identify the post or programme you want before checking its rules.":"Confirm the exam cycle and the programme or post in the latest bulletin."],["Confirm your eligibility","Check the required qualification, age rules, category provisions and any domicile conditions for your chosen entry."],["Read the pattern and dates","Use the current official syllabus, selection stages and application calendar. This overview does not publish unverified dates or a guessed paper pattern."]].map(([title,body],index)=><li key={title} className="grid grid-cols-[28px_1fr] gap-4 border-t border-line py-6"><span className="text-xs font-semibold text-brand">0{index+1}</span><div><h3 className="font-semibold">{title}</h3><p className="mt-2 text-sm leading-7 text-muted">{body}</p></div></li>)}</ol>{exam.officialUrl?<a className="tp-text-link mt-3" href={exam.officialUrl} target="_blank" rel="noopener noreferrer">Official reference <span aria-hidden="true">↗</span><span className="tp-sr"> (opens an external site in a new tab)</span></a>:null}</div>
-    </section>
-    <section className="tp-related-exams px-[var(--page-gutter)] py-12"><div className="mb-6 flex flex-wrap items-end justify-between gap-5"><h2 className="text-3xl font-semibold tracking-tight">Explore more directions</h2><Link className="tp-text-link" href={directoryHref({category:exam.category})}>All {exam.categoryName.toLowerCase()} <Icon name="arrow-right" size={16}/></Link></div><div className="grid gap-x-10 md:grid-cols-3">{related.map(item=><Link className="border-t border-line py-6" key={item.code} href={examHref(item.code)}><span className="text-xs text-muted">{item.preparation?"Preparation available":"Overview"}</span><h3 className="mt-3 flex items-start justify-between gap-4 text-lg font-semibold">{item.preparation?.shortName??item.name}<Icon name="arrow-right" className="mt-1 shrink-0" size={18}/></h3></Link>)}</div></section>
-  </PublicShell>;
+ return <PublicShell className="tp-directory-detail"><ExamGuideHero exam={exam}/><ExamGuideBody exam={exam}/>
+ <section className="tp-guide-related"><div className="tp-guide-section-head"><h2>Keep exploring</h2><Link className="tp-text-link" href={directoryHref({category:exam.category})}>More in {exam.categoryName.toLowerCase()}<Icon name="arrow-right" size={17}/></Link></div><div>{related.map(item=><Link key={item.code} href={examHref(item.code)}><span className="tp-result-symbol"><ExamSymbol category={item.category} size={26}/></span><span><small>{item.preparation ? "Preparation available" : "Exam guide"}</small><strong>{item.preparation?.shortName ?? item.name}</strong></span><Icon name="arrow-right" size={19}/></Link>)}</div></section>
+ </PublicShell>;
 }
