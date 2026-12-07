@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { BrandPhoto } from "./BrandPhoto";
 import { Icon, type IconName } from "./Icon";
 
 const identities: Record<string, { icon: IconName; label: string; image: string; alt: string }> = {
@@ -30,7 +30,7 @@ export function ExamIdentity({ category, code, state }: { category: string; code
   const identity = identities[category] ?? identities["university-admissions"];
   const src = identity.image === "learning" ? "/brand/about-learning.webp" : identity.image === "campus" ? "/brand/future-campus.webp" : `/brand/exams/${identity.image}.webp`;
   return <figure className="tp-exam-photo">
-    <Image src={src} alt={identity.alt} fill sizes="100vw" quality={90} loading="eager" className="tp-exam-photo-image" />
+    <BrandPhoto src={src} alt={identity.alt} sizes="100vw" loading="eager" fetchPriority="high" className="tp-exam-photo-image" />
     <div className="tp-exam-photo-shade" />
     <figcaption>
       <span className="tp-exam-photo-location"><Icon name="map-pin" size={14}/>{state ?? "Across India"}</span>

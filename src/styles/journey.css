@@ -1,4 +1,5 @@
 /* Shared navigation, photographic exam guides and the preparation journey. */
+.tp-journey-picture img { width: 100%; height: 100%; position: absolute; inset: 0; }
 .tp-register-stage > .tp-site-header { width: 100%; max-width: none; padding: 0; margin: 0; }
 .tp-header-inner { width: 100%; }
 @media(min-width:901px) {
@@ -275,3 +276,11 @@
  .tp-journey-picture { position: absolute; height: auto; }
 }
 @media(prefers-reduced-motion:reduce) { .tp-journey-picture { transition: none; } }
+/* Show complete exam photographs, without cropping faces. */
+.tp-exam-photo { height: auto; }
+.tp-exam-photo-image { display: block; width: 100%; height: auto; object-fit: contain; }
+@media(max-width:767px) {
+ .tp-exam-photo figcaption { position: relative; left: auto; right: auto; bottom: auto; padding: 20px var(--page-gutter); background: #211820; }
+ .tp-exam-photo-shade { display: none; }
+ .tp-exam-photo strong { font-size: clamp(25px,7vw,36px); overflow-wrap: anywhere; }
+}

@@ -1,8 +1,8 @@
 "use client";
 
-import Image from "next/image";
+import { BrandPhoto } from "./BrandPhoto";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "./Icon";
 
 const slides = [
@@ -14,6 +14,14 @@ const slides = [
 
 export function HeroCarousel() {
   const [active, setActive] = useState(0);
+  const [paused, setPaused] = useState(false);
+  useEffect(() => {
+    if (paused || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const timer = window.setInterval(() => {
+      if (!document.hidden) setActive(value => (value + 1) % slides.length);
+    }, 6500);
+    return () => window.clearInterval(timer);
+  }, [paused, active]);
   const touch = useRef<{x: number; y: number} | null>(null);
   const slide = slides[active];
   const change = (offset: number) => setActive(value => (value + offset + slides.length) % slides.length);
@@ -28,11 +36,11 @@ export function HeroCarousel() {
     }}>
       <div className="tp-journey-media">
         {slides.map((item,index)=><div className="tp-journey-picture" data-active={index===active} aria-hidden={index!==active} key={item.key}>
-          <Image src={`/brand/journeys/${item.key}.webp`} alt={item.alt} fill sizes="100vw" quality={90} loading="eager" fetchPriority={index===0 ? "high" : "low"} style={{objectPosition:index===0?"70% 44%":"70% top"}} />
+          <BrandPhoto src={`/brand/journeys/${item.key}.webp`} alt={item.alt} sizes="100vw" loading="eager" fetchPriority={index===0 ? "high" : "low"} style={{objectPosition:index===0?"70% 44%":"70% top"}} />
         </div>)}
       </div>
       <div className="tp-journey-shade" aria-hidden="true"/>
-      <div className="tp-journey-copy" aria-live="polite" aria-atomic="true">
+      <div className="tp-journey-copy" aria-live={paused ? "polite" : "off"} aria-atomic="true" onFocusCapture={()=>setPaused(true)}>
         <div key={slide.key} className="tp-journey-copy-inner">
           <span className="tp-journey-eyebrow"><span/>{slide.eyebrow}</span>
           <h1>{slide.title}<em>{slide.accent}</em></h1>
@@ -43,6 +51,7 @@ export function HeroCarousel() {
       </div>
     </div>
     <div className="tp-journey-controls">
+      <button type="button" className="tp-btn tp-btn-ghost tp-btn-sm" aria-pressed={paused} onClick={()=>setPaused(value=>!value)}>{paused ? "Play" : "Pause"}</button>
       <div className="tp-journey-picker" role="group" aria-label="Choose your life stage">
         {slides.map((item,index)=><button key={item.key} type="button" aria-pressed={index===active} onClick={()=>setActive(index)}><span>0{index+1}</span>{item.label}</button>)}
       </div>
