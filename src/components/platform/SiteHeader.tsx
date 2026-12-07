@@ -4,10 +4,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Icon } from "./Icon";
-import { LogoMark } from "./Logo";
+import { Logo } from "./Logo";
 import { ThemeCycle } from "./ThemeCycle";
 
 const links = [
+  { href: "/exams?q=PSC", label: "PSC" },
+  { href: "/exams?q=NDA", label: "NDA" },
   { href: "/exams", label: "Exams" },
   { href: "/how-it-works", label: "How it works" },
   { href: "/about", label: "About" },
@@ -30,19 +32,18 @@ export function SiteHeader({ user }: { user: HeaderUser }) {
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
   return (
-    <header className="sticky top-0 z-[80] border-b border-[color-mix(in_srgb,var(--tp-line)_70%,transparent)] bg-[color-mix(in_srgb,var(--tp-bg)_78%,transparent)] backdrop-blur-[18px] backdrop-saturate-[1.3]">
-      <div className="mx-auto flex min-h-[var(--tp-header-h)] w-full max-w-page items-center gap-[18px] px-[clamp(18px,4vw,34px)] max-[380px]:gap-1.5">
+    <header className="tp-site-header">
+      <div className="tp-header-inner">
         <Link className="tp-brand" href="/" aria-label="TopRank AI home">
-          <span className="tp-brand-mark"><LogoMark size={20} /></span>
-          <span>TopRank<em>AI</em></span>
+          <Logo />
         </Link>
 
-        <nav className="ml-2.5 hidden items-center gap-0.5 min-[900px]:flex" aria-label="Main">
+        <nav className="tp-public-nav" aria-label="Main">
           {links.map((link) => (
             <Link
               key={link.href}
               href={link.href}
-              className="tp-nav-link rounded-full px-[13px] py-2 text-sm font-[550] text-muted transition-colors hover:bg-surface-3 hover:text-ink"
+              className={`tp-nav-link${link.label === "PSC" || link.label === "NDA" ? " tp-nav-priority" : ""}`}
               aria-current={isActive(link.href) ? "page" : undefined}
             >
               {link.label}
@@ -50,7 +51,7 @@ export function SiteHeader({ user }: { user: HeaderUser }) {
           ))}
         </nav>
 
-        <div className="ml-auto flex items-center gap-2.5 max-[380px]:gap-1">
+        <div className="tp-header-actions">
           <ThemeCycle />
           {workspace ? (
             <Link className="tp-btn tp-btn-sm tp-workspace-link" href={workspace}>My workspace</Link>
@@ -85,6 +86,7 @@ export function SiteHeader({ user }: { user: HeaderUser }) {
               key={link.href}
               href={link.href}
               className="tp-nav-link rounded-sm px-3.5 py-3 font-semibold text-muted hover:bg-surface-3 hover:text-ink"
+              onClick={() => setOpen(false)}
               aria-current={isActive(link.href) ? "page" : undefined}
             >
               {link.label}

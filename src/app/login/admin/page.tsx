@@ -1,7 +1,8 @@
+import { AuthIntro } from "@/components/platform/auth/AuthIntro";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { Icon } from "@/components/platform/Icon";
-import { LogoMark } from "@/components/platform/Logo";
+import { Logo } from "@/components/platform/Logo";
 import { ThemeCycle } from "@/components/platform/ThemeCycle";
 import { AdminLoginForm } from "@/components/platform/auth/AdminLoginForm";
 import { getCurrentUser } from "@/server/auth/session";
@@ -21,8 +22,7 @@ export default async function AdminLoginPage() {
     <div className="tp-register-stage">
       <header className="mx-auto flex w-full max-w-page items-center justify-between gap-4 px-[clamp(16px,4vw,34px)] py-4">
         <Link className="tp-brand" href="/" aria-label="TopRank AI home">
-          <span className="tp-brand-mark"><LogoMark size={20} /></span>
-          <span>TopRank<em>AI</em></span>
+          <Logo />
         </Link>
         <div className="flex items-center gap-2">
           <ThemeCycle />
@@ -32,7 +32,8 @@ export default async function AdminLoginPage() {
         </div>
       </header>
 
-      <main className="tp-auth-main" id="main">
+      <main className="tp-auth-main tp-auth-layout" id="main">
+        <AuthIntro admin />
         <section
           className="w-full max-w-[460px] overflow-hidden rounded-xl border border-line bg-surface shadow-lg"
           aria-labelledby="admin-login-title"

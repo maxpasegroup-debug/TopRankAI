@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { LogoMark } from "./Logo";
+import { Logo } from "./Logo";
 
 const groups = [
   {
@@ -30,17 +30,16 @@ const groups = [
 
 export function SiteFooter() {
   return (
-    <footer className="mt-[clamp(56px,8vw,96px)] border-t border-line bg-[color-mix(in_srgb,var(--tp-surface)_60%,transparent)]">
+    <footer className="tp-footer">
       <div className="mx-auto w-full max-w-page px-[clamp(18px,4vw,34px)]">
+        <div className="tp-footer-top"><p>A little more prepared. Every single day.</p><div className="tp-footer-focus"><Link href="/exams?q=PSC">PSC preparation ↗</Link><Link href="/exams?q=NDA">NDA preparation ↗</Link></div></div>
         <div className="grid grid-cols-1 gap-10 pt-[clamp(36px,5vw,60px)] pb-7 min-[901px]:grid-cols-2 min-[1081px]:grid-cols-[1.5fr_repeat(3,1fr)]">
           <div>
             <Link className="tp-brand" href="/" aria-label="TopRank AI home">
-              <span className="tp-brand-mark"><LogoMark size={20} /></span>
-              <span>TopRank<em>AI</em></span>
+              <Logo />
             </Link>
             <p className="mt-3.5 max-w-[300px] text-[13px] leading-[1.65] text-muted">
-              A daily preparation loop for Indian competitive exams. Real papers, deterministic scoring
-              and honest progress — built around your syllabus.
+              Big ambitions begin with small, consistent steps. Your daily preparation companion for PSC, NDA and competitive exams across India.
             </p>
             <div className="mt-[18px] flex gap-2">
               <span className="tp-pill tp-pill-brand">Made for India</span>

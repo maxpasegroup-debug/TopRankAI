@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ExamCard } from "@/components/platform/ExamCard";
+import { ExamSpotlight } from "@/components/platform/ExamSpotlight";
 import { Icon, type IconName } from "@/components/platform/Icon";
 import { PublicShell } from "@/components/platform/PublicShell";
 import { getPlatformStats, getPublicCatalogue } from "@/server/platform/public";
@@ -7,43 +8,17 @@ import { getPlatformStats, getPublicCatalogue } from "@/server/platform/public";
 export const dynamic = "force-dynamic";
 
 const features: { icon: IconName; title: string; body: string }[] = [
-  {
-    icon: "calendar",
-    title: "A real paper every day",
-    body: "Each day a fresh paper is assembled from the reviewed question bank for your exam, with the same marking rules you will face on exam day.",
-  },
-  {
-    icon: "target",
-    title: "Scores that never guess",
-    body: "Marks, negative marking, accuracy and topic breakdowns are calculated on the server. The AI explains the numbers; it never invents them.",
-  },
-  {
-    icon: "book",
-    title: "Syllabus that maps to your exam",
-    body: "Every unit, chapter and topic is tied to a verified syllabus, with per-topic progress so you know exactly what is left.",
-  },
-  {
-    icon: "flame",
-    title: "A habit, not a cram",
-    body: "Streaks, daily goals and a spaced revision queue keep the loop moving. Missed days are recorded honestly, never hidden.",
-  },
-  {
-    icon: "chart",
-    title: "Readiness you can defend",
-    body: "A transparent readiness score built from attendance, accuracy, question volume, syllabus coverage and consistency.",
-  },
-  {
-    icon: "trophy",
-    title: "Milestones worth earning",
-    body: "Achievements unlock from real activity — papers completed, streaks held, accuracy reached and topics studied.",
-  },
+  { icon: "calendar", title: "Make every day count.", body: "Build your rhythm with a fresh daily paper from the reviewed question bank, following your exam’s marking rules." },
+  { icon: "target", title: "Know where you stand.", body: "See your marks, accuracy and topic breakdowns from actual attempts. Clear feedback for your next study session." },
+  { icon: "book", title: "Give every topic a plan.", body: "Follow your exam’s syllabus, study the explanations and bring missed concepts back into your revision queue." },
+  { icon: "chart", title: "See your effort add up.", body: "Track your consistency, syllabus coverage and readiness. Earn milestones through the work you put in." },
 ];
 
 const steps = [
-  { title: "Choose your exams", body: "Pick one or more exams by category and set a preparation level for each: Beginner, Intermediate, Advanced or Extreme." },
-  { title: "Sit the daily paper", body: "A timed, exam-style paper is prepared for your level. Answer, flag and revisit before the clock runs out." },
-  { title: "Read the deterministic result", body: "See marks, negative marking, accuracy and a subject and topic breakdown, calculated on the server." },
-  { title: "Close the loop", body: "Study the explanation, mark the topic, and the missed idea enters your revision queue for the right day." },
+  { title: "Choose your direction", body: "Pick your exams and a preparation level that meets you where you are." },
+  { title: "Put it into practice", body: "Take your daily timed paper. Answer, flag and revisit before the clock runs out." },
+  { title: "Learn from the result", body: "Understand your score and work through the explanations, topic by topic." },
+  { title: "Come back stronger", body: "Follow your revision queue and turn today’s learning into tomorrow’s progress." },
 ];
 
 export default async function HomePage() {
@@ -52,170 +27,65 @@ export default async function HomePage() {
 
   return (
     <PublicShell>
-      <section className="tp-hero">
-        <div className="tp-shell tp-hero-grid">
-          <div data-reveal>
-            <span className="tp-eyebrow">Daily exam preparation · India</span>
-            <h1>
-              Prepare like it is<br />
-              <span className="tp-gradient-text">exam day. Every day.</span>
-            </h1>
-            <p className="tp-lede">
-              TopRank AI turns your competitive exam into a daily rhythm: a real paper, a
-              deterministic score, a clear explanation and a syllabus that tells you what to
-              study next. No inflated ranks. No invented statistics.
-            </p>
-            <div className="tp-hero-actions">
-              <Link className="tp-btn tp-btn-lg" href="/register">
-                Start preparing <Icon name="arrow-right" size={17} />
-              </Link>
-              <Link className="tp-btn tp-btn-ghost tp-btn-lg" href="/exams">Browse exam catalogue</Link>
+      <section className="tp-home-hero">
+        <div className="tp-shell tp-home-hero-grid">
+          <div className="tp-home-intro" data-reveal>
+            <span className="tp-eyebrow">For the ambition in you</span>
+            <h1>Your next chapter.<br /><span>Your top rank.</span></h1>
+            <p className="tp-lede">From PSC to NDA and beyond, turn a big goal into a clear daily plan. Learn with purpose. Practise with focus. See how far you can go.</p>
+            <div className="tp-home-actions">
+              <Link href="/register" className="tp-btn tp-btn-lg">Start your preparation <Icon name="arrow-right" size={18} /></Link>
+              <Link href="/how-it-works" className="tp-text-link"><span className="tp-play-icon"><Icon name="play" size={14} /></span> See how it works</Link>
             </div>
-            <div className="tp-hero-stats">
-              <div className="tp-hero-stat">
-                <strong>{stats.exams}</strong>
-                <span>Exam pathways</span>
-              </div>
-              <div className="tp-hero-stat">
-                <strong>{stats.topics.toLocaleString("en-IN")}</strong>
-                <span>Syllabus topics</span>
-              </div>
-              <div className="tp-hero-stat">
-                <strong>{stats.questions}</strong>
-                <span>Reviewed questions</span>
-              </div>
-              <div className="tp-hero-stat">
-                <strong>{stats.categories}</strong>
-                <span>Categories</span>
-              </div>
-            </div>
+            <div className="tp-home-assurance"><span><Icon name="check" size={15} /> Free to get started</span><span><Icon name="check" size={15} /> Your pace. Your progress.</span></div>
           </div>
-
-          <div className="tp-hero-visual" data-reveal data-reveal-delay="0.1">
-            <div className="tp-hero-float tp-hero-float-a">
-              <span className="tp-feature-icon" style={{ width: 30, height: 30, margin: 0, borderRadius: 9 }}>
-                <Icon name="check" size={15} />
-              </span>
-              <div>
-                <div>Deterministic score</div>
-                <small>Calculated on the server</small>
-              </div>
-            </div>
-
-            <div className="tp-hero-card">
-              <div className="tp-row-between">
-                <span className="tp-pill tp-pill-accent">Today&apos;s paper</span>
-                <span className="tp-timer"><Icon name="clock" size={14} /> 180 min</span>
-              </div>
-              <div className="tp-row tp-gap-20" style={{ marginTop: 22 }}>
-                <div className="tp-score-ring">72%</div>
-                <div className="tp-grow">
-                  <div style={{ fontFamily: "var(--tp-display)", fontWeight: 750, fontSize: 17 }}>NEET full mock</div>
-                  <div className="tp-small tp-muted">180 questions · Physics, Chemistry, Biology</div>
-                  <div className="tp-meter" style={{ marginTop: 12 }}><span style={{ width: "72%" }} /></div>
-                </div>
-              </div>
-              <div className="tp-divider" style={{ margin: "20px 0" }} />
-              <div className="tp-stack tp-gap-12">
-                {[
-                  ["Physics · Mechanics", "4 / 4", "ok"],
-                  ["Chemistry · Equilibrium", "2 / 3", "warn"],
-                  ["Biology · Genetics", "3 / 3", "ok"],
-                ].map(([label, score, tone]) => (
-                  <div className="tp-row-between tp-small" key={label}>
-                    <span className="tp-muted">{label}</span>
-                    <span className={`tp-pill ${tone === "ok" ? "tp-pill-ok" : "tp-pill-warn"}`}>{score}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="tp-hero-float tp-hero-float-b">
-              <span className="tp-streak-flame" style={{ width: 34, height: 34, borderRadius: 10 }}>
-                <Icon name="flame" size={17} />
-              </span>
-              <div>
-                <div>12-day streak</div>
-                <small>Keep the rhythm</small>
-              </div>
-            </div>
+          <div className="tp-home-pathways" data-reveal>
+            <div className="tp-pathway-caption"><span>YOUR AMBITION, IN FOCUS</span><span>01 / 02</span></div>
+            <ExamSpotlight />
+            <div className="tp-pathway-note"><span className="tp-pathway-note-icon"><Icon name="spark" size={18} /></span><p>A little progress, every day.<br /><strong>That’s how big things begin.</strong></p><span className="tp-pathway-line" /></div>
           </div>
+        </div>
+      </section>
+
+      <section className="tp-proof-strip" aria-label="Platform at a glance">
+        <div className="tp-shell tp-proof-grid">
+          <p>ONE PLATFORM.<br /><strong>So many possibilities.</strong></p>
+          {[[stats.exams, "Exam pathways"], [stats.topics.toLocaleString("en-IN"), "Syllabus topics"], [stats.questions.toLocaleString("en-IN"), "Reviewed questions"], [stats.categories, "Exam categories"]].map(([value, label]) => <div key={label}><strong>{value}</strong><span>{label}</span></div>)}
+        </div>
+      </section>
+
+      <section className="tp-section tp-home-features">
+        <div className="tp-shell">
+          <div className="tp-editorial-heading" data-reveal><div><span className="tp-eyebrow">Preparation, with a purpose</span><h2>Less overwhelm.<br />More forward.</h2></div><p className="tp-lede">Your syllabus, practice and progress, together in one place. So you can spend less time figuring out what’s next, and more time getting there.</p></div>
+          <div className="tp-home-feature-grid">
+            {features.map((feature, index) => <article className="tp-home-feature" key={feature.title} data-reveal><div className="tp-row-between"><span className="tp-feature-icon"><Icon name={feature.icon} size={24} /></span><span className="tp-feature-number">0{index + 1}</span></div><h3>{feature.title}</h3><p>{feature.body}</p></article>)}
+          </div>
+        </div>
+      </section>
+
+      <section className="tp-section tp-routine-section">
+        <div className="tp-shell tp-routine-grid">
+          <div className="tp-routine-board" data-reveal>
+            <div className="tp-routine-board-head"><span><Icon name="calendar" size={18} /> YOUR DAILY RHYTHM</span><span className="tp-routine-dot" /></div>
+            <h3>Small steps.<br /><span>Serious progress.</span></h3>
+            <div className="tp-routine-tasks">
+              {[{ icon: "book" as const, title: "Learn something new", detail: "Your syllabus. One topic at a time." }, { icon: "pen" as const, title: "Give it your best attempt", detail: "Focused, exam-style practice." }, { icon: "refresh" as const, title: "Make the learning stick", detail: "Review. Understand. Return." }].map((task, index) => <div className="tp-routine-task" key={task.title}><span><Icon name={task.icon} size={20} /></span><div><strong>{task.title}</strong><small>{task.detail}</small></div><b>0{index + 1}</b></div>)}
+            </div>
+            <div className="tp-routine-board-foot"><Icon name="target" size={18} /> Built around your goals, at your level.</div>
+          </div>
+          <div data-reveal><span className="tp-eyebrow">The TopRank way</span><h2 className="tp-routine-title">A plan you can<br />come back to.</h2><div className="tp-home-steps">{steps.map((step, index) => <div className="tp-home-step" key={step.title}><span>0{index + 1}</span><div><h3>{step.title}</h3><p>{step.body}</p></div></div>)}</div><Link href="/how-it-works" className="tp-text-link">Get to know your workspace <Icon name="arrow-right" size={17} /></Link></div>
         </div>
       </section>
 
       <section className="tp-section">
         <div className="tp-shell">
-          <div className="tp-section-head" data-reveal>
-            <span className="tp-eyebrow">Why this loop works</span>
-            <h2>Everything a serious aspirant needs — and nothing that pretends.</h2>
-            <p className="tp-lede">
-              The platform is built around verified content and server-side scoring. AI is used where
-              it helps: explanations, study notes, feedback and planning.
-            </p>
-          </div>
-          <div className="tp-grid tp-grid-3">
-            {features.map((feature) => (
-              <article className="tp-card tp-card-lift tp-feature" key={feature.title} data-reveal>
-                <span className="tp-feature-icon"><Icon name={feature.icon} /></span>
-                <h3>{feature.title}</h3>
-                <p>{feature.body}</p>
-              </article>
-            ))}
-          </div>
+          <div className="tp-editorial-heading" data-reveal><div><span className="tp-eyebrow">Find your direction</span><h2>One ambition.<br />A world of possibilities.</h2></div><div className="tp-catalogue-intro"><p className="tp-lede">PSC, NDA, engineering, medicine and more. Find the exam you’re working toward.</p><Link className="tp-text-link" href="/exams">Explore all exams <Icon name="arrow-right" size={17} /></Link></div></div>
+          <div className="tp-grid tp-grid-3">{featured.map((exam) => <ExamCard exam={exam} key={exam.code} />)}</div>
         </div>
       </section>
 
-      <section className="tp-section" style={{ paddingTop: 0 }}>
-        <div className="tp-shell">
-          <div className="tp-section-head" data-reveal>
-            <span className="tp-eyebrow">The daily loop</span>
-            <h2>Four steps, repeated until it feels automatic.</h2>
-          </div>
-          <div className="tp-steps">
-            {steps.map((step) => (
-              <div className="tp-step" key={step.title} data-reveal>
-                <h3>{step.title}</h3>
-                <p>{step.body}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="tp-section" style={{ paddingTop: 0 }}>
-        <div className="tp-shell">
-          <div className="tp-row-between" style={{ marginBottom: 26 }}>
-            <div className="tp-section-head" style={{ marginBottom: 0 }} data-reveal>
-              <span className="tp-eyebrow">Exam catalogue</span>
-              <h2>Find the pathway you are working toward.</h2>
-            </div>
-            <Link className="tp-btn tp-btn-ghost" href="/exams">
-              All exams <Icon name="arrow-right" size={16} />
-            </Link>
-          </div>
-          <div className="tp-grid tp-grid-3">
-            {featured.map((exam) => <ExamCard exam={exam} key={exam.code} />)}
-          </div>
-        </div>
-      </section>
-
-      <section className="tp-section" style={{ paddingTop: 0 }}>
-        <div className="tp-shell">
-          <div className="tp-band" data-reveal>
-            <span className="tp-pill" style={{ background: "rgba(255,255,255,0.14)", borderColor: "rgba(255,255,255,0.24)", color: "#fff" }}>
-              Free to start
-            </span>
-            <h2 style={{ marginTop: 16 }}>Your next paper is already waiting.</h2>
-            <p>
-              Create an account, choose your exams and set a level for each. The first daily paper is
-              prepared from the reviewed question bank for your syllabus.
-            </p>
-            <div className="tp-band-actions">
-              <Link className="tp-btn tp-btn-accent tp-btn-lg" href="/register">Create free account</Link>
-              <Link className="tp-btn tp-btn-ghost tp-btn-lg" href="/how-it-works">How it works</Link>
-            </div>
-          </div>
-        </div>
+      <section className="tp-section tp-final-section">
+        <div className="tp-shell"><div className="tp-brand-cta" data-reveal><div><span className="tp-eyebrow">Your future starts with today</span><h2>Big dreams.<br />One first step.</h2><p>Choose your exam. Find your rhythm. Make today count.</p><Link href="/register" className="tp-btn tp-btn-lg tp-btn-paper">Let’s get you started <Icon name="arrow-right" size={18} /></Link></div><div className="tp-cta-art" aria-hidden="true"><span>TOP</span><span>RANK<span className="tp-cta-star">✳</span></span><small>PREPARE. PRACTISE. PROGRESS.</small></div></div></div>
       </section>
     </PublicShell>
   );

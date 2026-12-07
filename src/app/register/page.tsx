@@ -1,7 +1,8 @@
+import { AuthIntro } from "@/components/platform/auth/AuthIntro";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Icon } from "@/components/platform/Icon";
-import { LogoMark } from "@/components/platform/Logo";
+import { Logo } from "@/components/platform/Logo";
 import { ThemeCycle } from "@/components/platform/ThemeCycle";
 import { RegisterConversation } from "@/components/platform/auth/RegisterConversation";
 import { getCurrentUser } from "@/server/auth/session";
@@ -23,8 +24,7 @@ export default async function RegisterPage() {
     <div className="tp-register-stage">
       <header className="mx-auto flex w-full max-w-page items-center justify-between gap-4 px-[clamp(16px,4vw,34px)] py-4">
         <Link className="tp-brand" href="/" aria-label="TopRank AI home">
-          <span className="tp-brand-mark"><LogoMark size={20} /></span>
-          <span>TopRank<em>AI</em></span>
+          <Logo />
         </Link>
         <div className="flex items-center gap-2">
           <ThemeCycle />
@@ -34,7 +34,8 @@ export default async function RegisterPage() {
         </div>
       </header>
 
-      <main className="tp-auth-main" id="main">
+      <main className="tp-auth-main tp-auth-layout" id="main">
+        <AuthIntro />
         <RegisterConversation groups={groups} currentYear={new Date().getFullYear()} />
       </main>
 

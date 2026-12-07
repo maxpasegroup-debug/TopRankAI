@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ExamCard } from "@/components/platform/ExamCard";
+import { ExamSpotlight } from "@/components/platform/ExamSpotlight";
 import { Icon } from "@/components/platform/Icon";
 import { PublicShell } from "@/components/platform/PublicShell";
 import { getPublicCatalogue } from "@/server/platform/public";
@@ -28,7 +29,7 @@ export default async function ExamsPage({ searchParams }: { searchParams: Promis
           <div className="tp-section-head" style={{ maxWidth: 760 }}>
             <span className="tp-eyebrow">Exam catalogue</span>
             <h1 style={{ fontSize: "clamp(32px, 4.4vw, 52px)", letterSpacing: "-0.035em", margin: "14px 0" }}>
-              Every pathway has a <span className="tp-gradient-text">daily loop.</span>
+              Find your exam.<br /><span className="tp-gradient-text">Make it your next chapter.</span>
             </h1>
             <p className="tp-lede">
               Choose the exam you are preparing for. Each pathway carries its own syllabus, marking
@@ -37,6 +38,7 @@ export default async function ExamsPage({ searchParams }: { searchParams: Promis
             </p>
           </div>
 
+          {!category && !q ? <ExamSpotlight compact /> : null}
           <form className="tp-row tp-gap-12 tp-wrap" method="get" style={{ marginBottom: 24 }}>
             <div className="tp-grow" style={{ minWidth: 220 }}>
               <label className="tp-sr" htmlFor="exam-search">Search exams</label>

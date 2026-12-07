@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Icon, type IconName } from "../Icon";
-import { LogoMark } from "../Logo";
+import { Logo } from "../Logo";
 import { ThemeCycle } from "../ThemeCycle";
 import { logoutUser } from "@/server/actions/auth";
 
@@ -69,8 +69,7 @@ export function AdminFrame({ user, children }: AdminFrameProps) {
       {open ? <div className="tp-sidebar-scrim" onClick={() => setOpen(false)} aria-hidden="true" /> : null}
       <aside className="tp-sidebar" data-open={open}>
         <Link className="tp-brand" href="/admin" aria-label="TopRank AI administration">
-          <span className="tp-brand-mark"><LogoMark size={20} /></span>
-          <span>TopRank<em>AI</em></span>
+          <Logo />
         </Link>
         <div className="tp-pill tp-pill-brand" style={{ margin: "0 10px 14px", width: "fit-content" }}>
           Administration

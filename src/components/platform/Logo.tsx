@@ -1,22 +1,14 @@
-export function LogoMark({ size = 20, className }: { size?: number; className?: string }) {
+import Image from "next/image";
+
+/** The supplied wordmark, losslessly converted to WebP. */
+export function Logo() {
   return (
-    <svg
-      viewBox="0 0 64 64"
-      width={size}
-      height={size}
-      className={className}
-      aria-hidden="true"
-      focusable="false"
-    >
-      <path d="M14 16h36v9H36.5v25h-9V25H14z" fill="currentColor" />
-      <path
-        d="M40 48l9-9m0 0v8m0-8h-8"
-        fill="none"
-        stroke="#ffd7cf"
-        strokeWidth="5.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
+    <span className="tp-logo-plate">
+      <Image src="/brand/toprank-logo.webp" alt="TopRank AI Private Limited" width={252} height={59} unoptimized className="tp-logo-image" />
+    </span>
   );
+}
+
+export function LogoMark({ size = 20, className }: { size?: number; className?: string }) {
+  return <Image src="/brand/toprank-mark.png" alt="" width={size} height={size} unoptimized className={className} aria-hidden="true" style={{ borderRadius: "50%" }} />;
 }

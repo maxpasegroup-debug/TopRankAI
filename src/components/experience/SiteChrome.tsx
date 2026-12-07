@@ -2,9 +2,9 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
-import { LogoMark } from "@/components/platform/Logo";
+import { Logo } from "@/components/platform/Logo";
 
-export function Wordmark() { return <Link className="rank-logo" href="/" aria-label="TopRank home"><span className="rank-logo-icon"><LogoMark size={22} /></span>TopRank<span className="rank-logo-dot">®</span></Link>; }
+export function Wordmark() { return <Link className="rank-logo" href="/" aria-label="TopRank home"><Logo /></Link>; }
 const links = [["/exams", "Exams"], ["/how-it-works", "How it works"], ["/progress-method", "Your progress"], ["/about", "About"]];
 export function SiteHeader({ active }: { active?: string }) {
   const [open, setOpen] = useState(false);

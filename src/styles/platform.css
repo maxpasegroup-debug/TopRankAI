@@ -1,31 +1,31 @@
 ﻿/* ============================================================================
    TopRank AI â€” platform design system
-   Indigo / violet with a coral accent. Light, dark and system themes.
+   Burgundy / warm white with a rose accent. Light, dark and system themes.
    Class prefix: tp-
    ========================================================================== */
 
 :root {
   color-scheme: light;
-  --tp-bg: #f6f5fb;
-  --tp-bg-deep: #efeef8;
+  --tp-bg: #faf8f7;
+  --tp-bg-deep: #f2ecea;
   --tp-surface: #ffffff;
-  --tp-surface-2: #fbfaff;
-  --tp-surface-3: #f1effa;
-  --tp-line: #e4e1f0;
-  --tp-line-strong: #d3cfe6;
-  --tp-ink: #151320;
-  --tp-ink-soft: #3c3852;
-  --tp-muted: #6a6484;
-  --tp-faint: #8b86a3;
-  --tp-brand: #4f46e5;
-  --tp-brand-strong: #3f36cf;
-  --tp-brand-soft: #eceafd;
+  --tp-surface-2: #fcfaf9;
+  --tp-surface-3: #f3eeec;
+  --tp-line: #e8dfdc;
+  --tp-line-strong: #d6c7c3;
+  --tp-ink: #241b20;
+  --tp-ink-soft: #51434a;
+  --tp-muted: #75666e;
+  --tp-faint: #807078;
+  --tp-brand: #800b30;
+  --tp-brand-strong: #650725;
+  --tp-brand-soft: #f8e9ee;
   --tp-brand-ink: #ffffff;
-  --tp-action: #4f46e5;
-  --tp-action-strong: #3f36cf;
-  --tp-accent: #f4624b;
-  --tp-accent-soft: #fee9e5;
-  --tp-violet: #7c3aed;
+  --tp-action: #800b30;
+  --tp-action-strong: #650725;
+  --tp-accent: #a5294e;
+  --tp-accent-soft: #f6e4ea;
+  --tp-violet: #aa4965;
   --tp-ok: #128a6a;
   --tp-ok-soft: #e2f5ee;
   --tp-warn: #b06f10;
@@ -49,26 +49,26 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --tp-bg: #0b0a12;
-  --tp-bg-deep: #08070e;
-  --tp-surface: #14121f;
-  --tp-surface-2: #191725;
-  --tp-surface-3: #211e31;
-  --tp-line: #2a2639;
-  --tp-line-strong: #3a3550;
-  --tp-ink: #f3f0fb;
-  --tp-ink-soft: #ded9ef;
-  --tp-muted: #a29cbb;
-  --tp-faint: #837da0;
-  --tp-brand: #8b7dff;
-  --tp-brand-strong: #a094ff;
-  --tp-brand-soft: #241f45;
+  --tp-bg: #151113;
+  --tp-bg-deep: #100c0e;
+  --tp-surface: #201a1d;
+  --tp-surface-2: #282024;
+  --tp-surface-3: #30262b;
+  --tp-line: #3b2e34;
+  --tp-line-strong: #514049;
+  --tp-ink: #faf3f5;
+  --tp-ink-soft: #e2d5db;
+  --tp-muted: #baabb3;
+  --tp-faint: #a4919d;
+  --tp-brand: #ed9ab5;
+  --tp-brand-strong: #f5b4c8;
+  --tp-brand-soft: #40232e;
   --tp-brand-ink: #ffffff;
-  --tp-action: #5b4bd6;
-  --tp-action-strong: #6d5ce8;
-  --tp-accent: #ff7f68;
-  --tp-accent-soft: #35201d;
-  --tp-violet: #b18cff;
+  --tp-action: #9c2148;
+  --tp-action-strong: #b32d58;
+  --tp-accent: #efa7bd;
+  --tp-accent-soft: #3c252f;
+  --tp-violet: #d7849e;
   --tp-ok: #43d3a4;
   --tp-ok-soft: #102a24;
   --tp-warn: #f0b45c;
@@ -83,26 +83,26 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --tp-bg: #0b0a12;
-    --tp-bg-deep: #08070e;
-    --tp-surface: #14121f;
-    --tp-surface-2: #191725;
-    --tp-surface-3: #211e31;
-    --tp-line: #2a2639;
-    --tp-line-strong: #3a3550;
-    --tp-ink: #f3f0fb;
-    --tp-ink-soft: #ded9ef;
-    --tp-muted: #a29cbb;
-    --tp-faint: #837da0;
-    --tp-brand: #8b7dff;
-    --tp-brand-strong: #a094ff;
-    --tp-brand-soft: #241f45;
+    --tp-bg: #151113;
+    --tp-bg-deep: #100c0e;
+    --tp-surface: #201a1d;
+    --tp-surface-2: #282024;
+    --tp-surface-3: #30262b;
+    --tp-line: #3b2e34;
+    --tp-line-strong: #514049;
+    --tp-ink: #faf3f5;
+    --tp-ink-soft: #e2d5db;
+    --tp-muted: #baabb3;
+    --tp-faint: #a4919d;
+    --tp-brand: #ed9ab5;
+    --tp-brand-strong: #f5b4c8;
+    --tp-brand-soft: #40232e;
     --tp-brand-ink: #ffffff;
-    --tp-action: #5b4bd6;
-    --tp-action-strong: #6d5ce8;
-    --tp-accent: #ff7f68;
-    --tp-accent-soft: #35201d;
-    --tp-violet: #b18cff;
+    --tp-action: #9c2148;
+    --tp-action-strong: #b32d58;
+    --tp-accent: #efa7bd;
+    --tp-accent-soft: #3c252f;
+    --tp-violet: #d7849e;
     --tp-ok: #43d3a4;
     --tp-ok-soft: #102a24;
     --tp-warn: #f0b45c;

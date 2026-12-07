@@ -7,7 +7,7 @@ export function ExamCard({ exam }: { exam: PublicExam }) {
   const paperQuestions = primaryPart?.totalQuestions ?? exam.totalQuestions;
   const paperMinutes = primaryPart?.durationMinutes ?? exam.durationMinutes;
   return (
-    <article className="tp-card tp-card-lift tp-exam-card" data-reveal>
+    <article className="tp-card tp-card-lift tp-exam-card" data-reveal data-priority={/(?:^|[_\s])NDA(?:$|[_\s])|(?:^|[_\s])(?:[A-Z]*PSC)(?:$|[_\s])/i.test(`${exam.code} ${exam.shortName ?? ""}`)}>
       <div className="tp-row-between" style={{ alignItems: "flex-start" }}>
         <span className="tp-pill tp-pill-brand">{exam.category}</span>
         <span className="tp-xs tp-faint">
