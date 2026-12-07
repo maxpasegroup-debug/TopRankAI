@@ -50,12 +50,6 @@ export function HeroCarousel() {
         </div>
       </div>
     </div>
-    <div className="tp-journey-controls">
-      <button type="button" className="tp-btn tp-btn-ghost tp-btn-sm" aria-pressed={paused} onClick={()=>setPaused(value=>!value)}>{paused ? "Play" : "Pause"}</button>
-      <div className="tp-journey-picker" role="group" aria-label="Choose your life stage">
-        {slides.map((item,index)=><button key={item.key} type="button" aria-pressed={index===active} onClick={()=>setActive(index)}><span>0{index+1}</span>{item.label}</button>)}
-      </div>
-      <div className="tp-journey-arrows"><span aria-hidden="true">0{active+1} / 04</span><button type="button" aria-label="Previous slide" onClick={()=>change(-1)}><Icon name="arrow-left" size={20}/></button><button type="button" aria-label="Next slide" onClick={()=>change(1)}><Icon name="arrow-right" size={20}/></button></div>
-    </div>
+    <div className="tp-carousel-progress" role="progressbar" aria-label="Carousel slide" aria-valuemin={1} aria-valuemax={slides.length} aria-valuenow={active+1}><span style={{width:`${((active+1)/slides.length)*100}%`}} /></div>
   </section>;
 }

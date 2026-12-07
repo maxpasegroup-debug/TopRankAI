@@ -284,3 +284,4 @@
  .tp-exam-photo-shade { display: none; }
  .tp-exam-photo strong { font-size: clamp(25px,7vw,36px); overflow-wrap: anywhere; }
 }
+.tp-carousel-progress { height:4px; background:var(--tp-line); }`n.tp-carousel-progress > span { display:block; height:100%; background:var(--tp-brand); transition:width .35s ease; }
