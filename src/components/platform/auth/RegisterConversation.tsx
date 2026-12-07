@@ -84,12 +84,13 @@ const prompts: Record<Step, { question: string; detail: string }> = {
   review: { question: "Does this look right?", detail: "Check your details, accept the terms, and I will create your workspace." },
 };
 
-export function RegisterConversation({ groups, currentYear }: { groups: Group[]; currentYear: number }) {
+export function RegisterConversation({ groups, currentYear, initialExam }: { groups: Group[]; currentYear: number; initialExam?: RegistrationExam }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [index, setIndex] = useState(0);
   const [uploading, setUploading] = useState(false);
-  const [openGroup, setOpenGroup] = useState<string | null>(groups[0]?.slug ?? null);
+  const [error, setError] = useState("");
+  const [openGroup, setOpenGroup] = useState<string | null>(groups.find(group => group.exams.some(exam => exam.id === initialExam?.id))?.slug ?? groups[0]?.slug ?? null);
   const [account, setAccount] = useState({ name: "", email: "", password: "", confirm: "", phone: "" });
   const [profile, setProfile] = useState({
     dateOfBirth: "",
@@ -100,7 +101,7 @@ export function RegisterConversation({ groups, currentYear }: { groups: Group[];
     preferredLanguage: "English",
     avatarUrl: "",
   });
-  const [selected, setSelected] = useState<Selected[]>([]);
+  const [selected, setSelected] = useState<Selected[]>(initialExam ? [{ examId: initialExam.id, partCode: initialExam.parts[0]?.code, level: "INTERMEDIATE", targetYear: currentYear + 1, dailyMinutes: 45 }] : []);
   const [accepted, setAccepted] = useState(false);
 
   const step = stepOrder[index];
@@ -108,7 +109,7 @@ export function RegisterConversation({ groups, currentYear }: { groups: Group[];
 
   const maxDob = useMemo(() => {
     const date = new Date(currentYear - 18, new Date().getMonth(), new Date().getDate());
-    return date.toISOString().slice(0, 10);
+    return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
   }, [currentYear]);
 
   const districts = useMemo(() => districtsFor(profile.state), [profile.state]);
@@ -122,7 +123,7 @@ export function RegisterConversation({ groups, currentYear }: { groups: Group[];
   useEffect(() => {
     const first = answerArea.current?.querySelector<HTMLElement>("input:not([type=hidden]), select, textarea");
     // Focus follows the question so the flow can be completed from the keyboard.
-    first?.focus({ preventScroll: true });
+    (first ?? document.getElementById("registration-question"))?.focus({ preventScroll: true });
   }, [index]);
 
   function update<K extends keyof typeof profile>(key: K, value: (typeof profile)[K]) {
@@ -159,13 +160,14 @@ export function RegisterConversation({ groups, currentYear }: { groups: Group[];
   }
 
   function goTo(next: number) {
+    setError("");
     setIndex(Math.max(0, Math.min(stepOrder.length - 1, next)));
   }
 
   function next() {
     const issue = problem();
     if (issue) {
-      toast.error(issue);
+      setError(issue);
       return;
     }
     goTo(index + 1);
@@ -174,7 +176,7 @@ export function RegisterConversation({ groups, currentYear }: { groups: Group[];
   function skip() {
     if (step === "phone") setAccount({ ...account, phone: "" });
     if (step === "photo") update("avatarUrl", "");
-    next();
+    goTo(index + 1);
   }
 
   function submit(event: React.FormEvent) {
@@ -189,40 +191,46 @@ export function RegisterConversation({ groups, currentYear }: { groups: Group[];
   function createAccount() {
     const issue = problem();
     if (issue) {
-      toast.error(issue);
+      setError(issue);
       return;
     }
     const toastId = toast.loading("Creating your account…");
     startTransition(async () => {
-      const result = await registerCandidate({
-        name: account.name.trim(),
-        email: account.email.trim().toLowerCase(),
-        password: account.password,
-        phone: account.phone.trim(),
-        dateOfBirth: profile.dateOfBirth,
-        gender: profile.gender,
-        state: profile.state,
-        city: profile.district,
-        education: profile.education,
-        preferredLanguage: profile.preferredLanguage,
-        avatarUrl: profile.avatarUrl.trim(),
-        termsAccepted: true,
-        privacyAccepted: true,
-        exams: selected.map((item) => ({
-          examId: item.examId,
-          partCode: item.partCode,
-          level: item.level,
-          targetYear: item.targetYear,
-          dailyMinutes: item.dailyMinutes,
-        })),
-      });
-      if (!result.ok) {
-        toast.error(result.message, { id: toastId });
-        return;
+      try {
+        const result = await registerCandidate({
+          name: account.name.trim(),
+          email: account.email.trim().toLowerCase(),
+          password: account.password,
+          phone: account.phone.trim(),
+          dateOfBirth: profile.dateOfBirth,
+          gender: profile.gender,
+          state: profile.state,
+          city: profile.district,
+          education: profile.education,
+          preferredLanguage: profile.preferredLanguage,
+          avatarUrl: profile.avatarUrl.trim(),
+          termsAccepted: true,
+          privacyAccepted: true,
+          exams: selected.map((item) => ({
+            examId: item.examId,
+            partCode: item.partCode,
+            level: item.level,
+            targetYear: item.targetYear,
+            dailyMinutes: item.dailyMinutes,
+          })),
+        });
+        if (!result.ok) {
+          setError(result.message);
+          toast.error(result.message, { id: toastId });
+          return;
+        }
+        toast.success("Account created. Opening your dashboard…", { id: toastId });
+        router.replace(result.redirectTo);
+        router.refresh();
+      } catch {
+        setError("We couldn’t complete your request. Please try again.");
+        toast.error("Unable to create your account. Please try again.", { id: toastId });
       }
-      toast.success("Account created. Opening your dashboard…", { id: toastId });
-      router.replace(result.redirectTo);
-      router.refresh();
     });
   }
 
@@ -264,6 +272,7 @@ export function RegisterConversation({ groups, currentYear }: { groups: Group[];
     <section
       className="tp-auth-form-surface flex w-full min-w-0 flex-col"
       aria-labelledby="registration-question"
+      data-step={step}
     >
       <header className="flex items-center justify-between gap-3 border-b border-line bg-surface-2 px-4 py-3 sm:px-5">
         <div className="flex min-w-0 items-center gap-2.5">
@@ -275,7 +284,7 @@ export function RegisterConversation({ groups, currentYear }: { groups: Group[];
             <small className="block truncate text-[11px] text-muted">Creating your account</small>
           </span>
         </div>
-        <Link className="tp-btn tp-btn-ghost tp-btn-sm" href="/">
+        <Link className="tp-btn tp-btn-ghost tp-btn-sm" href="/" aria-label="Close registration">
           <Icon name="x" size={15} /> <span className="hidden min-[420px]:inline">Close</span>
         </Link>
       </header>
@@ -288,13 +297,14 @@ export function RegisterConversation({ groups, currentYear }: { groups: Group[];
         <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.12em] text-faint">
           {step === "intro" ? "Welcome" : step === "review" ? "One last check" : `Question ${index} of ${stepOrder.length - 2}`}
         </p>
-        <h1 id="registration-question" className="text-[clamp(19px,3.6vw,23px)] font-bold leading-tight tracking-[-0.02em] text-ink" aria-live="polite">
+        <h1 id="registration-question" tabIndex={-1} className="text-[clamp(19px,3.6vw,23px)] font-bold leading-tight tracking-[-0.02em] text-ink" aria-live="polite">
           {prompts[step].question}
         </h1>
         <p className="mt-1.5 text-[13px] leading-relaxed text-muted">{prompts[step].detail}</p>
       </div>
 
-      <form ref={answerArea} className="flex flex-1 flex-col gap-3 px-4 pb-4 pt-4 sm:px-5" onSubmit={submit}>
+      <form ref={answerArea} aria-busy={pending || uploading} aria-describedby={error ? "registration-error" : undefined} onChange={() => setError("")} className="flex flex-1 flex-col gap-3 px-4 pb-4 pt-4 sm:px-5" onSubmit={submit}>
+        {step === "intro" && initialExam ? <p className="tp-selected-context"><Icon name="check" size={17}/><span><strong>{initialExam.shortName ?? initialExam.name}</strong> is selected. You can change it when you reach your exam choices.</span></p> : null}
         {step === "intro" ? (
           <ul className="grid gap-2 text-[13px] text-muted">
             {[
@@ -427,7 +437,7 @@ export function RegisterConversation({ groups, currentYear }: { groups: Group[];
               onChange={(event) => {
                 const state = event.target.value;
                 setProfile((current) => ({ ...current, state, district: "" }));
-                if (state) goTo(index + 1);
+                // Keep the selection in place so arrow-key navigation does not advance the form.
               }}
               required
             >
@@ -445,7 +455,7 @@ export function RegisterConversation({ groups, currentYear }: { groups: Group[];
               value={profile.district}
               onChange={(event) => {
                 update("district", event.target.value);
-                if (event.target.value) goTo(index + 1);
+                // Continue explicitly after choosing a district.
               }}
               required
             >
@@ -581,7 +591,7 @@ export function RegisterConversation({ groups, currentYear }: { groups: Group[];
                         Paper
                         <select
                           className="tp-select"
-                          style={{ minHeight: 32, padding: "2px 28px 2px 8px", fontSize: 12, width: "auto", maxWidth: "100%" }}
+                          style={{ minHeight: 44, padding: "2px 28px 2px 8px", fontSize: 12, width: "auto", maxWidth: "100%" }}
                           value={item.partCode ?? exam.parts[0]?.code ?? ""}
                           onChange={(event) => setSelected((current) => current.map((entry) => entry.examId === item.examId ? { ...entry, partCode: event.target.value } : entry))}
                         >
@@ -595,7 +605,7 @@ export function RegisterConversation({ groups, currentYear }: { groups: Group[];
                       Target year
                       <select
                         className="tp-select"
-                        style={{ minHeight: 32, padding: "2px 28px 2px 8px", fontSize: 12, width: "auto" }}
+                        style={{ minHeight: 44, padding: "2px 28px 2px 8px", fontSize: 12, width: "auto" }}
                         value={item.targetYear}
                         onChange={(event) => setSelected((current) => current.map((entry) => entry.examId === item.examId ? { ...entry, targetYear: Number(event.target.value) } : entry))}
                       >
@@ -640,6 +650,7 @@ export function RegisterConversation({ groups, currentYear }: { groups: Group[];
           </div>
         ) : null}
 
+        {error ? <p id="registration-error" role="alert" className="tp-form-error">{error}</p> : null}
         <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
           {index > 0 ? (
             <button

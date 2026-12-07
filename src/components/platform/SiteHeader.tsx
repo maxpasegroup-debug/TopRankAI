@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "./Icon";
 import { Logo } from "./Logo";
 import { ThemeCycle } from "./ThemeCycle";
@@ -19,6 +19,7 @@ export type HeaderUser = { name: string; role: string } | null;
 export function SiteHeader({ user }: { user: HeaderUser }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     setOpen(false);
@@ -30,7 +31,7 @@ export function SiteHeader({ user }: { user: HeaderUser }) {
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
   return (
-    <header className="tp-site-header">
+    <header className="tp-site-header" onKeyDown={event => { if (event.key === "Escape" && open) { setOpen(false); menuButton.current?.focus(); } }}>
       <div className="tp-header-inner">
         <Link className="tp-brand" href="/" aria-label="TopRank AI home">
           <Logo />
@@ -62,6 +63,7 @@ export function SiteHeader({ user }: { user: HeaderUser }) {
           <button
             type="button"
             className="tp-menu-btn"
+            ref={menuButton}
             aria-expanded={open}
             aria-controls="tp-mobile-nav"
             aria-label="Toggle navigation"

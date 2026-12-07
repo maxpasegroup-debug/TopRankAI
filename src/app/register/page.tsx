@@ -1,3 +1,4 @@
+import { findRegistrationExam } from "@/shared/exam-directory";
 import { AuthIntro } from "@/components/platform/auth/AuthIntro";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -15,10 +16,12 @@ export const metadata = {
   description: "Answer a few questions, choose your exams and start your first daily paper.",
 };
 
-export default async function RegisterPage() {
+export default async function RegisterPage({ searchParams }: { searchParams: Promise<{exam?: string}> }) {
   const user = await getCurrentUser(true);
   if (user && !user.requiresLegalConsent) redirect(user.role === "PLATFORM_ADMIN" ? "/admin" : "/app");
   const groups = await getRegistrationOptions();
+  const { exam } = await searchParams;
+  const initialExam = findRegistrationExam(groups, typeof exam === "string" ? exam : undefined);
 
   return (
     <div className="tp-register-stage">
@@ -36,7 +39,7 @@ export default async function RegisterPage() {
 
       <main className="tp-auth-main tp-auth-layout" id="main">
         <AuthIntro />
-        <RegisterConversation groups={groups} currentYear={new Date().getFullYear()} />
+        <RegisterConversation groups={groups} currentYear={new Date().getFullYear()} initialExam={initialExam} />
       </main>
 
       <p className="px-[clamp(16px,4vw,34px)] pb-8 text-center text-[11.5px] text-faint">

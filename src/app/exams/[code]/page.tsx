@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { ExamOverview } from "@/components/platform/ExamOverview";
+import { getDirectoryExam, getExamDirectory } from "@/server/platform/exam-directory";
+import { canonicalExamCode } from "@/shared/exam-directory";
 import { notFound } from "next/navigation";
 import { Icon } from "@/components/platform/Icon";
 import { PublicShell } from "@/components/platform/PublicShell";
@@ -10,14 +13,19 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
-  const data = await getPublicExam(code);
-  return data ? { title: data.exam.name, description: data.exam.description ?? undefined } : { title: "Exam not found" };
+  const exam = await getDirectoryExam(code);
+  return exam ? { title: exam.name, description: exam.summary } : { title: "Exam not found" };
 }
 
 export default async function ExamDetailPage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
-  const data = await getPublicExam(code);
-  if (!data) notFound();
+  const data = await getPublicExam(canonicalExamCode(code));
+  if (!data) {
+    const entry = await getDirectoryExam(code);
+    if (!entry) notFound();
+    const related = (await getExamDirectory()).exams.filter(item => item.category === entry.category && item.code !== entry.code).sort((a,b) => Number(Boolean(b.preparation))-Number(Boolean(a.preparation))).slice(0,3);
+    return <ExamOverview exam={entry} related={related}/>;
+  }
   const { exam, subjects, dates, topicCount } = data;
   const primaryPart = exam.parts[0] ?? null;
 
@@ -40,7 +48,7 @@ export default async function ExamDetailPage({ params }: { params: Promise<{ cod
                 {exam.subjectNames.map((subject) => <span className="tp-pill" key={subject}>{subject}</span>)}
               </div>
               <div className="tp-hero-actions">
-                <Link className="tp-btn tp-btn-lg" href="/register">Prepare for {exam.shortName ?? exam.name}</Link>
+                <Link className="tp-btn tp-btn-lg" href={`/register?exam=${encodeURIComponent(exam.code)}`}>Prepare for {exam.shortName ?? exam.name}</Link>
                 <Link className="tp-btn tp-btn-ghost tp-btn-lg" href="/how-it-works">How the daily loop works</Link>
               </div>
             </div>
