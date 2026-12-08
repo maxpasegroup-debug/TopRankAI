@@ -146,17 +146,6 @@
   margin: 0;
   padding: 12px 0 0;
 }
-.ws-exams {
-  padding: 12px;
-}
-.ws-exams .tp-exam-switch {
-  width: 100%;
-  margin-top: 5px;
-}
-.ws-exams select {
-  min-width: 0;
-  max-width: 100%;
-}
 @keyframes glass-menu {
   from {
     opacity: 0;
@@ -396,9 +385,6 @@
   .ws-profile .tp-theme {
     display: grid;
   }
-  .ws-exams .tp-exam-switch {
-    display: flex;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .ws-results,
@@ -438,5 +424,327 @@
   }
   .tp-app .tp-topbar-actions {
     gap: 4px;
+  }
+}
+
+/* Light passes through an inset highlight and tinted, blurred surfaces. */
+:root {
+  --glass-panel: color-mix(in srgb, var(--tp-surface) 71%, transparent);
+  --glass-shine: color-mix(in srgb, var(--tp-surface) 63%, transparent);
+  --glass-edge: color-mix(
+    in srgb,
+    var(--tp-line-strong) 64%,
+    var(--tp-surface)
+  );
+  --glass-depth:
+    inset 0 1px 0 var(--glass-shine),
+    0 14px 42px -28px color-mix(in srgb, var(--tp-brand) 50%, transparent);
+}
+.tp-public-site .tp-site-header,
+.tp-register-stage .tp-site-header,
+.tp-app.tp-student-workspace .tp-topbar,
+.tp-mobile-dock {
+  background:
+    linear-gradient(115deg, var(--glass-shine), transparent 55%),
+    color-mix(in srgb, var(--tp-surface) 75%, transparent);
+  backdrop-filter: blur(22px) saturate(1.45);
+}
+.tp-app.tp-student-workspace .tp-main,
+.tp-method-demo-wrap,
+.tp-about-hero,
+.tp-directory-results,
+.tp-auth-form-side {
+  background-image:
+    radial-gradient(
+      ellipse 65% 460px at 92% 4%,
+      color-mix(in srgb, var(--tp-brand) 13%, transparent),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 45% 340px at 7% 20%,
+      color-mix(in srgb, #b69472 12%, transparent),
+      transparent
+    );
+}
+.tp-app.tp-student-workspace .tp-card:not(.tp-question):not(.tp-plan-card),
+.tp-public-site .tp-directory-entry,
+.tp-public-site .tp-guide-stages,
+.tp-public-site .tp-method-accordions details,
+.tp-demo-workspace,
+.tp-register-stage .tp-auth-form-surface,
+.wallet-history,
+.wallet-plan:not(.wallet-pro),
+.wallet-packs {
+  background:
+    linear-gradient(125deg, var(--glass-shine), transparent 58%),
+    var(--glass-panel);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-depth);
+  backdrop-filter: blur(12px);
+}
+.tp-app .ws-results,
+.tp-app .ws-profile-menu,
+.study-context-menu {
+  background:
+    linear-gradient(135deg, var(--glass-shine), transparent 65%),
+    color-mix(in srgb, var(--tp-surface) 90%, transparent);
+  backdrop-filter: blur(24px) saturate(1.3);
+}
+.study-context {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px clamp(12px, 1.6vw, 25px);
+  margin: 0 0 22px;
+  border: 1px solid var(--glass-edge);
+  border-radius: 18px;
+  background:
+    linear-gradient(
+      106deg,
+      var(--glass-shine),
+      color-mix(in srgb, var(--tp-brand-soft) 60%, transparent)
+    ),
+    var(--glass-panel);
+  box-shadow: var(--glass-depth);
+}
+.study-context-name,
+.study-context summary,
+.study-context-menu button,
+.study-context-menu a {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.study-context-name small,
+.study-context-name strong {
+  display: block;
+  line-height: 1.35;
+}
+.study-context-name small {
+  font-size: 12px;
+  color: var(--tp-muted);
+}
+.study-context-icon {
+  display: grid;
+  place-items: center;
+  background: var(--tp-brand-soft);
+  border-radius: 12px;
+  color: var(--tp-brand);
+  width: 40px;
+  height: 40px;
+}
+.study-context details {
+  position: relative;
+}
+.study-context summary {
+  background: var(--glass-panel);
+  min-height: 44px;
+  cursor: pointer;
+  border: 1px solid var(--tp-line-strong);
+  border-radius: 24px;
+  padding: 8px 13px;
+  font-size: 14px;
+  font-weight: 650;
+  list-style: none;
+}
+.study-context summary::-webkit-details-marker {
+  display: none;
+}
+.study-context summary svg {
+  transition: transform 0.25s;
+}
+.study-context details[open] summary svg {
+  transform: rotate(180deg);
+}
+.study-context-menu {
+  position: absolute;
+  z-index: 15;
+  right: 0;
+  top: calc(100% + 6px);
+  min-width: min(220px, 80vw);
+  max-height: min(340px, 50dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--glass-edge);
+  border-radius: 16px;
+  box-shadow: 0 14px 42px #20102029;
+  padding: 6px;
+  animation: menu-enter 0.22s ease-out;
+  transform-origin: top right;
+}
+.study-context-menu button,
+.study-context-menu a {
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  padding: 8px 12px;
+  justify-content: space-between;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  font-size: 14px;
+  color: var(--tp-ink);
+}
+.study-context-menu [aria-pressed="true"],
+.study-context-menu button:hover {
+  background: var(--tp-brand-soft);
+  color: var(--tp-brand);
+}
+.study-context-menu a {
+  border-top: 1px solid var(--tp-line);
+  color: var(--tp-brand);
+}
+.study-context [role="status"]:empty {
+  display: none;
+}
+.study-context [role="status"] {
+  margin: 0;
+  flex-basis: 100%;
+  font-size: 13px;
+  color: var(--tp-muted);
+}
+.about-goals {
+  align-self: center;
+  margin: 24px var(--page-gutter) 24px 0;
+  padding: clamp(18px, 3vw, 43px);
+  border: 1px solid var(--glass-edge);
+  border-radius: 28px;
+  background:
+    linear-gradient(130deg, var(--glass-shine), transparent), var(--glass-panel);
+  box-shadow: var(--glass-depth);
+  backdrop-filter: blur(16px);
+}
+.about-goals h2 {
+  font: 600 clamp(23px, 2.2vw, 35px) / 1.15 var(--tp-display);
+  letter-spacing: -0.035em;
+  margin: 0 0 14px;
+}
+.about-goals ul {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.about-goals li + li {
+  border-top: 1px solid var(--tp-line);
+}
+.about-goals a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--tp-ink);
+  padding: 8px 0;
+}
+.about-goals a:hover {
+  color: var(--tp-brand);
+  transform: translateX(3px);
+}
+.about-goals strong,
+.about-goals small {
+  display: block;
+}
+.about-goals small {
+  font-size: 12px;
+  color: var(--tp-muted);
+}
+.about-portrait {
+  display: block;
+  position: relative;
+  border-radius: 999px;
+  width: 43px;
+  height: 52px;
+  overflow: hidden;
+  background: var(--wash);
+  flex: none;
+}
+.about-portrait img {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+.about-guide-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--tp-brand);
+  font-weight: 650;
+}
+.tp-demo-panel:not([hidden]) {
+  animation: sheet-in 0.3s ease-out;
+}
+.tp-demo-choices {
+  flex-wrap: wrap;
+}
+.tp-demo-choices label {
+  min-width: 110px;
+}
+.tp-method-accordions details[open] > div,
+.tp-public-site details[open] > p {
+  animation: sheet-in 0.24s ease-out;
+}
+@keyframes menu-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (hover: hover) {
+  :is(.tp-public-site, .tp-app, .tp-register-stage) .tp-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 7px 18px -11px var(--tp-brand);
+  }
+  .tp-side-link:hover svg,
+  .tp-public-nav a:hover,
+  .studio-next:hover svg {
+    transform: translateY(-1px);
+  }
+  .tp-menu-btn:hover,
+  .ws-profile summary:hover,
+  .study-context summary:hover {
+    background: var(--tp-brand-soft);
+  }
+}
+:is(.tp-public-site, .tp-app, .tp-register-stage)
+  :is(button, a.tp-btn, summary):active:not(:disabled) {
+  transform: translateY(1px) scale(0.97);
+}
+:is(.tp-public-site, .tp-app, .tp-register-stage)
+  :is(a, button, input, summary, select):focus-visible {
+  outline: 2px solid var(--tp-brand);
+  outline-offset: 3px;
+}
+.study-studio :is(button, a):focus-visible {
+  outline-color: #ffcedf;
+}
+@media (max-width: 900px) {
+  .about-goals {
+    margin: 0 var(--page-gutter) 28px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.tp-public-site, .tp-app, .tp-register-stage)
+    :is(button, a, summary, select, svg),
+  .study-context-menu,
+  .tp-demo-panel:not([hidden]),
+  .tp-method-accordions details[open] > div,
+  .tp-public-site details[open] > p {
+    animation: none;
+    transition: none;
+  }
+  :is(.tp-public-site, .tp-app, .tp-register-stage)
+    :is(button, a, summary):is(:hover, :active):not(:disabled) {
+    transform: none;
   }
 }

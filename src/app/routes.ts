@@ -38,7 +38,7 @@ export const allRoutes: RouteConfig[] = [
   { path: "/success/milestone", label: "Milestone", screen: "successMilestone", isAppRoute: true },
   ...navigationRoutes,
   { path: "/practice", label: "Practice", screen: "practice", isAppRoute: true },
-  { path: "/tara", label: "SIA", screen: "tara", isAppRoute: true },
+  { path: "/tara", label: "EVA", screen: "tara", isAppRoute: true },
   { path: "/learn/physics", label: "Physics", screen: "learnPhysics", isAppRoute: true },
   { path: "/learn/chemistry", label: "Chemistry", screen: "learnChemistry", isAppRoute: true },
   { path: "/learn/biology", label: "Biology", screen: "learnBiology", isAppRoute: true },

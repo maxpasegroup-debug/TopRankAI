@@ -7,8 +7,11 @@ type Pathway = {
   title: string;
   description: string;
   exams: [string, string][];
-  stamp: string;
-  year: number;
+  guidance: [string, string, string];
+  goal: string;
+  lesson: string;
+  study: string;
+  review: string;
   topic: string;
   question: string;
   answers: string[];
@@ -29,8 +32,17 @@ export const pathways: Pathway[] = [
       ["NEET UG", "neet"],
       ["CUET UG", "cuet"],
     ],
-    stamp: "University of Roorkee, 150th anniversary",
-    year: 1997,
+    guidance: [
+      "Which course do you want to enter? Shortlist two programmes, then check the subjects each one accepts. That gives you a subject list you can use this week.",
+      "For the circuits sample, draw one series circuit and one parallel circuit. Label where the current splits before you reach for a formula.",
+      "Keep a line in your notebook for the error: diagram, formula or units. Tomorrow, solve the same question with new values.",
+    ],
+    goal: "Learn to recognise a parallel circuit and estimate its resistance before calculating.",
+    lesson: "Look for shared connection points.",
+    study:
+      "Two resistors in parallel share a voltage. Add their reciprocal resistances, then invert the sum to find the equivalent resistance.",
+    review:
+      "Sketch the branches from memory. Check whether your result is smaller than the smallest branch resistance.",
     topic: "Physics · Circuits",
     question:
       "A 6 Ω resistor and a 3 Ω resistor are connected in parallel. What is their equivalent resistance?",
@@ -51,8 +63,17 @@ export const pathways: Pathway[] = [
       ["TNPSC", "tnpsc"],
       ["APPSC", "appsc"],
     ],
-    stamp: "National Academy of Administration, Mussoorie",
-    year: 2009,
+    guidance: [
+      "Pick a state and a post first. Write the notification number beside the syllabus so you can check that your practice matches the recruitment.",
+      "For a first polity session, draw a table with a rural and an urban column. Add the institution, its level and the constitutional part to each.",
+      "Close the book, write the two constitutional parts from memory, and explain which body you would approach for a local issue.",
+    ],
+    goal: "Distinguish rural and urban local government before attempting polity questions.",
+    lesson: "Pair each institution with its constitutional part.",
+    study:
+      "Part IX covers Panchayats. Part IXA covers municipalities. Make a two-column note for rural and urban bodies.",
+    review:
+      "Write the two parts side by side and name a body in each. Try recalling the pair tomorrow without the note.",
     topic: "Indian polity",
     question: "Which part of the Constitution of India deals with Panchayats?",
     answers: ["Part IX", "Part IXA", "Part XI"],
@@ -72,8 +93,17 @@ export const pathways: Pathway[] = [
       ["IBPS PO", "ibps_po"],
       ["RBI Grade B", "rbi_grade_b"],
     ],
-    stamp: "State Bank of India, bicentenary commemorative issue",
-    year: 2005,
+    guidance: [
+      "Decide which post you want to apply for. Compare one SBI recruitment with one IBPS recruitment, then record the stages for your chosen post.",
+      "Make a small balance table with an opening amount, interest and closing amount for each year. This makes compounding errors easy to spot.",
+      "Mark the line where your result went wrong. Was it choosing the principal, calculating the rate, or reporting the balance as interest? Repeat just that step.",
+    ],
+    goal: "Separate the amount in the account from the interest it earned.",
+    lesson: "Track the balance at the end of each year.",
+    study:
+      "Compound interest uses the new balance as the principal for the next period. Subtract the original deposit to isolate the interest.",
+    review:
+      "Work the same deposit using simple interest. Compare the second year in each calculation and explain the difference.",
     topic: "Quantitative aptitude",
     question:
       "A deposit of ₹10,000 earns 10% interest compounded annually. How much interest has it earned after two years?",
@@ -94,8 +124,17 @@ export const pathways: Pathway[] = [
       ["UPSC CDS", "upsc_cds"],
       ["AFCAT", "afcat"],
     ],
-    stamp: "National Defence Academy, golden jubilee",
-    year: 1999,
+    guidance: [
+      "Start with your education stage. Compare the NDA route after school with graduate entries such as CDS and AFCAT, then read the guide for your target.",
+      "Draw a right triangle and move the marked angle to the other end. Say the names of the three sides aloud each time.",
+      "Try a new sine ratio, sketch it, and find the tangent. Record whether the difficulty was the geometry or simplifying the fraction.",
+    ],
+    goal: "Use one right triangle to move between sine, cosine and tangent.",
+    lesson: "Label the sides relative to the angle.",
+    study:
+      "Sine compares the opposite side with the hypotenuse. Use Pythagoras to recover the adjacent side, then divide opposite by adjacent for tangent.",
+    review:
+      "Redraw the triangle with the other acute angle marked. Work out which sides swap roles.",
     topic: "NDA mathematics",
     question: "If θ is acute and sin θ = 3/5, what is tan θ?",
     answers: ["4/5", "5/3", "3/4"],
@@ -115,8 +154,17 @@ export const pathways: Pathway[] = [
       ["SSC CHSL", "ssc_chsl"],
       ["SSC JE", "ssc_je"],
     ],
-    stamp: "National Archives building, New Delhi",
-    year: 1992,
+    guidance: [
+      "Compare the post lists for CGL, CHSL and JE. Use your qualification and the kind of work you want to narrow the list to one recruitment.",
+      "Write down a distance and a time with their units. Work out the speed, then change only the units and redo the calculation.",
+      "Try the reverse journey: convert your speed back to metres per second and recover the original distance. If it differs, inspect the units first.",
+    ],
+    goal: "Convert a speed from metres per second to kilometres per hour accurately.",
+    lesson: "Keep the units beside every number.",
+    study:
+      "Divide metres by seconds first. Multiply by 3.6 to convert metres per second into kilometres per hour.",
+    review:
+      "Reverse the conversion on a fresh example. If the units fail to cancel, check which way the conversion factor belongs.",
     topic: "Arithmetic · Speed",
     question:
       "A train covers 180 metres in 9 seconds. What is its speed in kilometres per hour?",

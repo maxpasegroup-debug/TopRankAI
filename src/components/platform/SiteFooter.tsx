@@ -62,6 +62,7 @@ export function SiteFooter() {
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-4 border-t border-line pt-5 pb-8 text-[12.5px] text-faint">
+          <Link href="/about#illustration-credits">Illustrations by Storyset</Link>
           <span>© {new Date().getFullYear()} TOP RANK AI PRIVATE LIMITED. All rights reserved.</span>
           <span>
             Exam names, patterns and dates belong to their official authorities. Always verify on the official website.

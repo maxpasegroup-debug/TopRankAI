@@ -2,15 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { Icon, type IconName } from "../Icon";
 import { Logo } from "../Logo";
 import { ThemeCycle } from "../ThemeCycle";
 import { logoutUser } from "@/server/actions/auth";
-import { setActiveExam } from "@/server/actions/platform";
+import { WorkspaceExamPicker } from "./WorkspaceExamPicker";
 import { WorkspaceSearch } from "./WorkspaceSearch";
-import { toast } from "../AppToaster";
 
 export type ShellExam = { code: string; label: string; level: string };
 
@@ -96,7 +95,6 @@ export function AppShell({
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const menuTrigger = useRef<HTMLButtonElement>(null);
-  const [pending, startTransition] = useTransition();
 
   useEffect(() => {
     setOpen(false);
@@ -105,14 +103,6 @@ export function AppShell({
   function isActive(href: string, exact?: boolean) {
     if (exact) return pathname === href;
     return pathname === href || pathname.startsWith(`${href}/`);
-  }
-
-  function switchExam(code: string) {
-    if (code === activeCode) return;
-    startTransition(async () => {
-      const result = await setActiveExam(code);
-      if (!result.ok) toast.error(result.message);
-    });
   }
 
   const initials = user.name
@@ -162,31 +152,6 @@ export function AppShell({
         >
           <Logo />
         </Link>
-
-        <div className="ws-exams">
-          <span className="tp-side-label">Active exam</span>
-          {exams.length > 0 ? (
-            <label className="tp-exam-switch" title="Active exam">
-              <Icon name="target" size={15} />
-              <span className="tp-sr">Active exam</span>
-              <select
-                value={activeCode ?? exams[0]?.code ?? ""}
-                onChange={(event) => switchExam(event.target.value)}
-                disabled={pending}
-              >
-                {exams.map((exam) => (
-                  <option key={exam.code} value={exam.code}>
-                    {exam.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ) : (
-            <Link className="tp-btn tp-btn-sm tp-btn-soft" href="/app/exams">
-              Add an exam
-            </Link>
-          )}
-        </div>
 
         <nav className="tp-side-nav" aria-label="Workspace">
           {navGroups.slice(0, 2).map((group) => (
@@ -376,6 +341,19 @@ export function AppShell({
         </div>
 
         <main className="tp-page" id="main">
+          {[
+            "/app",
+            "/app/exams",
+            "/app/learn",
+            "/app/analytics",
+            "/app/planner",
+            "/app/practice",
+            "/app/calendar",
+            "/app/reports/weekly",
+            "/app/reports/revision",
+          ].includes(pathname) && (
+            <WorkspaceExamPicker exams={exams} activeCode={activeCode} />
+          )}
           {children}
         </main>
       </div>

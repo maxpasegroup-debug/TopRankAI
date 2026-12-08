@@ -16,7 +16,7 @@ export type PlanCode = (typeof PAID_PLAN_CODES)[number];
 export const LEGACY_PLAN_CODES = ["MOCK_MONTHLY", "MOCK_YEARLY"] as const;
 
 export type AiAllowance = {
-  /** SIA answers per day. */
+  /** EVA answers per day. */
   siaPerDay: number;
   /** AI-written topic notes per month. */
   notesPerMonth: number;
@@ -120,7 +120,7 @@ const riser: Plan = {
     "2 custom tests a day",
     "Advanced analytics and printable report card",
     "Revision sheet and 1 streak freeze a month",
-    "40 SIA doubts a day",
+    "40 EVA doubts a day",
   ],
 };
 
@@ -154,7 +154,7 @@ const scholar: Plan = {
     "5 custom tests a day",
     "Weekly report card with last week beside it",
     "2 streak freezes a month",
-    "120 SIA doubts a day and 25 images",
+    "120 EVA doubts a day and 25 images",
   ],
 };
 
@@ -187,7 +187,7 @@ const topper: Plan = {
     "10 custom tests a day",
     "4 streak freezes a month",
     "Weekly report card with a 4-week trend",
-    "300 SIA doubts a day and 80 images",
+    "300 EVA doubts a day and 80 images",
   ],
 };
 
@@ -235,7 +235,7 @@ export function planDailyPaperCap(plan: Plan | PlanId) {
 
 /** Rows rendered in the AI allowance table on the pricing page. */
 export const AI_ALLOWANCE_ROWS: { key: keyof AiAllowance; label: string; unit: string }[] = [
-  { key: "siaPerDay", label: "SIA doubts", unit: "day" },
+  { key: "siaPerDay", label: "EVA doubts", unit: "day" },
   { key: "notesPerMonth", label: "AI topic notes", unit: "month" },
   { key: "feedbackPerMonth", label: "AI exam feedback", unit: "month" },
   { key: "plansPerMonth", label: "AI study plans", unit: "month" },

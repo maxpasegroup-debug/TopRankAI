@@ -5,181 +5,341 @@ import { useRef, useState } from "react";
 import { Icon } from "./Icon";
 import { pathways } from "./pathway-content";
 
-export function PathwayHero() {
-  const [selected, setSelected] = useState<(typeof pathways)[number] | null>(
-    null,
-  );
-  const [answer, setAnswer] = useState<number | null>(null);
-  const panelHeading = useRef<HTMLHeadingElement>(null);
-  const lastButton = useRef<HTMLButtonElement>(null);
+const prompts = [
+  "Where do I start?",
+  "What should I study?",
+  "How do I review?",
+];
+const steps = ["Plan", "Study", "Practise", "Improve"];
 
-  function selectPath(
-    path: (typeof pathways)[number],
-    button: HTMLButtonElement,
-  ) {
-    lastButton.current = button;
-    setSelected(path);
+export function PathwayHero({
+  startHref,
+  startLabel,
+}: {
+  startHref: string;
+  startLabel: string;
+}) {
+  const [family, setFamily] = useState(pathways[0]);
+  const [step, setStep] = useState(0);
+  const [answer, setAnswer] = useState<number | null>(null);
+  const [prompt, setPrompt] = useState(0);
+  const guideHeading = useRef<HTMLHeadingElement>(null);
+
+  function selectFamily(path: typeof family, jump = false) {
+    setFamily(path);
     setAnswer(null);
-    requestAnimationFrame(() => {
-      panelHeading.current?.focus({ preventScroll: true });
-      panelHeading.current?.scrollIntoView({
-        block: "nearest",
+    if (jump) {
+      guideHeading.current?.focus({ preventScroll: true });
+      guideHeading.current?.scrollIntoView({
+        block: "start",
         behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
           ? "instant"
           : "smooth",
       });
-    });
+    }
   }
 
   return (
-    <section className="path-atlas" aria-labelledby="atlas-title">
-      <div className="atlas-spread">
-        <div className="atlas-intro">
-          <h1 id="atlas-title">
+    <>
+      <section className="goals-hero" aria-labelledby="goals-title">
+        <div className="goals-intro">
+          <h1 id="goals-title">
             Different goals.
             <br />
             <em>One platform.</em>
           </h1>
           <p>
-            Choose an exam family to compare entry routes, open a guide and try
-            a question. Already have an exam in mind?
+            From your first entrance test to your next career move. Choose an
+            exam family to explore its papers and try a question.
           </p>
-          <form className="atlas-search" action="/exams#results" role="search">
-            <Icon name="search" size={20} />
+          <div className="goals-actions">
+            <Link className="tp-btn" href={startHref}>
+              {startLabel}
+              <Icon name="arrow-right" size={18} />
+            </Link>
+            <Link className="tp-text-link" href="/exams">
+              Explore exams
+              <Icon name="chevron-right" size={16} />
+            </Link>
+          </div>
+        </div>
+        <div
+          className="portrait-gallery"
+          role="group"
+          aria-label="Choose an exam family"
+        >
+          {pathways.map((path) => (
+            <button
+              type="button"
+              key={path.id}
+              className={"portrait-pill tone-" + path.id}
+              aria-label={"Explore " + path.label}
+              aria-controls="family-guides"
+              onClick={() => selectFamily(path, true)}
+            >
+              <span className="portrait-art">
+                <img
+                  src={"/brand/aspirants/" + path.id + ".webp"}
+                  alt=""
+                  width={330}
+                  height={460}
+                  decoding="async"
+                />
+              </span>
+              <span className="portrait-caption">
+                <Icon name={path.icon} size={22} />
+                <strong>{path.label}</strong>
+              </span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section
+        id="family-guides"
+        className="family-library page-pad"
+        aria-labelledby="family-guides-title"
+      >
+        <div className="family-library-head">
+          <div>
+            <span className="folio-label">Exam guides</span>
+            <h2 id="family-guides-title" ref={guideHeading} tabIndex={-1}>
+              Find your starting line.
+            </h2>
+          </div>
+          <form action="/exams#results" role="search" className="family-search">
+            <Icon name="search" size={19} />
             <input
-              aria-label="Search exam guides"
               type="search"
               name="q"
-              placeholder="Exam name, subject or state"
+              aria-label="Search exam guides"
+              placeholder="Exam name or state"
             />
-            <button type="submit" className="tp-btn">
-              Search
+            <button type="submit" aria-label="Search exams">
+              <Icon name="arrow-right" size={18} />
             </button>
           </form>
-          <Link className="tp-text-link" href="/exams">
-            Browse the full exam directory <Icon name="arrow-right" size={17} />
-          </Link>
         </div>
-        <div className="atlas-album">
-          <div className="album-heading">
-            <h2>Explore by exam family</h2>
-            <a
-              href="/brand/pathways/SOURCES.txt"
-              aria-label="India Post artwork credits"
-            >
-              India Post collection
-            </a>
-          </div>
+        <div className="family-browser">
           <div
-            className="album-paths"
+            className="family-tabs"
             role="group"
-            aria-label="Choose your exam path"
+            aria-label="Exam guide families"
           >
             {pathways.map((path) => (
               <button
-                type="button"
                 key={path.id}
-                aria-label={path.label}
-                aria-pressed={selected?.id === path.id}
-                aria-controls="atlas-guide"
-                onClick={(e) => selectPath(path, e.currentTarget)}
+                type="button"
+                aria-pressed={path.id === family.id}
+                onClick={() => selectFamily(path)}
               >
-                <span className="album-print">
-                  <img
-                    src={"/brand/pathways/" + path.id + ".webp"}
-                    width={270}
-                    height={174}
-                    alt={path.stamp + " commemorative stamp"}
-                  />
-                </span>
-                <strong>
-                  {path.label}
-                  <Icon name="arrow-right" size={14} />
-                </strong>
-                <small>
-                  {path.exams
-                    .slice(0, 2)
-                    .map(([label]) => label)
-                    .join(" · ")}
-                </small>
+                <Icon name={path.icon} size={17} />
+                {path.label}
               </button>
             ))}
           </div>
+          <div key={family.id} className="family-spread enter-sheet">
+            <div className="family-description">
+              <h3>{family.title}</h3>
+              <p>{family.description}</p>
+            </div>
+            <nav
+              className="family-guide-links"
+              aria-label={family.label + " exam guides"}
+            >
+              {family.exams.map(([label, slug]) => (
+                <Link key={slug} href={"/exams/" + slug}>
+                  {label}
+                  <Icon name="arrow-right" size={17} />
+                </Link>
+              ))}
+            </nav>
+          </div>
         </div>
-      </div>
-      <div id="atlas-guide">
-        {selected && (
-          <div className="atlas-open">
-            <div className="atlas-guide-copy">
-              <h2 ref={panelHeading} tabIndex={-1}>
-                {selected.title}
-              </h2>
-              <p>{selected.description}</p>
-              <nav aria-label={selected.label + " exam guides"}>
-                {selected.exams.map(([label, slug]) => (
-                  <Link key={slug} href={"/exams/" + slug}>
-                    {label}
-                    <Icon name="arrow-right" size={14} />
-                  </Link>
-                ))}
-              </nav>
+      </section>
+
+      <section className="study-studio page-pad" aria-labelledby="studio-title">
+        <div className="studio-intro" data-reveal>
+          <img
+            className="studio-vignette"
+            src="/brand/aspirants/study-desk.webp"
+            alt=""
+            loading="lazy"
+            width={280}
+            height={190}
+          />
+          <span className="folio-label">Inside a study session</span>
+          <h2 id="studio-title">
+            Plan. Study.
+            <br />
+            <em>Practise. Improve.</em>
+          </h2>
+          <p>
+            Try a sample from the {family.label} guide. Study the concept,
+            answer a question and decide what to revisit.
+          </p>
+          <Link
+            href={"/how-it-works?family=" + family.id + "#walkthrough"}
+            className="tp-text-link"
+          >
+            Explore the full walkthrough
+            <Icon name="arrow-right" size={17} />
+          </Link>
+        </div>
+        <div className="studio-sheet">
+          <div className="studio-bar">
+            <span>
+              <Icon name={family.icon} size={16} />
+              {family.label} practice
+            </span>
+            <span>Sample session</span>
+          </div>
+          <div
+            className="studio-steps"
+            role="group"
+            aria-label="Study session stages"
+          >
+            {steps.map((name, i) => (
               <button
                 type="button"
-                className="atlas-back"
-                onClick={() => {
-                  setSelected(null);
-                  setAnswer(null);
-                  lastButton.current?.focus();
-                }}
+                key={name}
+                aria-pressed={step === i}
+                onClick={() => setStep(i)}
               >
-                <Icon name="arrow-left" size={14} />
-                Choose another family
+                {name}
               </button>
-            </div>
-            <div className="atlas-exercise">
-              <span className="atlas-topic">
-                Practice preview · {selected.topic}
-              </span>
-              <h3 id="atlas-question">{selected.question}</h3>
-              <div
-                className="atlas-answers"
-                role="group"
-                aria-labelledby="atlas-question"
-              >
-                {selected.answers.map((option, index) => (
-                  <button
-                    type="button"
-                    key={option}
-                    aria-pressed={answer === index}
-                    data-result={
-                      answer === index
-                        ? answer === selected.correct
-                          ? "correct"
-                          : "wrong"
-                        : undefined
-                    }
-                    onClick={() => setAnswer(index)}
-                  >
-                    {option}
-                  </button>
-                ))}
-              </div>
-              <div aria-live="polite">
-                {answer !== null && (
-                  <p className="atlas-feedback">
-                    <strong>
-                      {answer === selected.correct
-                        ? "Correct."
-                        : "Answer: " + selected.answers[selected.correct] + "."}
-                    </strong>{" "}
-                    {selected.explanation}
-                  </p>
-                )}
-              </div>
+            ))}
+          </div>
+          <div key={family.id + step} className="studio-body enter-sheet">
+            <span className="folio-label">{family.topic}</span>
+            {step === 0 && (
+              <>
+                <h3>Set one target for this session.</h3>
+                <p>{family.goal}</p>
+                <button className="studio-next" onClick={() => setStep(1)}>
+                  Study the concept
+                  <Icon name="arrow-right" size={16} />
+                </button>
+              </>
+            )}
+            {step === 1 && (
+              <>
+                <h3>{family.lesson}</h3>
+                <p>{family.study}</p>
+                <button className="studio-next" onClick={() => setStep(2)}>
+                  Try the question
+                  <Icon name="arrow-right" size={16} />
+                </button>
+              </>
+            )}
+            {step === 2 && (
+              <>
+                <h3 id="sample-question">{family.question}</h3>
+                <div
+                  className="sample-options"
+                  role="group"
+                  aria-labelledby="sample-question"
+                >
+                  {family.answers.map((value, i) => (
+                    <button
+                      key={value}
+                      aria-pressed={answer === i}
+                      onClick={() => setAnswer(i)}
+                    >
+                      {value}
+                    </button>
+                  ))}
+                </div>
+                <div role="status">
+                  {answer !== null && (
+                    <p className="sample-response">
+                      <strong>
+                        {answer === family.correct
+                          ? "Correct."
+                          : "The answer is " +
+                            family.answers[family.correct] +
+                            "."}
+                      </strong>{" "}
+                      {family.explanation}
+                    </p>
+                  )}
+                </div>
+              </>
+            )}
+            {step === 3 && (
+              <>
+                <h3>Take one thing into your next paper.</h3>
+                <p>{family.review}</p>
+                <Link className="studio-next" href="/progress-method">
+                  See how progress is measured
+                  <Icon name="arrow-right" size={16} />
+                </Link>
+              </>
+            )}
+          </div>
+        </div>
+      </section>
+
+      <section
+        id="eva-preview"
+        className="eva-section page-pad"
+        aria-labelledby="eva-title"
+      >
+        <div className="eva-intro" data-reveal>
+          <span className="folio-label">Your preparation partner</span>
+          <h2 id="eva-title">
+            A study question?
+            <br />
+            <em>Start with EVA.</em>
+          </h2>
+          <p>
+            See how guidance can turn a broad {family.label} goal into a
+            specific task. Choose a question to preview a study suggestion.
+          </p>
+        </div>
+        <div className="eva-chat">
+          <div className="eva-identity">
+            <img
+              src="/brand/aspirants/eva.webp"
+              alt=""
+              loading="lazy"
+              width={55}
+              height={55}
+            />
+            <div>
+              <strong>EVA</strong>
+              <small>Guidance preview · {family.label}</small>
             </div>
           </div>
-        )}
-      </div>
-    </section>
+          <div
+            className="eva-prompts"
+            role="group"
+            aria-label="Ask a sample question"
+          >
+            {prompts.map((label, i) => (
+              <button
+                type="button"
+                key={label}
+                aria-pressed={prompt === i}
+                onClick={() => setPrompt(i)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <div aria-live="polite">
+            <div className="eva-bubble enter-sheet" key={family.id + prompt}>
+              <p>{family.guidance[prompt]}</p>
+              {prompt === 0 && (
+                <Link href={"/exams/" + family.exams[0][1]}>
+                  {family.exams[0][0]} guide
+                  <Icon name="arrow-right" size={14} />
+                </Link>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+    </>
   );
 }

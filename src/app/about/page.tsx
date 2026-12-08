@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { pathways } from "@/components/platform/pathway-content";
 import Link from "next/link";
 import { Icon, type IconName } from "@/components/platform/Icon";
 import { PublicShell } from "@/components/platform/PublicShell";
@@ -37,13 +37,10 @@ export default function AboutPage() {
           </div>
           <div className="tp-about-identity"><span className="tp-about-identity-mark" aria-hidden="true"><Icon name="cap" size={21} /></span><div><strong>TOP RANK AI PRIVATE LIMITED</strong><span>Built around the learner. Focused on preparation.</span></div></div>
         </div>
-        <figure className="tp-about-hero-figure">
-          <div className="tp-about-photo">
-            <Image src="/brand/about-learning.webp" alt="" fill unoptimized sizes="(max-width: 900px) 100vw, 52vw" loading="eager" fetchPriority="high" />
-          </div>
-          <div className="tp-about-photo-note"><Icon name="book" size={19} /><span>Everyday effort.<br /><strong>Lasting possibility.</strong></span></div>
-          <figcaption><span>THE REASON WE BUILD</span><p>Behind every exam is a person with a future in mind.</p></figcaption>
-        </figure>
+        <div className="about-goals">
+          <h2>Who we build for</h2>
+          <ul>{pathways.map(path=><li key={path.id}><Link href={"/exams/"+path.exams[0][1]}><span className={"about-portrait tone-"+path.id}><img src={"/brand/aspirants/"+path.id+".webp"} alt="" width={48} height={65}/></span><span><strong>{path.label}</strong><small>{path.title}</small></span><span className="about-guide-label">{path.exams[0][0]} guide <Icon name="arrow-right" size={15}/></span></Link></li>)}</ul>
+        </div>
       </section>
 
       <section id="our-purpose" className="tp-about-purpose" aria-labelledby="purpose-title">
@@ -91,6 +88,7 @@ export default function AboutPage() {
         <div className="tp-about-company-copy"><span className="tp-about-eyebrow">THE COMPANY BEHIND THE PLATFORM</span><h2 id="company-title">TOP RANK AI<br />PRIVATE LIMITED</h2><p>We build TopRank AI around a simple commitment: help learners turn a long-term exam goal into focused work they can do today.</p><div className="tp-about-company-links"><Link href="/privacy">Privacy</Link><Link href="/terms">Terms of use</Link><Link href="/contact">Contact & support <Icon name="arrow-right" size={16} /></Link></div></div>
         <div className="tp-about-next"><span className="tp-about-next-icon"><Icon name="compass" size={29} /></span><h3>Your next chapter<br />starts with a direction.</h3><p>Explore the exams, understand your options and find your starting point.</p><Link className="tp-btn tp-btn-primary" href="/exams">Find your exam <Icon name="arrow-right" size={18} /></Link></div>
       </section>
+      <p id="illustration-credits" className="illustration-credits">Learner and EVA illustrations by <a href="https://storyset.com/" target="_blank" rel="noreferrer">Storyset</a>. <a href="/brand/aspirants/CREDITS.txt">View artwork sources</a></p>
     </PublicShell>
   );
 }

@@ -10,7 +10,7 @@ type Flow = "signup" | "login" | "reset" | "password";
 type Step = "identity" | "email" | "consent" | "otp" | "pin" | "confirm" | "login" | "password" | "done";
 const signupSteps: Step[] = ["identity", "email", "consent", "otp", "pin", "confirm"];
 const prompts: Record<Step, [string, string]> = {
-  identity: ["Hi, I'm SIA. What should I call you?", "Let's start with your name and mobile number."],
+  identity: ["Hi, I'm EVA. What should I call you?", "Let's start with your name and mobile number."],
   email: ["Where can I reach you?", "Use an email you can access. Your verification code will arrive there."],
   consent: ["A few important details first.", "Choose your country and age group, then review the policies."],
   otp: ["Let's verify your email.", "Enter the six-digit code from TopRank AI."],
@@ -84,12 +84,12 @@ export function SiaAuth({ mode }: { mode: "signup" | "login" }) {
   const pinField = (confirm = false) => <label>{confirm ? "Confirm six-digit PIN" : "Six-digit PIN"}<input className={styles.digits} name={confirm ? "confirmPin" : "pin"} type={visiblePin ? "text" : "password"} inputMode="numeric" autoComplete={step === "login" ? "current-password" : "new-password"} value={confirm ? confirmation : pin} onChange={e => (confirm ? setConfirmation : setPin)(e.target.value.replace(/\D/g, "").slice(0, 6))} minLength={6} maxLength={6} pattern="[0-9]{6}" required /><span className={styles.check}><input type="checkbox" checked={visiblePin} onChange={e => setVisiblePin(e.target.checked)} /> Show PIN</span></label>;
   return <main className={styles.stage}>
     <header className={styles.brand}><Brand /><a href="/">Back to TopRank</a></header>
-    <dialog ref={dialog} className={styles.dialog} aria-labelledby="sia-auth-title" aria-describedby="sia-auth-description" onCancel={event => { event.preventDefault(); if (!busy && window.confirm("Leave signup or login? Your unsaved details will be cleared.")) window.location.assign("/"); }}>
-      <div className={styles.toolbar}><span className={styles.companion}><span className={styles.mark}><Icon name="spark" /></span><span><strong>SIA</strong><small>Your study companion</small></span></span>
+    <dialog ref={dialog} className={styles.dialog} aria-labelledby="eva-auth-title" aria-describedby="eva-auth-description" onCancel={event => { event.preventDefault(); if (!busy && window.confirm("Leave signup or login? Your unsaved details will be cleared.")) window.location.assign("/"); }}>
+      <div className={styles.toolbar}><span className={styles.companion}><span className={styles.mark}><Icon name="spark" /></span><span><strong>EVA</strong><small>Your study companion</small></span></span>
         <button type="button" className={styles.iconButton} aria-label="Close" title="Close" disabled={busy} onClick={() => { if (window.confirm("Leave this account setup?")) window.location.assign("/"); }}>&times;</button></div>
       <div className={styles.content}><div className={styles.step}><span>{flow === "signup" ? "YOUR TOPRANK JOURNEY" : flow === "reset" ? "RECOVER YOUR PIN" : "YOUR NEXT STUDY DAY"}</span><span>{Math.max(1, number)} / {total}</span></div>
         <progress value={Math.max(1, number)} max={total} aria-label="Account setup progress" />
-        <div key={step} className={styles.introduction}><h1 id="sia-auth-title">{prompts[step][0]}</h1><p id="sia-auth-description">{prompts[step][1]}</p></div>
+        <div key={step} className={styles.introduction}><h1 id="eva-auth-title">{prompts[step][0]}</h1><p id="eva-auth-description">{prompts[step][1]}</p></div>
         <form onSubmit={submit} className={styles.form}><fieldset disabled={busy}>
           {step === "identity" && <><label>Your name<input name="name" autoComplete="name" placeholder="Your name" value={name} onChange={e => setName(e.target.value)} minLength={2} maxLength={120} required /></label>{mobileField}</>}
           {step === "email" && <label>Email address<input name="email" type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={e => setEmail(e.target.value)} maxLength={254} required /></label>}

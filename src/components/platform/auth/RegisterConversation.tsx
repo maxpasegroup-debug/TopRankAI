@@ -280,7 +280,7 @@ export function RegisterConversation({ groups, currentYear, initialExam }: { gro
             <LogoMark size={16} />
           </span>
           <span className="min-w-0">
-            <strong className="block truncate text-[13.5px] font-bold text-ink">TopRank guide</strong>
+            <strong className="block truncate text-[13.5px] font-bold text-ink">EVA · TopRank guide</strong>
             <small className="block truncate text-[11px] text-muted">Creating your account</small>
           </span>
         </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { usePathname } from "next/navigation";
 
 /**
  * Progressive reveal for elements marked with data-reveal.
@@ -10,6 +11,7 @@ import { useEffect } from "react";
  * stays fully visible and only a subtle CSS fade is applied.
  */
 export function RevealProvider() {
+  const pathname = usePathname();
   useEffect(() => {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
     const elements = Array.from(document.querySelectorAll<HTMLElement>("[data-reveal]"));
@@ -57,7 +59,7 @@ export function RevealProvider() {
       cancelled = true;
       cleanup?.();
     };
-  }, []);
+  }, [pathname]);
 
   return null;
 }
