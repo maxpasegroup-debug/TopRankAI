@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { accountEmailAvailable, requiresVerifiedSignup } from "@/server/auth/recovery";
+import { registrationPassword } from "@/server/auth/registration-password";
 import { findRegistrationExam } from "@/shared/exam-directory";
 import { AuthIntro } from "@/components/platform/auth/AuthIntro";
 import { SiteHeader } from "@/components/platform/SiteHeader";
@@ -22,6 +23,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
     redirect(user.role === "PLATFORM_ADMIN" ? "/admin" : "/app");
   }
   const verifyEmail = requiresVerifiedSignup();
+  const credential = await registrationPassword();
   const emailReady = !verifyEmail || accountEmailAvailable();
   const groups = emailReady ? await getRegistrationOptions() : [];
   const { exam } = await searchParams;
@@ -33,7 +35,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
 
       <main className="tp-auth-main tp-auth-layout" id="main">
         <AuthIntro mode="register" />
-        {emailReady ? <RegisterConversation verifyEmail={verifyEmail} groups={groups} currentYear={new Date().getFullYear()} initialExam={initialExam} /> :
+        {emailReady ? <RegisterConversation verifyEmail={verifyEmail} savedCredential={credential ? {id: credential.id, email: credential.email} : null} groups={groups} currentYear={new Date().getFullYear()} initialExam={initialExam} /> :
           <section className="tp-auth-form-surface p-7">
             <h1 className="text-3xl font-semibold text-ink">Registration is temporarily unavailable</h1>
             <p className="my-5 max-w-[48ch] text-base leading-7 text-muted">Email verification is currently offline. Please try again later or contact learner support.</p>

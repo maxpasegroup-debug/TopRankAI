@@ -36,14 +36,16 @@ function districtBelongsToState(value: { state: string; city: string }, ctx: z.R
   }
 }
 
-export const registrationSchema = z.object({
+export const registrationPasswordSchema = z.string().min(8).max(72).refine((value) => new TextEncoder().encode(value).length <= 72, "Password exceeds the supported byte length.");
+const registrationFields = z.object({
   email: z.email().transform((value) => value.toLowerCase()),
-  password: z.string().min(8).max(72).refine((value) => new TextEncoder().encode(value).length <= 72, "Password exceeds the supported byte length."),
   termsAccepted: z.literal(true),
   privacyAccepted: z.literal(true),
   ...baseProfile,
   exams: z.array(examSelectionSchema).min(1).max(8),
-}).strict().superRefine(districtBelongsToState);
+}).strict();
+export const registrationSchema = registrationFields.extend({ password: registrationPasswordSchema }).superRefine(districtBelongsToState);
+export const resumedRegistrationSchema = registrationFields.superRefine(districtBelongsToState);
 
 export type RegistrationInput = z.infer<typeof registrationSchema>;
 

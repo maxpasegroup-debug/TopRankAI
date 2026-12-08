@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   limitSignup: vi.fn(), exams: vi.fn(), existing: vi.fn(), hash: vi.fn(), cookie: vi.fn(), session: vi.fn(),
-  transaction: vi.fn(), verification:vi.fn(), consume:vi.fn(),
+  transaction: vi.fn(), verification:vi.fn(), consume:vi.fn(), credential:vi.fn(), deleteCookie:vi.fn(),
   tx: {
     user: { create: vi.fn() },
     accountConsent: { create: vi.fn() },
@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock("@/server/auth/email-limits", () => ({limitAccountEmail:mocks.limitSignup}));
 vi.mock("@/server/auth/registration-email", () => ({checkRegistrationCode:mocks.verification,consumeRegistrationCode:mocks.consume,sendRegistrationCode:vi.fn()}));
+vi.mock("@/server/auth/registration-password", () => ({ registrationPassword: mocks.credential, DRAFT_PASSWORD_COOKIE: "toprank_registration" }));
 vi.mock("@/server/db", () => ({ prisma: {
   exam: { findMany: mocks.exams }, user: { findUnique: mocks.existing }, $transaction: mocks.transaction,
 } }));
@@ -24,7 +25,7 @@ vi.mock("@/server/auth/session", () => ({
   createSession: mocks.session, revokeSession: vi.fn(), SESSION_COOKIE: "toprank_session",
   sessionCookieOptions: () => ({ httpOnly: true }),
 }));
-vi.mock("next/headers", () => ({ cookies: async () => ({ set: mocks.cookie }) }));
+vi.mock("next/headers", () => ({ cookies: async () => ({ set: mocks.cookie, delete: mocks.deleteCookie }) }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
@@ -49,6 +50,23 @@ beforeEach(() => {
 });
 
 describe("registration transaction", () => {
+  it("reuses a confirmed password for the matching draft and still requires final email proof", async () => {
+    const { password, ...draft } = input;
+    mocks.credential.mockResolvedValue({id:"draft-id",email:input.email,hash:"saved-hash"});
+    const proof = {challenge:"test-challenge",code:"123456"};
+    expect((await registerCandidate(draft, proof, "draft-id")).ok).toBe(true);
+    expect(mocks.verification).toHaveBeenCalledWith(input.email, proof);
+    expect(mocks.hash).not.toHaveBeenCalled();
+    expect(mocks.tx.user.create).toHaveBeenCalledWith(expect.objectContaining({data:expect.objectContaining({passwordHash:"saved-hash"})}));
+    expect(mocks.deleteCookie).toHaveBeenCalledWith("toprank_registration");
+  });
+
+  it.each([null, {id:"other",email:input.email}, {id:"draft-id",email:"other@example.test"}])("rejects an expired or mismatched saved password", async saved => {
+    const { password, ...draft } = input;
+    mocks.credential.mockResolvedValue(saved);
+    expect(await registerCandidate(draft, undefined, "draft-id")).toMatchObject({ok:false,field:"password"});
+    expect(mocks.transaction).not.toHaveBeenCalled();
+  });
   it("saves the complete account, both notices and the session before setting its cookie", async () => {
     expect(await registerCandidate(input)).toEqual({ ok: true, redirectTo: "/app" });
     expect(mocks.tx.candidateExamTarget.createMany).toHaveBeenCalledWith({

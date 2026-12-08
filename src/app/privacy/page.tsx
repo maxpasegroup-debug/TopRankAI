@@ -60,6 +60,12 @@ const sections: PolicySection[] = [
           investigate problems and protect accounts.
         </p>
         <p>
+          During registration, this browser saves your answers and current step
+          so you can return for up to 24 hours after your last edit. A protected
+          cookie remembers your confirmed password hash. Completing registration
+          clears the draft. You can also discard saved answers on the sign-in page.
+        </p>
+        <p>
           Hosting and database providers process information needed to run the
           platform. When email verification or password recovery is enabled,
           Resend delivers the code or reset link to the address you provide. When you email

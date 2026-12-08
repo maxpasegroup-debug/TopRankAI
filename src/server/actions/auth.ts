@@ -15,7 +15,8 @@ import { createSession, requireAuth, revokeSession, sessionCookieOptions, SESSIO
 import { ACCOUNT_POLICY_VERSION } from "@/shared/account-policy";
 import { ageFromDate } from "@/server/platform/utils";
 import { readExamPattern } from "@/server/platform/patterns";
-import { registrationSchema } from "@/server/platform/validation";
+import { registrationPasswordSchema, registrationSchema, resumedRegistrationSchema } from "@/server/platform/validation";
+import { DRAFT_PASSWORD_COOKIE, registrationPassword, rememberRegistrationPassword } from "@/server/auth/registration-password";
 
 export type AuthActionResult = { ok: true; redirectTo: string } | { ok: false; message: string; field?: string };
 export type AdminPasswordResult = { ok: true; message: string } | { ok: false; message: string };
@@ -31,13 +32,34 @@ export async function requestRegistrationCode(rawEmail: unknown): Promise<{ok: t
   }
 }
 
-export async function registerCandidate(raw: unknown, verification?: unknown): Promise<AuthActionResult> {
-  const parsed = registrationSchema.safeParse(raw);
+export async function saveRegistrationPassword(email: string, password: string) {
+  const address = z.email().max(254).safeParse(email);
+  const valid = registrationPasswordSchema.safeParse(password);
+  if (!address.success || !valid.success) return { ok: false as const, message: "Use a valid email and a password between 8 and 72 bytes." };
+  try {
+    await limitAccountEmail("draft-password", address.data);
+    const saved = await rememberRegistrationPassword(address.data, await hashPassword(valid.data));
+    return { ok: true as const, saved };
+  } catch (error) {
+    return {ok: false as const, message: error instanceof AuthThrottleError ? "Too many attempts. Try again in a minute." : "Your password could not be saved. Please try again."};
+  }
+}
+
+export async function forgetRegistrationPassword() {
+  (await cookies()).delete(DRAFT_PASSWORD_COOKIE);
+}
+
+export async function registerCandidate(raw: unknown, verification?: unknown, credentialId?: string): Promise<AuthActionResult> {
+  const parsed = credentialId ? resumedRegistrationSchema.safeParse(raw) : registrationSchema.safeParse(raw);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
     return { ok: false, message: issue?.message ?? "Please check the registration details.", field: issue?.path.join(".") };
   }
   const input = parsed.data;
+  const saved = credentialId ? await registrationPassword() : null;
+  if (credentialId && (!saved || saved.id !== credentialId || saved.email !== input.email)) {
+    return { ok: false, field: "password", message: "Enter your password again to finish registration." };
+  }
   const dateOfBirth = new Date(`${input.dateOfBirth}T00:00:00.000Z`);
   if (Number.isNaN(dateOfBirth.getTime())) return { ok: false, message: "Enter a valid date of birth." };
   const age = ageFromDate(dateOfBirth);
@@ -90,7 +112,7 @@ export async function registerCandidate(raw: unknown, verification?: unknown): P
 
   if (existing) return { ok: false, message: "An account with this email already exists. Try signing in instead.", field: "email" };
 
-  const passwordHash = await hashPassword(input.password);
+  const passwordHash = saved?.hash ?? await hashPassword((input as z.infer<typeof registrationSchema>).password);
   const dailyMinutes = Math.max(...input.exams.map((exam) => exam.dailyMinutes));
   const first = input.exams[0];
   const firstExam = examById.get(first.examId);
@@ -172,6 +194,7 @@ export async function registerCandidate(raw: unknown, verification?: unknown): P
   }
 
   const store = await cookies();
+  if (saved) store.delete(DRAFT_PASSWORD_COOKIE);
   store.set(SESSION_COOKIE, session.token, sessionCookieOptions(session.expiresAt));
   return { ok: true, redirectTo: "/app" };
 }

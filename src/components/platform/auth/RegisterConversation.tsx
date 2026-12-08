@@ -8,7 +8,8 @@ import { PasswordInput } from "@/components/platform/auth/PasswordInput";
 import { EvaCompanion } from "@/components/eva/eva-companion";
 import { toast } from "@/components/platform/AppToaster";
 import { ImageDropzone } from "@/components/platform/ImageDropzone";
-import { registerCandidate, requestRegistrationCode } from "@/server/actions/auth";
+import { registerCandidate, requestRegistrationCode, saveRegistrationPassword } from "@/server/actions/auth";
+import { clearRegistrationDraft, readRegistrationDraft, writeRegistrationDraft } from "./registration-draft";
 import { educationStages, indianStates, languages } from "@/shared/india";
 import { districtsFor } from "@/shared/india-districts";
 
@@ -84,7 +85,8 @@ const prompts: Record<Step, { question: string; detail: string }> = {
   review: { question: "Does this look right?", detail: "Check your details and accept the terms. We will email a verification code before creating your account." },
 };
 
-export function RegisterConversation({ groups, currentYear, initialExam, verifyEmail }: { verifyEmail: boolean; groups: Group[]; currentYear: number; initialExam?: RegistrationExam }) {
+type SavedCredential = {id: string; email: string};
+export function RegisterConversation({ groups, currentYear, initialExam, verifyEmail, savedCredential }: { verifyEmail: boolean; groups: Group[]; currentYear: number; initialExam?: RegistrationExam; savedCredential: SavedCredential | null }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [index, setIndex] = useState(0);
@@ -92,7 +94,11 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
   const [error, setError] = useState("");
   const [openGroup, setOpenGroup] = useState<string | null>(groups.find(group => group.exams.some(exam => exam.id === initialExam?.id))?.slug ?? groups[0]?.slug ?? null);
   const [account, setAccount] = useState({ name: "", email: "", password: "", confirm: "", phone: "" });
-  const [verification, setVerification] = useState<{email:string;challenge:string} | null>(null);
+  const [verification, setVerification] = useState<{email:string;challenge:string;expiresAt:number} | null>(null);
+  const [credential, setCredential] = useState<SavedCredential | null>(null);
+  const [draftReady, setDraftReady] = useState(false);
+  const completed = useRef(false);
+  const returnToReview = useRef(false);
   const [code, setCode] = useState("");
   const [remaining, setRemaining] = useState(0);
   const [resendAt, setResendAt] = useState(0);
@@ -139,6 +145,38 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
   }, [groups]);
 
   useEffect(() => {
+    const draft = readRegistrationDraft();
+    if (draft) {
+      const resumed = savedCredential?.id === draft.credentialId && savedCredential?.email === draft.email.trim().toLowerCase() ? savedCredential : null;
+      setAccount({name:draft.name,email:draft.email,phone:draft.phone,password:"",confirm:""});
+      setProfile(draft.profile);
+      setSelected(draft.selected.filter(item => examById.has(item.examId)));
+      setAccepted(draft.accepted);
+      setCredential(resumed);
+      setVerification(draft.verification && draft.verification.expiresAt > Date.now() ? draft.verification : null);
+      setResendAt(draft.resendAt);
+      setIndex(Math.max(0, stepOrder.findIndex(item => item === draft.step)));
+    }
+    setDraftReady(true);
+    // Read once on entry. Server actions can refresh the surrounding page in place.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!draftReady || completed.current || step === "intro" && !account.name && !account.email) return;
+    writeRegistrationDraft({
+      touched: Date.now(), step, name:account.name, email:account.email, phone:account.phone,
+      profile, selected, accepted, credentialId: credential?.id ?? null, verification, resendAt,
+    });
+  }, [draftReady, step, account.name, account.email, account.phone, profile, selected, accepted, credential, verification, resendAt]);
+
+  useEffect(() => {
+    if (!verification) return;
+    const expires = window.setTimeout(() => { setVerification(null); setCode(""); }, Math.max(0, verification.expiresAt - Date.now()));
+    return () => window.clearTimeout(expires);
+  }, [verification]);
+
+  useEffect(() => {
     const first = answerArea.current?.querySelector<HTMLElement>("input:not([type=hidden]), select, textarea");
     // Focus follows the question so the flow can be completed from the keyboard.
     (first ?? document.getElementById("registration-question"))?.focus({ preventScroll: true });
@@ -163,7 +201,7 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
   function problem(): string | null {
     if (step === "name" && account.name.trim().length < 2) return "Tell me your name so I can set up your account.";
     if (step === "email" && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(account.email)) return "That email does not look complete. Check it and try again.";
-    if (step === "password" && account.password.length < 8) return "Use at least 8 characters for your password.";
+    if (step === "password" && !credential && account.password.length < 8) return "Use at least 8 characters for your password.";
     if (step === "password" && account.password !== account.confirm) return "The two passwords do not match.";
     if (step === "phone" && account.phone.trim() && !/^[+]?[0-9 -]{7,16}$/.test(account.phone.trim())) {
       return "Enter a phone number such as +91 98765 43210, or skip this step.";
@@ -186,6 +224,19 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
     const issue = problem();
     if (issue) {
       setError(issue);
+      return;
+    }
+    if (step === "password" && verifyEmail && !credential) {
+      startTransition(async () => {
+        try {
+          const result = await saveRegistrationPassword(normalizedEmail, account.password);
+          if (!result.ok) { setError(result.message); return; }
+          setCredential(result.saved);
+          setAccount(current => ({...current, password:"", confirm:""}));
+          goTo(returnToReview.current ? stepOrder.indexOf("review") : index + 1);
+          returnToReview.current = false;
+        } catch { setError("Could not save your password. Check your connection and try again."); }
+      });
       return;
     }
     goTo(index + 1);
@@ -212,7 +263,7 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
       try {
         const result = await requestRegistrationCode(normalizedEmail);
         if (!result.ok) {setError(result.message); return;}
-        setVerification({email:normalizedEmail,challenge:result.challenge});
+        setVerification({email:normalizedEmail,challenge:result.challenge,expiresAt:Date.now() + 600_000});
         setCode("");
         setRemaining(60);
         setResendAt(Date.now() + 60_000);
@@ -228,6 +279,10 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
       setError(issue);
       return;
     }
+    if (!credential && !account.password) {
+      returnToReview.current = true;
+      goTo(stepOrder.indexOf("password")); setError("Please confirm your password again. Your other answers are saved."); return;
+    }
     if (verifyEmail && (!awaitingCode || !verification)) { emailCode(); return; }
     if (verifyEmail && !/^[0-9]{6}$/.test(code)) { setError("Enter the six-digit code from your email."); return; }
     const toastId = toast.loading("Creating your account…");
@@ -236,7 +291,7 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
         const result = await registerCandidate({
           name: account.name.trim(),
           email: account.email.trim().toLowerCase(),
-          password: account.password,
+          ...(credential ? {} : {password: account.password}),
           phone: account.phone.trim(),
           dateOfBirth: profile.dateOfBirth,
           gender: profile.gender,
@@ -254,12 +309,15 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
             targetYear: item.targetYear,
             dailyMinutes: item.dailyMinutes,
           })),
-        }, verifyEmail && verification ? { challenge: verification.challenge, code } : undefined);
+        }, verifyEmail && verification ? { challenge: verification.challenge, code } : undefined, credential?.id);
         if (!result.ok) {
+          if (result.field === "password") { returnToReview.current = true; setCredential(null); goTo(stepOrder.indexOf("password")); }
           setError(result.message);
           toast.error(result.message, { id: toastId });
           return;
         }
+        completed.current = true;
+        clearRegistrationDraft();
         toast.success("Account created. Opening your dashboard…", { id: toastId });
         router.replace(result.redirectTo);
         router.refresh();
@@ -382,7 +440,12 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
               className="tp-input"
               type="email"
               value={account.email}
-              onChange={(event) => setAccount({ ...account, email: event.target.value })}
+              onChange={(event) => {
+                if (event.target.value.trim().toLowerCase() !== normalizedEmail) {
+                  setCredential(null); setVerification(null); setCode(""); setResendAt(0); setRemaining(0);
+                }
+                setAccount({ ...account, email: event.target.value });
+              }}
               autoComplete="email"
               placeholder="you@example.com"
               maxLength={254}
@@ -391,7 +454,10 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
           </label>
         ) : null}
 
-        {step === "password" ? (
+        {step === "password" && credential ? <div className="tp-stack">
+          <p>Your password is saved for this registration.</p>
+          <button type="button" className="tp-text-link" onClick={() => setCredential(null)}>Change password</button>
+        </div> : step === "password" ? (
           <div className="grid gap-3 min-[420px]:grid-cols-2">
             <label className="tp-field">
               <span className="tp-label">Password</span>
@@ -734,7 +800,7 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
           {step === "intro" ? (
             <>Already have an account? <Link className="tp-link" href="/login">Sign in</Link></>
           ) : (
-            <>You can step back with Back. Nothing is saved until the last question.</>
+            <>Your progress is saved for 24 hours in this browser.</>
           )}
         </p>
       </form>

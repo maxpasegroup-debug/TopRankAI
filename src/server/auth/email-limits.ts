@@ -4,7 +4,7 @@ import { AuthThrottleError } from "./request-security";
 
 // Shared limits work across Railway replicas without trusting client-supplied IP headers.
 export async function limitAccountEmail(
-  action: "signup" | "recovery" | "reset",
+  action: "signup" | "recovery" | "reset" | "draft-password",
   identity: string,
 ) {
   const scope = "mail:" + action + ":";
@@ -12,7 +12,7 @@ export async function limitAccountEmail(
   const limits: [string, number, number][] = [
     [scope + "global", 160, 60],
     [scope + hash + ":day", action === "reset" ? 20 : 10, 86400],
-    [scope + hash + ":minute", action === "reset" ? 5 : 1, 60],
+    [scope + hash + ":minute", action === "reset" || action === "draft-password" ? 5 : 1, 60],
   ];
   await prisma.$transaction(async (tx) => {
     for (const [key, maximum, seconds] of limits) {

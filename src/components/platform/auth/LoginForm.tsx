@@ -2,16 +2,19 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
+import { readRegistrationDraft, clearRegistrationDraft } from "./registration-draft";
 import { Icon } from "@/components/platform/Icon";
 import { PasswordInput } from "@/components/platform/auth/PasswordInput";
 import { toast } from "@/components/platform/AppToaster";
-import { loginUser } from "@/server/actions/auth";
+import { forgetRegistrationPassword, loginUser } from "@/server/actions/auth";
 
 export function LoginForm() {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState("");
+  const [hasDraft, setHasDraft] = useState(false);
+  useEffect(() => { setHasDraft(Boolean(readRegistrationDraft())); }, []);
 
   function onSubmit(formData: FormData) {
     setError("");
@@ -27,6 +30,7 @@ export function LoginForm() {
           return;
         }
         toast.success("Signed in.", { id: toastId });
+        if (readRegistrationDraft()?.email.trim().toLowerCase() === email.toLowerCase()) clearRegistrationDraft();
         router.replace(result.redirectTo);
         router.refresh();
       } catch {
@@ -38,6 +42,16 @@ export function LoginForm() {
 
   return (
     <form action={onSubmit} aria-busy={pending} aria-describedby={error ? "login-error" : undefined} onChange={() => setError("")} className="tp-stack tp-gap-16">
+      {hasDraft && <div className="rounded-lg border border-line bg-surface-2 p-3 text-sm">
+        <p>You have an unfinished registration.</p>
+        <div className="mt-1 flex flex-wrap gap-x-4">
+          <Link href="/register" className="tp-link">Continue where you left off</Link>
+          <button type="button" className="underline" disabled={pending} onClick={() => startTransition(async () => {
+            try { await forgetRegistrationPassword(); clearRegistrationDraft(); setHasDraft(false); }
+            catch { setError("Could not discard the draft. Please try again."); }
+          })}>Discard saved answers</button>
+        </div>
+      </div>}
       <div className="tp-field">
         <label className="tp-label" htmlFor="email">Email address</label>
         <input className="tp-input" id="email" name="email" type="email" autoComplete="email" required placeholder="you@example.com" />

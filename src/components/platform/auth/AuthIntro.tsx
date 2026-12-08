@@ -1,4 +1,5 @@
 import { Icon } from "../Icon";
+import { DailyPaperLoop, StudyWeekLoop } from "../StudyMotion";
 
 const stories = {
   login: ["Your study workspace", "Pick up where you left off.", "Return to your next paper, the questions you saved and the topics you’re working on.", "sign-in"],
@@ -15,8 +16,8 @@ export function AuthIntro({ admin = false, mode = "login" }: { admin?: boolean; 
       <span className="account-story-label"><Icon name={admin ? "shield" : "book"} size={18} />{label}</span>
       <h2>{title}</h2><p>{description}</p>
     </div>
-    <div className="account-art" aria-hidden="true">
+    {asset === "sign-in" ? <DailyPaperLoop /> : asset === "register" ? <StudyWeekLoop /> : <div className="account-art" aria-hidden="true">
       <img data-illustration data-scroll-art draggable={false} src={"/brand/editorial/" + asset + ".webp"} width="440" height="300" alt="" />
-    </div>
+    </div>}
   </aside>;
 }

@@ -1,4 +1,5 @@
-import { createCipheriv, createDecipheriv, randomBytes, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
+import { openPayload, sealPayload } from "./sealed-payload";
 import { company } from "@/shared/company";
 import { z } from "zod";
 import { prisma } from "@/server/db";
@@ -33,21 +34,11 @@ export function accountEmailAvailable() {
 }
 
 export function encryptRecoveryPayload(value: { email: string; token: string }, id: string, key: Buffer) {
-  const iv = randomBytes(12);
-  const cipher = createCipheriv("aes-256-gcm", key, iv);
-  cipher.setAAD(Buffer.from(id));
-  const encrypted = Buffer.concat([cipher.update(JSON.stringify(value), "utf8"), cipher.final()]);
-  return [iv, cipher.getAuthTag(), encrypted].map(part => part.toString("base64url")).join(".");
+  return sealPayload(value, id, key);
 }
 export function decryptRecoveryPayload(value: string, id: string, key: Buffer) {
   try {
-    const parts = value.split(".");
-    if (parts.length !== 3) throw new Error();
-    const [iv, tag, data] = parts.map(part => Buffer.from(part, "base64url"));
-    const decipher = createDecipheriv("aes-256-gcm", key, iv);
-    decipher.setAAD(Buffer.from(id)); decipher.setAuthTag(tag);
-    const plain = Buffer.concat([decipher.update(data), decipher.final()]).toString("utf8");
-    return z.object({ email: z.email(), token: z.string().regex(/^[A-Za-z0-9_-]{43}$/) }).strict().parse(JSON.parse(plain));
+    return z.object({ email: z.email(), token: z.string().regex(/^[A-Za-z0-9_-]{43}$/) }).strict().parse(openPayload(value, id, key));
   } catch { throw new ApiError(503, "RECOVERY_UNAVAILABLE", "Account recovery is temporarily unavailable"); }
 }
 

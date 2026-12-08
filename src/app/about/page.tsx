@@ -1,4 +1,5 @@
 import { ChapterNav } from "@/components/platform/ChapterNav";
+import { PreparationCycle } from "@/components/platform/StudyMotion";
 import { AudienceGuides } from "@/components/platform/AudienceGuides";
 import Link from "next/link";
 import { Icon, type IconName } from "@/components/platform/Icon";
@@ -38,7 +39,7 @@ export default function AboutPage() {
           </div>
           <div className="tp-about-identity"><span className="tp-about-identity-mark" aria-hidden="true"><Icon name="cap" size={21} /></span><div><strong>TOP RANK AI PRIVATE LIMITED</strong><span>Built around the learner. Focused on preparation.</span></div></div>
         </div>
-        <figure className="about-frontispiece"><img data-illustration data-scroll-art draggable={false} src="/brand/editorial/about.webp" width="600" height="420" alt="" /></figure>
+        <PreparationCycle />
       </section>
 
       <ChapterNav label="About TopRank" chapters={[{id:"our-purpose",label:"Mission & vision"},{id:"our-method",label:"Study method"},{id:"our-commitments",label:"Commitments"},{id:"our-company",label:"The company"}]} />

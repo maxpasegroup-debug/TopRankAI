@@ -33,7 +33,7 @@ describe("password recovery with mocked persistence and transport", () => {
   });
   it("checks expiry/status, atomically claims once, hashes the replacement and revokes all sessions", async () => {
     mocks.findReset.mockResolvedValue({ id: "r1", userId: "s1" }); expect(await resetPassword(token, "new-password")).toEqual({ reset: true });
-    expect(mocks.findReset).toHaveBeenCalledWith({ where: expect.objectContaining({ tokenHash: hashSessionToken(token), consumedAt: null, expiresAt: { gt: expect.any(Date) }, deliveryState: "SENT", user: { role: { in: ["STUDENT", "PARENT"] }, status: "ACTIVE", pinHash: null } }) });
+    expect(mocks.findReset).toHaveBeenCalledWith({ where: expect.objectContaining({ tokenHash: hashSessionToken(token), consumedAt: null, expiresAt: { gt: expect.any(Date) }, deliveryState: "SENT", user: { role: { in: ["CANDIDATE", "STUDENT", "PARENT"] }, status: "ACTIVE", pinHash: null } }) });
     expect(mocks.updateUser).toHaveBeenCalledWith({ where: { id: "s1" }, data: { passwordHash: "test-only-bcrypt-hash" } }); expect(mocks.sessions).toHaveBeenCalledWith({ where: { userId: "s1", revokedAt: null }, data: { revokedAt: expect.any(Date) } }); expect(mocks.audit).toHaveBeenCalledOnce();
   });
   it("does not send without acquiring the bounded delivery lease", async () => { mocks.findMany.mockResolvedValue([{ id: "r1" }]); mocks.resets.mockResolvedValue({ count: 0 }); const send = vi.fn(); expect(await deliverPasswordRecoveries(5, config, send)).toEqual({ processed: 1, accepted: 0 }); expect(send).not.toHaveBeenCalled(); });
@@ -46,10 +46,10 @@ describe("password recovery with mocked persistence and transport", () => {
   });
   it("marks provider failure without returning its secret details", async () => { mocks.findMany.mockResolvedValue([{ id: "r1", tokenHash: hashSessionToken(token), expiresAt: new Date(Date.now() + 60000), deliveryPayload: encryptRecoveryPayload(payload, "r1", config.key) }]); const send = vi.fn().mockRejectedValue(new Error("secret provider detail")); expect(await deliverPasswordRecoveries(5, config, send)).toEqual({ processed: 1, accepted: 0 }); expect(mocks.resets).toHaveBeenLastCalledWith(expect.objectContaining({ data: { deliveryState: "FAILED", deliveryLeaseUntil: null } })); });
   it.each([0, 11, 1.5])("refuses delivery limit %s before queries", async limit => { await expect(deliverPasswordRecoveries(limit, config, vi.fn())).rejects.toThrow(); expect(mocks.findMany).not.toHaveBeenCalled(); });
-  it("limits public recovery to active student and parent accounts, not staff", async () => {
+  it("limits public recovery to active candidate, student and parent accounts", async () => {
     mocks.user.mockResolvedValue(null);
     await queuePasswordRecovery(payload.email, config);
-    expect(mocks.user).toHaveBeenCalledWith(expect.objectContaining({ where: { email: payload.email, role: { in: ["STUDENT", "PARENT"] }, status: "ACTIVE", pinHash: null } }));
+    expect(mocks.user).toHaveBeenCalledWith(expect.objectContaining({ where: { email: payload.email, role: { in: ["CANDIDATE", "STUDENT", "PARENT"] }, status: "ACTIVE", pinHash: null } }));
     expect(mocks.createReset).not.toHaveBeenCalled();
   });
   it.each([0, 101, 1.5])("refuses cleanup limit %s before queries", async limit => {
