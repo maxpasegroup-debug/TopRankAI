@@ -1,3 +1,4 @@
+import { DirectoryFlow } from "@/components/platform/DirectoryFlow";
 import Link from "next/link";
 import { ExamSymbol } from "@/components/platform/ExamIdentity";
 import { Icon } from "@/components/platform/Icon";
@@ -29,7 +30,7 @@ export default async function ExamsPage({ searchParams }: { searchParams: Promis
       </form>
       <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs"><span className="text-muted">Popular starting points</span><Link className="tp-directory-quick" href="/exams?category=civil-services-psc">PSC & civil services</Link><Link className="tp-directory-quick" href="/exams/nda">NDA</Link><Link className="tp-directory-quick" href="/exams?mode=preparation">Available practice</Link></div>
     </header>
-    <section className="grid gap-8 px-[var(--page-gutter)] pt-8 pb-14 lg:grid-cols-[230px_minmax(0,1fr)] lg:gap-12">
+    <DirectoryFlow key={JSON.stringify(filters)}>
       <aside>
         <details className="tp-directory-mobile-filter lg:hidden"><summary>Browse categories <Icon name="chevron-down" size={16}/></summary><nav aria-label="Mobile exam categories" className="py-3"><CategoryLinks directory={directory} filters={filters}/></nav></details>
         <nav className="tp-directory-rail hidden lg:block" aria-label="Exam categories" tabIndex={0}><h2 className="mb-4 text-xs font-bold uppercase tracking-[.12em] text-muted">Explore your interests</h2><CategoryLinks directory={directory} filters={filters}/></nav>
@@ -41,7 +42,7 @@ export default async function ExamsPage({ searchParams }: { searchParams: Promis
         </div>
         <div className="tp-directory-legend mb-2 flex flex-wrap items-center gap-3 text-xs text-muted"><span className="tp-availability" data-ready="true">Preparation available</span><span>Daily practice on TopRank</span><span className="tp-availability">Overview</span><span>Exam information only</span></div>
         {result.exams.length ? <div className="tp-directory-list">{result.exams.map(exam=><article key={exam.code} className="tp-directory-entry">
-          <div className="flex min-w-0 flex-col items-start"><span className="tp-result-symbol"><ExamSymbol category={exam.category} size={27}/></span><div className="mb-3 flex flex-wrap items-center gap-2 text-[10px] font-semibold uppercase tracking-[.08em] text-muted"><span>{exam.categoryName}</span>{exam.state ? <><span aria-hidden="true">·</span><span>{exam.state}</span></> : null}{exam.kind!=="exam" ? <span className="tp-directory-kind">{exam.kind==="family"?"Exam family":"Qualification"}</span> : null}</div>
+          <span className="tp-result-symbol"><ExamSymbol category={exam.category} size={27}/></span><div className="flex min-w-0 flex-col items-start"><div className="mb-3 flex flex-wrap items-center gap-2 text-[10px] font-semibold uppercase tracking-[.08em] text-muted"><span>{exam.categoryName}</span>{exam.state ? <><span aria-hidden="true">·</span><span>{exam.state}</span></> : null}{exam.kind!=="exam" ? <span className="tp-directory-kind">{exam.kind==="family"?"Exam family":"Qualification"}</span> : null}</div>
           <h3 className="text-[clamp(21px,2vw,29px)] font-semibold leading-snug tracking-[-.025em]"><Link href={examHref(exam.code)}>{exam.preparation?.shortName ?? exam.name}</Link></h3>
           {exam.preparation?.shortName && exam.preparation.shortName!==exam.name ? <p className="mt-1 text-xs text-muted">{exam.name}</p> : null}
           <p className="mt-3 max-w-2xl text-[13px] leading-7 text-muted">{exam.summary}</p></div>
@@ -50,7 +51,7 @@ export default async function ExamsPage({ searchParams }: { searchParams: Promis
         {result.pages>1 ? <nav className="mt-8 flex flex-wrap items-center justify-between gap-4" aria-label="Directory pages">{result.page>1?<Link className="tp-btn tp-btn-ghost" href={directoryHref(filters,{page:String(result.page-1)})}>← Previous</Link>:<span/>}<span className="text-xs text-muted">Page {result.page} of {result.pages}</span>{result.page<result.pages?<Link className="tp-btn tp-btn-ghost" href={directoryHref(filters,{page:String(result.page+1)})}>Next →</Link>:<span/>}</nav> : null}
         <p className="mt-9 border-t border-line pt-5 text-xs leading-6 text-muted">This growing directory includes individual exams, commission exam families and professional qualifications. Listing does not mean applications are open or TopRank preparation is available. Recruitment posts and admission tests change; check the relevant official notification before applying.</p>
       </div>
-    </section>
+    </DirectoryFlow>
   </PublicShell>;
 }
 function CategoryLinks({directory,filters}:{directory:Awaited<ReturnType<typeof getExamDirectory>>;filters:DirectoryFilters}) {

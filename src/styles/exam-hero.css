@@ -118,9 +118,9 @@
     inset 0 1px 1px #fff9,
     0 15px 28px -22px var(--dye);
   transition:
-    flex-grow 0.42s cubic-bezier(0.22, 0.8, 0.24, 1),
-    border-radius 0.36s,
-    box-shadow 0.32s;
+    flex-grow .94s var(--ease-flow),
+    border-radius .8s var(--ease-flow),
+    opacity .46s ease, box-shadow .65s ease;
 }
 .portrait-trigger {
   position: absolute;
@@ -211,10 +211,18 @@
   color: #321c27;
   background: linear-gradient(145deg, #fff6, #fff8);
   border-left: 1px solid #fff8;
-  animation: opportunity-in 0.32s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(14px);
+  pointer-events: none;
+  transition: opacity .22s ease, transform .55s var(--ease-flow), visibility 0s .22s;
 }
-.family-opportunities[hidden] {
-  display: none;
+.family-opportunities[aria-hidden="false"] {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(0);
+  pointer-events: auto;
+  transition: opacity .46s ease .25s, transform .68s var(--ease-flow) .16s, visibility 0s;
 }
 .exam-hero .family-opportunities h2 {
   color: inherit;
@@ -453,7 +461,10 @@
     min-height: 235px;
   }
   .portrait-gallery[data-open="true"] .portrait-pill:not([data-open="true"]) {
-    display: none;
+    flex-grow: 0;
+    opacity: 0;
+    visibility: hidden;
+    border-width: 0;
   }
   .portrait-pill[data-open="true"] .portrait-trigger {
     grid-template-rows: minmax(0, 1fr) 44px;

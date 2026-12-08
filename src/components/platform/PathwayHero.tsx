@@ -121,6 +121,7 @@ export function PathwayHero({
         <div className="studio-intro" data-reveal>
           <img
             className="studio-vignette"
+            data-illustration draggable={false}
             src="/brand/aspirants/study-desk.webp"
             alt=""
             loading="lazy"
@@ -259,7 +260,8 @@ export function PathwayHero({
         <div className="eva-chat">
           <div className="eva-identity">
             <img
-              src="/brand/aspirants/eva.webp"
+              data-illustration draggable={false}
+            src="/brand/aspirants/eva.webp"
               alt=""
               loading="lazy"
               width={55}

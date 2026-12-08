@@ -4,17 +4,12 @@ import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 
 const surfaces = [
-  ".audience-guides",
   ".support-topic",
   ".portrait-pill",
   ".family-browser",
   ".studio-sheet",
   ".eva-chat",
-  ".tp-directory-entry",
   ".tp-guide-stages",
-  ".tp-about-mission",
-  ".tp-about-vision",
-  ".about-goals",
   ".wallet-plan",
   ".wallet-packs",
   ".tp-workspace-shortcuts a",
@@ -36,7 +31,6 @@ const entries = [
   "main h2",
   ".index-columns nav a",
   ".route-line > li",
-  ".tp-directory-entry",
   ".tp-guide-section-head",
   ".tp-page-head",
   ".tp-workspace-shortcuts a",
@@ -73,6 +67,9 @@ export function RevealProvider() {
       const progress = gsap.fromTo(".site-scroll-progress", { scaleX: 0 }, {
         scaleX: 1, ease: "none", scrollTrigger: { start: 0, end: "max", scrub: true },
       });
+      const readingLines = gsap.utils.toArray<HTMLElement>("[data-reading-line]").map(line =>
+        gsap.fromTo(line, { scaleY: 0 }, { scaleY: 1, ease: "none",
+          scrollTrigger: { trigger: line.parentElement, start: "top 68%", end: "bottom 55%", scrub: .45 } }));
       const art = new Map<HTMLElement, gsap.core.Tween>();
       function animateArt(root: Element) {
         const items = root.matches("[data-scroll-art]") ? [root] : root.querySelectorAll("[data-scroll-art]");
@@ -98,11 +95,11 @@ export function RevealProvider() {
             {
               y: 0,
               opacity: 1,
-              duration: 0.45,
+              duration: 0.72,
               ease: "power2.out",
               stagger: {
-                each: 0.035,
-                amount: Math.min(0.16, 0.035 * (visible.length - 1)),
+                each: 0.07,
+                amount: Math.min(0.30, 0.07 * (visible.length - 1)),
               },
               clearProps: "transform,opacity",
               onComplete: () => {
@@ -181,13 +178,35 @@ export function RevealProvider() {
         pointer = event;
         if (!frame) frame = requestAnimationFrame(paint);
       }
+      const press = document.createElement("span");
+      press.className = "control-press";
+      press.setAttribute("aria-hidden", "true");
+      document.body.append(press);
+      let pulse: Animation | undefined;
+      function showPress(event: MouseEvent) {
+        const el = event.target instanceof Element ? event.target.closest<HTMLElement>(
+          "button:not(:disabled), summary, a.tp-btn, .tp-nav-link, .tp-category-option, .tp-side-link, .chapter-nav a, .exam-marquee a"
+        ) : null;
+        if (!el || !el.getClientRects().length || el.closest("[inert]")) return;
+        const rect = el.getBoundingClientRect();
+        Object.assign(press.style, { left: rect.left + "px", top: rect.top + "px", width: rect.width + "px",
+          height: rect.height + "px", borderRadius: getComputedStyle(el).borderRadius });
+        pulse?.cancel();
+        pulse = press.animate([{opacity: .75, transform: "scale(.97)"}, {opacity: 0, transform: "scale(1.035)"}],
+          {duration: 440, easing: "cubic-bezier(.18,.68,.2,1)"});
+      }
+      document.addEventListener("click", showPress, true);
       document.addEventListener("pointermove", move, { passive: true });
       document.documentElement.addEventListener("pointerleave", clearLight);
       window.addEventListener("blur", clearLight);
       window.addEventListener("scroll", clearLight, { passive: true });
       clean = () => {
         progress.revert();
+        readingLines.forEach(tween => tween.revert());
         art.forEach((tween) => tween.revert());
+        document.removeEventListener("click", showPress, true);
+        pulse?.cancel();
+        press.remove();
         mutations.disconnect();
         observer.disconnect();
         tweens.forEach((tween) => tween.revert());

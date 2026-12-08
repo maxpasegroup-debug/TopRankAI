@@ -26,8 +26,22 @@ export function ExamSymbol({ category, size = 24 }: { category: string; size?: n
   return <Icon name={(identities[category] ?? identities["university-admissions"]).icon} size={size} />;
 }
 
-export function ExamIdentity({ category, code, state }: { category: string; code: string; state?: string }) {
+// A photographic scene belongs to one guide. Other guides open with their own subject index.
+const featuredScenes: Record<string, string> = {
+  KERALA_PSC: "civic", NDA: "defence", IBPS_PO: "finance", RRB_NTPC: "railways",
+  JEE_MAIN: "engineering", NEET: "medical", CLAT: "law", NATA: "design",
+  UGC_NET: "learning", AISSEE: "campus", ICAR_AIEEA_PG: "agriculture", NCHM_JEE: "hospitality",
+};
+
+export function ExamIdentity({ category, code, slug, state, subjects }: { category: string; code: string; slug: string; state?: string; subjects: string[] }) {
   const identity = identities[category] ?? identities["university-admissions"];
+  if (featuredScenes[slug.toUpperCase()] !== identity.image) {
+    return <div className="guide-subject-cover">
+      <div><span><Icon name="map-pin" size={16}/>{state ?? "Across India"}</span><strong>{code.replace(/_/g, " ")}</strong></div>
+      <nav aria-label={"Subject guide for " + code}><p>Inside this guide</p>{subjects.slice(0, 3).map((subject, index) =>
+        <a key={subject} href={"#guide-subject-" + (index + 1)}>{subject}<Icon name="arrow-right" size={15}/></a>)}</nav>
+    </div>;
+  }
   const src = identity.image === "learning" ? "/brand/about-learning.webp" : identity.image === "campus" ? "/brand/future-campus.webp" : `/brand/exams/${identity.image}.webp`;
   return <figure className="tp-exam-photo">
     <BrandPhoto src={src} alt={identity.alt} sizes="100vw" loading="eager" fetchPriority="high" className="tp-exam-photo-image" />

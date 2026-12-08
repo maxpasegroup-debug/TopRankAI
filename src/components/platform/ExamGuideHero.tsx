@@ -10,7 +10,7 @@ export function ExamGuideHero({ exam }: { exam: DirectoryExam }) {
   return <>
     <header className="tp-guide-hero">
       <nav aria-label="Breadcrumb" className="tp-guide-breadcrumb"><Link href="/exams">Exams</Link><Icon name="chevron-right" size={14}/><Link href={directoryHref({category:exam.category})}>{exam.categoryName}</Link></nav>
-      <ExamIdentity category={exam.category} code={exam.preparation?.shortName ?? exam.code} state={exam.state}/>
+      <ExamIdentity category={exam.category} slug={exam.code} code={exam.preparation?.shortName ?? exam.code} subjects={guide.syllabus.map(subject => subject.title)} state={exam.state}/>
       <div className="tp-guide-hero-grid">
         <div className="tp-guide-intro">
           <span className="tp-section-label">{exam.state ? exam.state.toUpperCase()+" · " : ""}{exam.kind==="family" ? "EXAM FAMILY GUIDE" : exam.kind==="qualification" ? "QUALIFICATION GUIDE" : "YOUR EXAM GUIDE"}</span>

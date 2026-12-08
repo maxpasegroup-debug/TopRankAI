@@ -23,6 +23,26 @@ export function ExamFamilyHero({
   const triggers = useRef<(HTMLButtonElement | null)[]>([]);
   const [open, setOpen] = useState<string | null>(null);
   const lockFocus = useRef(false);
+  const intent = useRef<{ id: string | null; timer: number } | null>(null);
+
+  function cancelIntent() {
+    if (intent.current) window.clearTimeout(intent.current.timer);
+    intent.current = null;
+  }
+
+  function choose(id: string | null) {
+    cancelIntent();
+    setOpen(id);
+  }
+
+  function schedule(id: string | null, delay: number) {
+    if (intent.current?.id === id) return;
+    cancelIntent();
+    if (id === open) return;
+    intent.current = { id, timer: window.setTimeout(() => choose(id), delay) };
+  }
+
+  useEffect(() => () => cancelIntent(), []);
 
   useEffect(() => {
     const root = hero.current;
@@ -45,7 +65,7 @@ export function ExamFamilyHero({
     lockFocus.current = true;
     triggers.current[index]?.focus({ preventScroll: true });
     lockFocus.current = false;
-    setOpen(null);
+    choose(null);
   }
 
   return (
@@ -98,11 +118,11 @@ export function ExamFamilyHero({
                 event.pointerType === "mouse" &&
                 !event.currentTarget.contains(document.activeElement)
               )
-                setOpen(null);
+                schedule(null, 180);
             }}
             onBlur={(event) => {
               if (!event.currentTarget.contains(event.relatedTarget))
-                setOpen(null);
+                choose(null);
             }}
             onKeyDown={(event) => {
               if (event.key === "Escape" && open) {
@@ -118,7 +138,7 @@ export function ExamFamilyHero({
                   key={path.id}
                   className={"portrait-pill tone-" + path.id}
                   data-open={expanded}
-                  onPointerEnter={(event) => {
+                  onPointerMove={(event) => {
                     if (
                       event.pointerType === "mouse" &&
                       matchMedia("(min-width: 900px) and (hover: hover)")
@@ -127,7 +147,7 @@ export function ExamFamilyHero({
                         ".family-opportunities :focus",
                       )
                     )
-                      setOpen(path.id);
+                      schedule(path.id, 150);
                   }}
                 >
                   <button
@@ -144,7 +164,7 @@ export function ExamFamilyHero({
                         !lockFocus.current &&
                         event.currentTarget.matches(":focus-visible")
                       )
-                        setOpen(path.id);
+                        choose(path.id);
                     }}
                     onKeyDown={(event) => {
                       const key = event.key;
@@ -160,15 +180,16 @@ export function ExamFamilyHero({
                         next = (index + 1) % pathways.length;
                       if (key === "ArrowLeft")
                         next = (index + pathways.length - 1) % pathways.length;
-                      setOpen(pathways[next].id);
+                      choose(pathways[next].id);
                       requestAnimationFrame(() =>
                         triggers.current[next]?.focus({ preventScroll: true }),
                       );
                     }}
-                    onClick={() => setOpen(path.id)}
+                    onClick={() => choose(path.id)}
                   >
                     <span className="portrait-art">
                       <img
+                        data-illustration draggable={false}
                         src={"/brand/aspirants/" + path.id + ".webp"}
                         alt=""
                         width={430}
@@ -184,7 +205,8 @@ export function ExamFamilyHero({
                   <div
                     className="family-opportunities"
                     id={"opportunities-" + path.id}
-                    hidden={!expanded}
+                    aria-hidden={!expanded}
+                    inert={!expanded}
                   >
                     <button
                       type="button"
@@ -214,7 +236,7 @@ export function ExamFamilyHero({
                       type="button"
                       className="family-study"
                       onClick={() => {
-                        setOpen(null);
+                        choose(null);
                         onStudy(path);
                       }}
                     >

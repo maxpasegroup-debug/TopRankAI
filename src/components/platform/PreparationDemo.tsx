@@ -15,6 +15,7 @@ const steps: {title:string; description:string; icon:IconName}[] = [
 
 export function PreparationDemo({ initialFamily }: { initialFamily?: string }) {
   const [step,setStep] = useState(0);
+  const [direction,setDirection] = useState("forward");
   const [family,setFamily] = useState(() => pathways.find(path => path.id === initialFamily) ?? pathways[0]);
   const exam = family.exams[0][0];
   const [level,setLevel] = useState("Beginner");
@@ -35,19 +36,21 @@ export function PreparationDemo({ initialFamily }: { initialFamily?: string }) {
   },[]);
 
   function go(index:number, focusPanel=false) {
+    setDirection(index >= step ? "forward" : "back");
     setStep(index);
     if (focusPanel) requestAnimationFrame(()=>document.getElementById("demo-heading-"+index)?.focus());
   }
   const correct = submitted && answer === family.correct;
 
-  return <section id="walkthrough" className="tp-walkthrough" aria-label="Interactive preparation walkthrough">
-    <div className="tp-walkthrough-top"><span><span className="tp-demo-dot"/> YOUR PREPARATION, IN ACTION</span><span>Interactive demo · nothing is saved</span></div>
+  return <section id="walkthrough" className="tp-walkthrough" data-direction={direction} aria-label="Interactive preparation walkthrough">
+    <div className="tp-walkthrough-top"><span><span className="tp-demo-dot"/> YOUR PREPARATION, IN ACTION</span><span>Practice preview · {step + 1} of 4</span></div>
+    <div className="method-track" aria-hidden="true"><span style={{transform:"scaleX("+((step+1)/steps.length)+")"}}/></div>
     <div className="tp-walkthrough-layout">
       <div className="tp-walkthrough-tabs" role="tablist" aria-label="Preparation steps">
-        {steps.map((item,index)=><button key={item.title} type="button" role="tab" id={"demo-tab-"+index} ref={element=>{tabs.current[index]=element;}} tabIndex={step===index?0:-1} aria-selected={step===index} aria-controls={"step-"+(index+1)} onClick={()=>go(index)} onKeyDown={event=>{
+        {steps.map((item,index)=><button key={item.title} type="button" role="tab" id={"demo-tab-"+index} ref={element=>{tabs.current[index]=element;}} tabIndex={step===index?0:-1} aria-selected={step===index} aria-label={item.title} aria-controls={"step-"+(index+1)} onClick={()=>go(index)} onKeyDown={event=>{
           const next = event.key==="ArrowRight"||event.key==="ArrowDown" ? (index+1)%4 : event.key==="ArrowLeft"||event.key==="ArrowUp" ? (index+3)%4 : event.key==="Home" ? 0 : event.key==="End" ? 3 : null;
           if(next!==null) {event.preventDefault();go(next);tabs.current[next]?.focus();}
-        }}><span className="tp-walkthrough-step-number">0{index+1}</span><span><strong>{item.title}</strong><small>{item.description}</small></span><Icon name="chevron-right" size={16}/></button>)}
+        }}><span className="tp-walkthrough-step-number">0{index+1}</span><span><strong>{["Plan", "Practise", "Review", "Revise"][index]}</strong><small>{item.description}</small></span><Icon name="chevron-right" size={16}/></button>)}
         <p>Explore at your own pace.<br/>Your real plan starts when you register.</p>
       </div>
       <div className="tp-demo-workspace">

@@ -1,0 +1,8 @@
+sign-in.webp: https://cdn.undraw.co/illustration/deep-work_muov.svg
+register.webp: https://cdn.undraw.co/illustration/idea-to-plan_jnei.svg
+recover.webp: https://cdn.undraw.co/illustration/forgot-password_nttj.svg
+reset.webp: https://cdn.undraw.co/illustration/enter-password_1kl4.svg
+admin.webp: https://cdn.undraw.co/illustration/secure-server_01so.svg
+about.webp: https://cdn.undraw.co/illustrations/graduation_u7uc.svg
+Illustrations by Katerina Limpitsouni, unDraw. https://undraw.co/license
+Adaptations: brand colour and WebP export.

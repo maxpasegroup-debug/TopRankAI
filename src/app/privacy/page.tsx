@@ -68,10 +68,9 @@ const sections: PolicySection[] = [
           codes and payment credentials out of support messages.
         </p>
         <p>
-          The Contact page loads its street map from TopRank. Choosing Explore
-          map connects your browser to OpenStreetMap. Choosing Directions opens
-          Google Maps. Those services receive the connection details needed to
-          show the map or route.
+          Our office location is shown using Google Maps. When the map loads or
+          you open directions, your browser connects to Google to display the
+          location or route.
         </p>
       </>
     ),

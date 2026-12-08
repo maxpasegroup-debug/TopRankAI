@@ -14,7 +14,7 @@ export function AudienceGuides() {
     </div>
     <div className="audience-feature" key={selected.id}>
       <div><h3>{selected.title}</h3><p>{selected.description}</p></div>
-      <img src={"/brand/aspirants/" + selected.id + ".webp"} alt="" width="156" height="200" data-scroll-art />
+
     </div>
     <ul>{selected.exams.map(([name, code, outcome]) => <li key={code}><Link href={"/exams/" + code}><b>{name}</b><span>{outcome}</span><Icon name="arrow-right" size={16} /></Link></li>)}</ul>
   </section>;

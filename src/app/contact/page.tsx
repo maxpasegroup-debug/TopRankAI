@@ -1,3 +1,4 @@
+import { ContactTopics } from "@/components/platform/ContactTopics";
 import { OfficeMap } from "@/components/platform/OfficeMap";
 import Link from "next/link";
 import { CompanyDetails } from "@/components/platform/CompanyDetails";
@@ -43,50 +44,21 @@ const topics: {
 export default function ContactPage() {
   return (
     <PublicShell className="tp-contact-page">
-      <header className="contact-cover"><div>
-        <span className="tp-section-label">Learner support</span><h1 className="tp-editorial-title">Contact TopRank AI</h1>
-        <p>Need a hand with your account, an exam question or your study plan? Write to our team in Kochi.</p>
-        <a href={contactEmail()} className="tp-btn"><Icon name="mail" size={18}/>{company.email}</a>
-        <address><Icon name="map-pin" size={19}/><span>{company.mailingAddress[0]}<br/>{company.mailingAddress.slice(1).join(", ")}</span></address>
-      </div><OfficeMap /></header>
-      <div className="grid items-start gap-12 px-[var(--page-gutter)] py-10 md:grid-cols-[minmax(0,1.4fr)_minmax(240px,.8fr)] md:gap-16 md:py-14">
-        <section aria-label="Contact by topic">
-          {topics.map((topic) => (
-            <section
-              className="support-topic grid grid-cols-[32px_1fr] gap-4 border-t border-line py-6"
-              key={topic.title}
-            >
-              <Icon className="mt-1 text-brand" name={topic.icon} size={25} />
-              <div>
-                <h2 className="text-xl font-semibold text-ink">
-                  {topic.title}
-                </h2>
-                <p className="mt-2 max-w-[56ch] text-sm leading-7 text-muted">
-                  {topic.description}
-                </p>
-                <a
-                  className="tp-text-link mt-4"
-                  href={contactEmail(topic.title)}
-                >
-                  {topic.action}
-                  <Icon name="arrow-right" size={16} />
-                </a>
-              </div>
-            </section>
-          ))}
-        </section>
-        <div className="grid gap-5">
-          <CompanyDetails />
-          <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
-            <Link className="tp-text-link" href="/privacy">
-              Privacy policy
-            </Link>
-            <Link className="tp-text-link" href="/terms">
-              Terms and conditions
-            </Link>
-          </div>
+      <header className="contact-cover contact-masthead">
+        <div><span className="tp-section-label">Learner support</span><h1 className="tp-editorial-title">Contact TopRank AI</h1>
+          <p>Ask about your account, report a question or speak to our team in Kochi.</p>
         </div>
-      </div>
+        <div className="contact-inbox"><Icon name="mail" size={27}/><span>Email the team</span>
+          <a href={contactEmail()}>{company.email}<Icon name="arrow-right" size={22}/></a>
+          <a href="#office" className="tp-text-link">Find our office <Icon name="chevron-down" size={16}/></a>
+        </div>
+      </header>
+      <ContactTopics topics={topics}/>
+      <section id="office" className="contact-office" aria-labelledby="office-heading">
+        <div><h2 id="office-heading">Our office in Kochi</h2><CompanyDetails />
+          <div className="flex flex-wrap gap-5"><Link className="tp-text-link" href="/privacy">Privacy policy</Link><Link className="tp-text-link" href="/terms">Terms and conditions</Link></div>
+        </div><OfficeMap/>
+      </section>
     </PublicShell>
   );
 }

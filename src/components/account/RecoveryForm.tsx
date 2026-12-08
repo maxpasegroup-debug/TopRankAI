@@ -28,7 +28,7 @@ export function RecoveryForm({ reset = false }: { reset?: boolean }) {
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to connect"); }
     finally { setBusy(false); }
   }
-  return <div className="tp-register-stage"><SiteHeader user={null}/><main id="main" className="tp-auth-main tp-auth-layout"><AuthIntro/><section className="tp-auth-form-surface"><form className="recovery-fields" onSubmit={submit}>
+  return <div className="tp-register-stage"><SiteHeader user={null}/><main id="main" className="tp-auth-main tp-auth-layout"><AuthIntro mode={reset ? "reset" : "recover"}/><section className="tp-auth-form-surface"><form className="recovery-fields" onSubmit={submit}>
     <h1 className="section-title">{reset ? "Set a new password" : "Recover your account"}</h1>
     {!reset ? <label>Email<input className="tp-input" name="email" type="email" autoComplete="email" required /></label> : <>
       {!token && !message && <p role="alert">Recovery link is missing. Request a new link.</p>}
