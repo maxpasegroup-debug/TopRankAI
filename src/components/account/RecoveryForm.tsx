@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Brand } from "@/components/layout/Brand";
+import Link from "next/link";
+import { SiteHeader } from "@/components/platform/SiteHeader";
+import { AuthIntro } from "@/components/platform/auth/AuthIntro";
 import { PasswordInput } from "@/components/platform/auth/PasswordInput";
 
 export function RecoveryForm({ reset = false }: { reset?: boolean }) {
@@ -26,15 +28,15 @@ export function RecoveryForm({ reset = false }: { reset?: boolean }) {
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to connect"); }
     finally { setBusy(false); }
   }
-  return <main className="auth-container"><section className="auth-panel compact-auth"><form className="auth-form" onSubmit={submit}>
-    <Brand /><h1 className="section-title">{reset ? "Set a new password" : "Recover your account"}</h1>
-    {!reset ? <label>Email<input className="input" name="email" type="email" autoComplete="email" required /></label> : <>
+  return <div className="tp-register-stage"><SiteHeader user={null}/><main id="main" className="tp-auth-main tp-auth-layout"><AuthIntro/><section className="tp-auth-form-surface"><form className="recovery-fields" onSubmit={submit}>
+    <h1 className="section-title">{reset ? "Set a new password" : "Recover your account"}</h1>
+    {!reset ? <label>Email<input className="tp-input" name="email" type="email" autoComplete="email" required /></label> : <>
       {!token && !message && <p role="alert">Recovery link is missing. Request a new link.</p>}
-      <label>New password<PasswordInput className="input" name="password" autoComplete="new-password" minLength={8} maxLength={72} required /></label>
-      <label>Confirm password<PasswordInput className="input" name="confirmation" autoComplete="new-password" minLength={8} maxLength={72} required /></label>
+      <label>New password<PasswordInput className="tp-input" name="password" autoComplete="new-password" minLength={8} maxLength={72} required /></label>
+      <label>Confirm password<PasswordInput className="tp-input" name="confirmation" autoComplete="new-password" minLength={8} maxLength={72} required /></label>
     </>}
     {error && <p role="alert" className="form-error">{error}</p>}{message && <p role="status">{message}</p>}
-    <button className="button button-primary" disabled={busy || reset && !token}>{busy ? "Please wait..." : reset ? "Update password" : "Request recovery"}</button>
-    <a href="/login">Back to login</a>
-  </form></section></main>;
+    <button className="tp-btn" disabled={busy || reset && !token}>{busy ? "Please wait..." : reset ? "Update password" : "Request recovery"}</button>
+    <Link className="tp-text-link" href="/login">Back to sign in</Link><Link className="tp-text-link" href="/contact">Contact support</Link>
+  </form></section></main></div>;
 }

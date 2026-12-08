@@ -1,3 +1,4 @@
+import { ChapterNav } from "@/components/platform/ChapterNav";
 import Link from "next/link";
 import { Icon } from "./Icon";
 import { ExamIdentity } from "./ExamIdentity";
@@ -22,6 +23,11 @@ export function ExamGuideHero({ exam }: { exam: DirectoryExam }) {
       </div>
       <dl className="tp-guide-facts">{guide.keyFacts.slice(0,4).map(fact=><div key={fact.label}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}</dl>
     </header>
-    <nav className="tp-guide-nav" aria-label="On this exam page"><a href="#guide-overview">Overview</a><a href="#guide-stages">Selection stages</a><a href="#guide-syllabus">Subjects & syllabus</a><a href="#guide-plan">Study approach</a><a href="#guide-questions">Common questions</a>{exam.preparation ? <a href="#practice-details">TopRank practice</a> : null}</nav>
+    <ChapterNav label="On this exam page" chapters={[
+      { id: "guide-overview", label: "Overview" }, { id: "guide-stages", label: "Selection stages" },
+      { id: "guide-syllabus", label: "Subjects & syllabus" }, { id: "guide-plan", label: "Study approach" },
+      { id: "guide-questions", label: "Common questions" },
+      ...(exam.preparation ? [{ id: "practice-details", label: "TopRank practice" }] : []),
+    ]} />
   </>;
 }

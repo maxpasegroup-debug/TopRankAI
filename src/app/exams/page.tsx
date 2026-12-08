@@ -17,9 +17,10 @@ export default async function ExamsPage({ searchParams }: { searchParams: Promis
   const hasFilters = Boolean(filters.q || filters.category || filters.state || filters.mode);
   return <PublicShell className="tp-directory-page">
     <header className="tp-directory-intro px-[var(--page-gutter)] pt-10 pb-8 md:pt-16">
-      <div className="grid items-end gap-6 lg:grid-cols-[1.2fr_1fr]">
-        <div><span className="tp-section-label">FIND YOUR NEXT CHAPTER</span><h1 className="tp-editorial-title mt-4">A world of ambition.<br/><em>Find your way in.</em></h1></div>
-        <p className="max-w-lg text-sm leading-7 text-muted lg:justify-self-end">From your first entrance test to your next career move. Explore national exams, state pathways and professional qualifications, all in one place.</p>
+      <div className="directory-cover-copy">
+        <div><span className="tp-section-label">Indian exam directory</span><h1 className="tp-editorial-title">Find your exam.</h1>
+          <p>Search by exam name, recruiting body or state. Open a guide for subjects, selection stages and your preparation options.</p></div>
+        <dl className="directory-totals"><div><dt>Exam guides</dt><dd>{directory.exams.length}</dd></div><div><dt>Categories</dt><dd>{directory.categories.length}</dd></div></dl>
       </div>
       <form action="/exams#results" method="get" role="search" className="tp-directory-search mt-8 grid gap-3 md:grid-cols-[minmax(0,1fr)_220px_auto]">
         <label className="relative"><span className="tp-sr">Search exams</span><Icon name="search" className="absolute left-4 top-4 text-muted" size={20}/><input className="tp-input pl-12!" name="q" defaultValue={filters.q ?? ""} placeholder="Try NDA, Kerala PSC, banking or JEE"/></label>

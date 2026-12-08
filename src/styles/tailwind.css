@@ -25,6 +25,7 @@
 @import "./pathways.css" layer(components);
 @import "./exam-hero.css" layer(components);
 @import "./motion.css" layer(components);
+@import "./studio.css" layer(components);
 
 /* Design tokens exposed to Tailwind. Values reference the existing CSS
    variables, so light/dark/system themes keep working exactly as before. */

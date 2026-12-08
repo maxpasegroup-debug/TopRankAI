@@ -61,11 +61,17 @@ const sections: PolicySection[] = [
         </p>
         <p>
           Hosting and database providers process information needed to run the
-          platform. We use Resend to deliver account verification codes and
-          password reset links to the email address you provide. When you email
+          platform. When email verification or password recovery is enabled,
+          Resend delivers the code or reset link to the address you provide. When you email
           support, we use your email address, message and any attachments to
           understand the issue and reply. Please leave passwords, verification
           codes and payment credentials out of support messages.
+        </p>
+        <p>
+          The Contact page loads its street map from TopRank. Choosing Explore
+          map connects your browser to OpenStreetMap. Choosing Directions opens
+          Google Maps. Those services receive the connection details needed to
+          show the map or route.
         </p>
       </>
     ),

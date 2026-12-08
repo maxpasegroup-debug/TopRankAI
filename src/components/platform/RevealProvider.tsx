@@ -4,6 +4,8 @@ import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 
 const surfaces = [
+  ".audience-guides",
+  ".support-topic",
   ".portrait-pill",
   ".family-browser",
   ".studio-sheet",
@@ -26,6 +28,10 @@ const surfaces = [
 const entries = [
   "[data-reveal]",
   "[data-enter]",
+  ".support-topic",
+  ".tp-guide-subjects article",
+  ".legal-reader article > section",
+  ".rank-workspace-main .rank-category",
   "main h1",
   "main h2",
   ".index-columns nav a",
@@ -60,9 +66,24 @@ export function RevealProvider() {
 
     async function start(generation: number) {
       if (reduce.matches) return;
-      const { gsap } = await import("gsap");
+      const [{ gsap }, { ScrollTrigger }] = await Promise.all([import("gsap"), import("gsap/ScrollTrigger")]);
       if (generation !== version || reduce.matches) return;
 
+      gsap.registerPlugin(ScrollTrigger);
+      const progress = gsap.fromTo(".site-scroll-progress", { scaleX: 0 }, {
+        scaleX: 1, ease: "none", scrollTrigger: { start: 0, end: "max", scrub: true },
+      });
+      const art = new Map<HTMLElement, gsap.core.Tween>();
+      function animateArt(root: Element) {
+        const items = root.matches("[data-scroll-art]") ? [root] : root.querySelectorAll("[data-scroll-art]");
+        for (const element of items) {
+          if (!(element instanceof HTMLElement) || art.has(element)) continue;
+          const tween = gsap.fromTo(element, { y: 10 }, { y: -22, ease: "none",
+            scrollTrigger: { trigger: element.parentElement, start: "top bottom", end: "bottom top", scrub: 0.5 },
+          });
+          art.set(element, tween);
+        }
+      }
       const tweens = new Set<gsap.core.Tween>();
       const observer = new IntersectionObserver(
         (records) => {
@@ -73,7 +94,7 @@ export function RevealProvider() {
           if (!visible.length) return;
           const tween = gsap.fromTo(
             visible,
-            { y: 16, opacity: 0.66 },
+            { y: 26, opacity: 0.54 },
             {
               y: 0,
               opacity: 1,
@@ -96,6 +117,7 @@ export function RevealProvider() {
 
       const seen = new WeakSet<Element>();
       function observe(root: Element) {
+        animateArt(root);
         const candidates = root.matches(entries)
           ? [root, ...root.querySelectorAll(entries)]
           : root.querySelectorAll(entries);
@@ -114,6 +136,9 @@ export function RevealProvider() {
       }
       observe(document.body);
       const mutations = new MutationObserver((records) => {
+        for (const [el, tween] of art) {
+          if (!el.isConnected) { tween.revert(); art.delete(el); }
+        }
         for (const record of records)
           for (const node of record.addedNodes)
             if (node instanceof HTMLElement) observe(node);
@@ -161,6 +186,8 @@ export function RevealProvider() {
       window.addEventListener("blur", clearLight);
       window.addEventListener("scroll", clearLight, { passive: true });
       clean = () => {
+        progress.revert();
+        art.forEach((tween) => tween.revert());
         mutations.disconnect();
         observer.disconnect();
         tweens.forEach((tween) => tween.revert());
@@ -188,5 +215,5 @@ export function RevealProvider() {
       clean();
     };
   }, [pathname]);
-  return null;
+  return <div aria-hidden="true" className="site-scroll-progress" />;
 }

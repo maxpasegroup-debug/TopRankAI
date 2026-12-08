@@ -85,19 +85,15 @@ export default async function DashboardPage() {
         </div>
       </div>
 
-      {!pro ? (
-        <ProUpsell
-          compact
-          title="Make today count with a paid plan"
-          body="Add papers, build a custom test for a weak topic, print your report card and protect a missed day."
-          points={["Up to 8 papers a day", "Custom tests and report cards", "Up to 4 streak freezes a month"]}
-        />
-      ) : null}
+
 
 <nav className="tp-workspace-shortcuts grid grid-cols-2 md:grid-cols-4" aria-label="Preparation shortcuts">{[{href:"/app/daily",label:"Daily papers",icon:"pen" as const},{href:"/app/learn",label:"Study a topic",icon:"book" as const},{href:"/app/planner",label:"Your planner",icon:"calendar" as const},{href:"/app/analytics",label:"View progress",icon:"chart" as const}].map(item=><Link key={item.href} href={item.href} className="flex items-center gap-3 px-3 py-5 text-sm font-semibold"><Icon name={item.icon} size={20}/><span>{item.label}</span><Icon name="arrow-right" size={15} className="ml-auto"/></Link>)}</nav>
+      <nav className="dashboard-index" aria-label="Dashboard sections">
+        <a href="#daily-paper">Daily paper</a><a href="#today-goals">Today's goals</a><a href="#recent-papers">Recent papers</a><a href="#readiness">Readiness</a>
+      </nav>
       <div className="tp-dash tp-dashboard-layout">
         <div className="tp-stack tp-gap-20">
-          <section className="tp-daily-card tp-daily-feature">
+          <section id="daily-paper" className="tp-daily-card tp-daily-feature">
             <div className="tp-row-between">
               <span className="tp-eyebrow">Daily paper{paperMeta ? ` · ${paperMeta.mode === "FULL_MOCK" ? "full official mock" : "practice set"}` : ""}</span>
               <span className="tp-pill tp-pill-accent">
@@ -186,7 +182,7 @@ export default async function DashboardPage() {
             </div>
           </div>
 
-          <section className="tp-card tp-card-pad tp-dashboard-section">
+          <section id="today-goals" className="tp-card tp-card-pad tp-dashboard-section">
             <div className="tp-row-between" style={{ marginBottom: 14 }}>
               <div>
                 <h3 style={{ fontSize: 17 }}>Today&apos;s goals</h3>
@@ -217,7 +213,16 @@ export default async function DashboardPage() {
             )}
           </section>
 
-          <section className="tp-card tp-card-pad tp-dashboard-section">
+      {!pro ? (
+        <ProUpsell
+          compact
+          title="Make today count with a paid plan"
+          body="Add papers, build a custom test for a weak topic, print your report card and protect a missed day."
+          points={["Up to 8 papers a day", "Custom tests and report cards", "Up to 4 streak freezes a month"]}
+        />
+      ) : null}
+
+          <section id="recent-papers" className="tp-card tp-card-pad tp-dashboard-section">
             <div className="tp-row-between" style={{ marginBottom: 6 }}>
               <h3 style={{ fontSize: 17 }}>Recent papers</h3>
               <Link className="tp-btn tp-btn-ghost tp-btn-sm" href="/app/daily">All papers</Link>
@@ -246,7 +251,7 @@ export default async function DashboardPage() {
         </div>
 
         <aside className="tp-stack tp-gap-20">
-          <section className="tp-card tp-card-pad tp-dashboard-section">
+          <section id="readiness" className="tp-card tp-card-pad tp-dashboard-section">
             <div className="tp-row-between">
               <h3 style={{ fontSize: 17 }}>Readiness</h3>
               <span className="tp-pill tp-pill-brand">{readiness.score}/100</span>

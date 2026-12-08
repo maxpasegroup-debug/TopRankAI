@@ -2,6 +2,8 @@
 
 import { z } from "zod";
 import { checkRegistrationCode, consumeRegistrationCode, sendRegistrationCode } from "@/server/auth/registration-email";
+import { requiresVerifiedSignup } from "@/server/auth/recovery";
+import { limitAccountEmail } from "@/server/auth/email-limits";
 import { ApiError } from "@/server/api/errors";
 import { AuthThrottleError } from "@/server/auth/request-security";
 import { cookies } from "next/headers";
@@ -48,10 +50,15 @@ export async function registerCandidate(raw: unknown, verification?: unknown): P
   }
   if (age > 100) return { ok: false, message: "Enter a valid date of birth.", field: "dateOfBirth" };
 
-  let verificationId: string;
+  let verificationId: string | null = null;
   try {
-    verificationId = await checkRegistrationCode(input.email, verification);
+    if (requiresVerifiedSignup()) {
+      verificationId = await checkRegistrationCode(input.email, verification);
+    } else {
+      await limitAccountEmail("signup", input.email);
+    }
   } catch (error) {
+    if (error instanceof AuthThrottleError) return {ok:false,message:"Too many attempts. Please try again later."};
     return {ok:false,field:"verification",message:error instanceof ApiError && error.status === 400 ? error.message : "Email verification is unavailable or the code has expired. Request a new code."};
   }
 
@@ -91,13 +98,13 @@ export async function registerCandidate(raw: unknown, verification?: unknown): P
   let session: Awaited<ReturnType<typeof createSession>>;
   try {
     session = await prisma.$transaction(async (tx) => {
-      await consumeRegistrationCode(tx, verificationId, input.email);
+      if (verificationId) await consumeRegistrationCode(tx, verificationId, input.email);
       const user = await tx.user.create({
         data: {
           email: input.email,
           passwordHash,
           pinHash: null,
-          emailVerifiedAt: new Date(),
+          emailVerifiedAt: verificationId ? new Date() : null,
           name: input.name,
           role: "CANDIDATE",
           status: "ACTIVE",

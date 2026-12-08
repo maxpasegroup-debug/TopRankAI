@@ -1,3 +1,4 @@
+import { ChapterNav } from "@/components/platform/ChapterNav";
 import Link from "next/link";
 import { PublicShell } from "@/components/platform/PublicShell";
 import { Icon, type IconName } from "@/components/platform/Icon";
@@ -47,6 +48,7 @@ export default function ProgressMethodPage() {
       </figure>
     </section>
 
+    <ChapterNav label="Progress guide sections" chapters={[{id:"read-your-results",label:"Read your result"},{id:"readiness-score",label:"Readiness score"},{id:"after-a-paper",label:"After a paper"}]} />
     <section id="read-your-results" className="tp-progress-results px-[var(--page-gutter)]" aria-labelledby="results-title">
       <div className="tp-progress-section-heading">
         <div><span className="tp-progress-eyebrow">READ YOUR RESULTS CLEARLY</span><h2 id="results-title">A score tells one part.<br />Accuracy tells another.</h2></div>
@@ -59,7 +61,7 @@ export default function ProgressMethodPage() {
       </div>
     </section>
 
-    <section className="tp-progress-framework px-[var(--page-gutter)]" aria-labelledby="framework-title">
+    <section id="readiness-score" className="tp-progress-framework px-[var(--page-gutter)]" aria-labelledby="framework-title">
       <div className="tp-progress-framework-intro"><span className="tp-progress-eyebrow">THE BIGGER PICTURE</span><h2 id="framework-title">Build confidence<br />across the syllabus.</h2><p>Readiness brings accuracy, practice, coverage and consistency together. It helps you notice an uneven preparation routine and decide where to focus.</p><div className="tp-progress-meaning"><Icon name="compass" size={24} /><p>Use it as a preparation guide. It is not an official rank, cutoff prediction or guarantee of selection.</p></div></div>
       <div className="tp-progress-signals">
         {signals.map((signal, index) => <article key={signal.title}><span className="tp-progress-signal-number">0{index + 1}</span><div><h3>{signal.title}</h3><p>{signal.detail}</p></div><span className="tp-progress-signal-weight">{signal.points}<small>points</small></span></article>)}
@@ -67,7 +69,7 @@ export default function ProgressMethodPage() {
       </div>
     </section>
 
-    <section className="tp-progress-next px-[var(--page-gutter)]" aria-labelledby="next-title">
+    <section id="after-a-paper" className="tp-progress-next px-[var(--page-gutter)]" aria-labelledby="next-title">
       <div className="tp-progress-section-heading"><div><span className="tp-progress-eyebrow">TURN INSIGHT INTO ACTION</span><h2 id="next-title">Your review is where<br />the next improvement begins.</h2></div><p>A result is most useful when it leads to a small, specific next step. Make room for review in every preparation day.</p></div>
       <ol className="tp-progress-next-steps">{nextSteps.map((step, index) => <li key={step.title}><span className="tp-progress-step-icon"><Icon name={step.icon} size={24} /></span><span className="tp-progress-step-index">0{index + 1}</span><h3>{step.title}</h3><p>{step.body}</p></li>)}</ol>
       <div className="tp-progress-trust-note"><Icon name="shield" size={21} /><p><strong>Your marks come from the answer key.</strong> AI may help explain results and suggest a study plan. It does not decide the marks or accuracy of your objective paper.</p><Link className="tp-text-link" href="/how-it-works#step-3">See how scoring works <Icon name="arrow-right" size={17} /></Link></div>

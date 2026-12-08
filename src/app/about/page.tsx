@@ -1,4 +1,5 @@
-import { pathways } from "@/components/platform/pathway-content";
+import { ChapterNav } from "@/components/platform/ChapterNav";
+import { AudienceGuides } from "@/components/platform/AudienceGuides";
 import Link from "next/link";
 import { Icon, type IconName } from "@/components/platform/Icon";
 import { PublicShell } from "@/components/platform/PublicShell";
@@ -37,12 +38,10 @@ export default function AboutPage() {
           </div>
           <div className="tp-about-identity"><span className="tp-about-identity-mark" aria-hidden="true"><Icon name="cap" size={21} /></span><div><strong>TOP RANK AI PRIVATE LIMITED</strong><span>Built around the learner. Focused on preparation.</span></div></div>
         </div>
-        <div className="about-goals">
-          <h2>Who we build for</h2>
-          <ul>{pathways.map(path=><li key={path.id}><Link href={"/exams/"+path.exams[0][1]}><span className={"about-portrait tone-"+path.id}><img src={"/brand/aspirants/"+path.id+".webp"} alt="" width={48} height={65}/></span><span><strong>{path.label}</strong><small>{path.title}</small></span><span className="about-guide-label">{path.exams[0][0]} guide <Icon name="arrow-right" size={15}/></span></Link></li>)}</ul>
-        </div>
+        <AudienceGuides />
       </section>
 
+      <ChapterNav label="About TopRank" chapters={[{id:"our-purpose",label:"Mission & vision"},{id:"our-method",label:"Study method"},{id:"our-commitments",label:"Commitments"},{id:"our-company",label:"The company"}]} />
       <section id="our-purpose" className="tp-about-purpose" aria-labelledby="purpose-title">
         <div className="tp-about-section-heading" data-reveal>
           <div><span className="tp-about-eyebrow">OUR PURPOSE</span><h2 id="purpose-title">Make preparation<br />feel more possible.</h2></div>
@@ -64,7 +63,7 @@ export default function AboutPage() {
         </div>
       </section>
 
-      <section className="tp-about-method" aria-labelledby="method-title">
+      <section id="our-method" className="tp-about-method" aria-labelledby="method-title">
         <div className="tp-about-method-heading" data-reveal><div><span className="tp-about-eyebrow">PURPOSE, PUT INTO PRACTICE</span><h2 id="method-title">One connected preparation routine.</h2></div><Link className="tp-text-link" href="/how-it-works">See how TopRank works <Icon name="arrow-right" size={18} /></Link></div>
         <ol className="tp-about-method-list">
           {method.map((step, index) => <li key={step.title} data-reveal data-reveal-delay={index * 0.05}>
@@ -74,7 +73,7 @@ export default function AboutPage() {
         </ol>
       </section>
 
-      <section className="tp-about-commitments" aria-labelledby="commitments-title">
+      <section id="our-commitments" className="tp-about-commitments" aria-labelledby="commitments-title">
         <div className="tp-about-commitment-intro" data-reveal>
           <span className="tp-about-eyebrow">WHAT YOU CAN EXPECT</span>
           <h2 id="commitments-title">Useful support.<br /><span>Honest progress.</span></h2>
@@ -84,7 +83,7 @@ export default function AboutPage() {
         <div className="tp-about-commitment-list">{commitments.map((item) => <article key={item.title} data-reveal><span className="tp-about-commitment-icon"><Icon name={item.icon} size={23} /></span><div><h3>{item.title}</h3><p>{item.body}</p></div></article>)}</div>
       </section>
 
-      <section className="tp-about-company" aria-labelledby="company-title">
+      <section id="our-company" className="tp-about-company" aria-labelledby="company-title">
         <div className="tp-about-company-copy"><span className="tp-about-eyebrow">THE COMPANY BEHIND THE PLATFORM</span><h2 id="company-title">TOP RANK AI<br />PRIVATE LIMITED</h2><p>We build TopRank AI around a simple commitment: help learners turn a long-term exam goal into focused work they can do today.</p><div className="tp-about-company-links"><Link href="/privacy">Privacy</Link><Link href="/terms">Terms of use</Link><Link href="/contact">Contact & support <Icon name="arrow-right" size={16} /></Link></div></div>
         <div className="tp-about-next"><span className="tp-about-next-icon"><Icon name="compass" size={29} /></span><h3>Your next chapter<br />starts with a direction.</h3><p>Explore the exams, understand your options and find your starting point.</p><Link className="tp-btn tp-btn-primary" href="/exams">Find your exam <Icon name="arrow-right" size={18} /></Link></div>
       </section>

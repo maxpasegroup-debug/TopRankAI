@@ -1,3 +1,4 @@
+import { OfficeMap } from "@/components/platform/OfficeMap";
 import Link from "next/link";
 import { CompanyDetails } from "@/components/platform/CompanyDetails";
 import { Icon, type IconName } from "@/components/platform/Icon";
@@ -42,22 +43,17 @@ const topics: {
 export default function ContactPage() {
   return (
     <PublicShell className="tp-contact-page">
-      <header className="tp-page-intro px-[var(--page-gutter)] py-12 md:py-16">
-        <h1 className="tp-editorial-title">Contact TopRank AI</h1>
-        <p className="mt-4 max-w-[54ch] text-base leading-7 text-muted">
-          For general enquiries and learner support, write to our team. You can
-          also choose a topic below to start an email.
-        </p>
-        <a href={contactEmail()} className="tp-text-link mt-6 text-lg">
-          <Icon name="mail" size={21} />
-          {company.email}
-        </a>
-      </header>
+      <header className="contact-cover"><div>
+        <span className="tp-section-label">Learner support</span><h1 className="tp-editorial-title">Contact TopRank AI</h1>
+        <p>Need a hand with your account, an exam question or your study plan? Write to our team in Kochi.</p>
+        <a href={contactEmail()} className="tp-btn"><Icon name="mail" size={18}/>{company.email}</a>
+        <address><Icon name="map-pin" size={19}/><span>{company.mailingAddress[0]}<br/>{company.mailingAddress.slice(1).join(", ")}</span></address>
+      </div><OfficeMap /></header>
       <div className="grid items-start gap-12 px-[var(--page-gutter)] py-10 md:grid-cols-[minmax(0,1.4fr)_minmax(240px,.8fr)] md:gap-16 md:py-14">
         <section aria-label="Contact by topic">
           {topics.map((topic) => (
             <section
-              className="grid grid-cols-[32px_1fr] gap-4 border-t border-line py-6"
+              className="support-topic grid grid-cols-[32px_1fr] gap-4 border-t border-line py-6"
               key={topic.title}
             >
               <Icon className="mt-1 text-brand" name={topic.icon} size={25} />

@@ -37,7 +37,7 @@ export default async function LoginPage() {
               Welcome back
             </h1>
             <p className="mt-1.5 text-[13px] leading-relaxed text-muted">
-              Sign in to continue today&apos;s preparation loop.
+              Open your study plan, daily papers and revision queue.
             </p>
           </div>
 
@@ -47,7 +47,7 @@ export default async function LoginPage() {
 
           <div className="border-t border-line bg-surface-2 px-4 py-3 sm:px-5">
             <p className="text-[11.5px] leading-relaxed text-faint">
-              Your streak, revision queue and readiness score are exactly as you left them.
+              Need help signing in? <a className="tp-link" href="/contact">Contact learner support</a>.
             </p>
           </div>
         </section>

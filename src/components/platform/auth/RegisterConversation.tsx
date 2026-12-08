@@ -84,7 +84,7 @@ const prompts: Record<Step, { question: string; detail: string }> = {
   review: { question: "Does this look right?", detail: "Check your details and accept the terms. We will email a verification code before creating your account." },
 };
 
-export function RegisterConversation({ groups, currentYear, initialExam }: { groups: Group[]; currentYear: number; initialExam?: RegistrationExam }) {
+export function RegisterConversation({ groups, currentYear, initialExam, verifyEmail }: { verifyEmail: boolean; groups: Group[]; currentYear: number; initialExam?: RegistrationExam }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [index, setIndex] = useState(0);
@@ -122,6 +122,7 @@ export function RegisterConversation({ groups, currentYear, initialExam }: { gro
   const [accepted, setAccepted] = useState(false);
 
   const step = stepOrder[index];
+  const phase = index < stepOrder.indexOf("dob") ? 0 : index < stepOrder.indexOf("exams") ? 1 : 2;
   const answerArea = useRef<HTMLFormElement>(null);
 
   const maxDob = useMemo(() => {
@@ -227,8 +228,8 @@ export function RegisterConversation({ groups, currentYear, initialExam }: { gro
       setError(issue);
       return;
     }
-    if (!awaitingCode || !verification) { emailCode(); return; }
-    if (!/^[0-9]{6}$/.test(code)) { setError("Enter the six-digit code from your email."); return; }
+    if (verifyEmail && (!awaitingCode || !verification)) { emailCode(); return; }
+    if (verifyEmail && !/^[0-9]{6}$/.test(code)) { setError("Enter the six-digit code from your email."); return; }
     const toastId = toast.loading("Creating your account…");
     startTransition(async () => {
       try {
@@ -253,7 +254,7 @@ export function RegisterConversation({ groups, currentYear, initialExam }: { gro
             targetYear: item.targetYear,
             dailyMinutes: item.dailyMinutes,
           })),
-        }, { challenge: verification.challenge, code });
+        }, verifyEmail && verification ? { challenge: verification.challenge, code } : undefined);
         if (!result.ok) {
           setError(result.message);
           toast.error(result.message, { id: toastId });
@@ -324,18 +325,23 @@ export function RegisterConversation({ groups, currentYear, initialExam }: { gro
         </Link>
       </header>
 
+      <ol className="signup-phases" aria-label="Registration stages">
+        {["Account", "Profile", "Study plan"].map((label, i) => <li key={label} aria-current={phase === i ? "step" : undefined} data-done={phase > i}>
+          {phase > i ? <Icon name="check" size={14}/> : <span>{i+1}</span>}{label}
+        </li>)}
+      </ol>
       <div className="h-1 w-full bg-surface-3" aria-hidden="true">
         <div className="h-full bg-brand transition-[width] duration-300" style={{ width: `${progress}%` }} />
       </div>
 
-      <div className="px-4 pt-4 sm:px-5">
+      <div className="tp-question-heading px-4 pt-4 sm:px-5" key={step}>
         <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.12em] text-faint">
           {step === "intro" ? "Welcome" : step === "review" ? "One last check" : `Question ${index} of ${stepOrder.length - 2}`}
         </p>
         <h1 id="registration-question" tabIndex={-1} className="text-[clamp(19px,3.6vw,23px)] font-bold leading-tight tracking-[-0.02em] text-ink" aria-live="polite">
           {prompts[step].question}
         </h1>
-        <p className="mt-1.5 text-[13px] leading-relaxed text-muted">{prompts[step].detail}</p>
+        <p className="mt-1.5 text-[13px] leading-relaxed text-muted">{step === "review" && !verifyEmail ? "Check your details and accept the terms to open your workspace." : prompts[step].detail}</p>
       </div>
 
       <form ref={answerArea} aria-busy={pending || uploading} aria-describedby={error ? "registration-error" : undefined} onChange={() => setError("")} className="flex flex-1 flex-col gap-3 px-4 pb-4 pt-4 sm:px-5" onSubmit={submit}>
@@ -655,7 +661,7 @@ export function RegisterConversation({ groups, currentYear, initialExam }: { gro
         ) : null}
 
         {step === "review" ? (
-          <div className="grid max-h-[42vh] gap-3 overflow-y-auto pr-1">
+          <div className="grid gap-3">
             <dl className="grid gap-1.5 text-[13px]">
               {[
                 ["Name", account.name],
@@ -716,7 +722,7 @@ export function RegisterConversation({ groups, currentYear, initialExam }: { gro
 
             {step === "review" ? (
               <button type="button" className="tp-btn tp-btn-lg" onClick={createAccount} disabled={pending || uploading || !accepted}>
-                {pending ? (awaitingCode ? "Creating account..." : "Sending code...") : (awaitingCode ? "Verify and create account" : "Send verification code")} {pending ? null : <Icon name="check" size={16} />}
+                {!verifyEmail ? (pending ? "Creating account..." : "Create account") : pending ? (awaitingCode ? "Creating account..." : "Sending code...") : (awaitingCode ? "Verify and create account" : "Send verification code")} {pending ? null : <Icon name="check" size={16} />}
               </button>
             ) : (
               <button type="submit" className="tp-btn" disabled={pending || uploading}>

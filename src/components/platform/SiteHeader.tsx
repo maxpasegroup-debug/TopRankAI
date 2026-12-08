@@ -12,6 +12,7 @@ const links = [
   { href: "/exams", label: "Exams" },
   { href: "/how-it-works", label: "How it works" },
   { href: "/about", label: "About" },
+  { href: "/contact", label: "Contact" },
 ];
 
 export type HeaderUser = NavigationViewer;
@@ -20,9 +21,21 @@ export function SiteHeader({ user }: { user: HeaderUser }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [viewer, setViewer] = useState(user);
+  const header = useRef<HTMLElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
 
   useEffect(() => setViewer(user), [user]);
+
+  useEffect(() => {
+    const el = header.current;
+    if (!el?.parentElement) return;
+    const container = el.parentElement;
+    const measure = () => container.style.setProperty("--site-chrome-height", el.offsetHeight + "px");
+    const observer = new ResizeObserver(measure);
+    measure();
+    observer.observe(el);
+    return () => { observer.disconnect(); container.style.removeProperty("--site-chrome-height"); };
+  }, []);
 
   useEffect(() => observeViewerSession(setViewer, { window, document, fetch }), [pathname]);
 
@@ -39,7 +52,7 @@ export function SiteHeader({ user }: { user: HeaderUser }) {
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
   return (
-    <header className="tp-site-header" onKeyDown={event => { if (event.key === "Escape" && open) { setOpen(false); menuButton.current?.focus(); } }}>
+    <header ref={header} className="tp-site-header" onKeyDown={event => { if (event.key === "Escape" && open) { setOpen(false); menuButton.current?.focus(); } }}>
       <div className="tp-header-inner">
         <Link className="tp-brand" href="/" aria-label="TopRank AI home">
           <Logo />

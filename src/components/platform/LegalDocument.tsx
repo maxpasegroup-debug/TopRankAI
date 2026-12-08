@@ -18,7 +18,7 @@ export function LegalDocument({
   related: { href: string; label: string };
 }) {
   return (
-    <PublicShell>
+    <PublicShell className="legal-reader">
       <header className="tp-page-intro px-[var(--page-gutter)] py-10 md:py-16">
         <p className="tp-kicker mb-4 text-brand">
           Last updated{" "}

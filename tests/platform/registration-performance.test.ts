@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  exams: vi.fn(), existing: vi.fn(), hash: vi.fn(), cookie: vi.fn(), session: vi.fn(),
+  limitSignup: vi.fn(), exams: vi.fn(), existing: vi.fn(), hash: vi.fn(), cookie: vi.fn(), session: vi.fn(),
   transaction: vi.fn(), verification:vi.fn(), consume:vi.fn(),
   tx: {
     user: { create: vi.fn() },
@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
     session: { create: vi.fn() },
   },
 }));
+vi.mock("@/server/auth/email-limits", () => ({limitAccountEmail:mocks.limitSignup}));
 vi.mock("@/server/auth/registration-email", () => ({checkRegistrationCode:mocks.verification,consumeRegistrationCode:mocks.consume,sendRegistrationCode:vi.fn()}));
 vi.mock("@/server/db", () => ({ prisma: {
   exam: { findMany: mocks.exams }, user: { findUnique: mocks.existing }, $transaction: mocks.transaction,
@@ -62,6 +63,16 @@ describe("registration transaction", () => {
     expect(mocks.tx.accountConsent.create).toHaveBeenCalledTimes(1);
     expect(mocks.tx.subscription.create).toHaveBeenCalledTimes(1);
     expect(mocks.cookie).toHaveBeenCalledTimes(1);
+  });
+
+  it("opens a password-mode workspace with an unverified email", async () => {
+    vi.stubEnv("AUTH_REGISTRATION_MODE", "password");
+    try {
+      expect(await registerCandidate(input)).toEqual({ok:true,redirectTo:"/app"});
+      expect(mocks.limitSignup).toHaveBeenCalledWith("signup", input.email);
+      expect(mocks.consume).not.toHaveBeenCalled();
+      expect(mocks.tx.user.create).toHaveBeenCalledWith(expect.objectContaining({data:expect.objectContaining({emailVerifiedAt:null})}));
+    } finally { vi.unstubAllEnvs(); }
   });
 
   it("requires email verification before creating an account", async () => {

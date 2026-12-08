@@ -24,6 +24,10 @@ export function readRecoveryConfig(): DeliveryConfig {
     return { key, apiKey: process.env.RESEND_API_KEY!, from: process.env.AUTH_EMAIL_FROM!, appUrl: url.origin };
   } catch { throw unavailable(); }
 }
+export function requiresVerifiedSignup() {
+  return process.env.AUTH_REGISTRATION_MODE !== "password";
+}
+
 export function accountEmailAvailable() {
   try { readRecoveryConfig(); return true; } catch { return false; }
 }
