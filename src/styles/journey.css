@@ -284,4 +284,7 @@
  .tp-exam-photo-shade { display: none; }
  .tp-exam-photo strong { font-size: clamp(25px,7vw,36px); overflow-wrap: anywhere; }
 }
-.tp-carousel-progress { height:4px; background:var(--tp-line); }`n.tp-carousel-progress > span { display:block; height:100%; background:var(--tp-brand); transition:width .35s ease; }
+.tp-carousel-progress { width: min(140px, 24vw); height: 5px; margin: 0 auto 14px; overflow: hidden; border-radius: 999px; background: color-mix(in srgb, var(--tp-ink) 24%, transparent); }
+.tp-carousel-progress > span { display: block; width: 25%; height: 100%; border-radius: inherit; background: var(--tp-brand); animation: tp-carousel-sweep 6.5s linear forwards; }
+@keyframes tp-carousel-sweep { from { transform: translateX(-100%); } to { transform: translateX(400%); } }
+@media(prefers-reduced-motion:reduce) { .tp-carousel-progress > span { animation: none; transform: translateX(300%); } }

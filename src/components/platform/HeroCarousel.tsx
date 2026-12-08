@@ -50,6 +50,6 @@ export function HeroCarousel() {
         </div>
       </div>
     </div>
-    <div className="tp-carousel-progress" role="progressbar" aria-label="Carousel slide" aria-valuemin={1} aria-valuemax={slides.length} aria-valuenow={active+1}><span style={{width:`${((active+1)/slides.length)*100}%`}} /></div>
+    <div className="tp-carousel-progress" role="progressbar" aria-label="Carousel slide" aria-valuemin={1} aria-valuemax={slides.length} aria-valuenow={active+1}><span key={active} /></div>
   </section>;
 }
