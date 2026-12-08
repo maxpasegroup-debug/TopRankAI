@@ -21,7 +21,7 @@ type RegistrationExam = {
   subjectNames: string[];
   dailyTestQuestions: number;
   dailyTestMinutes: number;
-  parts: { code: string; name: string; durationMinutes: number; totalQuestions: number; totalMarks: number; verified: boolean }[];
+  parts: { code: string; name: string; sectionNames: string[]; durationMinutes: number; totalQuestions: number; totalMarks: number; verified: boolean }[];
 };
 
 type Group = { name: string; slug: string; exams: RegistrationExam[] };
@@ -80,7 +80,7 @@ const prompts: Record<Step, { question: string; detail: string }> = {
   education: { question: "What are you studying right now?", detail: "This sets the baseline difficulty of your first papers." },
   language: { question: "Which language do you prefer?", detail: "Your interface stays in English for now; this records your preference." },
   photo: { question: "Add a profile picture?", detail: "Optional. A clear square photo works best. You can add one later." },
-  exams: { question: "Which exams are you preparing for?", detail: "Choose every exam you want a daily paper for. You can change this later." },
+  exams: { question: "Which exams are you preparing for?", detail: "Open a category to choose your exams and papers. You can add up to eight exams to your study plan." },
   plan: { question: "How hard should each exam push you?", detail: "Each level sets how many full papers you get a day and a daily study target." },
   review: { question: "Does this look right?", detail: "Check your details and accept the terms. We will email a verification code before creating your account." },
 };
@@ -92,7 +92,6 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
   const [index, setIndex] = useState(0);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
-  const [openGroup, setOpenGroup] = useState<string | null>(groups.find(group => group.exams.some(exam => exam.id === initialExam?.id))?.slug ?? groups[0]?.slug ?? null);
   const [account, setAccount] = useState({ name: "", email: "", password: "", confirm: "", phone: "" });
   const [verification, setVerification] = useState<{email:string;challenge:string;expiresAt:number} | null>(null);
   const [credential, setCredential] = useState<SavedCredential | null>(null);
@@ -177,7 +176,7 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
   }, [verification]);
 
   useEffect(() => {
-    const first = answerArea.current?.querySelector<HTMLElement>("input:not([type=hidden]), select, textarea");
+    const first = answerArea.current?.querySelector<HTMLElement>("summary, input:not([type=hidden]), select, textarea");
     // Focus follows the question so the flow can be completed from the keyboard.
     (first ?? document.getElementById("registration-question"))?.focus({ preventScroll: true });
   }, [index]);
@@ -196,6 +195,10 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
   function setLevel(examId: string, level: Level) {
     const minutes = levels.find((item) => item.value === level)?.minutes ?? 45;
     setSelected((current) => current.map((item) => (item.examId === examId ? { ...item, level, dailyMinutes: minutes } : item)));
+  }
+
+  function selectPaper(examId: string, partCode: string) {
+    setSelected(current => current.map(item => item.examId === examId ? { ...item, partCode } : item));
   }
 
   function problem(): string | null {
@@ -343,7 +346,12 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
       case "education": return profile.education;
       case "language": return profile.preferredLanguage;
       case "photo": return profile.avatarUrl ? "Picture added" : "Skipped";
-      case "exams": return selected.map((item) => examById.get(item.examId)?.shortName ?? examById.get(item.examId)?.name ?? "Exam").join(", ");
+      case "exams": return selected.map(item => {
+        const exam = examById.get(item.examId);
+        const name = exam?.shortName ?? exam?.name ?? "Exam";
+        const paper = exam?.parts.find(part => part.code === item.partCode) ?? exam?.parts[0];
+        return paper ? `${name} · ${paper.name}` : name;
+      }).join("\n");
       case "plan": return `${selected.length} exam${selected.length === 1 ? "" : "s"} set`;
       default: return "";
     }
@@ -614,55 +622,50 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
         ) : null}
 
         {step === "exams" ? (
-          <div className="grid max-h-[46vh] gap-2 overflow-y-auto pr-1">
-            <p className="text-xs text-muted">Choose every exam you want a daily paper for. You can add more later.</p>
-            {groups.map((group) => {
-              const open = openGroup === group.slug;
-              const chosen = group.exams.some((exam) => selected.some((item) => item.examId === exam.id));
-              return (
-                <div className="rounded-sm border border-line" key={group.slug}>
-                  <button
-                    type="button"
-                    className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left"
-                    onClick={() => setOpenGroup(open ? null : group.slug)}
-                    aria-expanded={open}
-                  >
-                    <span className="min-w-0">
-                      <span className="block truncate text-[13.5px] font-semibold text-ink">{group.name}</span>
-                      <span className="block text-[11.5px] text-faint">{group.exams.length} exam{group.exams.length === 1 ? "" : "s"}</span>
-                    </span>
-                    <span className="flex flex-none items-center gap-2">
-                      {chosen ? <span className="tp-pill tp-pill-brand">Selected</span> : null}
-                      <Icon name="chevron-down" size={17} style={{ transform: open ? "rotate(180deg)" : "none", transition: "transform 180ms ease", color: "var(--tp-faint)" }} />
-                    </span>
-                  </button>
-                  {open ? (
-                    <div className="grid gap-1.5 px-3 pb-3">
-                      {group.exams.map((exam) => {
-                        const isChosen = selected.some((item) => item.examId === exam.id);
-                        return (
-                          <label key={exam.id} className="tp-exam-option" data-selected={isChosen}>
-                            <input type="checkbox" checked={isChosen} onChange={() => toggleExam(exam)} />
-                            <span className="tp-grow">
-                              <h4>{exam.shortName ?? exam.name}</h4>
-                              <p>{exam.subjectNames.slice(0, 4).join(" · ")}</p>
-                            </span>
-                            <span className="tp-xs tp-faint tp-nowrap">
-                              {exam.parts[0]
-                                ? `${exam.parts[0].totalQuestions}Q · ${exam.parts[0].durationMinutes}m`
-                                : `${exam.dailyTestQuestions}Q · ${exam.dailyTestMinutes}m`}
-                            </span>
-                          </label>
-                        );
-                      })}
-                    </div>
-                  ) : null}
-                </div>
-              );
-            })}
-            <p className="text-xs text-muted">
-              {selected.length ? `${selected.length} selected` : "Nothing selected yet"}
-            </p>
+          <div className="grid gap-3">
+            <p className="text-sm text-muted" role="status">{examById.size} exams available · {selected.length} selected</p>
+            <div className="grid max-h-[50svh] gap-2 overflow-y-auto p-1">
+              {groups.map(group => {
+                const chosen = group.exams.filter(exam => selected.some(item => item.examId === exam.id));
+                return (
+                  <details key={group.slug} className="group rounded-sm border border-line">
+                    <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-3 py-2 text-sm text-ink [&::-webkit-details-marker]:hidden">
+                      <span className="grid gap-0.5">
+                        <strong>{group.name}</strong>
+                        <span className="text-xs text-muted">{chosen.length ? chosen.map(exam => exam.shortName ?? exam.name).join(", ") : `${group.exams.length} exam${group.exams.length === 1 ? "" : "s"}`}</span>
+                      </span>
+                      <span aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none"><Icon name="chevron-down" size={17}/></span>
+                    </summary>
+                    <div className="grid gap-2 px-3 pb-3">{group.exams.map(exam => {
+                      const choice = selected.find(item => item.examId === exam.id);
+                      const name = exam.shortName ?? exam.name;
+                      const paper = exam.parts.find(part => part.code === choice?.partCode) ?? exam.parts[0];
+                      return <div key={exam.id}>
+                        <label className="tp-exam-option" data-selected={Boolean(choice)}>
+                          <input type="checkbox" aria-label={name} checked={Boolean(choice)} disabled={!choice && selected.length >= 8} onChange={() => toggleExam(exam)} />
+                          <span className="tp-grow min-w-0">
+                            <strong className="block text-sm text-ink">{name}</strong>
+                            <span className="block text-xs text-muted">{exam.subjectNames.slice(0, 4).join(" · ")}</span>
+                          </span>
+                          <span className="shrink-0 text-xs text-muted">{exam.parts.length > 1 ? `${exam.parts.length} papers` : `${paper?.totalQuestions ?? exam.dailyTestQuestions}Q · ${paper?.durationMinutes ?? exam.dailyTestMinutes} min`}</span>
+                        </label>
+                        {choice && paper && <div className="ml-3 grid gap-2 border-l-2 border-line py-2 pl-3">
+                          {exam.parts.length > 1 ? <fieldset className="grid gap-1">
+                            <legend className="mb-1 text-xs font-bold text-ink">Practice paper for {name}</legend>
+                            {exam.parts.map(part => <label key={part.code} className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-ink">
+                              <input type="radio" className="accent-brand" name={`paper-${exam.id}`} value={part.code} checked={paper.code === part.code} onChange={() => selectPaper(exam.id, part.code)} />
+                              {part.name}
+                            </label>)}
+                          </fieldset> : <strong className="text-sm text-ink">{paper.name}</strong>}
+                          {exam.parts.length > 1 && <p className="text-xs text-muted">{paper.totalQuestions} questions · {paper.durationMinutes} min</p>}
+                          {paper.sectionNames.length > 0 && <p className="text-xs leading-relaxed text-muted"><strong>Included sections</strong> · {paper.sectionNames.join(" · ")}</p>}
+                        </div>}
+                      </div>;
+                    })}</div>
+                  </details>
+                );
+              })}
+            </div>
           </div>
         ) : null}
 
@@ -695,10 +698,11 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
                       <label className="flex items-center gap-1.5 text-xs text-muted">
                         Paper
                         <select
+                          aria-label={`Practice paper for ${exam.shortName ?? exam.name}`}
                           className="tp-select"
                           style={{ minHeight: 44, padding: "2px 28px 2px 8px", fontSize: 12, width: "auto", maxWidth: "100%" }}
                           value={item.partCode ?? exam.parts[0]?.code ?? ""}
-                          onChange={(event) => setSelected((current) => current.map((entry) => entry.examId === item.examId ? { ...entry, partCode: event.target.value } : entry))}
+                          onChange={(event) => selectPaper(item.examId, event.target.value)}
                         >
                           {exam.parts.map((part) => (
                             <option key={part.code} value={part.code}>{part.name} · {part.totalQuestions}Q / {part.totalMarks} marks</option>
@@ -741,7 +745,7 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
               ].map(([label, value]) => (
                 <div key={label} className="flex justify-between gap-4 border-b border-line pb-1.5 last:border-0">
                   <dt className="text-muted">{label}</dt>
-                  <dd className="text-right font-semibold text-ink">{value}</dd>
+                  <dd className="whitespace-pre-line text-right font-semibold text-ink">{value}</dd>
                 </div>
               ))}
             </dl>

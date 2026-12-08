@@ -175,6 +175,7 @@ export async function getRegistrationOptions() {
       parts: exam.parts.map((part) => ({
         code: part.code,
         name: part.name,
+        sectionNames: part.sections.map((section) => section.name),
         durationMinutes: part.durationMinutes,
         totalQuestions: part.totalQuestions,
         totalMarks: part.totalMarks,
