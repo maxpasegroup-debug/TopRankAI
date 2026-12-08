@@ -1,4 +1,5 @@
 "use client";
+import { EvaMark } from "@/components/eva/EvaMark";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { studentRequest } from "@/components/journey/client";
@@ -28,7 +29,7 @@ export function StudioWorkspace() {
     await act({ action: "SAVE_SOURCE", ...fields, ...(form.get("url") ? { url: form.get("url") } : {}), ...(source ? { expectedUpdatedAt: source.updatedAt } : {}) });
   }
   return <main className="journey-shell"><nav><Link href="/admin">Operations</Link></nav><h1>Content &amp; Knowledge Studio</h1>
-    <div className={styles.tabs} role="tablist" aria-label="Studio workspaces">{tabs.map(value => <button key={value} id={`tab-${tabs.indexOf(value)}`} role="tab" aria-selected={tab === value} aria-controls="studio-panel" onClick={() => { setTab(value); setError(""); setMessage(""); }} type="button">{value}</button>)}</div>
+    <div className={styles.tabs} role="tablist" aria-label="Studio workspaces">{tabs.map(value => <button key={value} id={`tab-${tabs.indexOf(value)}`} role="tab" aria-selected={tab === value} aria-controls="studio-panel" onClick={() => { setTab(value); setError(""); setMessage(""); }} type="button">{value === tabs[6] && <EvaMark size={24} />} {value}</button>)}</div>
     {error && <p role="alert" className="journey-error">{error}</p>}{message && <p role="status">{message}</p>}{busy && <p role="status">Loading or saving...</p>}{data?.truncated && <p role="status">Showing the latest bounded Studio records.</p>}
     <div role="tabpanel" id="studio-panel" aria-labelledby={`tab-${tabs.indexOf(tab)}`}>
     {[tabs[0], tabs[2], tabs[4], tabs[5]].includes(tab) && <ContentWorkspace key={tab} initialEntity={tab === tabs[0] ? "EXAM" : "LESSON"} initialMode={tab === tabs[5] ? "import" : "edit"} />}

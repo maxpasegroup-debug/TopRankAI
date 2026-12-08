@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { EvaMark } from "@/components/eva/EvaMark";
 import { Icon } from "@/components/platform/Icon";
 import { PlanGenerator } from "@/components/platform/app/PlanGenerator";
 import { PrepareExamButton } from "@/components/platform/app/PrepareExamButton";
@@ -139,7 +140,7 @@ export default async function PlannerPage() {
 
           <section className="tp-card tp-card-pad">
             <div className="tp-row-between" style={{ marginBottom: 8 }}>
-              <h3 style={{ fontSize: 17 }}>Suggested study plan</h3>
+              <h3 id="suggested-plan" className="eva-plan-label"><EvaMark size={40} /> Plan with EVA</h3>
               <PlanGenerator code={exam.code} />
             </div>
             <p className="tp-small tp-muted">

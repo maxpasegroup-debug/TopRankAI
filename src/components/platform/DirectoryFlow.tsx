@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
+import { animateFlowRow } from "./animateFlowRow";
 
 export function DirectoryFlow({ children }: { children: ReactNode }) {
   const root = useRef<HTMLElement>(null);
@@ -16,10 +17,7 @@ export function DirectoryFlow({ children }: { children: ReactNode }) {
       media.add("(prefers-reduced-motion: no-preference)", () => {
         for (const row of node.querySelectorAll(".tp-directory-entry")) {
           // Only the contents move. The hit area and native scrolling stay stable.
-          gsap.timeline({ scrollTrigger: { trigger: row, start: "top bottom", end: "bottom top", scrub: .42 } })
-            .fromTo(row.children, { x: 24, y: 6, opacity: .74 }, { x: 0, y: 0, opacity: 1, duration: .24, ease: "sine.out" })
-            .to(row.children, { x: 0, duration: .52 })
-            .to(row.children, { x: -12, y: -3, opacity: .83, duration: .24, ease: "sine.in" });
+          animateFlowRow(gsap, row, row.children, 24);
         }
       });
       media.add("(min-width: 1024px) and (prefers-reduced-motion: no-preference)", () => {

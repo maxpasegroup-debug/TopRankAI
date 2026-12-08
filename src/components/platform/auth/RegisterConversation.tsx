@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { Icon } from "@/components/platform/Icon";
 import { PasswordInput } from "@/components/platform/auth/PasswordInput";
-import { LogoMark } from "@/components/platform/Logo";
+import { EvaCompanion } from "@/components/eva/eva-companion";
 import { toast } from "@/components/platform/AppToaster";
 import { ImageDropzone } from "@/components/platform/ImageDropzone";
 import { registerCandidate, requestRegistrationCode } from "@/server/actions/auth";
@@ -312,9 +312,7 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
     >
       <header className="flex items-center justify-between gap-3 border-b border-line bg-surface-2 px-4 py-3 sm:px-5">
         <div className="flex min-w-0 items-center gap-2.5">
-          <span className="grid h-9 w-9 flex-none place-items-center rounded-full bg-gradient-to-br from-brand to-[var(--tp-violet)] text-white">
-            <LogoMark size={16} />
-          </span>
+          <EvaCompanion compact context={{ phase: pending || uploading ? "saving" : "question", selectionKey: step }} />
           <span className="min-w-0">
             <strong className="block truncate text-[13.5px] font-bold text-ink">EVA · TopRank guide</strong>
             <small className="block truncate text-[11px] text-muted">Creating your account</small>

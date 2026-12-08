@@ -6,6 +6,7 @@ import { Icon } from "./Icon";
 import { ExamFamilyHero } from "./ExamFamilyHero";
 import type { MarqueeExam } from "./ExamMarquee";
 import { pathways } from "./pathway-content";
+import { EvaCompanion } from "@/components/eva/eva-companion";
 
 const prompts = [
   "Where do I start?",
@@ -258,20 +259,8 @@ export function PathwayHero({
           </p>
         </div>
         <div className="eva-chat">
-          <div className="eva-identity">
-            <img
-              data-illustration draggable={false}
-            src="/brand/aspirants/eva.webp"
-              alt=""
-              loading="lazy"
-              width={55}
-              height={55}
-            />
-            <div>
-              <strong>EVA</strong>
-              <small>Guidance preview · {family.label}</small>
-            </div>
-          </div>
+          <EvaCompanion context={{ phase: "question", selectionKey: family.id + ":" + prompt }} />
+          <p className="eva-preview-label">Guidance preview · {family.label}</p>
           <div
             className="eva-prompts"
             role="group"

@@ -1,4 +1,5 @@
 "use client";
+import { EvaMark } from "@/components/eva/EvaMark";
 import { useEffect, useRef, useState } from "react";
 import { Brand } from "@/components/layout/Brand";
 import { Icon } from "@/components/ui/Icon";
@@ -85,7 +86,7 @@ export function SiaAuth({ mode }: { mode: "signup" | "login" }) {
   return <main className={styles.stage}>
     <header className={styles.brand}><Brand /><a href="/">Back to TopRank</a></header>
     <dialog ref={dialog} className={styles.dialog} aria-labelledby="eva-auth-title" aria-describedby="eva-auth-description" onCancel={event => { event.preventDefault(); if (!busy && window.confirm("Leave signup or login? Your unsaved details will be cleared.")) window.location.assign("/"); }}>
-      <div className={styles.toolbar}><span className={styles.companion}><span className={styles.mark}><Icon name="spark" /></span><span><strong>EVA</strong><small>Your study companion</small></span></span>
+      <div className={styles.toolbar}><span className={styles.companion}><EvaMark size={48} /><span><strong>EVA</strong><small>Your study companion</small></span></span>
         <button type="button" className={styles.iconButton} aria-label="Close" title="Close" disabled={busy} onClick={() => { if (window.confirm("Leave this account setup?")) window.location.assign("/"); }}>&times;</button></div>
       <div className={styles.content}><div className={styles.step}><span>{flow === "signup" ? "YOUR TOPRANK JOURNEY" : flow === "reset" ? "RECOVER YOUR PIN" : "YOUR NEXT STUDY DAY"}</span><span>{Math.max(1, number)} / {total}</span></div>
         <progress value={Math.max(1, number)} max={total} aria-label="Account setup progress" />

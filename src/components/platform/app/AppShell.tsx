@@ -10,6 +10,7 @@ import { ThemeCycle } from "../ThemeCycle";
 import { logoutUser } from "@/server/actions/auth";
 import { WorkspaceExamPicker } from "./WorkspaceExamPicker";
 import { WorkspaceSearch } from "./WorkspaceSearch";
+import { WorkspaceFlow } from "./WorkspaceFlow";
 
 export type ShellExam = { code: string; label: string; level: string };
 
@@ -354,7 +355,9 @@ export function AppShell({
           ].includes(pathname) && (
             <WorkspaceExamPicker exams={exams} activeCode={activeCode} />
           )}
-          {children}
+          {["/app/planner", "/app/daily", "/app/analytics"].includes(pathname)
+            ? <WorkspaceFlow key={pathname}>{children}</WorkspaceFlow>
+            : children}
         </main>
       </div>
       <nav className="tp-mobile-dock" aria-label="Quick navigation">

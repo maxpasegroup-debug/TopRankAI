@@ -1,3 +1,4 @@
+import { EvaMark } from "@/components/eva/EvaMark";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { company, contactEmail, policyUpdated } from "@/shared/company";
@@ -58,7 +59,7 @@ export function LegalDocument({
               className="scroll-mt-28 border-t border-line pt-5"
             >
               <h2 className="mb-3 text-2xl font-semibold tracking-tight text-ink">
-                {section.title}
+                {section.title.includes("EVA") && <><EvaMark size={34} />{" "}</>}{section.title}
               </h2>
               <div className="grid gap-3">{section.content}</div>
             </section>
