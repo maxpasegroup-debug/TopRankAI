@@ -57,9 +57,9 @@ export default async function PracticePage() {
           <span className="tp-pill">{plan.name} plan</span>
         </div>
         <ProUpsell
-          title="Custom tests start on Riser"
-          body="Pick the subjects and difficulty, set the question count and clock, and practise exactly what you need. Two a day on Riser, five on Scholar and ten on Topper, marked with the same deterministic scoring as every daily paper."
-          points={["Choose subjects, topic and difficulty", "5 to 50 questions at a time", "2 a day on Riser, 5 on Scholar, 10 on Topper", "Results and explanations in the normal review flow"]}
+          title="Custom tests start on Standard"
+          body="Pick the subjects and difficulty, set the question count and clock, and practise exactly what you need. Five a day on Standard and ten on Pro, marked with the same deterministic scoring as every daily paper."
+          points={["Choose subjects, topic and difficulty", "5 to 50 questions at a time", "5 a day on Standard, 10 on Pro", "Results and explanations in the normal review flow"]}
         />
         <section className="tp-card tp-card-pad tp-mt-24">
           <h2 style={{ fontSize: 18, marginBottom: 10 }}>What a custom test uses</h2>

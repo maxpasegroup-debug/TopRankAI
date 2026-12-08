@@ -1,5 +1,6 @@
 ﻿"use server";
 
+import { featureObject } from "@/server/platform/training-wallet";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { requireAuth } from "@/server/auth/session";
@@ -95,7 +96,7 @@ export async function mockCheckout(raw: unknown) {
         },
       });
       if (endsAt) {
-        const data = { plan: input.plan, status: "ACTIVE" as const, startsAt: mockMonthlyActive(subscription, now) ? subscription!.startsAt : now, endsAt, features: { mockPayment: true, planId: plan.id, maxDailyPapers: cap } };
+        const data = { plan: input.plan, status: "ACTIVE" as const, startsAt: mockMonthlyActive(subscription, now) ? subscription!.startsAt : now, endsAt, features: { ...featureObject(subscription?.features), mockPayment: true, planId: plan.id, maxDailyPapers: cap } };
         await tx.subscription.upsert({ where: { userId: user.id }, create: { userId: user.id, ...data }, update: data });
         if (input.schedule) await tx.candidateExamTarget.update({ where: { id: input.schedule.targetId }, data: { dailyPaperCount: input.schedule.count, dailyStartMinutes: input.schedule.startMinutes } });
       }

@@ -42,7 +42,7 @@ export const getActivePlan = cache(async (userId: string): Promise<ActivePlan> =
 export async function assertPaidTier(userId: string, feature: string) {
   const { plan } = await getActivePlan(userId);
   if (!isPaid(plan)) {
-    throw new Error(`${feature} is part of the paid plans. Choose Riser or above in Subscriptions.`);
+    throw new Error(`${feature} is part of the paid plans. Choose Standard or Pro in Subscriptions.`);
   }
   return plan;
 }

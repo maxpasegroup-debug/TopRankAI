@@ -46,14 +46,16 @@ export async function aiRoom(userId: string, feature: AiFeature) {
   return { plan, allowance, used, remaining: Math.max(0, allowance - used), allowed: used < allowance };
 }
 
+export class TrainingAllowanceError extends Error {}
+
 /** Throws a user-facing message when this month's allowance is spent. */
 export async function assertAiRoom(userId: string, feature: AiFeature) {
   const room = await aiRoom(userId, feature);
   if (room.allowed && room.allowance > 0) return room;
   if (!isPaid(room.plan)) {
-    throw new Error(`${LABELS[feature]} is limited on Aspirant. Riser and above include a larger AI allowance.`);
+    throw new TrainingAllowanceError(`${LABELS[feature]} is limited on Aspirant. Standard and Pro include monthly training credits.`);
   }
-  throw new Error(`You have used this month's ${room.allowance} ${LABELS[feature].toLowerCase()}. The allowance resets on the 1st.`);
+  throw new TrainingAllowanceError(`You have used this month's ${room.allowance} ${LABELS[feature].toLowerCase()}. The allowance resets on the 1st.`);
 }
 
 export type AiUsageRow = {

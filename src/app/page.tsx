@@ -1,4 +1,4 @@
-import { HeroCarousel } from "@/components/platform/HeroCarousel";
+import { PathwayHero } from "@/components/platform/PathwayHero";
 import { ExamSymbol } from "@/components/platform/ExamIdentity";
 import Link from "next/link";
 import { Icon } from "@/components/platform/Icon";
@@ -9,10 +9,16 @@ import { getExamDirectory } from "@/server/platform/exam-directory";
 
 export const dynamic = "force-dynamic";
 
+const startingRoutes = [
+  {title:"After Class 12",description:"Compare admission routes for law and university courses with higher-secondary recruitment.",exams:[["CLAT UG","clat"],["CUET UG","cuet"],["SSC CHSL","ssc_chsl"]]},
+  {title:"With a degree",description:"Explore officer roles in banking, graduate-level railway posts and management admissions.",exams:[["IBPS PO","ibps_po"],["RRB NTPC","rrb_ntpc"],["CAT","cat"]]},
+  {title:"With specialist qualifications",description:"Check the subject and training requirements for teaching, research and postgraduate engineering.",exams:[["CTET","ctet"],["UGC NET","ugc_net"],["GATE","gate"]]},
+];
+
 const dailySteps = [
-  { number: "01", title: "Know your next move.", body: "Choose your exam and see the syllabus, paper pattern and topics that matter.", label: "Find your exam", href: "/exams", icon: "compass" as const },
-  { number: "02", title: "Put your knowledge to work.", body: "Build a routine with timed papers and focused study. A little progress, every day.", label: "See how practice works", href: "/how-it-works#step-2", icon: "pen" as const },
-  { number: "03", title: "Come back stronger.", body: "Understand your answers, revisit weak topics and see what your effort adds up to.", label: "Understand your progress", href: "/progress-method", icon: "chart" as const },
+  { number: "01", title: "Read the paper pattern.", body: "Check the sections, marks and syllabus for your target exam. Use the topic list to decide what to study before your next paper.", label: "Find your exam", href: "/exams", icon: "compass" as const },
+  { number: "02", title: "Sit a timed paper.", body: "Answer under the exam clock. Submit your paper to see how correct answers, errors and skipped questions affected your score.", label: "See how practice works", href: "/how-it-works#step-2", icon: "pen" as const },
+  { number: "03", title: "Rework your mistakes.", body: "Review the explanation for a missed question, revisit the topic and check whether your accuracy improves in the next paper.", label: "Understand your progress", href: "/progress-method", icon: "chart" as const },
 ];
 
 export default async function HomePage() {
@@ -20,19 +26,22 @@ export default async function HomePage() {
   return (
     <PublicShell className="tp-home-next">
       <div className="tp-new-landing">
-        <HeroCarousel />
+        <PathwayHero />
+
+        <section className="starting-routes" aria-labelledby="starting-routes-title">
+          <h2 id="starting-routes-title">Explore by qualification</h2>
+          <div className="starting-route-list">{startingRoutes.map(route => <article key={route.title}>
+            <h3>{route.title}</h3><p>{route.description}</p>
+            <nav aria-label={route.title+" guides"}>{route.exams.map(([title,slug])=><Link key={slug} href={"/exams/"+slug}>{title}<Icon name="arrow-right" size={14}/></Link>)}</nav>
+          </article>)}</div>
+        </section>
 
         <section id="find-your-exam" className="tp-discover px-[var(--page-gutter)] py-16 lg:py-24" aria-labelledby="discover-title">
           <div className="grid gap-8 lg:grid-cols-[1.1fr_1fr] lg:items-end lg:gap-20">
-            <div><span className="tp-section-label">FIND YOUR DIRECTION</span><h2 id="discover-title" className="tp-editorial-title mt-5">So many possibilities.<br /><em>One place to begin.</em></h2></div>
+            <div><span className="tp-section-label">FIND YOUR DIRECTION</span><h2 id="discover-title" className="tp-editorial-title mt-5">Find your exam<br /><em>by subject or career.</em></h2></div>
             <div>
               <p className="mb-6 max-w-[510px] text-sm leading-7 text-muted">Explore entrance tests, recruitment exams and state-level pathways across India. Find the exam that belongs in your next chapter.</p>
-              <form action="/exams#results" method="get" role="search" className="tp-home-search flex items-center gap-3">
-                <Icon name="search" size={23} className="shrink-0 text-brand" />
-                <label className="tp-sr" htmlFor="home-exam-search">Search Indian exams</label>
-                <input id="home-exam-search" name="q" placeholder="Try PSC, NDA, NEET or your state" className="min-w-0 flex-1" />
-                <button type="submit" aria-label="Search exams"><Icon name="arrow-right" size={23} /></button>
-              </form>
+
             </div>
           </div>
           <div className="tp-pathway-index mt-10 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -45,31 +54,14 @@ export default async function HomePage() {
             ))}
           </div>
           <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
-            <span className="text-xs text-muted">National exams. State pathways. Your ambition.</span>
+            <span className="text-xs text-muted">{directory.exams.length} exam and recruitment guides</span>
             <Link className="tp-text-link" href="/exams">Explore the exam directory <Icon name="arrow-right" size={18} /></Link>
           </div>
         </section>
 
-        <section className="tp-purpose px-[var(--page-gutter)] py-14 lg:py-20" aria-labelledby="purpose-title">
-          <div className="mb-10 flex flex-wrap items-end justify-between gap-6">
-            <div><span className="tp-section-label">PREPARATION WITH PURPOSE</span><h2 id="purpose-title" className="tp-editorial-title mt-5">More than an exam.<br /><em>A direction for your life.</em></h2></div>
-            <p className="max-w-[350px] text-sm leading-7">A career serving your community. A calling to serve your country. Give that ambition a clear next step.</p>
-          </div>
-          <Link href="/exams?category=civil-services-psc" className="tp-purpose-row group grid items-center gap-6 py-8 md:grid-cols-[.7fr_1.3fr_auto] lg:py-10">
-            <span className="tp-purpose-acronym">PSC</span>
-            <div><span className="tp-purpose-overline">PUBLIC SERVICE</span><h3>Make a difference.<br />Start with your preparation.</h3><p>Explore civil services and public service commission pathways across India.</p></div>
-            <span className="tp-purpose-arrow"><Icon name="arrow-right" size={28} /></span>
-          </Link>
-          <Link href="/exams/nda" className="tp-purpose-row group grid items-center gap-6 py-8 md:grid-cols-[.7fr_1.3fr_auto] lg:py-10">
-            <span className="tp-purpose-acronym">NDA</span>
-            <div><span className="tp-purpose-overline">DEFENCE & LEADERSHIP</span><h3>Lead with purpose.<br />Prepare with discipline.</h3><p>Explore the NDA syllabus, paper structure and your route to focused practice.</p></div>
-            <span className="tp-purpose-arrow"><Icon name="arrow-right" size={28} /></span>
-          </Link>
-        </section>
-
         <section className="tp-daily-story px-[var(--page-gutter)] py-14 lg:py-16" aria-labelledby="daily-story-title">
           <div className="grid gap-8 md:grid-cols-2 md:items-end">
-            <div><span className="tp-section-label">A ROUTINE THAT MOVES YOU FORWARD</span><h2 id="daily-story-title" className="tp-editorial-title mt-5">Small steps.<br /><em>Serious progress.</em></h2></div>
+            <div><span className="tp-section-label">DAILY PRACTICE</span><h2 id="daily-story-title" className="tp-editorial-title mt-5">From your first paper<br /><em>to your next revision.</em></h2></div>
             <p className="max-w-[400px] text-sm leading-7 text-muted md:justify-self-end">You bring the commitment. TopRank connects what to study, where to practise and what to improve next.</p>
           </div>
           <div className="tp-daily-timeline mt-10 grid gap-5 lg:grid-cols-3">

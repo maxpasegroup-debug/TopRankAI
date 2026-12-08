@@ -5,7 +5,8 @@ import { cookies } from "next/headers";
 import { prisma } from "@/server/db";
 import { requireAuth } from "@/server/auth/session";
 import { generateStudyNotes, suggestStudyPlan, type StudyNotes, type StudyPlanSuggestion } from "@/server/ai/tasks";
-import { assertAiRoom } from "@/server/platform/ai-quota";
+import { TrainingAllowanceError } from "@/server/platform/ai-quota";
+import { withTrainingCredit } from "@/server/platform/credit-usage";
 import { evaluateAchievements } from "@/server/platform/achievements";
 import { getCandidateExams, getSelectedExam } from "@/server/platform/candidate";
 import { ensureDailyExam, startDailyExam, submitDailyExam } from "@/server/platform/daily-exam";
@@ -149,69 +150,73 @@ export async function recordTopicVisit(topicId: string): Promise<PlatformActionR
   return { ok: true, data: null };
 }
 
-export async function requestTopicNotes(topicId: string): Promise<PlatformActionResult<StudyNotes>> {  const user = await requireAuth();
+export async function requestTopicNotes(topicId: string): Promise<PlatformActionResult<StudyNotes>> {
+  const user = await requireAuth();
   const view = await getTopicView(user.id, topicId);
   if (!view) return { ok: false, message: "Topic not found." };
   if (!view.exam) return { ok: false, message: "This topic is not attached to an exam." };
   const target = await prisma.candidateExamTarget.findFirst({ where: { userId: user.id, examId: view.topic.chapter.unit.examId, active: true } });
   if (!target) return { ok: false, message: "This topic is outside your preparation plan." };
-  try {
-    await assertAiRoom(user.id, "notes");
-  } catch (error) {
-    return { ok: false, message: error instanceof Error ? error.message : "This month's AI notes allowance is spent." };
-  }
+
   const excerpt = await getOfficialSyllabusExcerpt(
     view.topic.chapter.unit.examId,
     view.topic.chapter.unit.subjectId,
     view.topic.title,
     view.topic.description, view.topic.chapter.title, view.topic.chapter.unit.subject.name, view.exam.code,
   );
-  const result = await generateStudyNotes({
-    examName: view.exam.name,
-    subjectName: view.topic.chapter.unit.subject.name,
-    topicTitle: view.topic.title,
-    topicDescription: view.topic.description ?? "",
-    userId: user.id,
-    examId: view.topic.chapter.unit.examId,
-    syllabusText: excerpt?.text ?? view.topic.content,
-  });
-  if (!result.ok) return { ok: false, message: result.message };
+  const examName = view.exam.name;
+  try {
+    return await withTrainingCredit(user.id, "notes", async () => {
+      const result = await generateStudyNotes({
+        examName,
+        subjectName: view.topic.chapter.unit.subject.name,
+        topicTitle: view.topic.title,
+        topicDescription: view.topic.description ?? "",
+        userId: user.id,
+        examId: view.topic.chapter.unit.examId,
+        syllabusText: excerpt?.text ?? view.topic.content,
+      });
+      if (!result.ok) return { ok: false as const, message: result.message };
 
-  const notesContent = [
-    "## Overview",
-    result.data.overview,
-    "",
-    "## Key points",
-    ...result.data.keyPoints.map((point) => `- ${point}`),
-    ...(result.data.formulas.length ? ["", "## Formulas", ...result.data.formulas.map((formula) => `- ${formula}`)] : []),
-    ...(result.data.workedExample
-      ? ["", "## Worked example", `**Question:** ${result.data.workedExample.question}`, "", `**Solution:** ${result.data.workedExample.solution}`]
-      : []),
-    ...(result.data.commonMistakes.length ? ["", "## Common mistakes", ...result.data.commonMistakes.map((item) => `- ${item}`)] : []),
-  ].join("\n");
+      const notesContent = [
+        "## Overview",
+        result.data.overview,
+        "",
+        "## Key points",
+        ...result.data.keyPoints.map((point) => `- ${point}`),
+        ...(result.data.formulas.length ? ["", "## Formulas", ...result.data.formulas.map((formula) => `- ${formula}`)] : []),
+        ...(result.data.workedExample
+          ? ["", "## Worked example", `**Question:** ${result.data.workedExample.question}`, "", `**Solution:** ${result.data.workedExample.solution}`]
+          : []),
+        ...(result.data.commonMistakes.length ? ["", "## Common mistakes", ...result.data.commonMistakes.map((item) => `- ${item}`)] : []),
+      ].join("\n");
 
-  const existing = await prisma.studyMaterial.findFirst({
-    where: { topicId, title: "AI-generated detailed notes", active: true },
-    select: { id: true },
-  });
-  if (existing) {
-    await prisma.studyMaterial.update({
-      where: { id: existing.id },
-      data: { content: notesContent, active: true },
-    });
-  } else {
-    await prisma.studyMaterial.create({
-      data: {
-        topicId,
-        title: "AI-generated detailed notes",
-        type: "NOTES",
-        content: notesContent,
-        order: -1,
-        active: true,
-      },
-    });
+      const existing = await prisma.studyMaterial.findFirst({
+        where: { topicId, title: "AI-generated detailed notes", active: true },
+        select: { id: true },
+      });
+      if (existing) {
+        await prisma.studyMaterial.update({
+          where: { id: existing.id },
+          data: { content: notesContent, active: true },
+        });
+      } else {
+        await prisma.studyMaterial.create({
+          data: {
+            topicId,
+            title: "AI-generated detailed notes",
+            type: "NOTES",
+            content: notesContent,
+            order: -1,
+            active: true,
+          },
+        });
+      }
+      return { ok: true as const, data: result.data };
+    }, result => result.ok);
+  } catch (error) {
+    return {ok:false, message:error instanceof TrainingAllowanceError ? error.message : "Could not prepare notes."};
   }
-  return { ok: true, data: result.data };
 }
 
 export async function completeRevisionItem(id: string) {
@@ -237,22 +242,22 @@ export async function requestStudyPlan(code: string): Promise<PlatformActionResu
   const user = await requireAuth();
   const exam = await getSelectedExam(user.id, code);
   if (!exam) return { ok: false, message: "Choose an exam first." };
-  try {
-    await assertAiRoom(user.id, "plans");
-  } catch (error) {
-    return { ok: false, message: error instanceof Error ? error.message : "This month's AI plan allowance is spent." };
-  }
+
   const planner = await getPlannerData(user.id, exam);
-  const result = await suggestStudyPlan({
-    examName: exam.name,
-    level: exam.level,
-    daysToExam: planner.daysToExam,
-    dailyMinutes: exam.dailyMinutes,
-    weakTopics: planner.weakest.map((topic) => topic.title),
-    userId: user.id,
-    examId: exam.examId,
-  });
-  return { ok: true, data: result };
+  try {
+    const result = await withTrainingCredit(user.id, "plans", () => suggestStudyPlan({
+      examName: exam.name,
+      level: exam.level,
+      daysToExam: planner.daysToExam,
+      dailyMinutes: exam.dailyMinutes,
+      weakTopics: planner.weakest.map((topic) => topic.title),
+      userId: user.id,
+      examId: exam.examId,
+    }), result => result.aiGenerated);
+    return { ok: true, data: result };
+  } catch (error) {
+    return {ok:false, message:error instanceof TrainingAllowanceError ? error.message : "Could not prepare the plan."};
+  }
 }
 
 export async function updateCandidateProfile(raw: unknown) {

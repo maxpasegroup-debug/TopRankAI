@@ -229,7 +229,7 @@ export function SubscriptionCheckout({ currentPlanId, currentEndsAt, schedule, p
               </ul>
 
               {paid ? (
-                <button type="button" className={`tp-btn tp-btn-block ${tier.highlight ? "tp-btn-accent" : ""}`} onClick={() => open(tier.code!)}>
+                <button type="button" className={`tp-btn tp-btn-block ${tier.highlight ? "tp-btn-accent" : ""}`} onClick={() => open(planCodeFor(tier.id))}>
                   {isCurrent ? `Extend ${tier.name}` : `Choose ${tier.name}`}
                   <Icon name="arrow-right" size={15} />
                 </button>

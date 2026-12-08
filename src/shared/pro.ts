@@ -20,12 +20,12 @@ export const PRO_FEATURES: ProFeature[] = [
   {
     icon: "layers",
     title: "More papers every day",
-    body: "Riser runs six papers a day, Scholar and Topper run eight — every exam in your plan, same official pattern.",
+    body: "Standard and Pro support eight papers a day — every exam in your plan, same official pattern.",
   },
   {
     icon: "target",
     title: "Custom tests",
-    body: "Build your own paper by subject, topic and difficulty, then set the clock. Two a day on Riser, more on higher tiers.",
+    body: "Build your own paper by subject, topic and difficulty, then set the clock. Five a day on Standard and ten on Pro.",
   },
   {
     icon: "chart",
@@ -35,7 +35,7 @@ export const PRO_FEATURES: ProFeature[] = [
   {
     icon: "calendar",
     title: "Report cards",
-    body: "A printable report on your submitted papers. Scholar and Topper add a weekly card with the previous week beside it.",
+    body: "A printable report on your submitted papers. Standard and Pro add a weekly card with the previous week beside it.",
   },
   {
     icon: "book",
@@ -45,7 +45,7 @@ export const PRO_FEATURES: ProFeature[] = [
   {
     icon: "flame",
     title: "Streak freezes",
-    body: "Protect a missed day without inventing a paper. One a month on Riser, two on Scholar, four on Topper.",
+    body: "Protect a missed day without inventing a paper. Two a month on Standard and four on Pro.",
   },
 ];
 

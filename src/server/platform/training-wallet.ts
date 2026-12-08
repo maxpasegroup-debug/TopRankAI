@@ -1,0 +1,89 @@
+import { TrainingAllowanceError } from "./ai-quota";
+import { prisma } from "@/server/db";
+import type { Prisma } from "@/generated/prisma/client";
+import { isTrainingPlan } from "@/shared/training-wallet";
+
+type Stored = {
+  features: Prisma.JsonValue;
+  endsAt: Date | null;
+  plan: string;
+  status: string;
+};
+export function featureObject(value?: Prisma.JsonValue): Prisma.JsonObject {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? value
+    : {};
+}
+function amount(value: Prisma.JsonValue | undefined) {
+  return typeof value === "number" && Number.isSafeInteger(value) && value > 0
+    ? value
+    : 0;
+}
+export function balance(sub: Stored | null) {
+  const data = featureObject(sub?.features);
+  const current =
+    !!sub &&
+    isTrainingPlan(sub.plan) &&
+    sub.status === "ACTIVE" &&
+    !!sub.endsAt &&
+    sub.endsAt > new Date();
+  return {
+    monthly: current ? amount(data.monthlyCredits) : 0,
+    extra: amount(data.extraCredits),
+    current,
+  };
+}
+export async function lockAccount(
+  tx: Prisma.TransactionClient,
+  userId: string,
+) {
+  await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
+}
+
+// Reserve before starting a generation so simultaneous requests cannot overspend.
+export async function reserveCredit(userId: string) {
+  return prisma.$transaction(async (tx) => {
+    await lockAccount(tx, userId);
+    const sub = await tx.subscription.findUnique({ where: { userId } });
+    const wallet = balance(sub);
+    if (!sub || (!wallet.current && !wallet.extra)) return null;
+    if (!wallet.monthly && !wallet.extra)
+      throw new TrainingAllowanceError(
+        "Your training credits are spent. Open Wallet to add a pack.",
+      );
+    const bucket = wallet.monthly ? "monthlyCredits" : "extraCredits";
+    await tx.subscription.update({
+      where: { userId },
+      data: {
+        features: {
+          ...featureObject(sub.features),
+          [bucket]: (wallet.monthly || wallet.extra) - 1,
+        },
+      },
+    });
+    return { bucket, cycle: sub.endsAt?.getTime() };
+  });
+}
+export async function refundCredit(
+  userId: string,
+  debit: Awaited<ReturnType<typeof reserveCredit>>,
+) {
+  if (!debit) return;
+  await prisma.$transaction(async (tx) => {
+    await lockAccount(tx, userId);
+    const sub = await tx.subscription.findUnique({ where: { userId } });
+    if (
+      !sub ||
+      (debit.bucket === "monthlyCredits" &&
+        sub.endsAt?.getTime() !== debit.cycle)
+    )
+      return;
+    const data = featureObject(sub.features);
+    await tx.subscription.update({
+      where: { userId },
+      data: {
+        features: { ...data, [debit.bucket]: amount(data[debit.bucket]) + 1 },
+      },
+    });
+  });
+}

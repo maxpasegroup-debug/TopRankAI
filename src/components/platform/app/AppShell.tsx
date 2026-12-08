@@ -9,6 +9,7 @@ import { Logo } from "../Logo";
 import { ThemeCycle } from "../ThemeCycle";
 import { logoutUser } from "@/server/actions/auth";
 import { setActiveExam } from "@/server/actions/platform";
+import { WorkspaceSearch } from "./WorkspaceSearch";
 import { toast } from "../AppToaster";
 
 export type ShellExam = { code: string; label: string; level: string };
@@ -16,14 +17,28 @@ export type ShellExam = { code: string; label: string; level: string };
 function SignOutButton() {
   const { pending } = useFormStatus();
   return (
-    <button className="tp-side-link" type="submit" disabled={pending} aria-busy={pending} style={{ width: "100%", border: 0, background: "transparent", cursor: pending ? "wait" : "pointer" }}>
+    <button
+      className="tp-side-link"
+      type="submit"
+      disabled={pending}
+      aria-busy={pending}
+      style={{
+        width: "100%",
+        border: 0,
+        background: "transparent",
+        cursor: pending ? "wait" : "pointer",
+      }}
+    >
       <Icon name="logout" />
       <span>{pending ? "Signing out…" : "Sign out"}</span>
     </button>
   );
 }
 
-const navGroups: { label: string; items: { href: string; label: string; icon: IconName; exact?: boolean }[] }[] = [
+const navGroups: {
+  label: string;
+  items: { href: string; label: string; icon: IconName; exact?: boolean }[];
+}[] = [
   {
     label: "Prepare",
     items: [
@@ -48,7 +63,11 @@ const navGroups: { label: string; items: { href: string; label: string; icon: Ic
     label: "Account",
     items: [
       { href: "/app/notifications", label: "Notifications", icon: "bell" },
-      { href: "/app/subscriptions", label: "Subscriptions", icon: "spark" },
+      {
+        href: "/app/subscriptions",
+        label: "Wallet and subscriptions",
+        icon: "wallet",
+      },
       { href: "/app/profile", label: "Profile", icon: "user" },
       { href: "/app/exams", label: "My exams", icon: "target" },
     ],
@@ -65,18 +84,15 @@ export type AppShellProps = {
   children: React.ReactNode;
 };
 
-function titleForPath(pathname: string) {
-  const all = navGroups.flatMap((group) => group.items);
-  const match = all
-    .filter((item) => (item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`)))
-    .sort((left, right) => right.href.length - left.href.length)[0];
-  if (match) return match.label;
-  if (pathname.includes("/daily/")) return "Daily exam";
-  if (pathname.startsWith("/app/learn/")) return "Topic";
-  return "Workspace";
-}
-
-export function AppShell({ user, exams, activeCode, unread, pro, planName, children }: AppShellProps) {
+export function AppShell({
+  user,
+  exams,
+  activeCode,
+  unread,
+  pro,
+  planName,
+  children,
+}: AppShellProps) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const menuTrigger = useRef<HTMLButtonElement>(null);
@@ -106,26 +122,93 @@ export function AppShell({ user, exams, activeCode, unread, pro, planName, child
     .map((part) => part[0]?.toUpperCase() ?? "")
     .join("");
 
-  const title = titleForPath(pathname);
-
   return (
-    <div className="tp-app tp-student-workspace" data-page={pathname.split("/")[2] ?? "dashboard"}>
-      {open ? <div className="tp-sidebar-scrim" onClick={() => setOpen(false)} aria-hidden="true" /> : null}
-      <aside className="tp-sidebar" data-open={open} onKeyDown={event => { if (event.key === "Escape") { setOpen(false); menuTrigger.current?.focus(); } }}>
-        <button type="button" className="tp-sidebar-close" aria-label="Close workspace menu" onClick={() => { setOpen(false); menuTrigger.current?.focus(); }}><Icon name="x" size={18}/></button>
-        <Link className="tp-brand" href="/app" aria-label="TopRank AI workspace">
+    <div
+      className="tp-app tp-student-workspace"
+      data-page={pathname.split("/")[2] ?? "dashboard"}
+    >
+      {open ? (
+        <div
+          className="tp-sidebar-scrim"
+          onClick={() => setOpen(false)}
+          aria-hidden="true"
+        />
+      ) : null}
+      <aside
+        className="tp-sidebar"
+        data-open={open}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") {
+            setOpen(false);
+            menuTrigger.current?.focus();
+          }
+        }}
+      >
+        <button
+          type="button"
+          className="tp-sidebar-close"
+          aria-label="Close workspace menu"
+          onClick={() => {
+            setOpen(false);
+            menuTrigger.current?.focus();
+          }}
+        >
+          <Icon name="x" size={18} />
+        </button>
+        <Link
+          className="tp-brand"
+          href="/app"
+          aria-label="TopRank AI workspace"
+        >
           <Logo />
         </Link>
+
+        <div className="ws-exams">
+          <span className="tp-side-label">Active exam</span>
+          {exams.length > 0 ? (
+            <label className="tp-exam-switch" title="Active exam">
+              <Icon name="target" size={15} />
+              <span className="tp-sr">Active exam</span>
+              <select
+                value={activeCode ?? exams[0]?.code ?? ""}
+                onChange={(event) => switchExam(event.target.value)}
+                disabled={pending}
+              >
+                {exams.map((exam) => (
+                  <option key={exam.code} value={exam.code}>
+                    {exam.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <Link className="tp-btn tp-btn-sm tp-btn-soft" href="/app/exams">
+              Add an exam
+            </Link>
+          )}
+        </div>
 
         <nav className="tp-side-nav" aria-label="Workspace">
           {navGroups.slice(0, 2).map((group) => (
             <div key={group.label}>
               <div className="tp-side-label">{group.label}</div>
               {group.items.map((item) => (
-                <Link key={item.href} className="tp-side-link" href={item.href} data-active={isActive(item.href, item.exact)} aria-current={isActive(item.href, item.exact) ? "page" : undefined}>
+                <Link
+                  key={item.href}
+                  className="tp-side-link"
+                  href={item.href}
+                  data-active={isActive(item.href, item.exact)}
+                  aria-current={
+                    isActive(item.href, item.exact) ? "page" : undefined
+                  }
+                >
                   <Icon name={item.icon} />
                   <span>{item.label}</span>
-                  {item.href === "/app/notifications" && unread > 0 ? <span className="tp-count">{unread > 99 ? "99+" : unread}</span> : null}
+                  {item.href === "/app/notifications" && unread > 0 ? (
+                    <span className="tp-count">
+                      {unread > 99 ? "99+" : unread}
+                    </span>
+                  ) : null}
                 </Link>
               ))}
             </div>
@@ -135,68 +218,195 @@ export function AppShell({ user, exams, activeCode, unread, pro, planName, child
         <nav className="tp-side-account" aria-label="Account">
           <div className="tp-side-label">Account</div>
           {navGroups[2].items.map((item) => (
-            <Link key={item.href} className="tp-side-link" href={item.href} data-active={isActive(item.href, item.exact)} aria-current={isActive(item.href, item.exact) ? "page" : undefined}>
+            <Link
+              key={item.href}
+              className="tp-side-link"
+              href={item.href}
+              data-active={isActive(item.href, item.exact)}
+              aria-current={
+                isActive(item.href, item.exact) ? "page" : undefined
+              }
+            >
               <Icon name={item.icon} />
               <span>{item.label}</span>
-              {item.href === "/app/notifications" && unread > 0 ? <span className="tp-count">{unread > 99 ? "99+" : unread}</span> : null}
+              {item.href === "/app/notifications" && unread > 0 ? (
+                <span className="tp-count">{unread > 99 ? "99+" : unread}</span>
+              ) : null}
             </Link>
           ))}
         </nav>
-
-        <div className="tp-side-foot">
-          <div className="tp-row tp-gap-8" style={{ padding: "0 8px 12px" }}>
-            <span className="tp-avatar" style={{ width: 36, height: 36, fontSize: 14 }}>
-              {user.avatarUrl ? <img src={user.avatarUrl} alt="" /> : initials || "T"}
-            </span>
-            <div className="tp-grow" style={{ minWidth: 0 }}>
-              <div className="tp-small tp-row tp-gap-8" style={{ fontWeight: 650 }}>
-                <span style={{ minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{user.name}</span>
-                {pro ? <span className="tp-pro-badge" style={{ flexShrink: 0, padding: "4px 8px", fontSize: 9.5 }}><Icon name="crown" size={11} /> {planName ?? "Pro"}</span> : null}
-              </div>
-              <div className="tp-xs tp-faint" style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{user.email}</div>
-            </div>
-          </div>
-          <form action={logoutUser}>
-            <SignOutButton />
-          </form>
-        </div>
       </aside>
 
       <div className="tp-main">
         <div className="tp-topbar">
-          <button type="button" ref={menuTrigger} className="tp-menu-btn tp-mobile-bar" aria-expanded={open} aria-label="Open menu" onClick={() => setOpen(true)}>
+          <button
+            type="button"
+            ref={menuTrigger}
+            className="tp-menu-btn tp-mobile-bar"
+            aria-expanded={open}
+            aria-label="Open menu"
+            onClick={() => setOpen(true)}
+          >
             <Icon name="menu" />
           </button>
-          <div className="tp-workspace-breadcrumb"><span>My workspace</span><Icon name="chevron-right" size={13} /><strong className="tp-topbar-title">{title}</strong></div>
+          <WorkspaceSearch
+            key={pathname}
+            pages={navGroups.flatMap((group) => group.items)}
+          />
           <div className="tp-topbar-actions">
-            {exams.length > 0 ? (
-              <label className="tp-exam-switch" title="Active exam">
-                <Icon name="target" size={15} />
-                <span className="tp-sr">Active exam</span>
-                <select value={activeCode ?? exams[0]?.code ?? ""} onChange={(event) => switchExam(event.target.value)} disabled={pending}>
-                  {exams.map((exam) => <option key={exam.code} value={exam.code}>{exam.label}</option>)}
-                </select>
-              </label>
-            ) : (
-              <Link className="tp-btn tp-btn-sm tp-btn-soft" href="/app/exams">Add an exam</Link>
-            )}
-            <Link className="tp-theme" href="/app/notifications" aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`} style={{ position: "relative" }}>
+            <Link
+              className="tp-theme"
+              href="/app/subscriptions"
+              aria-label="Wallet, plans and credits"
+              title="Wallet"
+            >
+              <Icon name="wallet" />
+            </Link>
+            <Link
+              className="tp-theme"
+              href="/app/notifications"
+              aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`}
+              style={{ position: "relative" }}
+            >
               <Icon name="bell" />
               {unread > 0 ? (
-                <span style={{ position: "absolute", top: -1, right: -1, minWidth: 16, height: 16, padding: "0 4px", borderRadius: 999, background: "var(--tp-accent)", color: "#fff", fontSize: 10, fontWeight: 700, display: "grid", placeItems: "center" }}>
+                <span
+                  style={{
+                    position: "absolute",
+                    top: -1,
+                    right: -1,
+                    minWidth: 16,
+                    height: 16,
+                    padding: "0 4px",
+                    borderRadius: 999,
+                    background: "var(--tp-accent)",
+                    color: "#fff",
+                    fontSize: 10,
+                    fontWeight: 700,
+                    display: "grid",
+                    placeItems: "center",
+                  }}
+                >
                   {unread > 9 ? "9+" : unread}
                 </span>
               ) : null}
             </Link>
-            <ThemeCycle className="tp-theme" />
+            <details
+              className="ws-profile"
+              key={pathname}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                  e.currentTarget.open = false;
+                  e.currentTarget.querySelector("summary")?.focus();
+                }
+              }}
+              onBlur={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget))
+                  e.currentTarget.open = false;
+              }}
+            >
+              <summary className="tp-theme" aria-label="Profile menu">
+                {initials}
+              </summary>
+              <div className="ws-profile-menu">
+                <Link href="/app/profile">View profile</Link>{" "}
+                <div className="tp-side-foot">
+                  <div
+                    className="tp-row tp-gap-8"
+                    style={{ padding: "0 8px 12px" }}
+                  >
+                    <span
+                      className="tp-avatar"
+                      style={{ width: 36, height: 36, fontSize: 14 }}
+                    >
+                      {user.avatarUrl ? (
+                        <img src={user.avatarUrl} alt="" />
+                      ) : (
+                        initials || "T"
+                      )}
+                    </span>
+                    <div className="tp-grow" style={{ minWidth: 0 }}>
+                      <div
+                        className="tp-small tp-row tp-gap-8"
+                        style={{ fontWeight: 650 }}
+                      >
+                        <span
+                          style={{
+                            minWidth: 0,
+                            whiteSpace: "nowrap",
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                          }}
+                        >
+                          {user.name}
+                        </span>
+                        {pro ? (
+                          <span
+                            className="tp-pro-badge"
+                            style={{
+                              flexShrink: 0,
+                              padding: "4px 8px",
+                              fontSize: 9.5,
+                            }}
+                          >
+                            <Icon name="crown" size={11} /> {planName ?? "Pro"}
+                          </span>
+                        ) : null}
+                      </div>
+                      <div
+                        className="tp-xs tp-faint"
+                        style={{
+                          whiteSpace: "nowrap",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                        }}
+                      >
+                        {user.email}
+                      </div>
+                    </div>
+                  </div>
+                  <form action={logoutUser}>
+                    <SignOutButton />
+                  </form>
+                </div>
+                <ThemeCycle className="tp-theme" />
+              </div>
+            </details>
           </div>
         </div>
 
-        <main className="tp-page" id="main">{children}</main>
+        <main className="tp-page" id="main">
+          {children}
+        </main>
       </div>
       <nav className="tp-mobile-dock" aria-label="Quick navigation">
-        {[{href:"/app",label:"Today",icon:"compass" as const},{href:"/app/daily",label:"Papers",icon:"pen" as const},{href:"/app/learn",label:"Learn",icon:"book" as const},{href:"/app/planner",label:"Planner",icon:"calendar" as const}].map(item=><Link key={item.href} href={item.href} data-active={isActive(item.href,item.href==="/app")} aria-current={isActive(item.href,item.href==="/app")?"page":undefined}><Icon name={item.icon} size={21}/><span>{item.label}</span></Link>)}
-        <button type="button" onClick={()=>setOpen(value=>!value)} aria-label="More workspace pages" aria-expanded={open}><Icon name="menu" size={21}/><span>More</span></button>
+        {[
+          { href: "/app", label: "Today", icon: "compass" as const },
+          { href: "/app/daily", label: "Papers", icon: "pen" as const },
+          { href: "/app/learn", label: "Learn", icon: "book" as const },
+          { href: "/app/planner", label: "Planner", icon: "calendar" as const },
+        ].map((item) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            data-active={isActive(item.href, item.href === "/app")}
+            aria-current={
+              isActive(item.href, item.href === "/app") ? "page" : undefined
+            }
+          >
+            <Icon name={item.icon} size={21} />
+            <span>{item.label}</span>
+          </Link>
+        ))}
+        <button
+          type="button"
+          onClick={() => setOpen((value) => !value)}
+          aria-label="More workspace pages"
+          aria-expanded={open}
+        >
+          <Icon name="menu" size={21} />
+          <span>More</span>
+        </button>
       </nav>
     </div>
   );

@@ -1,6 +1,7 @@
 import type { SVGProps } from "react";
 
 export type IconName =
+  | "wallet"
   | "spark"
   | "arrow-right"
   | "arrow-left"
@@ -79,6 +80,7 @@ const paths: Record<IconName, string> = {
   landmark: "M3 21h18M5 21V10m4 11V10m6 11V10m4 11V10M3 10l9-6 9 6H3z",
   scale: "M12 3v18M7 21h10M5 7h14L12 3 5 7zm0 0 3 7a3 3 0 0 1-6 0l3-7zm14 0-3 7a3 3 0 0 0 6 0l-3-7z",
   cap: "M22 10 12 5 2 10l10 5 10-5zM6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5",
+  wallet: "M4 6h15v13H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2l12-2v4m3 5h-5v4h5",
   bank: "M3 21h18M4 10v8m5-8v8m6-8v8m5-8v8M3 10h18L12 3 3 10z",
   pen: "m12 19 7-7 3 3-7 7-3-3zM18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5zM2 2l7.6 7.6M11 13a2 2 0 1 0 0-4 2 2 0 0 0 0 4z",
   pulse: "M22 12h-4l-3 9L9 3l-3 9H2",

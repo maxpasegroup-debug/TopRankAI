@@ -144,7 +144,7 @@ export async function getCustomTestOptions(userId: string, exam: CandidateExam):
 export async function createCustomTest(userId: string, exam: CandidateExam, input: CustomTestInput) {
   const { plan } = await getActivePlan(userId);
   if (!isPaid(plan) || plan.limits.customTestsPerDay === 0) {
-    throw new Error("Custom tests start on Riser. Choose a plan in Subscriptions to build your own paper.");
+    throw new Error("Custom tests start on Standard. Choose a plan in Subscriptions to build your own paper.");
   }
   const allowance = plan.limits.customTestsPerDay;
   const today = todayDate();

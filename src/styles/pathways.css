@@ -1,0 +1,384 @@
+.path-atlas {
+  background: var(--tp-bg);
+  color: var(--tp-ink);
+}
+.atlas-spread {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  align-items: stretch;
+  border-bottom: 1px solid var(--tp-line);
+}
+.atlas-intro {
+  align-self: center;
+  padding: clamp(35px, 5.5vw, 95px) clamp(24px, 4vw, 72px)
+    clamp(36px, 5vw, 88px) var(--page-gutter);
+}
+.atlas-intro h1 {
+  font: 600 clamp(47px, 5.4vw, 100px) / 0.99 var(--tp-display);
+  letter-spacing: -0.04em;
+  margin: 0;
+}
+.atlas-intro h1 em {
+  font:
+    italic 1.02em/1.06 Georgia,
+    serif;
+  color: var(--tp-brand);
+}
+.atlas-intro > p {
+  max-width: 44ch;
+  font-size: clamp(16px, 1.12vw, 20px);
+  line-height: 1.68;
+  color: var(--tp-muted);
+  margin: 22px 0;
+}
+.atlas-intro > .tp-text-link {
+  margin-top: 16px;
+}
+.atlas-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 5px 5px 15px;
+  border-radius: 13px;
+  border: 1px solid var(--tp-line-strong);
+  background: var(--tp-surface);
+  color: var(--tp-muted);
+  box-shadow: var(--glass-depth);
+  max-width: 490px;
+}
+.atlas-search input {
+  min-width: 0;
+  flex: 1;
+  background: transparent;
+  color: var(--tp-ink);
+  border: 0;
+  font: inherit;
+  font-size: 14px;
+}
+.atlas-search:focus-within {
+  outline: 2px solid var(--tp-brand);
+  outline-offset: 2px;
+}
+.atlas-search input:focus-visible {
+  outline: 0;
+}
+.atlas-album {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+  padding: clamp(22px, 3vw, 56px) var(--page-gutter) clamp(24px, 2.6vw, 48px)
+    clamp(20px, 3vw, 50px);
+  color: #fff8ed;
+  background:
+    radial-gradient(ellipse at 62% 22%, #6b374c, transparent 75%), #3d1f30;
+}
+.album-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  border-bottom: 1px solid #fff4;
+  padding-bottom: 11px;
+}
+.path-atlas .album-heading h2 {
+  color: #fff8ed;
+  font: 500 clamp(21px, 1.85vw, 34px) / 1.14 var(--tp-display);
+  margin: 0;
+  letter-spacing: -0.03em;
+}
+.album-heading a {
+  font-size: 12px;
+  color: #f5d7df;
+  text-underline-offset: 3px;
+  text-decoration: underline;
+}
+.album-paths {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px 6px;
+  align-content: center;
+}
+.album-paths button {
+  color: inherit;
+  border: 1px solid transparent;
+  background: transparent;
+  padding: 9px 5px;
+  min-width: 0;
+  grid-column: span 2;
+  cursor: pointer;
+  text-align: center;
+  border-radius: 12px;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+}
+.album-paths button:nth-child(4) {
+  grid-column: 2 / span 2;
+}
+.album-print {
+  display: grid;
+  place-items: center;
+  height: clamp(75px, 7.6vw, 144px);
+  padding: 3px 7px;
+}
+.album-print img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  object-fit: contain;
+  filter: drop-shadow(1px 8px 6px #1c0b1888);
+  transform: rotate(-4deg);
+  transition: transform 0.25s;
+}
+.album-paths button:nth-child(even) img {
+  transform: rotate(3deg);
+}
+.album-paths strong {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  font: 650 clamp(16px, 1.15vw, 21px) var(--tp-font);
+  margin: 8px 0 4px;
+}
+.album-paths small {
+  display: block;
+  font-size: clamp(11px, 0.8vw, 14px);
+  line-height: 1.4;
+  color: #efdae2;
+}
+.album-paths button[aria-pressed="true"],
+.album-paths button:hover {
+  background: #ffffff12;
+  border-color: #ffffff54;
+}
+.album-paths button:is(:hover, :focus-visible) img {
+  transform: translateY(-3px) rotate(0deg);
+}
+.album-paths button:focus-visible,
+.album-heading a:focus-visible {
+  outline: 3px solid #ffe5a5;
+  outline-offset: 2px;
+}
+.atlas-open {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: clamp(25px, 5vw, 80px);
+  padding: clamp(25px, 3vw, 55px) var(--page-gutter);
+  background: var(--tp-surface);
+  border-bottom: 1px solid var(--tp-line);
+  animation: atlas-open 0.22s ease-out;
+}
+.atlas-guide-copy h2 {
+  font: 500 clamp(25px, 2.2vw, 43px) / 1.12 var(--tp-display);
+  letter-spacing: -0.035em;
+  margin: 0 0 8px;
+  scroll-margin-top: calc(var(--tp-header-h, 80px) + 20px);
+}
+.atlas-guide-copy > p,
+.starting-routes p {
+  font-size: clamp(14px, 1vw, 17px);
+  line-height: 1.65;
+  color: var(--tp-muted);
+  max-width: 62ch;
+  margin: 0;
+}
+.atlas-guide-copy nav,
+.starting-routes nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  margin-top: 6px;
+}
+.atlas-guide-copy nav a,
+.starting-routes nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-weight: 650;
+  font-size: 14px;
+  color: var(--tp-brand);
+}
+.atlas-guide-copy nav a:hover,
+.starting-routes nav a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.atlas-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  min-height: 44px;
+  font: inherit;
+  color: var(--tp-muted);
+  font-size: 13px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.atlas-topic {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--tp-brand);
+}
+.atlas-exercise h3 {
+  font: 600 clamp(18px, 1.5vw, 26px) / 1.38 var(--tp-display);
+  margin: 7px 0 0;
+}
+.atlas-answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.atlas-answers button {
+  min-width: 80px;
+  min-height: 44px;
+  border: 1px solid var(--tp-line-strong);
+  border-radius: 9px;
+  background: var(--glass-panel);
+  color: var(--tp-ink);
+  font: 600 14px var(--tp-font);
+  padding: 8px 12px;
+  cursor: pointer;
+}
+.atlas-answers button:hover,
+.atlas-answers button[aria-pressed="true"] {
+  background: var(--tp-brand-soft);
+  border-color: var(--tp-brand);
+}
+.atlas-feedback {
+  font-size: 15px;
+  line-height: 1.65;
+  max-width: 72ch;
+  margin: 12px 0 0;
+}
+.starting-routes {
+  padding: clamp(30px, 3.4vw, 64px) var(--page-gutter);
+  background: var(--tp-bg-deep);
+  border-bottom: 1px solid var(--tp-line);
+}
+.starting-routes > h2 {
+  font: 550 clamp(27px, 2.8vw, 50px) / 1.16 var(--tp-display);
+  letter-spacing: -0.035em;
+  margin: 0 0 20px;
+}
+.starting-route-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(22px, 3vw, 54px);
+}
+.starting-route-list article {
+  padding-top: 12px;
+  border-top: 1px solid var(--tp-line-strong);
+}
+.starting-route-list h3 {
+  font: 600 clamp(18px, 1.5vw, 25px) / 1.3 var(--tp-display);
+  margin: 0 0 6px;
+}
+@keyframes atlas-open {
+  from {
+    opacity: 0.6;
+    transform: translateY(4px);
+  }
+}
+@media (max-width: 800px) {
+  .atlas-spread,
+  .atlas-open {
+    grid-template-columns: 1fr;
+  }
+  .atlas-intro {
+    padding: 30px var(--page-gutter);
+  }
+  .atlas-intro > p {
+    max-width: 56ch;
+    margin: 14px 0;
+  }
+  .atlas-album {
+    padding: 20px var(--page-gutter);
+  }
+  .album-paths {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .album-paths button,
+  .album-paths button:nth-child(4) {
+    grid-column: auto;
+  }
+  .album-print {
+    height: 70px;
+  }
+  .starting-route-list {
+    gap: 16px;
+  }
+}
+@media (max-width: 550px) {
+  .atlas-intro h1 {
+    font-size: clamp(43px, 11vw, 61px);
+  }
+  .atlas-intro {
+    padding-block: 26px;
+  }
+  .atlas-intro > p {
+    font-size: 15px;
+  }
+  .atlas-album {
+    gap: 8px;
+  }
+  .album-heading {
+    padding-bottom: 8px;
+  }
+  .album-heading h2 {
+    font-size: 20px;
+  }
+  .album-heading a {
+    font-size: 11px;
+  }
+  .album-paths {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 1px 2px;
+  }
+  .album-paths button {
+    grid-column: span 2;
+    padding: 5px 3px;
+  }
+  .album-paths button:nth-child(4) {
+    grid-column: 2 / span 2;
+  }
+  .album-print {
+    height: 60px;
+  }
+  .album-paths strong {
+    font-size: 14px;
+    margin: 5px 0 2px;
+  }
+  .album-paths small {
+    font-size: 10.5px;
+  }
+  .atlas-open {
+    gap: 14px;
+  }
+  .starting-route-list {
+    grid-template-columns: 1fr;
+  }
+  .starting-route-list article {
+    padding-top: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .atlas-open {
+    animation: none;
+  }
+  .album-print img,
+  .album-paths button {
+    transition: none;
+  }
+}

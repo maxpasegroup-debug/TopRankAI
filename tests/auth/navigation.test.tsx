@@ -7,7 +7,7 @@ import { GET as getViewer } from "@/app/api/auth/viewer/route";
 import Workspace from "@/app/workspace/page";
 
 const mocks = vi.hoisted(() => ({ currentUser: vi.fn(), requireAuth: vi.fn(), redirect: vi.fn() }));
-vi.mock("next/navigation", () => ({ usePathname: () => "/app", redirect: mocks.redirect }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/app", useRouter: () => ({ push: vi.fn() }), redirect: mocks.redirect }));
 vi.mock("@/server/auth/session", () => ({ getCurrentUser: mocks.currentUser, requireAuth: mocks.requireAuth }));
 vi.mock("@/server/logger", () => ({ logger: { error: vi.fn() } }));
 vi.mock("@/server/actions/auth", () => ({ logoutUser: vi.fn() }));

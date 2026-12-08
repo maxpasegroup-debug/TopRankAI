@@ -1,3 +1,4 @@
+import { trainingPlans, isTrainingPlan, type TrainingPlan } from "./training-wallet";
 import type { IconName } from "@/components/platform/Icon";
 
 /**
@@ -47,7 +48,7 @@ export type PlanLimits = {
 
 export type Plan = {
   id: PlanId;
-  code: PlanCode | null;
+  code: PlanCode | TrainingPlan | null;
   name: string;
   tagline: string;
   pricePaise: number;
@@ -205,6 +206,10 @@ export function isPlanCode(value: string): value is PlanCode {
 /** Unknown and legacy codes fall back to Scholar so existing Pro access never shrinks. */
 export function planForCode(code: string | null | undefined): Plan {
   if (!code) return free;
+  if (isTrainingPlan(code)) {
+    const tier = trainingPlans[code];
+    return { ...(code === "PRO_MONTHLY" ? topper : scholar), code, name: tier.name, pricePaise: tier.rupees * 100 };
+  }
   if (isPlanCode(code)) return PLANS[code.replace("_MONTHLY", "") as PaidPlanId];
   if ((LEGACY_PLAN_CODES as readonly string[]).includes(code)) return scholar;
   return free;
@@ -215,7 +220,7 @@ export function planForSubscription(
   now = new Date(),
 ): Plan {
   if (!subscription) return free;
-  const known = isPlanCode(subscription.plan) || (LEGACY_PLAN_CODES as readonly string[]).includes(subscription.plan);
+  const known = isTrainingPlan(subscription.plan) || isPlanCode(subscription.plan) || (LEGACY_PLAN_CODES as readonly string[]).includes(subscription.plan);
   if (!known || subscription.status !== "ACTIVE" || !subscription.endsAt || subscription.endsAt <= now) return free;
   return planForCode(subscription.plan);
 }

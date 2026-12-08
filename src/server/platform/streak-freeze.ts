@@ -45,7 +45,7 @@ export const getFreezeState = cache(async (userId: string, examId: string): Prom
   const activeDayBefore = Boolean(dayBeforePaper && dayBeforePaper.testsAttended > 0);
   const canProtectYesterday = pro && !alreadyProtected && used < allowance && missedYesterday && activeDayBefore;
   let reason: string | null = null;
-  if (!pro) reason = "Streak freezes start on Riser. Choose a plan in Subscriptions.";
+  if (!pro) reason = "Streak freezes start on Standard. Choose a plan in Subscriptions.";
   else if (alreadyProtected) reason = "Yesterday is already protected.";
   else if (!missedYesterday) reason = "Yesterday already has a submitted paper.";
   else if (used >= allowance) reason = `${allowance === 2 ? "Both" : "All"} freezes for ${formatDate(today, { month: "long" })} are used.`;
@@ -69,7 +69,7 @@ export async function protectYesterday(userId: string, examId: string) {
   const { plan, active } = await getActivePlan(userId);
   const allowance = plan.limits.freezesPerMonth;
   if (!active || allowance === 0) {
-    throw new Error("Streak freezes start on Riser. Choose a plan in Subscriptions first.");
+    throw new Error("Streak freezes start on Standard. Choose a plan in Subscriptions first.");
   }
   const state = await getFreezeState(userId, examId);
   if (!state.canProtectYesterday) {

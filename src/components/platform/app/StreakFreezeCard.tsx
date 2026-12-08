@@ -103,7 +103,7 @@ export function StreakFreezeCard({ state }: { state: FreezeCardState }) {
       ) : (
         <>
           <p className="tp-small tp-muted">
-            Freezes are part of the paid plans: one a month on Riser, two on Scholar and four on Topper. They cover a missed day when the day before was an active study day,
+            Standard includes two freezes a month and Pro includes four. They cover a missed day when the day before was an active study day,
             so the streak keeps its count.
           </p>
           <Link className="tp-btn tp-btn-sm tp-btn-block tp-mt-12" href="/app/subscriptions">

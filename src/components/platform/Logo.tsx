@@ -4,7 +4,7 @@ import Image from "next/image";
 export function Logo() {
   return (
     <span className="tp-logo-plate">
-      <Image src="/brand/toprank-logo.webp" alt="TopRank AI Private Limited" width={254} height={61} unoptimized className="tp-logo-image" />
+      <Image src="/brand/toprank-wordmark.webp" alt="TopRank AI" width={1348} height={315} loading="eager" unoptimized className="tp-logo-image" />
     </span>
   );
 }

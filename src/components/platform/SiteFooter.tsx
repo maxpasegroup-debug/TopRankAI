@@ -32,14 +32,14 @@ export function SiteFooter() {
   return (
     <footer className="tp-footer">
       <div className="tp-footer-inner">
-        <div className="tp-footer-top"><p>A little more prepared. Every single day.</p><div className="tp-footer-focus"><Link href="/exams?category=civil-services-psc">Explore PSC →</Link><Link href="/exams/nda">NDA preparation →</Link></div></div>
+        <div className="tp-footer-top"><p>A little more prepared. Every single day.</p><div className="tp-footer-focus"><Link href="/exams">Explore exam families →</Link><Link href="/how-it-works">How preparation works →</Link></div></div>
         <div className="grid grid-cols-1 gap-10 pt-[clamp(36px,5vw,60px)] pb-7 min-[901px]:grid-cols-2 min-[1081px]:grid-cols-[1.5fr_repeat(3,1fr)]">
           <div>
             <Link className="tp-brand" href="/" aria-label="TopRank AI home">
               <Logo />
             </Link>
             <p className="mt-3.5 max-w-[300px] text-[13px] leading-[1.65] text-muted">
-              Big ambitions begin with small, consistent steps. Your daily preparation companion for PSC, NDA and competitive exams across India.
+              Explore university entrance, public service, banking, defence, teaching and other competitive exams across India.
             </p>
             <div className="mt-[18px] flex gap-2">
               <span className="tp-pill tp-pill-brand">Made for India</span>
