@@ -37,31 +37,18 @@
 .studio-sheet button:focus-visible { outline: 2px solid var(--sheet-accent); outline-offset: 3px; }
 .study-studio .studio-intro h2 { color: #fff6f8; }
 
-.eva-mark { display:inline-block; vertical-align:middle; flex:none; overflow:hidden; border-radius:50%; background:#040407; user-select:none; pointer-events:none; }
-.eva-mark img { display:block; width:100%; height:100%; }
-.eva-inline-link, .eva-plan-label { display:inline-flex; align-items:center; gap:.35em; }
 .eva-inline-link { color:var(--tp-brand); font-weight:650; text-underline-offset:.15em; }
 .eva-plan-label { font-size:1.05rem; scroll-margin-block-start:7rem; }
 .eva-preview-label { margin:1rem 0 .65rem; font-weight:650; color:var(--tp-ink); }
-.c10-eva-companion {
-  overflow:hidden; border-radius:1.15rem; background:#040407; color:#eeeaf8; padding-bottom:.5rem;
-  box-shadow:inset 0 0 0 1px #b2abda38;
-}
 .c10-eva-scene {
-  width:100%; height:clamp(160px,17vw,236px); margin:0; user-select:none;
-  background: url("/brand/eva-still.webp") center / auto 100% no-repeat;
+  display:block; width:100%; height:clamp(160px,17vw,236px); min-width:0;
+  user-select:none; -webkit-user-select:none; touch-action:pan-y;
 }
-.c10-eva-scene canvas { border-radius:inherit; }
-.c10-eva-companion .c10-eva-motion-toggle { min-height:36px; margin:0; }
-.c10-eva-companion[data-compact] {
-  flex:none; width:56px; height:56px; padding:0; border-radius:50%;
+.c10-eva-scene:not(:has(canvas[data-renderer])) {
+  background:url("/brand/eva-still.webp") center / auto 100% no-repeat;
 }
-.c10-eva-companion[data-compact] .c10-eva-scene { height:100%; }
-.c10-eva-companion[data-compact] .c10-eva-motion-toggle {
-  position:absolute; inset:0; width:100%; height:100%; padding:2px; margin:0;
-  background:#07040bdc; color:#fff; line-height:1.1; opacity:0;
-}
-.c10-eva-companion[data-compact] .c10-eva-motion-toggle:is(:hover,:focus-visible) { opacity:1; }
+.c10-eva-scene canvas { display:block; width:100%; height:100%; }
+.c10-eva-scene[data-compact] { flex:none; width:56px; height:56px; }
 .workspace-companion {
   display:grid; grid-template-columns:minmax(106px,.8fr) minmax(0,1.3fr); align-items:center;
   gap:clamp(.8rem,1.3vw,1.4rem); padding:1rem; border-radius:1.2rem;
@@ -100,8 +87,4 @@
 }
 @media(max-width:520px) {
   .workspace-companion { grid-template-columns:minmax(96px,.7fr) minmax(0,1.3fr); }
-  .workspace-companion .c10-eva-presence span { display:none; }
-}
-@media (prefers-reduced-motion:reduce) {
-  .c10-eva-companion .c10-eva-motion-toggle { display:none; }
 }

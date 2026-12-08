@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from "react";
 import { Icon } from "./Icon";
 import { ExamMarquee, type MarqueeExam } from "./ExamMarquee";
 import { pathways } from "./pathway-content";
-import { EvaMark } from "@/components/eva/EvaMark";
 
 export function ExamFamilyHero({
   startHref,
@@ -82,7 +81,7 @@ export function ExamFamilyHero({
           <p>
             Choose the course you want to study or the work you want to do.
             Compare entry routes, try a practice question and plan your next
-            session with <a className="eva-inline-link" href="#eva-preview"><EvaMark size={25} /> EVA</a>.
+            session with <a className="eva-inline-link" href="#eva-preview">EVA</a>.
           </p>
           <div className="goals-actions">
             <Link className="tp-btn" href={startHref}>

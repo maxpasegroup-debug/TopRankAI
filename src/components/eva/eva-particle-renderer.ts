@@ -26,12 +26,13 @@ export function createEvaParticleRenderer(host: HTMLElement, initialQuality: Eva
     // A canvas that has acquired WebGL cannot acquire a 2D context, even after failure.
     const fresh = document.createElement("canvas");
     fresh.setAttribute("aria-hidden", "true"); canvas.replaceWith(fresh); canvas = fresh;
-    canvas.dataset.renderer = "canvas"; ctx = canvas.getContext("2d");
+    ctx = canvas.getContext("2d");
+    if (ctx) canvas.dataset.renderer = "canvas";
     resize(width, height, ratio); render(lastFrame);
   }
   function lost(event: Event) { event.preventDefault(); fallback(); }
   try {
-    gl = canvas.getContext("webgl", { alpha: false, antialias: false, powerPreference: "low-power", depth: false, stencil: false });
+    gl = canvas.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: "low-power", depth: false, stencil: false });
     if (!gl) throw new Error("WebGL unavailable");
     program = gl.createProgram(); if (!program) throw new Error("Program unavailable");
     for (const [type, source] of [[gl.VERTEX_SHADER, particleVertex], [gl.FRAGMENT_SHADER, particleFragment]] as const) {
@@ -46,7 +47,10 @@ export function createEvaParticleRenderer(host: HTMLElement, initialQuality: Eva
     const attribute = gl.getAttribLocation(program, "particle");
     gl.enableVertexAttribArray(attribute); gl.vertexAttribPointer(attribute, 4, gl.FLOAT, false, 0, 0);
     for (const key of ["clock", "activity", "response", "ratio", "resolution", "pointer"]) uniforms[key] = gl.getUniformLocation(program, key);
-    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.clearColor(4 / 255, 4 / 255, 7 / 255, 1);
+    gl.enable(gl.BLEND);
+    // Add the glow and its coverage separately so the page shows between particles.
+    gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE, gl.ONE, gl.ONE);
+    gl.clearColor(0, 0, 0, 0);
     canvas.dataset.renderer = "webgl"; canvas.addEventListener("webglcontextlost", lost);
   } catch { fallback(); }
 
@@ -69,7 +73,8 @@ export function createEvaParticleRenderer(host: HTMLElement, initialQuality: Eva
     }
     if (!ctx) return;
     const w = canvas.width, h = canvas.height, r = h * .365;
-    ctx.fillStyle = "#040407"; ctx.fillRect(0, 0, w, h); ctx.globalCompositeOperation = "lighter";
+    ctx.clearRect(0, 0, w, h);
+    ctx.globalCompositeOperation = "lighter";
     for (let i = 0; i < data.length; i += 12) {
       const u = data[i], v = data[i + 1] + frame.time * .055, s = data[i + 2], dust = data[i + 3];
       let x: number, y: number, z: number;

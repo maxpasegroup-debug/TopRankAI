@@ -1,5 +1,4 @@
 "use client";
-import { EvaMark } from "@/components/eva/EvaMark";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { studentRequest } from "./client";
@@ -23,7 +22,7 @@ export function GetHelp() {
       setRequests(await studentRequest<Help[]>("/api/student/help")); setSubject(""); setMessage(""); setKey(""); }
     catch (e) { setError(e instanceof Error ? e.message : "Unable to send request"); } finally { setBusy(false); }
   }
-  return <main className="journey-shell"><span className="journey-kicker"><EvaMark size={42} /> EVA / STUDENT SUPPORT</span><h1>Get Help</h1>
+  return <main className="journey-shell"><span className="journey-kicker">EVA / STUDENT SUPPORT</span><h1>Get Help</h1>
     {error && <p role="alert" className="journey-error">{error}</p>}{loading && <p role="status">Loading support...</p>}
     {guidance && <section><h2>Your next step</h2><p>{guidance.suggestion}</p><Link href={guidance.href}>Continue preparation</Link></section>}
     <section><h2>Ask for help</h2><div className="journey-fields"><label className="journey-field">Subject<input maxLength={120} disabled={busy} value={subject} onChange={(e) => { setSubject(e.target.value); setKey(""); }} /></label><label className="journey-field">Your question<textarea rows={5} maxLength={2000} disabled={busy} value={message} onChange={(e) => { setMessage(e.target.value); setKey(""); }} /></label></div><div className="journey-actions"><button className="journey-primary" disabled={busy || subject.trim().length < 3 || message.trim().length < 10} onClick={() => void send()}>{busy ? "Saving..." : "Send request"}</button></div></section>

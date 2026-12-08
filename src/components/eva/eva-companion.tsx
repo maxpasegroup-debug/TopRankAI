@@ -1,17 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import type { RobotContext } from "./eva-context";
 import { EvaFrameGovernor, evaInitialQuality, evaRenderBudget } from "./eva-performance";
 import { evaParticleMood } from "./eva-particles";
 import { createEvaParticleRenderer } from "./eva-particle-renderer";
 
 export function EvaCompanion({ context, speaking = false, compact = false }: { context: RobotContext; speaking?: boolean; compact?: boolean }) {
-  const host = useRef<HTMLDivElement>(null), wake = useRef<() => void>(() => {});
-  const [paused, setPaused] = useState(false), [autoPaused, setAutoPaused] = useState(false);
-  const { status, activity, speed } = evaParticleMood(context, speaking);
-  const state = useRef({ status, activity, speed, paused, selection: context.selectionKey });
-  useEffect(() => { state.current = { status, activity, speed, paused, selection: context.selectionKey }; wake.current(); }, [activity, speed, status, paused, context.selectionKey]);
+  const host = useRef<HTMLSpanElement>(null), wake = useRef<() => void>(() => {});
+  const { activity, speed } = evaParticleMood(context, speaking);
+  const state = useRef({ activity, speed, selection: context.selectionKey });
+  useEffect(() => { state.current = { activity, speed, selection: context.selectionKey }; wake.current(); }, [activity, speed, context.selectionKey]);
 
   useEffect(() => {
     const element = host.current; if (!element) return;
@@ -22,7 +21,7 @@ export function EvaCompanion({ context, speaking = false, compact = false }: { c
     let frame = 0, last = 0, motion = 0, energy = 0, pulse = 0, visible = true, disposed = false;
     let x = 0, y = 0, targetX = 0, targetY = 0, selection = state.current.selection;
     let budget = evaRenderBudget(governor.quality, 440, 330, devicePixelRatio);
-    const still = () => state.current.paused || reduced.matches || governor.quality === "still";
+    const still = () => reduced.matches || governor.quality === "still";
     function schedule() { if (!frame && !disposed && visible && !document.hidden) frame = requestAnimationFrame(tick); }
     function tick(now: number) {
       frame = 0; if (disposed || !visible || document.hidden) return;
@@ -39,7 +38,7 @@ export function EvaCompanion({ context, speaking = false, compact = false }: { c
       renderer.render({ time: motion, activity: frozen ? 0 : energy, response: frozen ? 0 : pulse, x, y });
       if (!frozen) {
         const previous = governor.quality;
-        if (governor.sample(interval, performance.now() - began) !== previous) { renderer.setQuality(governor.quality); resize(); setAutoPaused(governor.quality === "still"); }
+        if (governor.sample(interval, performance.now() - began) !== previous) { renderer.setQuality(governor.quality); resize(); }
         if (!still()) schedule();
       }
     }
@@ -62,13 +61,10 @@ export function EvaCompanion({ context, speaking = false, compact = false }: { c
     sizeObserver.observe(element); intersection.observe(element);
     document.addEventListener("visibilitychange", visibility); reduced.addEventListener("change", motionChange);
     element.addEventListener("pointermove", point, { passive: true }); element.addEventListener("pointerleave", leave);
-    setAutoPaused(governor.quality === "still"); resize();
+    resize();
     return () => { disposed = true; suspend(); wake.current = () => {}; sizeObserver.disconnect(); intersection.disconnect(); document.removeEventListener("visibilitychange", visibility); reduced.removeEventListener("change", motionChange); element.removeEventListener("pointermove", point); element.removeEventListener("pointerleave", leave); renderer.dispose(); };
   }, [compact]);
 
-  return <div className="c10-eva-companion" data-eva="particle-sphere" data-compact={compact || undefined}>
-    <div ref={host} className="c10-eva-scene" role="img" aria-label="EVA, a luminous sphere of cyan, violet and pink particles" />
-    {!compact && <div className="c10-eva-presence"><i aria-hidden="true"/><strong>EVA</strong><span>{status}</span></div>}
-    <button type="button" className="c10-eva-motion-toggle" aria-pressed={paused || autoPaused} disabled={autoPaused} onClick={() => setPaused(value => !value)}>{autoPaused ? "Motion paused for performance" : paused ? "Resume motion" : "Pause motion"}</button>
-  </div>;
+  return <span ref={host} className="c10-eva-scene" data-eva="particle-sphere" data-compact={compact || undefined}
+    role="img" aria-label="EVA, a luminous sphere of cyan, violet and pink particles" />;
 }

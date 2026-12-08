@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { EvaCompanion } from "@/components/eva/eva-companion";
-import { EvaMark } from "@/components/eva/EvaMark";
 import { Icon } from "@/components/platform/Icon";
 import { PrepareExamButton } from "@/components/platform/app/PrepareExamButton";
 import { ProUpsell } from "@/components/platform/app/ProUpsell";
@@ -44,7 +43,7 @@ export default async function DashboardPage() {
           </div>
         </div>
         <div className="tp-empty">
-          <EvaMark size={64} />
+          <span className="tp-feature-icon" style={{ margin: 0 }}><Icon name="target" /></span>
           <h3>No exam in your plan yet</h3>
           <p>Choose the exams you are preparing for and set a preparation level for each. The daily paper is built from that plan.</p>
           <Link className="tp-btn" href="/app/exams">Choose exams <Icon name="arrow-right" size={16} /></Link>

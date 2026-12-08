@@ -1,6 +1,5 @@
 "use client";
 
-import { EvaMark } from "@/components/eva/EvaMark";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -225,7 +224,7 @@ export function SubscriptionCheckout({ currentPlanId, currentEndsAt, schedule, p
 
               <ul className="tp-plan-features">
                 {tier.points.map((point) => (
-                  <li key={point}>{point.includes("EVA") ? <EvaMark size={23} /> : <Icon name="check" size={14} />} <span>{point}</span></li>
+                  <li key={point}><Icon name="check" size={14} /> <span>{point}</span></li>
                 ))}
               </ul>
 
@@ -344,7 +343,7 @@ export function SubscriptionCheckout({ currentPlanId, currentEndsAt, schedule, p
               </div>
               <ul className="tp-plan-features tp-plan-features-compact">
                 {PLANS[planId].points.map((point) => (
-                  <li key={point}>{point.includes("EVA") ? <EvaMark size={23} /> : <Icon name="check" size={14} />} <span>{point}</span></li>
+                  <li key={point}><Icon name="check" size={14} /> <span>{point}</span></li>
                 ))}
               </ul>
               <p className="tp-xs tp-faint" style={{ margin: 0 }}>No card details are stored and there is no automatic renewal.</p>
