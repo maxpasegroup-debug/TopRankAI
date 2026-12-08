@@ -20,8 +20,8 @@
 .tp-public-site .tp-site-header, .tp-register-stage .tp-site-header, .tp-app.tp-student-workspace .tp-topbar,
 .tp-app .tp-mobile-dock, .rank-workspace-bar, .chapter-nav {
   background: var(--pane-glint), var(--pane);
-  backdrop-filter: blur(19px) saturate(1.55);
   -webkit-backdrop-filter: blur(19px) saturate(1.55);
+  backdrop-filter: blur(19px) saturate(1.55);
   border-bottom: 1px solid var(--pane-rim);
   box-shadow: var(--pane-depth);
 }
@@ -176,13 +176,13 @@ img[data-illustration] { pointer-events:none; }
 /* A clear margin lets content pass behind the glass during native scrolling. */
 .tp-public-site header.tp-site-header, .tp-register-stage header.tp-site-header {
   padding:6px 0; border:0; box-shadow:none; background:transparent;
-  backdrop-filter:none; -webkit-backdrop-filter:none;
+  -webkit-backdrop-filter:none; backdrop-filter:none;
 }
 .tp-site-header .tp-header-inner, .tp-site-header #tp-mobile-nav[data-open="true"] {
   width:calc(100% - clamp(18px,2.5vw,42px)); max-width:none; margin-inline:auto;
   background:var(--pane-glint), linear-gradient(104deg,color-mix(in srgb,var(--tp-brand) 9%,transparent),transparent 40%,color-mix(in srgb,#d1aa86 10%,transparent)),var(--pane);
   border:1px solid var(--pane-rim); border-radius:20px;
-  backdrop-filter:blur(19px) saturate(1.6); -webkit-backdrop-filter:blur(19px) saturate(1.6);
+  -webkit-backdrop-filter:blur(19px) saturate(1.6); backdrop-filter:blur(19px) saturate(1.6);
   box-shadow:var(--pane-depth);
 }
 .tp-site-header #tp-mobile-nav[data-open="true"] { width:100%; margin-top:4px; padding:.6rem; }
