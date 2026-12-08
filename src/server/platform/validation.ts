@@ -1,9 +1,15 @@
+import { directoryRecords } from "@/data/exam-directory";
 import { z } from "zod";
 import { educationStages, indianStates, languages } from "@/shared/india";
 import { isDistrictOfState } from "@/shared/india-districts";
 
+const directoryCodes = new Set(directoryRecords.map(exam => exam.code));
+export const examGoalsSchema = z.array(z.string().refine(code => directoryCodes.has(code), "Choose a listed exam goal."))
+  .max(directoryRecords.length).transform(codes => [...new Set(codes)]);
+
 export const examSelectionSchema = z.object({
   examId: z.string().min(1).max(100),
+  partCodes: z.array(z.string().min(1).max(80)).max(100).optional(),
   partCode: z.string().min(1).max(80).optional(),
   level: z.enum(["BEGINNER", "INTERMEDIATE", "ADVANCED", "EXTREME"]),
   targetYear: z.number().int().min(new Date().getFullYear()).max(new Date().getFullYear() + 8),
@@ -42,7 +48,8 @@ const registrationFields = z.object({
   termsAccepted: z.literal(true),
   privacyAccepted: z.literal(true),
   ...baseProfile,
-  exams: z.array(examSelectionSchema).min(1).max(8),
+  exams: z.array(examSelectionSchema).max(512),
+  examGoals: examGoalsSchema.default([]),
 }).strict();
 export const registrationSchema = registrationFields.extend({ password: registrationPasswordSchema }).superRefine(districtBelongsToState);
 export const resumedRegistrationSchema = registrationFields.superRefine(districtBelongsToState);

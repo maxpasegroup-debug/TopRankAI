@@ -5,13 +5,13 @@ const lifetime = 24 * 60 * 60 * 1000;
 const draft = z.object({
   touched: z.number(),
   step: z.string(),
-  name: z.string(), email: z.string(), phone: z.string(),
+  name: z.string(), email: z.string(), phone: z.string(), phoneCountry: z.string().optional(),
   profile: z.object({
     dateOfBirth: z.string(), gender: z.string(), state: z.string(), district: z.string(),
     education: z.string(), preferredLanguage: z.string(), avatarUrl: z.string(),
   }),
   selected: z.array(z.object({
-    examId: z.string(), partCode: z.string().optional(), targetYear: z.number(), dailyMinutes: z.number(),
+    examId: z.string(), partCode: z.string().optional(), partCodes: z.array(z.string()).optional(), targetYear: z.number(), dailyMinutes: z.number(),
     level: z.enum(["BEGINNER", "INTERMEDIATE", "ADVANCED", "EXTREME"]),
   })),
   accepted: z.boolean(),

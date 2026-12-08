@@ -1,0 +1,2 @@
+ALTER TABLE "StudentProfile" ADD COLUMN "examGoalCodes" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[];
+ALTER TABLE "CandidateExamTarget" ADD COLUMN "examParts" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[];

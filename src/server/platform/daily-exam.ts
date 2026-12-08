@@ -7,6 +7,7 @@ import { aiConfiguration } from "@/server/env";
 import { finishExamFeedback, isExamFeedbackPending } from "./exam-feedback";
 import { evaluateAchievements } from "./achievements";
 import { EXAM_BREAK_MINUTES } from "@/shared/daily-workload";
+import { partForSlot } from "./candidate";
 import { checkPaperSlot } from "./paper-schedule";
 import { getCandidateExams, type CandidateExam } from "./candidate";
 import { notify } from "./notifications";
@@ -489,6 +490,7 @@ async function ensureGoals(userId: string, exam: CandidateExam, questionCount: n
 
 export async function ensureDailyExam(userId: string, exam: CandidateExam, slot = 0) {
   const today = todayDate();
+  const part = partForSlot(exam, today, slot);
   await checkPaperSlot(userId, exam, slot, today);
   const pool = await prisma.questionExam.findMany({
     where: {
@@ -510,8 +512,8 @@ export async function ensureDailyExam(userId: string, exam: CandidateExam, slot 
     throw new Error("The curated question bank for this exam is still being prepared. Please explore the learning centre in the meantime.");
   }
 
-  const officialTotal = exam.part ? objectiveTotal(exam.part, exam.totalQuestions) : Math.max(1, exam.totalQuestions);
-  const officialDuration = Math.max(10, exam.part?.durationMinutes ?? exam.durationMinutes);
+  const officialTotal = part ? objectiveTotal(part, exam.totalQuestions) : Math.max(1, exam.totalQuestions);
+  const officialDuration = Math.max(10, part?.durationMinutes ?? exam.durationMinutes);
   const existing = await prisma.dailyExam.findFirst({
     where: { userId, examId: exam.examId, scheduledDate: today, slot },
     include: { attempt: true },
@@ -535,7 +537,7 @@ export async function ensureDailyExam(userId: string, exam: CandidateExam, slot 
   const plan = await buildDailyPaper({
     userId,
     exam,
-    part: exam.part,
+    part,
     pool: pool.map((item) => ({
       questionId: item.questionId,
       subjectCode: item.question.subject.code,
@@ -583,8 +585,8 @@ export async function ensureDailyExam(userId: string, exam: CandidateExam, slot 
           positiveMarks: exam.positiveMarks,
           negativeMarks: exam.negativeMarks,
           examCode: exam.code,
-          partCode: exam.part?.code ?? null,
-          partName: exam.part?.name ?? null,
+          partCode: part?.code ?? null,
+          partName: part?.name ?? null,
           paper: plan.picks,
         },
         durationMinutes: plan.durationMinutes,

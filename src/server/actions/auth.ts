@@ -14,6 +14,7 @@ import { hashPassword, verifyPassword } from "@/server/auth/password";
 import { createSession, requireAuth, revokeSession, sessionCookieOptions, SESSION_COOKIE } from "@/server/auth/session";
 import { ACCOUNT_POLICY_VERSION } from "@/shared/account-policy";
 import { ageFromDate } from "@/server/platform/utils";
+import { validPaperCodes } from "@/shared/paper-choices";
 import { readExamPattern } from "@/server/platform/patterns";
 import { registrationPasswordSchema, registrationSchema, resumedRegistrationSchema } from "@/server/platform/validation";
 import { DRAFT_PASSWORD_COOKIE, registrationPassword, rememberRegistrationPassword } from "@/server/auth/registration-password";
@@ -56,6 +57,7 @@ export async function registerCandidate(raw: unknown, verification?: unknown, cr
     return { ok: false, message: issue?.message ?? "Please check the registration details.", field: issue?.path.join(".") };
   }
   const input = parsed.data;
+  if (!input.exams.length && !input.examGoals.length) return { ok: false, field: "exams", message: "Choose at least one exam or exam goal." };
   const saved = credentialId ? await registrationPassword() : null;
   if (credentialId && (!saved || saved.id !== credentialId || saved.email !== input.email)) {
     return { ok: false, field: "password", message: "Enter your password again to finish registration." };
@@ -96,26 +98,22 @@ export async function registerCandidate(raw: unknown, verification?: unknown, cr
   }
   const examById = new Map(exams.map((exam) => [exam.id, exam]));
 
-  const partByExam = new Map<string, string | null>();
+  const partByExam = new Map<string, string[]>();
   for (const selection of input.exams) {
     const exam = examById.get(selection.examId);
     if (!exam) return { ok: false, message: "One or more selected exams are unavailable." };
     const pattern = readExamPattern(exam.configuration?.sections);
-    const part = selection.partCode
-      ? pattern?.parts.find((item) => item.code === selection.partCode) ?? null
-      : pattern?.parts[0] ?? null;
-    if (selection.partCode && !part) {
-      return { ok: false, message: `Choose a valid paper for ${exam.name}.` };
-    }
-    partByExam.set(selection.examId, part?.code ?? null);
+    const codes = validPaperCodes(exam.code, pattern?.parts ?? [], selection);
+    if (!codes) return { ok: false, field: "exams", message: `Choose valid papers for ${exam.name}.` };
+    partByExam.set(selection.examId, codes);
   }
 
   if (existing) return { ok: false, message: "An account with this email already exists. Try signing in instead.", field: "email" };
 
   const passwordHash = saved?.hash ?? await hashPassword((input as z.infer<typeof registrationSchema>).password);
-  const dailyMinutes = Math.max(...input.exams.map((exam) => exam.dailyMinutes));
+  const dailyMinutes = input.exams.length ? Math.max(...input.exams.map(exam => exam.dailyMinutes)) : 45;
   const first = input.exams[0];
-  const firstExam = examById.get(first.examId);
+  const firstExam = first ? examById.get(first.examId) : undefined;
 
   let session: Awaited<ReturnType<typeof createSession>>;
   try {
@@ -158,20 +156,22 @@ export async function registerCandidate(raw: unknown, verification?: unknown, cr
       await tx.studentProfile.create({
         data: {
           userId: user.id,
-          targetExamId: first.examId,
-          targetYear: first.targetYear,
+          examGoalCodes: input.examGoals,
+          targetExamId: first?.examId,
+          targetYear: first?.targetYear,
           dailyStudyMins: dailyMinutes,
           onboardingCompletedAt: new Date(),
         },
       });
-      await tx.candidateExamTarget.createMany({
+      if (input.exams.length) await tx.candidateExamTarget.createMany({
         data: input.exams.map((exam) => ({
           userId: user.id,
           examId: exam.examId,
           targetYear: exam.targetYear,
           preparationLevel: exam.level,
           dailyMinutes: exam.dailyMinutes,
-          examPart: partByExam.get(exam.examId) ?? null,
+          examPart: partByExam.get(exam.examId)?.[0] ?? null,
+          examParts: partByExam.get(exam.examId) ?? [],
           active: true,
         })),
       });
@@ -183,8 +183,8 @@ export async function registerCandidate(raw: unknown, verification?: unknown, cr
       });
       await tx.notification.createMany({
         data: [
-          { userId: user.id, type: "TARGET", title: "Your preparation plan is ready", body: `${input.exams.length} exam${input.exams.length === 1 ? "" : "s"} added. Your first daily exam will be prepared for ${firstExam?.name ?? "your target exam"}.`, href: "/app" },
-          { userId: user.id, type: "SYSTEM", title: "Welcome to TopRank", body: "Start with today's daily exam, then review every explanation. Your readiness score grows from real activity only.", href: "/app" },
+          { userId: user.id, type: "TARGET", title: "Your preparation plan is ready", body: firstExam ? `${input.exams.length} exam${input.exams.length === 1 ? "" : "s"} added. Your first daily exam will be prepared for ${firstExam?.name ?? "your target exam"}.` : "Your saved exam goals are available in My exams.", href: "/app/exams" },
+          { userId: user.id, type: "SYSTEM", title: "Welcome to TopRank", body: firstExam ? "Start with today's daily exam, then review every explanation. Your readiness score grows from real activity only." : "Open My exams to explore your guides and update your goals.", href: "/app" },
         ],
       });
       return createSession(user.id, tx);

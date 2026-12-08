@@ -1,3 +1,5 @@
+import { buildExamDirectory } from "@/shared/exam-directory";
+import { guideId, type StudyExam, type StudyGroup } from "@/shared/paper-choices";
 import { prisma } from "@/server/db";
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
@@ -160,27 +162,24 @@ export const getPlatformStats = cache(unstable_cache(async () => {
 }, ["public-platform-stats-v1"], { tags: [PUBLIC_CONTENT_TAG], revalidate: 60 }));
 
 export async function getRegistrationOptions() {
-  const { grouped } = await getPublicCatalogue();
-  return grouped.map((group) => ({
-    name: group.name,
-    slug: group.slug,
-    exams: group.exams.map((exam) => ({
-      id: exam.id,
-      code: exam.code,
-      name: exam.name,
-      shortName: exam.shortName,
-      subjectNames: exam.subjectNames,
-      dailyTestQuestions: exam.dailyTestQuestions,
-      dailyTestMinutes: exam.dailyTestMinutes,
-      parts: exam.parts.map((part) => ({
-        code: part.code,
-        name: part.name,
-        sectionNames: part.sections.map((section) => section.name),
-        durationMinutes: part.durationMinutes,
-        totalQuestions: part.totalQuestions,
-        totalMarks: part.totalMarks,
-        verified: part.verified,
-      })),
-    })),
-  }));
+  const { exams } = await getPublicCatalogue();
+  const groups = new Map<string, StudyGroup>();
+  for (const entry of buildExamDirectory(exams)) {
+    const exam = entry.preparation;
+    const option: StudyExam = {
+      id: exam?.id ?? guideId(entry.code), code: exam?.code ?? entry.code,
+      name: entry.name, shortName: exam?.shortName ?? null, guideOnly: !exam,
+      subjectNames: exam?.subjectNames ?? [], dailyTestQuestions: exam?.dailyTestQuestions ?? 0,
+      dailyTestMinutes: exam?.dailyTestMinutes ?? 0,
+      parts: exam?.parts.map(part => ({
+        code: part.code, name: part.name, sectionNames: part.sections.map(section => section.name),
+        durationMinutes: part.durationMinutes, totalQuestions: part.totalQuestions,
+        totalMarks: part.totalMarks, verified: part.verified,
+      })) ?? [],
+    };
+    const group = groups.get(entry.category) ?? { name: entry.categoryName, slug: entry.category, exams: [] };
+    group.exams.push(option);
+    groups.set(entry.category, group);
+  }
+  return [...groups.values()].sort((a, b) => a.name.localeCompare(b.name, "en-IN"));
 }

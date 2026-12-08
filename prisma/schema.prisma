@@ -323,6 +323,7 @@ model PasswordReset {
 model StudentProfile {
   id             String   @id @default(cuid())
   userId         String   @unique
+  examGoalCodes  String[] @default([])
   targetExamId   String?
   targetYear     Int?
   dreamCollege   String?
@@ -409,6 +410,7 @@ model CandidateExamTarget {
   dailyStartMinutes Int              @default(480)
   dailyMinutes      Int              @default(45)
   examPart          String?
+  examParts         String[] @default([])
   targetExamDate    DateTime?        @db.Date
   active            Boolean          @default(true)
   createdAt         DateTime         @default(now())

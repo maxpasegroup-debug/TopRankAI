@@ -16,8 +16,8 @@ export function ExamGuideHero({ exam }: { exam: DirectoryExam }) {
           <span className="tp-section-label">{exam.state ? exam.state.toUpperCase()+" · " : ""}{exam.kind==="family" ? "EXAM FAMILY GUIDE" : exam.kind==="qualification" ? "QUALIFICATION GUIDE" : "YOUR EXAM GUIDE"}</span>
           <h1>{exam.name}</h1><p>{exam.summary}</p>
           <div className="tp-guide-authority"><Icon name="landmark" size={20}/><div><span>Conducting body</span><strong>{exam.authority}</strong></div></div>
-          <div className="tp-guide-actions"><Link className="tp-btn tp-btn-lg" href={exam.preparation ? "/register?exam="+encodeURIComponent(exam.preparation.code) : "/register"}>{exam.preparation ? "Start preparing" : "Create your study account"}<Icon name="arrow-right" size={18}/></Link><a href="#guide-syllabus" className="tp-text-link">Explore the syllabus <Icon name="chevron-down" size={16}/></a></div>
-          <p className="tp-guide-availability">{exam.preparation ? "Daily practice is available on TopRank. Choose your level when you sign up." : "Explore this guide freely. Practice for this exam is not yet available; registration lets you choose from currently supported exams."}</p>
+          <div className="tp-guide-actions"><Link className="tp-btn tp-btn-lg" href={"/register?exam="+encodeURIComponent(exam.code)}>{exam.preparation ? "Start preparing" : "Save this exam goal"}<Icon name="arrow-right" size={18}/></Link><a href="#guide-syllabus" className="tp-text-link">Explore the syllabus <Icon name="chevron-down" size={16}/></a></div>
+          <p className="tp-guide-availability">{exam.preparation ? "Daily practice is available on TopRank. Choose your level when you sign up." : "Save this guide in My exams when you register. Daily practice for this exam has not been published yet."}</p>
         </div>
 
       </div>

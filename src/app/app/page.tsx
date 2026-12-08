@@ -1,3 +1,4 @@
+import { prisma } from "@/server/db";
 import Link from "next/link";
 import { EvaCompanion } from "@/components/eva/eva-companion";
 import { Icon } from "@/components/platform/Icon";
@@ -33,20 +34,22 @@ export default async function DashboardPage() {
   ]);
 
   if (!data.selected || !readiness) {
+    const profile = await prisma.studentProfile.findUnique({ where: { userId: user.id }, select: { examGoalCodes: true } });
+    const count = profile?.examGoalCodes.length ?? 0;
     return (
       <>
         <div className="tp-page-head tp-dashboard-greeting">
           <div>
             <div className="tp-eyebrow">Workspace</div>
             <h1>{greeting()}, {user.name.split(" ")[0]}</h1>
-            <p>Your account is ready. Add at least one exam to unlock the daily loop.</p>
+            <p>Your account is ready. Your exam guides and preparation options are in My exams.</p>
           </div>
         </div>
         <div className="tp-empty">
           <span className="tp-feature-icon" style={{ margin: 0 }}><Icon name="target" /></span>
-          <h3>No exam in your plan yet</h3>
-          <p>Choose the exams you are preparing for and set a preparation level for each. The daily paper is built from that plan.</p>
-          <Link className="tp-btn" href="/app/exams">Choose exams <Icon name="arrow-right" size={16} /></Link>
+          <h3>{count ? `${count} saved exam goal${count === 1 ? "" : "s"}` : "Choose your first exam"}</h3>
+          <p>Explore your exam guides or choose an exam with daily practice to start a paper.</p>
+          <Link className="tp-btn" href="/app/exams">My exams <Icon name="arrow-right" size={16} /></Link>
         </div>
       </>
     );

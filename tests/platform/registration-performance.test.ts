@@ -83,6 +83,22 @@ describe("registration transaction", () => {
     expect(mocks.cookie).toHaveBeenCalledTimes(1);
   });
 
+  it("creates a guide-only account without creating a daily-paper target", async () => {
+    mocks.exams.mockResolvedValue([]);
+    expect((await registerCandidate({ ...input, exams: [], examGoals: ["KERALA_PSC"] })).ok).toBe(true);
+    expect(mocks.tx.studentProfile.create).toHaveBeenCalledWith({ data: expect.objectContaining({
+      examGoalCodes: ["KERALA_PSC"], targetExamId: undefined,
+    }) });
+    expect(mocks.tx.candidateExamTarget.createMany).not.toHaveBeenCalled();
+  });
+
+  it("requires a listed goal or a preparation exam", async () => {
+    for (const examGoals of [[], ["UNKNOWN_EXAM"]]) {
+      expect((await registerCandidate({ ...input, exams: [], examGoals })).ok).toBe(false);
+    }
+    expect(mocks.transaction).not.toHaveBeenCalled();
+  });
+
   it("opens a password-mode workspace with an unverified email", async () => {
     vi.stubEnv("AUTH_REGISTRATION_MODE", "password");
     try {

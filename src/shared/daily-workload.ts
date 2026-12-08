@@ -37,7 +37,7 @@ export type ScheduledPaper = {
 export function dailySchedule(
   day: Date,
   count: number,
-  duration: number,
+  duration: number | number[],
   papers: ScheduledPaper[],
   previousDaySubmission?: Date | null,
   startMinutes = 480,
@@ -52,7 +52,7 @@ export function dailySchedule(
     const available = startsAt.getTime() <= Date.now() && (slot === 0 || Boolean(previous?.submittedAt));
     const sitting = { slot, startsAt, available, status: paper?.status ?? "SCHEDULED" };
     const finish = paper?.submittedAt ?? paper?.attempt?.deadline
-      ?? new Date(Math.max(Date.now(), startsAt.getTime()) + duration * 60_000);
+      ?? new Date(Math.max(Date.now(), startsAt.getTime()) + (typeof duration === "number" ? duration : duration[slot]) * 60_000);
     startsAt = new Date(finish.getTime() + EXAM_BREAK_MINUTES * 60_000);
     return sitting;
   });

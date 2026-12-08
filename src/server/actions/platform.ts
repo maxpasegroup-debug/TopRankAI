@@ -22,6 +22,8 @@ import { isPaid, planForSubscription } from "@/shared/plans";
 import { targetWorkload } from "@/server/platform/target-workload";
 import { isExamFeedbackPending } from "@/server/platform/exam-feedback";
 import { ValidationApiError } from "@/server/api/errors";
+import { validPaperCodes } from "@/shared/paper-choices";
+import { examGoalsSchema } from "@/server/platform/validation";
 import { z } from "zod";
 
 export type PlatformActionResult<T = undefined> =
@@ -322,11 +324,13 @@ export async function saveDailyWorkload(targetId: string, count: number, startMi
   });
 }
 
-const targetListSchema = z.array(examSelectionSchema).min(1).max(8);
+const targetListSchema = z.array(examSelectionSchema).max(512);
 
-export async function updateExamPlan(raw: unknown) {
+export async function updateExamPlan(raw: unknown, goals?: string[]) {
   const user = await requireAuth();
+  const savedGoals = examGoalsSchema.safeParse(goals ?? []);
   const parsed = targetListSchema.safeParse(raw);
+  if (!savedGoals.success || (parsed.success && !parsed.data.length && !savedGoals.data.length)) return { ok: false as const, message: "Choose at least one exam or goal." };
   if (!parsed.success) return { ok: false as const, message: "Choose at least one exam and a valid preparation level." };
   const exams = await prisma.exam.findMany({
     where: { id: { in: parsed.data.map((item) => item.examId) }, active: true },
@@ -334,17 +338,21 @@ export async function updateExamPlan(raw: unknown) {
   });
   if (exams.length !== parsed.data.length) return { ok: false as const, message: "One or more exams are unavailable." };
   const examById = new Map(exams.map((exam) => [exam.id, exam]));
-  const partByExam = new Map<string, string | null>();
+  const partByExam = new Map<string, string[]>();
   for (const item of parsed.data) {
     const exam = examById.get(item.examId);
     if (!exam) return { ok: false as const, message: "One or more exams are unavailable." };
     const pattern = readExamPattern(exam.configuration?.sections);
-    const part = item.partCode ? pattern?.parts.find((entry) => entry.code === item.partCode) ?? null : pattern?.parts[0] ?? null;
-    if (item.partCode && !part) return { ok: false as const, message: `Choose a valid paper for ${exam.name}.` };
-    partByExam.set(item.examId, part?.code ?? null);
+    const codes = validPaperCodes(exam.code, pattern?.parts ?? [], item);
+    if (!codes) return { ok: false as const, message: `Choose valid papers for ${exam.name}.` };
+    partByExam.set(item.examId, codes);
   }
   try {
     await prisma.$transaction(async (tx) => {
+      if (goals !== undefined) await tx.studentProfile.upsert({
+        where: { userId: user.id }, update: { examGoalCodes: savedGoals.data },
+        create: { userId: user.id, examGoalCodes: savedGoals.data },
+      });
       await tx.candidateExamTarget.updateMany({ where: { userId: user.id, active: true, examId: { notIn: exams.map((exam) => exam.id) } }, data: { active: false } });
       for (const item of parsed.data) {
         const workload = await targetWorkload(tx, user.id, item.examId, item.level);
@@ -353,8 +361,8 @@ export async function updateExamPlan(raw: unknown) {
         });
         await tx.candidateExamTarget.upsert({
           where: { userId_examId_targetYear: { userId: user.id, examId: item.examId, targetYear: item.targetYear } },
-          update: { ...workload, dailyMinutes: item.dailyMinutes, examPart: partByExam.get(item.examId) ?? null, active: true },
-          create: { userId: user.id, examId: item.examId, targetYear: item.targetYear, ...workload, dailyMinutes: item.dailyMinutes, examPart: partByExam.get(item.examId) ?? null, active: true },
+          update: { ...workload, dailyMinutes: item.dailyMinutes, examPart: partByExam.get(item.examId)?.[0] ?? null, examParts: partByExam.get(item.examId) ?? [], active: true },
+          create: { userId: user.id, examId: item.examId, targetYear: item.targetYear, ...workload, dailyMinutes: item.dailyMinutes, examPart: partByExam.get(item.examId)?.[0] ?? null, examParts: partByExam.get(item.examId) ?? [], active: true },
         });
       }
     }, { timeout: 20_000 });

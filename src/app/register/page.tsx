@@ -17,16 +17,16 @@ export const metadata = {
 };
 
 export default async function RegisterPage({ searchParams }: { searchParams: Promise<{exam?: string}> }) {
+  const { exam } = await searchParams;
   const user = await getCurrentUser(true);
   if (user) {
     if (user.requiresLegalConsent || user.role === "PARENT") redirect("/account/consent");
-    redirect(user.role === "PLATFORM_ADMIN" ? "/admin" : "/app");
+    redirect(user.role === "PLATFORM_ADMIN" ? "/admin" : exam ? "/app/exams?exam=" + encodeURIComponent(exam) : "/app");
   }
   const verifyEmail = requiresVerifiedSignup();
   const credential = await registrationPassword();
   const emailReady = !verifyEmail || accountEmailAvailable();
   const groups = emailReady ? await getRegistrationOptions() : [];
-  const { exam } = await searchParams;
   const initialExam = findRegistrationExam(groups, typeof exam === "string" ? exam : undefined);
 
   return (

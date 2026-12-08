@@ -13,21 +13,13 @@ import { clearRegistrationDraft, readRegistrationDraft, writeRegistrationDraft }
 import { educationStages, indianStates, languages } from "@/shared/india";
 import { districtsFor } from "@/shared/india-districts";
 
-type RegistrationExam = {
-  id: string;
-  code: string;
-  name: string;
-  shortName: string | null;
-  subjectNames: string[];
-  dailyTestQuestions: number;
-  dailyTestMinutes: number;
-  parts: { code: string; name: string; sectionNames: string[]; durationMinutes: number; totalQuestions: number; totalMarks: number; verified: boolean }[];
-};
-
-type Group = { name: string; slug: string; exams: RegistrationExam[] };
+import { requiredPapers, selectedPapers, type StudyExam as RegistrationExam, type StudyGroup as Group } from "@/shared/paper-choices";
+import { PaperChoices } from "../PaperChoices";
+import { phoneCountries, internationalPhone, restorePhone } from "@/shared/registration-phone";
+import type { CountryCode } from "libphonenumber-js/min";
 
 type Level = "BEGINNER" | "INTERMEDIATE" | "ADVANCED" | "EXTREME";
-type Selected = { examId: string; partCode?: string; level: Level; targetYear: number; dailyMinutes: number };
+type Selected = { examId: string; partCode?: string; partCodes?: string[]; level: Level; targetYear: number; dailyMinutes: number };
 
 const levels: { value: Level; label: string; minutes: number; hint: string }[] = [
   { value: "BEGINNER", label: "Beginner", minutes: 30, hint: "1 full paper a day" },
@@ -80,8 +72,8 @@ const prompts: Record<Step, { question: string; detail: string }> = {
   education: { question: "What are you studying right now?", detail: "This sets the baseline difficulty of your first papers." },
   language: { question: "Which language do you prefer?", detail: "Your interface stays in English for now; this records your preference." },
   photo: { question: "Add a profile picture?", detail: "Optional. A clear square photo works best. You can add one later." },
-  exams: { question: "Which exams are you preparing for?", detail: "Open a category to choose your exams and papers. You can add up to eight exams to your study plan." },
-  plan: { question: "How hard should each exam push you?", detail: "Each level sets how many full papers you get a day and a daily study target." },
+  exams: { question: "Which exams are you preparing for?", detail: "Choose any exams to follow. Exams with daily practice also let you set a paper plan." },
+  plan: { question: "How hard should each exam push you?", detail: "Review what each exam includes. For exams with practice, set your daily pace and study target." },
   review: { question: "Does this look right?", detail: "Check your details and accept the terms. We will email a verification code before creating your account." },
 };
 
@@ -92,6 +84,8 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
   const [index, setIndex] = useState(0);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
+  const [phoneCountry, setPhoneCountry] = useState<CountryCode>("IN");
+  const [examSearch, setExamSearch] = useState("");
   const [account, setAccount] = useState({ name: "", email: "", password: "", confirm: "", phone: "" });
   const [verification, setVerification] = useState<{email:string;challenge:string;expiresAt:number} | null>(null);
   const [credential, setCredential] = useState<SavedCredential | null>(null);
@@ -123,7 +117,7 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
     preferredLanguage: "English",
     avatarUrl: "",
   });
-  const [selected, setSelected] = useState<Selected[]>(initialExam ? [{ examId: initialExam.id, partCode: initialExam.parts[0]?.code, level: "INTERMEDIATE", targetYear: currentYear + 1, dailyMinutes: 45 }] : []);
+  const [selected, setSelected] = useState<Selected[]>(initialExam ? [{ examId: initialExam.id, partCodes: requiredPapers(initialExam.code, initialExam.parts), level: "INTERMEDIATE", targetYear: currentYear + 1, dailyMinutes: 45 }] : []);
   const [accepted, setAccepted] = useState(false);
 
   const step = stepOrder[index];
@@ -147,7 +141,9 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
     const draft = readRegistrationDraft();
     if (draft) {
       const resumed = savedCredential?.id === draft.credentialId && savedCredential?.email === draft.email.trim().toLowerCase() ? savedCredential : null;
-      setAccount({name:draft.name,email:draft.email,phone:draft.phone,password:"",confirm:""});
+      const phone = restorePhone(draft.phone, draft.phoneCountry);
+      setPhoneCountry(phone.country);
+      setAccount({name:draft.name,email:draft.email,phone:phone.number,password:"",confirm:""});
       setProfile(draft.profile);
       setSelected(draft.selected.filter(item => examById.has(item.examId)));
       setAccepted(draft.accepted);
@@ -164,10 +160,10 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
   useEffect(() => {
     if (!draftReady || completed.current || step === "intro" && !account.name && !account.email) return;
     writeRegistrationDraft({
-      touched: Date.now(), step, name:account.name, email:account.email, phone:account.phone,
+      touched: Date.now(), step, name:account.name, email:account.email, phone:account.phone, phoneCountry,
       profile, selected, accepted, credentialId: credential?.id ?? null, verification, resendAt,
     });
-  }, [draftReady, step, account.name, account.email, account.phone, profile, selected, accepted, credential, verification, resendAt]);
+  }, [draftReady, step, account.name, account.email, account.phone, phoneCountry, profile, selected, accepted, credential, verification, resendAt]);
 
   useEffect(() => {
     if (!verification) return;
@@ -188,7 +184,7 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
   function toggleExam(exam: RegistrationExam) {
     setSelected((current) => {
       if (current.some((item) => item.examId === exam.id)) return current.filter((item) => item.examId !== exam.id);
-      return [...current, { examId: exam.id, partCode: exam.parts[0]?.code, level: "INTERMEDIATE", targetYear: currentYear + 1, dailyMinutes: 45 }];
+      return [...current, { examId: exam.id, partCodes: requiredPapers(exam.code, exam.parts), level: "INTERMEDIATE", targetYear: currentYear + 1, dailyMinutes: 45 }];
     });
   }
 
@@ -197,8 +193,8 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
     setSelected((current) => current.map((item) => (item.examId === examId ? { ...item, level, dailyMinutes: minutes } : item)));
   }
 
-  function selectPaper(examId: string, partCode: string) {
-    setSelected(current => current.map(item => item.examId === examId ? { ...item, partCode } : item));
+  function selectPapers(examId: string, partCodes: string[]) {
+    setSelected(current => current.map(item => item.examId === examId ? { ...item, partCodes } : item));
   }
 
   function problem(): string | null {
@@ -206,14 +202,20 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
     if (step === "email" && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(account.email)) return "That email does not look complete. Check it and try again.";
     if (step === "password" && !credential && account.password.length < 8) return "Use at least 8 characters for your password.";
     if (step === "password" && account.password !== account.confirm) return "The two passwords do not match.";
-    if (step === "phone" && account.phone.trim() && !/^[+]?[0-9 -]{7,16}$/.test(account.phone.trim())) {
-      return "Enter a phone number such as +91 98765 43210, or skip this step.";
-    }
+    if (step === "phone" && internationalPhone(account.phone, phoneCountry) === undefined)
+      return "Enter a valid number for the selected country, or skip this step.";
     if (step === "dob" && !profile.dateOfBirth) return "Choose your date of birth.";
     if (step === "dob" && profile.dateOfBirth > maxDob) return "Self-registration is available for candidates aged 18 and over.";
     if (step === "state" && !profile.state) return "Choose your state or union territory.";
     if (step === "district" && !profile.district) return "Choose your district.";
     if (step === "exams" && !selected.length) return "Choose at least one exam.";
+    if (step === "exams" || step === "plan") {
+      for (const choice of selected) {
+        const exam = examById.get(choice.examId);
+        if (exam?.parts.length && !selectedPapers(exam.code, exam.parts, choice).length)
+          return `Choose at least one paper for ${exam.shortName ?? exam.name}.`;
+      }
+    }
     if (step === "review" && !accepted) return "Accept the terms and privacy notice to create the account.";
     return null;
   }
@@ -295,7 +297,7 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
           name: account.name.trim(),
           email: account.email.trim().toLowerCase(),
           ...(credential ? {} : {password: account.password}),
-          phone: account.phone.trim(),
+          phone: internationalPhone(account.phone, phoneCountry),
           dateOfBirth: profile.dateOfBirth,
           gender: profile.gender,
           state: profile.state,
@@ -305,9 +307,10 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
           avatarUrl: profile.avatarUrl.trim(),
           termsAccepted: true,
           privacyAccepted: true,
-          exams: selected.map((item) => ({
+          examGoals: selected.flatMap(item => { const exam = examById.get(item.examId); return exam?.guideOnly ? [exam.code] : []; }),
+          exams: selected.filter(item => !examById.get(item.examId)?.guideOnly).map((item) => ({
             examId: item.examId,
-            partCode: item.partCode,
+            partCodes: item.partCodes, partCode: item.partCode,
             level: item.level,
             targetYear: item.targetYear,
             dailyMinutes: item.dailyMinutes,
@@ -336,7 +339,7 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
       case "name": return account.name.trim();
       case "email": return account.email.trim();
       case "password": return "••••••••";
-      case "phone": return account.phone.trim() || "Skipped";
+      case "phone": return internationalPhone(account.phone, phoneCountry) || "Skipped";
       case "dob": return profile.dateOfBirth
         ? new Date(`${profile.dateOfBirth}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })
         : "";
@@ -349,8 +352,8 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
       case "exams": return selected.map(item => {
         const exam = examById.get(item.examId);
         const name = exam?.shortName ?? exam?.name ?? "Exam";
-        const paper = exam?.parts.find(part => part.code === item.partCode) ?? exam?.parts[0];
-        return paper ? `${name} · ${paper.name}` : name;
+        const papers = exam && selectedPapers(exam.code, exam.parts, item);
+        return papers?.length ? `${name} · ${papers.map(paper => paper.name).join(", ")}` : name;
       }).join("\n");
       case "plan": return `${selected.length} exam${selected.length === 1 ? "" : "s"} set`;
       default: return "";
@@ -362,12 +365,17 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
       .map((item) => {
         const exam = examById.get(item.examId);
         const label = exam?.shortName ?? exam?.name ?? "Exam";
+        if (exam?.guideOnly) return label + " · Saved guide";
         const level = levels.find((entry) => entry.value === item.level)?.label ?? item.level;
         return `${label}: ${level}, ${item.targetYear}, ${item.dailyMinutes} min/day`;
       })
       .join(" · ");
   }
 
+  const query = examSearch.trim().toLowerCase();
+  const matchingGroups = groups.map(group => ({ ...group, exams: group.exams.filter(exam =>
+    [exam.name, exam.shortName, exam.code.replace(/_/g, " "), group.name].join(" ").toLowerCase().includes(query)) }))
+    .filter(group => group.exams.length > 0);
   const progress = Math.round(((index + 1) / stepOrder.length) * 100);
 
   return (
@@ -495,17 +503,22 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
         ) : null}
 
         {step === "phone" ? (
-          <label className="tp-field">
-            <span className="tp-label">Mobile number <span className="tp-faint">(optional)</span></span>
-            <input
-              className="tp-input"
-              value={account.phone}
-              onChange={(event) => setAccount({ ...account, phone: event.target.value })}
-              autoComplete="tel"
-              inputMode="tel"
-              placeholder="+91 98765 43210"
-            />
-          </label>
+          <div className="signup-phone">
+            <label className="tp-field"><span className="tp-label">Country code</span>
+              <select className="tp-select" value={phoneCountry} autoComplete="tel-country-code"
+                onChange={event => setPhoneCountry(event.target.value as CountryCode)}>
+                {phoneCountries.map(({ code, dial, name }) => <option key={code} value={code}>{dial} · {name}</option>)}
+              </select>
+            </label>
+            <label className="tp-field"><span className="tp-label">Mobile number (optional)</span>
+              <input className="tp-input" type="tel" value={account.phone} autoComplete="tel-national" placeholder={phoneCountry === "IN" ? "98765 43210" : "Phone number"}
+                onChange={event => {
+                  const phone = restorePhone(event.target.value, phoneCountry);
+                  setPhoneCountry(phone.country);
+                  setAccount({ ...account, phone: phone.number });
+                }} />
+            </label>
+          </div>
         ) : null}
 
         {step === "dob" ? (
@@ -623,12 +636,17 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
 
         {step === "exams" ? (
           <div className="grid gap-3">
+            <label className="tp-field"><span className="tp-label">Find an exam</span>
+              <input className="tp-input" type="search" placeholder="Exam name or category" value={examSearch} onChange={event => setExamSearch(event.target.value)}/>
+            </label>
             <p className="text-sm text-muted" role="status">{examById.size} exams available · {selected.length} selected</p>
-            <div className="grid max-h-[50svh] gap-2 overflow-y-auto p-1">
-              {groups.map(group => {
+            <div className="signup-exam-list grid gap-2 p-1">
+              {!matchingGroups.length && <p role="status" className="text-sm text-muted">No matching exams. Try another name or abbreviation.</p>}
+              {matchingGroups.map(group => {
+                const visible = group.exams;
                 const chosen = group.exams.filter(exam => selected.some(item => item.examId === exam.id));
                 return (
-                  <details key={group.slug} className="group rounded-sm border border-line">
+                  <details key={group.slug + Boolean(query)} open={query ? true : undefined} className="group rounded-sm border border-line">
                     <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-3 py-2 text-sm text-ink [&::-webkit-details-marker]:hidden">
                       <span className="grid gap-0.5">
                         <strong>{group.name}</strong>
@@ -636,30 +654,21 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
                       </span>
                       <span aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none"><Icon name="chevron-down" size={17}/></span>
                     </summary>
-                    <div className="grid gap-2 px-3 pb-3">{group.exams.map(exam => {
+                    <div className="grid gap-2 px-3 pb-3">{visible.map(exam => {
                       const choice = selected.find(item => item.examId === exam.id);
                       const name = exam.shortName ?? exam.name;
-                      const paper = exam.parts.find(part => part.code === choice?.partCode) ?? exam.parts[0];
+
                       return <div key={exam.id}>
                         <label className="tp-exam-option" data-selected={Boolean(choice)}>
-                          <input type="checkbox" aria-label={name} checked={Boolean(choice)} disabled={!choice && selected.length >= 8} onChange={() => toggleExam(exam)} />
+                          <input type="checkbox" aria-label={name} checked={Boolean(choice)} onChange={() => toggleExam(exam)} />
                           <span className="tp-grow min-w-0">
                             <strong className="block text-sm text-ink">{name}</strong>
                             <span className="block text-xs text-muted">{exam.subjectNames.slice(0, 4).join(" · ")}</span>
                           </span>
-                          <span className="shrink-0 text-xs text-muted">{exam.parts.length > 1 ? `${exam.parts.length} papers` : `${paper?.totalQuestions ?? exam.dailyTestQuestions}Q · ${paper?.durationMinutes ?? exam.dailyTestMinutes} min`}</span>
+                          <span className="signup-exam-kind">{exam.guideOnly ? "Guide" : "Daily practice"}</span>
                         </label>
-                        {choice && paper && <div className="ml-3 grid gap-2 border-l-2 border-line py-2 pl-3">
-                          {exam.parts.length > 1 ? <fieldset className="grid gap-1">
-                            <legend className="mb-1 text-xs font-bold text-ink">Practice paper for {name}</legend>
-                            {exam.parts.map(part => <label key={part.code} className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-ink">
-                              <input type="radio" className="accent-brand" name={`paper-${exam.id}`} value={part.code} checked={paper.code === part.code} onChange={() => selectPaper(exam.id, part.code)} />
-                              {part.name}
-                            </label>)}
-                          </fieldset> : <strong className="text-sm text-ink">{paper.name}</strong>}
-                          {exam.parts.length > 1 && <p className="text-xs text-muted">{paper.totalQuestions} questions · {paper.durationMinutes} min</p>}
-                          {paper.sectionNames.length > 0 && <p className="text-xs leading-relaxed text-muted"><strong>Included sections</strong> · {paper.sectionNames.join(" · ")}</p>}
-                        </div>}
+                        {choice && <PaperChoices exam={exam} codes={selectedPapers(exam.code, exam.parts, choice).map(paper => paper.code)}
+                          onChange={codes => selectPapers(exam.id, codes)}/>}
                       </div>;
                     })}</div>
                   </details>
@@ -670,9 +679,13 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
         ) : null}
 
         {step === "plan" ? (
-          <div className="grid max-h-[46vh] gap-3 overflow-y-auto pr-1">
+          <div className="signup-plan-list grid gap-3">
             {selected.map((item) => {
               const exam = examById.get(item.examId);
+              if (!exam) return null;
+              if (exam.guideOnly) return <div key={exam.id} className="rounded-sm border border-line p-3">
+                <strong className="text-sm text-ink">{exam.name}</strong><PaperChoices exam={exam} codes={[]}/>
+              </div>;
               return (
                 <div key={item.examId} className="rounded-sm border border-line p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -694,22 +707,8 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
                     ))}
                   </div>
                   <div className="mt-2 flex flex-wrap items-center gap-3">
-                    {exam && exam.parts.length > 1 ? (
-                      <label className="flex items-center gap-1.5 text-xs text-muted">
-                        Paper
-                        <select
-                          aria-label={`Practice paper for ${exam.shortName ?? exam.name}`}
-                          className="tp-select"
-                          style={{ minHeight: 44, padding: "2px 28px 2px 8px", fontSize: 12, width: "auto", maxWidth: "100%" }}
-                          value={item.partCode ?? exam.parts[0]?.code ?? ""}
-                          onChange={(event) => selectPaper(item.examId, event.target.value)}
-                        >
-                          {exam.parts.map((part) => (
-                            <option key={part.code} value={part.code}>{part.name} · {part.totalQuestions}Q / {part.totalMarks} marks</option>
-                          ))}
-                        </select>
-                      </label>
-                    ) : null}
+                    <div className="w-full"><PaperChoices exam={exam} codes={selectedPapers(exam.code, exam.parts, item).map(paper => paper.code)}
+                      onChange={codes => selectPapers(exam.id, codes)}/></div>
                     <label className="flex items-center gap-1.5 text-xs text-muted">
                       Target year
                       <select
@@ -734,7 +733,7 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
               {[
                 ["Name", account.name],
                 ["Email", account.email],
-                ["Phone", account.phone.trim() || "Not added"],
+                ["Phone", internationalPhone(account.phone, phoneCountry) || "Not added"],
                 ["Date of birth", answerFor("dob")],
                 ["Gender", answerFor("gender")],
                 ["Location", [profile.district, profile.state].filter(Boolean).join(", ")],
@@ -767,7 +766,7 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
           <button type="button" className="tp-text-link justify-self-start" disabled={pending || remaining > 0} onClick={emailCode}>{remaining ? "Resend in " + remaining + "s" : "Resend code"}</button>
         </div> : null}
         {error ? <p id="registration-error" role="alert" className="tp-form-error">{error}</p> : null}
-        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
+        <div className="signup-actions mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
           {index > 0 ? (
             <button
               type="button"

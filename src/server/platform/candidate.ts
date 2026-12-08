@@ -2,8 +2,9 @@ import { includedPapers, levelForPapers, paperCount } from "@/shared/daily-workl
 import { isPaid, planDailyPaperCap, planForSubscription } from "@/shared/plans";
 import { cache } from "react";
 import { prisma } from "@/server/db";
-import { findExamPart, readExamPattern, type PatternPart } from "./patterns";
-import { addDays, percent, todayDate, toNumber } from "./utils";
+import { selectedPapers } from "@/shared/paper-choices";
+import { readExamPattern, type PatternPart } from "./patterns";
+import { dateFromKey, localDateKey, addDays, percent, todayDate, toNumber } from "./utils";
 import { getUnreadNotificationCount } from "./notifications";
 
 export type CandidateExam = {
@@ -29,9 +30,17 @@ export type CandidateExam = {
   totalQuestions: number;
   officialUrl: string | null;
   subjectCount: number;
+  parts: PatternPart[];
+  firstStudyDay: number;
   part: PatternPart | null;
   patternNote: string | null;
 };
+
+export function partForSlot(exam: Pick<CandidateExam, "parts" | "firstStudyDay" | "part">, day: Date, slot: number) {
+  if (!exam.parts?.length) return exam.part;
+  const elapsedDays = Math.max(0, Math.floor((day.getTime() - exam.firstStudyDay) / 86_400_000));
+  return exam.parts[(elapsedDays + slot) % exam.parts.length];
+}
 
 export const getCandidateExams = cache(async (userId: string): Promise<CandidateExam[]> => {
   const targets = await prisma.candidateExamTarget.findMany({
@@ -54,7 +63,11 @@ export const getCandidateExams = cache(async (userId: string): Promise<Candidate
     const plan = planForSubscription(subscription);
     const monthly = isPaid(plan);
     const pattern = readExamPattern(target.exam.configuration?.sections);
-    const part = findExamPart(pattern, target.examPart);
+    const parts = selectedPapers(target.exam.code, pattern?.parts ?? [], {
+      partCodes: target.examParts?.length ? target.examParts : undefined, partCode: target.examPart ?? undefined,
+    });
+    const firstStudyDay = dateFromKey(localDateKey(target.createdAt)).getTime();
+    const part = partForSlot({ parts, firstStudyDay, part: null }, todayDate(), 0) ?? null;
     const duration = part?.durationMinutes ?? target.exam.configuration?.durationMinutes ?? 60;
     const count = Math.min(planDailyPaperCap(plan), paperCount(target.preparationLevel, target.dailyPaperCount, monthly));
     return {
@@ -80,7 +93,7 @@ export const getCandidateExams = cache(async (userId: string): Promise<Candidate
       totalQuestions: part?.totalQuestions ?? target.exam.configuration?.totalQuestions ?? 60,
       officialUrl: target.exam.officialUrl,
       subjectCount: target.exam._count.examSubjects,
-      part,
+      parts, firstStudyDay, part,
       patternNote: pattern?.note ?? null,
     };
   });

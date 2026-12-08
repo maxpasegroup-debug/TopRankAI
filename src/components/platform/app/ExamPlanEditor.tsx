@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
+import { requiredPapers, selectedPapers, type StudyExam as CatalogueExam, type StudyGroup as Group } from "@/shared/paper-choices";
+import { PaperChoices } from "../PaperChoices";
 import { Icon } from "../Icon";
 import { confirmAction, toast } from "../AppToaster";
 import { includedPapers } from "@/shared/daily-workload";
@@ -10,23 +12,10 @@ import { updateExamPlan } from "@/server/actions/platform";
 
 type Level = "BEGINNER" | "INTERMEDIATE" | "ADVANCED" | "EXTREME";
 
-type CatalogueExam = {
-  id: string;
-  code: string;
-  name: string;
-  shortName: string | null;
-  subjectNames: string[];
-  dailyTestQuestions: number;
-  dailyTestMinutes: number;
-  parts: { code: string; name: string; durationMinutes: number; totalQuestions: number; totalMarks: number; verified: boolean }[];
-};
-
-type Group = { name: string; slug: string; exams: CatalogueExam[] };
-
 type Target = {
   examId: string;
   examName: string;
-  partCode?: string;
+  partCodes: string[];
   level: Level;
   targetYear: number;
   dailyMinutes: number;
@@ -39,8 +28,9 @@ const levels: { value: Level; label: string; minutes: number }[] = [
   { value: "EXTREME", label: "Extreme", minutes: 120 },
 ];
 
-export function ExamPlanEditor({ groups, initial, currentYear }: { groups: Group[]; initial: Target[]; currentYear: number }) {
+export function ExamPlanEditor({ groups, initial, currentYear, initialSearch }: { initialSearch?: string; groups: Group[]; initial: Target[]; currentYear: number }) {
   const router = useRouter();
+  const [search, setSearch] = useState(initialSearch ?? "");
   const [pending, startTransition] = useTransition();
   const [selected, setSelected] = useState<Target[]>(initial);
   const [openGroup, setOpenGroup] = useState<string | null>(null);
@@ -73,7 +63,7 @@ export function ExamPlanEditor({ groups, initial, currentYear }: { groups: Group
     setSelected((current) => [...current, {
       examId: exam.id,
       examName: exam.name,
-      partCode: exam.parts[0]?.code,
+      partCodes: requiredPapers(exam.code, exam.parts),
       level: "INTERMEDIATE",
       targetYear: currentYear + 1,
       dailyMinutes: 45,
@@ -94,15 +84,28 @@ export function ExamPlanEditor({ groups, initial, currentYear }: { groups: Group
       toast.error("Keep at least one exam in your plan.");
       return;
     }
+    const goals: string[] = [];
+    const practice = selected.filter(item => {
+      const exam = examById.get(item.examId);
+      if (exam?.guideOnly) goals.push(exam.code);
+      return exam && !exam.guideOnly;
+    });
+    for (const item of practice) {
+      const exam = examById.get(item.examId)!;
+      if (exam.parts.length && !selectedPapers(exam.code, exam.parts, item).length) {
+        toast.error(`Choose at least one paper for ${exam.shortName ?? exam.name}.`);
+        return;
+      }
+    }
     const toastId = toast.loading("Saving your exam plan…");
     startTransition(async () => {
-      const result = await updateExamPlan(selected.map((item) => ({
+      const result = await updateExamPlan(practice.map((item) => ({
         examId: item.examId,
-        partCode: item.partCode,
+        partCodes: item.partCodes,
         level: item.level,
         targetYear: item.targetYear,
         dailyMinutes: item.dailyMinutes,
-      })));
+      })), goals);
       if (!result.ok) {
         toast.error(result.message, { id: toastId });
         return;
@@ -128,16 +131,19 @@ export function ExamPlanEditor({ groups, initial, currentYear }: { groups: Group
             <div className="tp-stack tp-gap-16">
               {selected.map((item) => {
                 const exam = examById.get(item.examId);
+                if (exam?.guideOnly) return <div key={item.examId} className="tp-card p-4">
+                  <div className="tp-row-between"><h3>{exam.name}</h3>
+                  <button type="button" className="tp-btn tp-btn-ghost tp-btn-sm" onClick={() => toggle(exam)}>Remove</button></div>
+                  <p className="text-sm text-muted">Saved goal · Exam guide available</p>
+                  <Link className="tp-text-link" href={"/exams/" + exam.code.toLowerCase()}>Read exam guide</Link>
+                </div>;
                 return (
                   <div key={item.examId} className="tp-card" style={{ padding: 16, background: "var(--tp-surface-2)" }}>
                     <div className="tp-row-between" style={{ alignItems: "flex-start" }}>
                       <div>
                         <h3 style={{ fontSize: 16 }}>{exam?.shortName ?? item.examName}</h3>
                         <p className="tp-xs tp-faint" style={{ marginTop: 2 }}>
-                          {exam ? exam.subjectNames.slice(0, 4).join(" · ") : "Exam"} ·{" "}
-                          {exam?.parts[0]
-                            ? `${exam.parts[0].totalQuestions}Q official paper`
-                            : `${exam?.dailyTestQuestions ?? 8}Q daily`}
+                          {exam?.subjectNames.slice(0, 4).join(" · ")}
                         </p>
                       </div>
                       <button type="button" className="tp-btn tp-btn-danger tp-btn-sm" onClick={() => exam && toggle(exam)}>
@@ -159,28 +165,8 @@ export function ExamPlanEditor({ groups, initial, currentYear }: { groups: Group
                       ))}
                     </div>
 
-                    {exam && exam.parts.length > 1 ? (
-                      <label className="tp-xs tp-muted tp-row tp-gap-4 tp-mt-8" style={{ flexWrap: "wrap" }}>
-                        Paper
-                        <select
-                          className="tp-select"
-                          style={{ minHeight: 32, padding: "2px 28px 2px 8px", fontSize: 12, width: "auto", maxWidth: "100%" }}
-                          value={item.partCode ?? exam.parts[0]?.code ?? ""}
-                          onChange={(event) => setSelected((current) => current.map((entry) => entry.examId === item.examId ? { ...entry, partCode: event.target.value } : entry))}
-                        >
-                          {exam.parts.map((part) => (
-                            <option key={part.code} value={part.code}>
-                              {part.name} · {part.totalQuestions}Q / {part.totalMarks} marks
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                    ) : exam?.parts[0] ? (
-                      <div className="tp-xs tp-faint tp-mt-8">
-                        {exam.parts[0].name} · {exam.parts[0].totalQuestions} questions · {exam.parts[0].totalMarks} marks
-                      </div>
-                    ) : null}
-
+                    {exam && <PaperChoices exam={exam} codes={item.partCodes} onChange={partCodes =>
+                      setSelected(current => current.map(entry => entry.examId === exam.id ? { ...entry, partCodes } : entry))}/>}
                     <div className="tp-row tp-gap-12 tp-wrap tp-mt-8">
                       <label className="tp-xs tp-muted tp-row tp-gap-4">
                         Target year
@@ -224,18 +210,24 @@ export function ExamPlanEditor({ groups, initial, currentYear }: { groups: Group
 
         <section className="tp-card tp-card-pad">
           <h2 style={{ fontSize: 18, marginBottom: 4 }}>Add another exam</h2>
-          <p className="tp-xs tp-faint" style={{ marginBottom: 14 }}>Grouped by category. Each addition gets its own level.</p>
+          <p className="tp-xs tp-faint" style={{ marginBottom: 14 }}>Choose any listed exam as a goal. Exams with daily practice also have a preparation level.</p>
 
           <div className="tp-stack tp-gap-10">
+            <label className="tp-field"><span className="tp-label">Find an exam or goal</span>
+              <input className="tp-input" type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Exam name or category"/>
+            </label>
             {groups.map((group) => {
-              const open = openGroup === group.slug;
+              const query = search.trim().toLowerCase();
+              const matches = group.exams.filter(exam => [group.name, exam.name, exam.shortName, exam.code.replace(/_/g, " ")].join(" ").toLowerCase().includes(query));
+              if (!matches.length) return null;
+              const open = query ? true : openGroup === group.slug;
               const count = group.exams.filter((exam) => selected.some((item) => item.examId === exam.id)).length;
               return (
                 <div className="tp-card" key={group.slug} style={{ overflow: "hidden" }}>
                   <button
                     type="button"
                     className="tp-row-between"
-                    onClick={() => setOpenGroup(open ? null : group.slug)}
+                    onClick={() => { if (query) setSearch(""); setOpenGroup(open ? null : group.slug); }}
                     style={{ width: "100%", padding: "14px 16px", border: 0, background: "transparent", cursor: "pointer", textAlign: "left" }}
                   >
                     <span>
@@ -249,7 +241,7 @@ export function ExamPlanEditor({ groups, initial, currentYear }: { groups: Group
                   </button>
                   {open ? (
                     <div className="tp-stack tp-gap-8" style={{ padding: "0 16px 16px" }}>
-                      {group.exams.map((exam) => {
+                      {matches.map((exam) => {
                         const isSelected = selected.some((item) => item.examId === exam.id);
                         return (
                           <label className="tp-exam-option" data-selected={isSelected} key={exam.id}>
@@ -259,9 +251,7 @@ export function ExamPlanEditor({ groups, initial, currentYear }: { groups: Group
                               <p>{exam.subjectNames.slice(0, 4).join(" · ")}</p>
                             </span>
                             <span className="tp-xs tp-faint tp-nowrap">
-                              {exam.parts[0]
-                                ? `${exam.parts[0].totalQuestions}Q · ${exam.parts[0].durationMinutes}m`
-                                : `${exam.dailyTestQuestions}Q · ${exam.dailyTestMinutes}m`}
+                              {exam.guideOnly ? "Guide" : "Daily practice"}
                             </span>
                           </label>
                         );

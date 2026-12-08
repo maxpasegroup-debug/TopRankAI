@@ -1,13 +1,13 @@
 import { prisma } from "@/server/db";
 import { dailySchedule, EXAM_BREAK_MINUTES } from "@/shared/daily-workload";
-import type { CandidateExam } from "./candidate";
+import { partForSlot, type CandidateExam } from "./candidate";
 import { formatDateTime, todayDate } from "./utils";
 
 export async function getPaperSchedule(userId: string, exam: CandidateExam, day = todayDate()) {
   const [papers, lastSubmission] = await Promise.all([
     prisma.dailyExam.findMany({
       where: { userId, examId: exam.examId, scheduledDate: day },
-      select: { slot: true, status: true, submittedAt: true, attempt: { select: { deadline: true } } },
+      select: { slot: true, durationMinutes: true, status: true, submittedAt: true, attempt: { select: { deadline: true } } },
     }),
     prisma.dailyExam.findFirst({
       where: { userId, examId: exam.examId, scheduledDate: { lt: day },
@@ -15,7 +15,9 @@ export async function getPaperSchedule(userId: string, exam: CandidateExam, day 
       orderBy: { submittedAt: "desc" }, select: { submittedAt: true },
     }),
   ]);
-  return dailySchedule(day, exam.papersPerDay, exam.durationMinutes, papers, lastSubmission?.submittedAt, exam.dailyStartMinutes);
+  const durations = Array.from({ length: exam.papersPerDay }, (_, slot) =>
+    papers.find(paper => paper.slot === slot)?.durationMinutes ?? partForSlot(exam, day, slot)?.durationMinutes ?? exam.durationMinutes);
+  return dailySchedule(day, exam.papersPerDay, durations, papers, lastSubmission?.submittedAt, exam.dailyStartMinutes);
 }
 
 export async function checkPaperSlot(userId: string, exam: CandidateExam, slot: number, day: Date) {

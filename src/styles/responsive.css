@@ -1,0 +1,74 @@
+/* Keep intrinsic content sizes from widening the public, learner and admin shells. */
+:where(.tp-public-site, .tp-register-stage, .tp-app, .rank) :is(main, fieldset, .tp-page, .tp-main, .tp-card, .tp-table-wrap, .tp-field),
+:where(.tp-grid, .tp-dash, .tp-auth-layout, .tp-page-head, .tp-row-between) > * { min-inline-size: 0; }
+.tp-table-wrap { max-inline-size: 100%; overflow-x: auto; }
+:where(.tp-public-site, .tp-register-stage, .tp-app) :is(h1,h2,h3,dd,.tp-exam-option) { overflow-wrap: anywhere; }
+.tp-register-stage .tp-auth-layout { align-items: start; grid-template-columns: minmax(15rem,.78fr) minmax(0,1.22fr); }
+.tp-register-stage .tp-auth-layout > .account-story { align-self: start; gap: clamp(1rem,3vw,3rem); }
+.tp-register-stage .tp-auth-layout > section.tp-auth-form-surface { max-inline-size: 48rem; justify-self: end; }
+.signup-phone { display: grid; grid-template-columns: minmax(7rem,.85fr) minmax(0,1.15fr); gap: .65rem; }
+.signup-phone :is(select,input) { inline-size: 100%; min-inline-size: 0; }
+.signup-exam-kind { font-size: .72rem; line-height: 1.3; color: var(--tp-muted); flex: none; }
+.signup-exam-list, .signup-plan-list { align-items: start; }
+.signup-exam-list details { min-inline-size: 0; }
+.signup-exam-list .tp-exam-option { align-items: start; }
+.tp-auth-form-surface[data-step="exams"] .signup-actions,
+.tp-auth-form-surface[data-step="plan"] .signup-actions {
+  position: sticky; inset-block-end: 0; z-index: 2; padding-block: .65rem max(.65rem, env(safe-area-inset-bottom));
+  background: var(--tp-surface); border-block-start: 1px solid var(--tp-line);
+}
+@media (min-width: 64rem) {
+  .tp-register-stage .tp-auth-layout:has([data-step]:is([data-step="exams"],[data-step="plan"],[data-step="review"])) {
+    grid-template-columns: minmax(14rem,.57fr) minmax(0,1.43fr);
+  }
+  .tp-register-stage .tp-auth-layout:has([data-step]) > .account-story { position: sticky; top: calc(var(--site-chrome-height, 80px) + 1rem); }
+  .signup-exam-list { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .signup-exam-list > details[open] { grid-column: 1 / -1; }
+}
+@media (max-width: 63.99rem) {
+  .tp-register-stage .tp-auth-layout { display: grid; grid-template-columns: minmax(0,1fr); width: min(100%,48rem); margin-inline:auto; gap:1rem; }
+  .tp-register-stage .tp-auth-layout > .account-story { display:grid; grid-template-columns: minmax(0,1fr) minmax(5rem,27%); align-items:center; padding:1.15rem; gap:1rem; }
+  .tp-register-stage .account-story h2 { font-size:clamp(1.4rem,4vw,2rem); max-width:none; margin:.35rem 0; }
+  .tp-register-stage .account-story .study-loop { margin:0; }
+  .tp-register-stage .tp-auth-layout:has([data-step]:not([data-step="intro"])) > .account-story { display:none; }
+  .tp-register-stage .tp-auth-layout > section.tp-auth-form-surface { justify-self:stretch; }
+}
+@media (max-width: 40rem) {
+  .tp-app :is(.tp-page-head,.tp-row-between) { flex-wrap: wrap; }
+  .tp-app :is(.tp-card,.tp-page-head) :is(input,select,textarea) { max-inline-size:100%; }
+  .tp-register-stage .tp-auth-layout { padding: .75rem clamp(.625rem,3vw,1rem) 1.25rem; align-content:start; }
+  .tp-register-stage .tp-auth-layout > section.tp-auth-form-surface { padding:clamp(.3rem,1.7vw,.7rem); }
+  .tp-register-stage .tp-auth-form-surface > :is(header,form,.tp-question-heading) { padding-inline:clamp(.625rem,3.4vw,1.25rem); }
+  .signup-phases li { gap:.25rem; }
+  .tp-auth-form-surface .tp-level-select { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .tp-auth-form-surface .tp-level-btn { min-height:44px; }
+  .tp-auth-form-surface dd { min-width:0; }
+  .signup-exam-kind { max-inline-size:5rem; }
+}
+@media (max-height: 32rem) and (orientation: landscape) {
+  .tp-site-header, .tp-app .tp-topbar, .tp-register-stage .tp-auth-layout:has([data-step]) > .account-story { position:static; }
+}
+
+
+.study-paper-options {
+  margin: .45rem 0 0; padding-block: .35rem; border: 0; border-inline-start: 2px solid var(--tp-line);
+}
+@media (min-width:64rem) {
+  .tp-register-stage .tp-auth-layout:has([data-step]) .account-story { container-type: inline-size; padding:clamp(1.5rem,2.4vw,3rem); }
+  .tp-register-stage .tp-auth-layout:has([data-step]) .account-story h2 { font-size:clamp(1.8rem,13cqi,3.5rem); }
+}
+@media (max-width:30rem) {
+  .signup-exam-list .tp-exam-option { display:grid; grid-template-columns:1.1rem minmax(0,1fr); gap:.25rem .65rem; padding:.65rem; }
+  .signup-exam-kind { grid-column:2; max-inline-size:none; }
+  .tp-register-stage > header:not(.tp-site-header) .tp-brand { flex:1 1 6rem; min-width:0; }
+  .tp-register-stage > header:not(.tp-site-header) .tp-brand img { max-inline-size:100%; height:auto; }
+  .tp-auth-form-surface .tp-tabs { flex-wrap:wrap; }
+  .tp-auth-form-surface .tp-tab { flex:1 1 7rem; min-inline-size:0; white-space:normal; }
+}
+
+@media (max-width:40rem) {
+  .tp-public-site.tp-about-story-page { --page-gutter:1rem; }
+  .tp-about-story-page :is(.tp-about-hero,.about-route,.tp-about-section-heading,.tp-about-company,.tp-about-commitments) { grid-template-columns:minmax(0,1fr); }
+  .tp-about-story-page .tp-site-main > section > * { min-width:0; max-width:100%; }
+  .tp-auth-form-surface .tp-tabs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+}

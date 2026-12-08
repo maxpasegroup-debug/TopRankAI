@@ -1,6 +1,6 @@
 # Public exam directory
 
-The public catalogue combines a curated discovery registry with the existing **published** preparation catalogue. Discovery records never publish database exams, generate questions or enable unsupported registration choices.
+The public catalogue combines a curated discovery registry with the existing **published** preparation catalogue. Discovery records never publish database exams, generate questions or create daily-paper targets. Any listed entry can be saved as an exam goal at registration or in My exams.
 
 ## Scope
 - 181 curated records across 18 categories, plus published preparation entries not already represented. The current catalogue produces 182 unique entries.
@@ -16,7 +16,9 @@ Official authority references are secondary, explicitly external links opening a
 
 Search matches words in names, abbreviations, categories, states and available subjects. Category changes preserve search and state filters. Pagination resets on filter changes and retains filters on page changes. Search submissions scroll to results. The preparation filter shows only published preparation.
 
-The Prepare button passes a validated published exam to registration. Invalid or overview-only codes cannot create a selectable preparation option. Registration retains existing age rules, account validation and consent.
+Registration accepts every listed exam. Guide-only choices are saved in the learner’s profile. Published preparation targets carry their selected paper codes, with required components included automatically. Learners can select several optional programmes or papers. Each daily slot uses one configured paper and its question bank coverage. A guide-only account can add preparation later in My exams.
+
+Paper groupings follow the [JEE Advanced brochure](https://jeeadv.ac.in/documents/IBEnglish_2026.pdf), [UPSC examination schemes](https://www.upsc.gov.in/about-us/divisions/examination/), [SSC CGL notice](https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_adv_cgl_2026.pdf) and [IBPS PO selection process](https://www.ibps.in/index.php/management-trainees-xvi/).
 
 ## Source review, 7 December 2026
 Names and authority links start from the project's draft registry and are expanded from conducting bodies. Current dates and application status are deliberately not reproduced. Authority references are stored beside each record in src/data/exam-directory.ts.

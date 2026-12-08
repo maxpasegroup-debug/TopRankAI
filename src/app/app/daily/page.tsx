@@ -7,7 +7,7 @@ import { getPaperSchedule } from "@/server/platform/paper-schedule";
 import { EXAM_BREAK_MINUTES } from "@/shared/daily-workload";
 import { PrepareExamButton } from "@/components/platform/app/PrepareExamButton";
 import { requireAuth } from "@/server/auth/session";
-import { getCandidateExams, getSelectedExam, computeStreak } from "@/server/platform/candidate";
+import { partForSlot, getCandidateExams, getSelectedExam, computeStreak } from "@/server/platform/candidate";
 import { getActiveExam } from "@/server/platform/active";
 import { getProSubscription } from "@/server/platform/pro";
 import { getDailyHistory, readPaperMeta } from "@/server/platform/daily-exam";import { formatDate, formatDateTime, todayDate, levelLabel, percent, toNumber } from "@/server/platform/utils";
@@ -121,7 +121,7 @@ export default async function DailyExamsPage({ searchParams }: { searchParams: P
       <section className="tp-card tp-card-pad tp-mb-24">
         <h2 style={{ fontSize: 19 }}>Today’s papers</h2>
         <p className="tp-small tp-muted tp-mb-16">
-          Every paper is the complete official paper — the same question count, duration and marks as the real exam.
+          Selected papers rotate through your daily slots. A full mock follows the configured objective sections. When coverage is limited, you receive a shorter practice set.
           Allow {EXAM_BREAK_MINUTES} minutes after submitting each paper before the next sitting opens.
         </p>
         {schedule.map((sitting) => {
@@ -130,7 +130,7 @@ export default async function DailyExamsPage({ searchParams }: { searchParams: P
           const submitted = paper?.attempt?.status === "SUBMITTED";
           return <div key={sitting.slot} className="tp-list-item tp-row-between">
             <div>
-              <h3 style={{ fontSize: 16 }}>Paper {sitting.slot + 1} · {meta ? modeLabel[meta.mode] : "Full official mock"}</h3>
+              <h3 style={{ fontSize: 16 }}>Paper {sitting.slot + 1} · {meta ? modeLabel[meta.mode] : partForSlot(exam, day, sitting.slot)?.name ?? "Scheduled practice"}</h3>
               <p className="tp-xs tp-muted">{submitted ? "Submitted" : paper?.attempt ? "In progress" : sitting.available
                 ? "Ready to prepare" : `Planned for ${formatDateTime(sitting.startsAt)} IST`}</p>
             </div>

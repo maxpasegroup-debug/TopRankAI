@@ -1,3 +1,5 @@
+import { findRegistrationExam } from "@/shared/exam-directory";
+import { prisma } from "@/server/db";
 import { ExamPlanEditor } from "@/components/platform/app/ExamPlanEditor";
 import { requireAuth } from "@/server/auth/session";
 import { getCandidateExams } from "@/server/platform/candidate";
@@ -6,9 +8,13 @@ import { getRegistrationOptions } from "@/server/platform/public";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "My exams" };
 
-export default async function ExamPlanPage() {
+export default async function ExamPlanPage({ searchParams }: { searchParams: Promise<{ exam?: string }> }) {
   const user = await requireAuth();
-  const [exams, groups] = await Promise.all([getCandidateExams(user.id), getRegistrationOptions()]);
+  const [exams, groups, profile] = await Promise.all([getCandidateExams(user.id), getRegistrationOptions(),
+    prisma.studentProfile.findUnique({ where: { userId: user.id }, select: { examGoalCodes: true } }),
+  ]);
+  const requested = findRegistrationExam(groups, (await searchParams).exam);
+  const goals = groups.flatMap(group => group.exams).filter(exam => profile?.examGoalCodes.includes(exam.code) && !exams.some(target => target.examId === exam.id));
 
   return (
     <>
@@ -22,15 +28,19 @@ export default async function ExamPlanPage() {
 
       <ExamPlanEditor
         groups={groups}
+        initialSearch={requested?.shortName ?? requested?.name}
         currentYear={new Date().getFullYear()}
-        initial={exams.map((exam) => ({
+        initial={[...exams.map((exam) => ({
           examId: exam.examId,
           examName: exam.name,
-          partCode: exam.part?.code,
+          partCodes: exam.parts.map(part => part.code),
           level: exam.level,
           targetYear: exam.targetYear,
           dailyMinutes: exam.dailyMinutes,
-        }))}
+        })), ...goals.map(exam => ({
+          examId: exam.id, examName: exam.name, partCodes: exam.parts.map(paper => paper.code),
+          level: "INTERMEDIATE" as const, targetYear: new Date().getFullYear() + 1, dailyMinutes: 45,
+        }))]}
       />
     </>
   );
