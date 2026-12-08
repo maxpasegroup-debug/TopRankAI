@@ -8,7 +8,7 @@ import { PasswordInput } from "@/components/platform/auth/PasswordInput";
 import { LogoMark } from "@/components/platform/Logo";
 import { toast } from "@/components/platform/AppToaster";
 import { ImageDropzone } from "@/components/platform/ImageDropzone";
-import { registerCandidate } from "@/server/actions/auth";
+import { registerCandidate, requestRegistrationCode } from "@/server/actions/auth";
 import { educationStages, indianStates, languages } from "@/shared/india";
 import { districtsFor } from "@/shared/india-districts";
 
@@ -81,7 +81,7 @@ const prompts: Record<Step, { question: string; detail: string }> = {
   photo: { question: "Add a profile picture?", detail: "Optional. A clear square photo works best. You can add one later." },
   exams: { question: "Which exams are you preparing for?", detail: "Choose every exam you want a daily paper for. You can change this later." },
   plan: { question: "How hard should each exam push you?", detail: "Each level sets how many full papers you get a day and a daily study target." },
-  review: { question: "Does this look right?", detail: "Check your details, accept the terms, and I will create your workspace." },
+  review: { question: "Does this look right?", detail: "Check your details and accept the terms. We will email a verification code before creating your account." },
 };
 
 export function RegisterConversation({ groups, currentYear, initialExam }: { groups: Group[]; currentYear: number; initialExam?: RegistrationExam }) {
@@ -92,6 +92,23 @@ export function RegisterConversation({ groups, currentYear, initialExam }: { gro
   const [error, setError] = useState("");
   const [openGroup, setOpenGroup] = useState<string | null>(groups.find(group => group.exams.some(exam => exam.id === initialExam?.id))?.slug ?? groups[0]?.slug ?? null);
   const [account, setAccount] = useState({ name: "", email: "", password: "", confirm: "", phone: "" });
+  const [verification, setVerification] = useState<{email:string;challenge:string} | null>(null);
+  const [code, setCode] = useState("");
+  const [remaining, setRemaining] = useState(0);
+  const [resendAt, setResendAt] = useState(0);
+  const normalizedEmail = account.email.trim().toLowerCase();
+  const awaitingCode = verification?.email === normalizedEmail;
+  useEffect(() => {
+    if (!resendAt) return;
+    const tick = () => {
+      const seconds = Math.max(0, Math.ceil((resendAt - Date.now()) / 1000));
+      setRemaining(seconds);
+      if (!seconds) setResendAt(0);
+    };
+    tick();
+    const timer = window.setInterval(tick, 1000);
+    return () => window.clearInterval(timer);
+  }, [resendAt]);
   const [profile, setProfile] = useState({
     dateOfBirth: "",
     gender: "PREFER_NOT_TO_SAY",
@@ -188,12 +205,30 @@ export function RegisterConversation({ groups, currentYear, initialExam }: { gro
     next();
   }
 
+  function emailCode() {
+    setError("");
+    startTransition(async () => {
+      try {
+        const result = await requestRegistrationCode(normalizedEmail);
+        if (!result.ok) {setError(result.message); return;}
+        setVerification({email:normalizedEmail,challenge:result.challenge});
+        setCode("");
+        setRemaining(60);
+        setResendAt(Date.now() + 60_000);
+      } catch {
+        setError("We could not send the email. Check your connection and try again.");
+      }
+    });
+  }
+
   function createAccount() {
     const issue = problem();
     if (issue) {
       setError(issue);
       return;
     }
+    if (!awaitingCode || !verification) { emailCode(); return; }
+    if (!/^[0-9]{6}$/.test(code)) { setError("Enter the six-digit code from your email."); return; }
     const toastId = toast.loading("Creating your account…");
     startTransition(async () => {
       try {
@@ -218,7 +253,7 @@ export function RegisterConversation({ groups, currentYear, initialExam }: { gro
             targetYear: item.targetYear,
             dailyMinutes: item.dailyMinutes,
           })),
-        });
+        }, { challenge: verification.challenge, code });
         if (!result.ok) {
           setError(result.message);
           toast.error(result.message, { id: toastId });
@@ -650,6 +685,13 @@ export function RegisterConversation({ groups, currentYear, initialExam }: { gro
           </div>
         ) : null}
 
+        {step === "review" && awaitingCode ? <div className="grid gap-2 border-t border-line pt-3">
+          <p role="status" className="text-sm text-muted">We sent a code to <strong>{normalizedEmail}</strong>. It expires in 10 minutes.</p>
+          <label className="tp-field"><span className="tp-label">Email verification code</span>
+            <input className="tp-input" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required value={code} onChange={event => setCode(event.target.value.replace(/\D/g, ""))} />
+          </label>
+          <button type="button" className="tp-text-link justify-self-start" disabled={pending || remaining > 0} onClick={emailCode}>{remaining ? "Resend in " + remaining + "s" : "Resend code"}</button>
+        </div> : null}
         {error ? <p id="registration-error" role="alert" className="tp-form-error">{error}</p> : null}
         <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
           {index > 0 ? (
@@ -674,7 +716,7 @@ export function RegisterConversation({ groups, currentYear, initialExam }: { gro
 
             {step === "review" ? (
               <button type="button" className="tp-btn tp-btn-lg" onClick={createAccount} disabled={pending || uploading || !accepted}>
-                {pending ? "Creating account…" : "Create my account"} {pending ? null : <Icon name="check" size={16} />}
+                {pending ? (awaitingCode ? "Creating account..." : "Sending code...") : (awaitingCode ? "Verify and create account" : "Send verification code")} {pending ? null : <Icon name="check" size={16} />}
               </button>
             ) : (
               <button type="submit" className="tp-btn" disabled={pending || uploading}>

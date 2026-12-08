@@ -1,0 +1,558 @@
+.exam-hero {
+  --masthead-size: 81px;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: minmax(min-content, 1fr) auto;
+  min-height: calc(100vh - var(--masthead-size));
+  min-height: calc(100dvh - var(--masthead-size));
+  background:
+    radial-gradient(
+      ellipse at 87% 63%,
+      color-mix(in srgb, #c58e9d 24%, transparent),
+      transparent 55%
+    ),
+    radial-gradient(
+      ellipse at 64% 20%,
+      color-mix(in srgb, #e8b971 19%, transparent),
+      transparent 40%
+    ),
+    var(--tp-bg);
+}
+.exam-hero-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.3fr);
+  align-items: center;
+  gap: clamp(24px, 4vw, 88px);
+  padding: clamp(30px, 5vh, 80px) var(--page-gutter);
+}
+.exam-family-intro h1 {
+  margin: 16px 0 0;
+  font: 620 clamp(52px, 5.2vw, 100px) / 1.03 var(--tp-display);
+  letter-spacing: -0.043em;
+}
+.exam-family-intro h1 em {
+  display: inline-block;
+  font:
+    italic 1.04em/1.1 Georgia,
+    serif;
+  color: var(--tp-brand);
+}
+.exam-family-intro > p {
+  max-width: 44ch;
+  line-height: 1.7;
+  font-size: clamp(15px, 1.08vw, 20px);
+  color: var(--tp-muted);
+  margin: 20px 0;
+}
+.exam-family-intro .goals-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: clamp(17px, 2vw, 33px);
+  margin: 24px 0;
+}
+.hero-inventory {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 22px;
+  margin: clamp(24px, 4vh, 44px) 0 0;
+  padding: 16px 0 0;
+  border-top: 1px solid var(--tp-line);
+  width: fit-content;
+}
+.hero-inventory div {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  flex-direction: row-reverse;
+}
+.hero-inventory dt {
+  font-size: 13px;
+  color: var(--tp-muted);
+}
+.hero-inventory dd {
+  margin: 0;
+  color: var(--tp-brand);
+  font: 650 clamp(20px, 1.85vw, 32px) / 1 var(--tp-display);
+}
+.family-picker-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--tp-ink);
+  margin: 0 4px 16px;
+}
+.family-picker-label span {
+  font-size: 12px;
+  font-weight: 450;
+  color: var(--tp-muted);
+}
+.portrait-gallery {
+  position: relative;
+  display: flex;
+  gap: clamp(4px, 0.55vw, 14px);
+  height: clamp(295px, min(30vw, 52dvh), 550px);
+}
+.portrait-pill {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  flex: 1 1 0%;
+  min-width: 0;
+  border: 1px solid color-mix(in srgb, var(--dye) 27%, transparent);
+  border-radius: 999px;
+  color: var(--dye);
+  background:
+    radial-gradient(ellipse at 25% 5%, #fff8, transparent 52%),
+    linear-gradient(
+      160deg,
+      var(--wash),
+      color-mix(in srgb, var(--wash) 62%, white)
+    );
+  box-shadow:
+    inset 0 1px 1px #fff9,
+    0 15px 28px -22px var(--dye);
+  transition:
+    flex-grow 0.42s cubic-bezier(0.22, 0.8, 0.24, 1),
+    border-radius 0.36s,
+    box-shadow 0.32s;
+}
+.portrait-trigger {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) clamp(67px, 6.4vw, 105px);
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.portrait-trigger::before {
+  content: "";
+  position: absolute;
+  left: 13%;
+  top: 7%;
+  width: 73%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid #ffffff72;
+  box-shadow: 0 0 0 12px #ffffff1f;
+}
+.portrait-art {
+  align-self: stretch;
+  position: relative;
+  display: block;
+  min-height: 0;
+  overflow: hidden;
+}
+.portrait-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  transform-origin: center bottom;
+  transition: transform 0.4s;
+}
+.portrait-caption {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  padding: 12px 1px 0;
+  background: linear-gradient(145deg, #ffffff88, #ffffff24);
+  border-top: 1px solid #ffffff95;
+}
+.portrait-caption strong {
+  font: 670 clamp(12px, 1.05vw, 20px) / 1.2 var(--tp-display);
+}
+.portrait-pill:focus-within {
+  outline: 2px solid var(--tp-brand);
+  outline-offset: 3px;
+}
+.portrait-trigger:focus-visible {
+  outline-offset: -4px;
+}
+.portrait-pill[data-open="true"] {
+  flex-grow: 4.6;
+  border-radius: clamp(20px, 2.4vw, 42px);
+  box-shadow:
+    inset 0 1px 0 #fffb,
+    0 22px 35px -22px var(--dye);
+}
+.portrait-pill[data-open="true"] .portrait-trigger {
+  width: 34%;
+  grid-template-rows: minmax(0, 1fr) 62px;
+}
+.portrait-pill[data-open="true"] .portrait-caption {
+  justify-content: center;
+  padding: 0;
+  gap: 4px;
+}
+.portrait-pill[data-open="true"] .portrait-art img {
+  transform: scale(1.05);
+}
+.family-opportunities {
+  position: absolute;
+  inset: 0 0 0 34%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(28px, 2.4vw, 42px) clamp(12px, 1.1vw, 23px) 12px;
+  color: #321c27;
+  background: linear-gradient(145deg, #fff6, #fff8);
+  border-left: 1px solid #fff8;
+  animation: opportunity-in 0.32s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+.family-opportunities[hidden] {
+  display: none;
+}
+.exam-hero .family-opportunities h2 {
+  color: inherit;
+  margin: 0 0 8px;
+  font: 620 clamp(16px, 1.3vw, 25px) / 1.12 var(--tp-display);
+  letter-spacing: -0.025em;
+}
+.family-close {
+  position: absolute;
+  right: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.opportunity-links {
+  display: grid;
+}
+.opportunity-links a,
+.family-study {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  justify-content: space-between;
+  min-height: 45px;
+  color: inherit;
+  border-bottom: 1px solid #41222e29;
+  padding: 6px 0;
+}
+.opportunity-links strong,
+.opportunity-links small {
+  display: block;
+}
+.opportunity-links strong {
+  font-size: clamp(12px, 0.93vw, 16px);
+}
+.opportunity-links small {
+  font-size: clamp(11px, 0.77vw, 14px);
+  line-height: 1.3;
+  color: #544048;
+}
+.opportunity-links svg,
+.family-study svg {
+  flex: none;
+}
+.family-study {
+  width: 100%;
+  border: 0;
+  color: var(--dye);
+  background: transparent;
+  text-align: left;
+  font-size: clamp(12px, 0.9vw, 15px);
+  font-weight: 700;
+  cursor: pointer;
+}
+@keyframes opportunity-in {
+  from {
+    opacity: 0.35;
+    translate: 8px 0;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+.exam-marquee {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  width: 100%;
+  align-self: end;
+  background: #381626;
+  color: #fff4f7;
+  border-block: 1px solid #93556f;
+  min-height: 64px;
+  padding-inline: var(--page-gutter);
+}
+.exam-marquee-label,
+.exam-marquee-control,
+.exam-marquee-list a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  flex-shrink: 0;
+  color: inherit;
+}
+.exam-marquee-label {
+  gap: 9px;
+  align-self: center;
+  padding-right: 16px;
+  border-right: 1px solid #ffffff42;
+  font-size: 13px;
+  font-weight: 680;
+}
+.exam-marquee-viewport {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  flex: 1;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 15px,
+    #000 calc(100% - 15px),
+    transparent
+  );
+}
+.exam-marquee-viewport::-webkit-scrollbar {
+  display: none;
+}
+.exam-marquee-list {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+}
+.exam-marquee-list a {
+  gap: clamp(13px, 1.2vw, 23px);
+  padding-left: clamp(13px, 1.2vw, 23px);
+  font-size: 14px;
+  font-weight: 560;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+.exam-marquee-list a::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  rotate: 45deg;
+  background: #e6a8bc;
+  flex: none;
+}
+.exam-marquee-control {
+  min-width: 44px;
+  align-self: center;
+  border: 1px solid #ffffff52;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  margin-left: 10px;
+}
+.ticker-pause {
+  display: block;
+  width: 9px;
+  height: 10px;
+  border-inline: 3px solid currentColor;
+}
+.exam-marquee :is(a, button):focus-visible {
+  outline-color: white;
+  outline-offset: -3px;
+}
+@media (hover: hover) {
+  .opportunity-links a:hover strong,
+  .family-study:hover,
+  .exam-marquee :is(a, button):hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+@media (min-width: 900px) and (max-width: 1120px) {
+  .exam-hero-stage {
+    grid-template-columns: minmax(0, 0.73fr) minmax(0, 1.45fr);
+    gap: 23px;
+  }
+  .exam-family-intro h1 {
+    font-size: clamp(44px, 5vw, 58px);
+  }
+  .portrait-gallery {
+    height: clamp(300px, 36vw, 365px);
+  }
+  .family-opportunities {
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 899px) {
+  .exam-hero {
+    --masthead-size: 69px;
+  }
+  .exam-hero-stage {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    gap: clamp(21px, 4vh, 52px);
+    padding-block: clamp(22px, 3.6vh, 48px);
+  }
+  .exam-family-intro h1 {
+    font-size: clamp(43px, 6.5vw, 64px);
+    margin-top: 8px;
+  }
+  .exam-family-intro > p {
+    max-width: 57ch;
+    margin: 12px 0;
+    line-height: 1.55;
+  }
+  .exam-family-intro .goals-actions {
+    margin: 14px 0;
+  }
+  .hero-inventory {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .hero-inventory dd {
+    font-size: 19px;
+  }
+  .family-picker-label {
+    margin: 0 0 9px;
+  }
+  .portrait-gallery {
+    height: clamp(173px, min(41vw, 27dvh), 282px);
+  }
+  .portrait-trigger {
+    grid-template-rows: minmax(0, 1fr) clamp(48px, 8vw, 66px);
+  }
+  .portrait-caption {
+    padding-top: 7px;
+    gap: 4px;
+  }
+  .portrait-caption svg {
+    width: 17px;
+    height: 17px;
+  }
+  .portrait-caption strong {
+    font-size: clamp(10px, 2.7vw, 14px);
+  }
+  .portrait-gallery[data-open="true"] {
+    min-height: 235px;
+  }
+  .portrait-gallery[data-open="true"] .portrait-pill:not([data-open="true"]) {
+    display: none;
+  }
+  .portrait-pill[data-open="true"] .portrait-trigger {
+    grid-template-rows: minmax(0, 1fr) 44px;
+    width: 34%;
+  }
+  .family-opportunities {
+    padding: 15px clamp(14px, 4.7vw, 36px);
+    inset-inline-start: 34%;
+  }
+  .family-opportunities h2 {
+    font-size: 18px;
+    padding-right: 17px;
+  }
+  .family-close {
+    width: 44px;
+    height: 44px;
+  }
+  .family-study {
+    min-height: 44px;
+  }
+  .exam-marquee {
+    min-height: 52px;
+    padding-inline: var(--page-gutter);
+  }
+  .exam-marquee-label {
+    font-size: 12px;
+    padding-right: 9px;
+    gap: 4px;
+  }
+  .exam-marquee-control {
+    margin-left: 4px;
+  }
+}
+@media (max-width: 380px) {
+  .family-picker-label span {
+    max-width: 20ch;
+    text-align: right;
+  }
+  .exam-family-intro > p {
+    font-size: 14px;
+  }
+}
+@media (max-width: 600px) and (max-height: 740px) {
+  .exam-hero-stage {
+    padding-block: 12px;
+    gap: 12px;
+  }
+  .family-picker-label span {
+    display: none;
+  }
+  .exam-family-intro h1 {
+    font-size: clamp(34px, 9.8vw, 40px);
+    margin-top: 4px;
+  }
+  .exam-family-intro > p {
+    margin: 8px 0;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .exam-family-intro .goals-actions {
+    margin: 8px 0;
+    gap: 12px;
+  }
+  .exam-family-intro .tp-btn {
+    padding-inline: 14px;
+  }
+  .portrait-gallery {
+    height: clamp(134px, 26dvh, 158px);
+  }
+  .portrait-gallery[data-open="true"] {
+    min-height: 235px;
+  }
+}
+@media (max-width: 350px) and (max-height: 620px) {
+  .exam-hero-stage {
+    padding-block: 8px;
+  }
+  .hero-inventory {
+    display: none;
+  }
+  .exam-family-intro .goals-actions {
+    gap: 9px;
+  }
+  .exam-family-intro .goals-actions a {
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .portrait-pill,
+  .portrait-art img,
+  .family-opportunities {
+    transition: none;
+    animation: none;
+  }
+  .portrait-pill[data-open="true"] .portrait-art img {
+    transform: none;
+  }
+  .exam-marquee-list[aria-hidden="true"],
+  .exam-marquee-control {
+    display: none;
+  }
+}

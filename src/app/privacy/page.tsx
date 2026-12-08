@@ -1,90 +1,145 @@
 import Link from "next/link";
-import { PublicShell } from "@/components/platform/PublicShell";
-import { ACCOUNT_OPERATING_ENTITY, ACCOUNT_POLICY_VERSION } from "@/shared/account-policy";
+import {
+  LegalDocument,
+  type PolicySection,
+} from "@/components/platform/LegalDocument";
+import { company, contactEmail } from "@/shared/company";
 
 export const metadata = {
-  title: "Privacy notice",
-  description: "What data TopRank AI stores, why it is stored, and how to exercise your rights.",
+  title: "Privacy policy",
+  description:
+    "How TopRank AI uses account and preparation data, and how to contact us about access, corrections or deletion.",
 };
 
-const sections: { title: string; body: string[] }[] = [
+const sections: PolicySection[] = [
   {
-    title: "1. What we collect",
-    body: [
-      "Account details: name, email, password hash, and optionally a phone number and profile picture URL.",
-      "Profile details you provide during registration: date of birth, gender, state, city, education stage and preferred language.",
-      "Preparation data: selected exams, per-exam preparation level, daily study time, attempts, answers, topic progress, revision items, goals and achievements.",
-      "Operational data: session records, audit events for account actions, notification records, and AI usage logs containing the operation, model, latency and success state.",
-    ],
+    id: "account-data",
+    title: "Account and profile",
+    content: (
+      <>
+        <p>
+          {company.name} uses your name, email and sign-in credentials to create
+          and protect your account. We store a password hash. Depending on how
+          you register, you may also provide a phone number, date of birth or
+          age band, location, gender, education stage, language or profile
+          image. Your profile and exam selections help set up your study
+          workspace.
+        </p>
+        <p>
+          We record the country, age band, policy versions and time of account
+          consent. Self-registration is for adults aged 18 or older. Where a
+          verified guardian route is available, we also keep the authorisation
+          information needed to link the guardian and learner and record
+          withdrawal.
+        </p>
+      </>
+    ),
   },
   {
-    title: "2. Why we store it",
-    body: [
-      "To assemble a daily paper for your exam and level, and to score it deterministically.",
-      "To track syllabus progress, revision due dates and readiness analytics for your account.",
-      "To keep the platform secure: sessions, rate limiting and audit events.",
-      "To monitor AI reliability and cost through usage logs. Prompts are not resold.",
-    ],
+    id: "study-data",
+    title: "Practice, progress and credits",
+    content: (
+      <p>
+        We use your exam targets, answers, attempt times, topic progress and
+        revision history to build papers, calculate scores and recommend what to
+        revise. We keep goals and achievements so you can return to them. If you
+        use the wallet, we record your plan, demo transactions, dates and
+        balance so you can track your credits.
+      </p>
+    ),
   },
   {
-    title: "3. What we do not do",
-    body: [
-      "We do not publish your individual results or rank you against other candidates.",
-      "We do not sell personal data.",
-      "We do not use AI to decide your objective score.",
-    ],
+    id: "technology",
+    title: "Cookies and service providers",
+    content: (
+      <>
+        <p>
+          A session cookie keeps you signed in. A separate preference cookie and
+          browser storage remember your Light or Dark theme. Session records,
+          notifications and account audit events help us deliver the service,
+          investigate problems and protect accounts.
+        </p>
+        <p>
+          Hosting and database providers process information needed to run the
+          platform. We use Resend to deliver account verification codes and
+          password reset links to the email address you provide. When you email
+          support, we use your email address, message and any attachments to
+          understand the issue and reply. Please leave passwords, verification
+          codes and payment credentials out of support messages.
+        </p>
+      </>
+    ),
   },
   {
-    title: "4. AI processing",
-    body: [
-      "When AI features are enabled, the minimum context needed for the task is sent to the configured provider (Google Gemini). For feedback, that context is the already-calculated result and your weakest subjects and topics — not your password, phone number or email.",
-      "When AI features are unavailable, these tasks are completed with deterministic rules.",
-    ],
+    id: "ai",
+    title: "EVA and AI-assisted study",
+    content: (
+      <p>
+        When an AI feature is enabled, we send Google Gemini the context needed
+        for that task, such as a question, a topic or a summary of your practice
+        performance. We record the operation, model, response time and success
+        state to monitor reliability and usage. Objective scores are calculated
+        from the marking rules. We do not sell personal data.
+      </p>
+    ),
   },
   {
-    title: "5. Retention and your rights",
-    body: [
-      "Account and preparation data are retained while your account is active. You may request access, correction or deletion.",
-      "Signed-in candidates can raise a privacy request from the account area. You can also write to privacy@toprank.ai with your registered email.",
-      "Some records may be retained where required for security, fraud prevention or legal obligations.",
-    ],
+    id: "retention",
+    title: "Retention and sharing",
+    content: (
+      <p>
+        We keep your account and preparation history while your account is
+        active so you can resume study. Some records may need to be retained for
+        security, dispute resolution or legal obligations. Your individual
+        results are private by default. If you enable a sharing feature, the
+        information you choose to share becomes available to its intended
+        audience.
+      </p>
+    ),
   },
   {
-    title: "6. Children",
-    body: [
-      "Self-registration in this build is limited to candidates aged 18 and over. Accounts for younger candidates require verified guardian consent, which is not enabled in this build.",
-    ],
+    id: "requests",
+    title: "Your choices and privacy requests",
+    content: (
+      <>
+        <p>
+          You can request access to your data, correction of inaccurate details,
+          deletion, or help with a privacy concern. If you are signed in, open{" "}
+          <Link className="tp-link" href="/account/privacy-requests">
+            account privacy requests
+          </Link>{" "}
+          to submit a request and follow its progress. You can also manage or
+          withdraw account consent from{" "}
+          <Link className="tp-link" href="/account/consent">
+            your consent settings
+          </Link>
+          . Withdrawal ends access to features that depend on that consent.
+        </p>
+        <p>
+          If you cannot sign in, or want to raise a grievance, email{" "}
+          <a
+            className="tp-link"
+            href={contactEmail("Privacy request or grievance")}
+          >
+            {company.email}
+          </a>{" "}
+          or write to the mailing address below. Identify the account, describe
+          the change or response you need, and include any earlier request
+          reference. We may need to verify your identity or guardian authority
+          before sharing or changing account information.
+        </p>
+      </>
+    ),
   },
 ];
 
 export default function PrivacyPage() {
   return (
-    <PublicShell className="tp-reading-page">
-      <section className="tp-section">
-        <div className="tp-shell tp-reading-layout">
-          <span className="tp-eyebrow">Legal</span>
-          <h1 style={{ fontSize: "clamp(30px, 4vw, 44px)", letterSpacing: "-0.035em", margin: "14px 0 10px" }}>Privacy notice</h1>
-          <p className="tp-small tp-muted">Policy version {ACCOUNT_POLICY_VERSION} · Operated by {ACCOUNT_OPERATING_ENTITY}</p>
-
-          <div className="tp-stack tp-gap-28 tp-mt-32">
-            {sections.map((section) => (
-              <section key={section.title}>
-                <h2 style={{ fontSize: 21, marginBottom: 10 }}>{section.title}</h2>
-                <div className="tp-stack tp-gap-10">
-                  {section.body.map((paragraph) => (
-                    <p className="tp-small tp-muted" style={{ lineHeight: 1.75 }} key={paragraph}>{paragraph}</p>
-                  ))}
-                </div>
-              </section>
-            ))}
-          </div>
-
-          <div className="tp-note tp-mt-32">
-            <strong>Contact.</strong> Privacy requests: <a className="tp-link" href="mailto:privacy@toprank.ai">privacy@toprank.ai</a>.
-            General support is available through the <Link className="tp-link" href="/contact">contact page</Link>.
-          </div>
-        </div>
-      </section>
-    </PublicShell>
+    <LegalDocument
+      title="Privacy policy"
+      introduction="Learn what information we use when you prepare for an exam, who processes it and how to reach us about your data."
+      sections={sections}
+      related={{ href: "/terms", label: "Read the terms and conditions" }}
+    />
   );
 }

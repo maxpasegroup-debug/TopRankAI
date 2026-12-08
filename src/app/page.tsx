@@ -1,3 +1,4 @@
+import { examHref } from "@/shared/exam-directory";
 import { PathwayHero } from "@/components/platform/PathwayHero";
 import { ExamSymbol } from "@/components/platform/ExamIdentity";
 import Link from "next/link";
@@ -66,6 +67,31 @@ function collection(slug: string) {
   return "Professional & specialist routes";
 }
 
+const marqueeLeaders: Record<string, string> = {
+  JEE_MAIN: "JEE Main",
+  NEET: "NEET UG",
+  KERALA_PSC: "Kerala PSC",
+  NDA: "NDA & NA",
+  UPSC_CSE: "UPSC CSE",
+  SSC_CGL: "SSC CGL",
+  IBPS_PO: "IBPS PO",
+  CUET: "CUET UG",
+  GATE: "GATE",
+  CAT: "CAT",
+  RRB_NTPC: "RRB NTPC",
+  CLAT: "CLAT UG",
+  JEE_ADVANCED: "JEE Advanced",
+  CTET: "CTET",
+  AFCAT: "AFCAT",
+  SBI_PO: "SBI PO",
+  TNPSC: "TNPSC",
+  UGC_NET: "UGC NET",
+  IIT_JAM: "IIT JAM",
+  NEET_PG: "NEET PG",
+  SSC_CHSL: "SSC CHSL",
+  APPSC: "APPSC",
+};
+
 export default async function HomePage() {
   const [stats, directory, viewer] = await Promise.all([
     getPlatformStats(),
@@ -83,6 +109,18 @@ export default async function HomePage() {
     : workspace
       ? "Open workspace"
       : "Start preparing";
+  const byCode = new Map(directory.exams.map((exam) => [exam.code, exam]));
+  const marqueeExams = [
+    ...Object.entries(marqueeLeaders)
+      .filter(([code]) => byCode.has(code))
+      .map(([code, label]) => ({ label, href: examHref(code) })),
+    ...directory.exams
+      .filter((exam) => !(exam.code in marqueeLeaders))
+      .map((exam) => ({
+        label: exam.preparation?.shortName ?? exam.name,
+        href: examHref(exam.code),
+      })),
+  ];
   const groups = new Map<string, typeof directory.categories>();
   for (const category of directory.categories) {
     const title = collection(category.slug);
@@ -93,7 +131,12 @@ export default async function HomePage() {
   return (
     <PublicShell className="tp-home-next">
       <div className="tp-new-landing">
-        <PathwayHero startHref={startHref} startLabel={startLabel} />
+        <PathwayHero
+          startHref={startHref}
+          startLabel={startLabel}
+          exams={marqueeExams}
+          categoryCount={directory.categories.length}
+        />
         <section
           className="qualification-route page-pad"
           aria-labelledby="journey-title"

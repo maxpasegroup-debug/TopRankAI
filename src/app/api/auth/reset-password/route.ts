@@ -1,3 +1,4 @@
+import { limitAccountEmail } from "@/server/auth/email-limits";
 import { apiOk, getRequestId, handleApiError } from "@/server/api/responses";
 import { resetPasswordSchema } from "@/server/auth/validation";
 import { resetPassword } from "@/server/auth/recovery";
@@ -7,9 +8,12 @@ import { AuthThrottleError, enforceAuthIdentityRateLimit, enforceAuthRateLimit, 
 export async function POST(request: Request) {
   const id = getRequestId(request);
   try {
-    requireAuthOrigin(request); await enforceAuthRateLimit("login");
+    requireAuthOrigin(request);
+    const postgresLimits = process.env.AUTH_EMAIL_RATE_LIMIT_STORE === "postgres";
+    if (!postgresLimits) await enforceAuthRateLimit("login");
     const body = resetPasswordSchema.parse(await readAuthJson(request));
-    await enforceAuthIdentityRateLimit("login", request, "reset:" + hashSessionToken(body.token));
+    if (postgresLimits) await limitAccountEmail("reset", hashSessionToken(body.token));
+    else await enforceAuthIdentityRateLimit("login", request, "reset:" + hashSessionToken(body.token));
     const response = apiOk(await resetPassword(body.token, body.password), id, { headers: { "Cache-Control": "no-store" } });
     response.cookies.set(SESSION_COOKIE, "", { ...sessionCookieOptions(new Date(0)), maxAge: 0 });
     return response;

@@ -7,7 +7,6 @@ import { getUnreadNotificationCount } from "@/server/platform/notifications";
 import { requireAuth } from "@/server/auth/session";
 import { getCandidateExams } from "@/server/platform/candidate";
 import { getActiveExam } from "@/server/platform/active";
-import { RevealProvider } from "@/components/platform/RevealProvider";
 
 export const dynamic = "force-dynamic";
 
@@ -25,18 +24,15 @@ export default async function CandidateLayout({ children }: { children: React.Re
   const unread = await getUnreadNotificationCount(user.id);
 
   return (
-    <>
-      <AppShell
-        user={{ name: user.name, email: user.email, avatarUrl: user.avatarUrl ?? null }}
-        exams={exams.map((exam) => ({ code: exam.code, label: exam.shortName ?? exam.name, level: exam.level }))}
-        activeCode={active?.code ?? null}
-        unread={unread}
-        pro={mockMonthlyActive(subscription)}
-        planName={mockMonthlyActive(subscription) ? planForSubscription(subscription).name : null}
-      >
-        {children}
-      </AppShell>
-      <RevealProvider />
-    </>
+    <AppShell
+      user={{ name: user.name, email: user.email, avatarUrl: user.avatarUrl ?? null }}
+      exams={exams.map((exam) => ({ code: exam.code, label: exam.shortName ?? exam.name, level: exam.level }))}
+      activeCode={active?.code ?? null}
+      unread={unread}
+      pro={mockMonthlyActive(subscription)}
+      planName={mockMonthlyActive(subscription) ? planForSubscription(subscription).name : null}
+    >
+      {children}
+    </AppShell>
   );
 }

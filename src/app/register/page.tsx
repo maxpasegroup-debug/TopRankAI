@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { accountEmailAvailable } from "@/server/auth/recovery";
 import { findRegistrationExam } from "@/shared/exam-directory";
 import { AuthIntro } from "@/components/platform/auth/AuthIntro";
 import { SiteHeader } from "@/components/platform/SiteHeader";
@@ -19,7 +21,8 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
     if (user.requiresLegalConsent || user.role === "PARENT") redirect("/account/consent");
     redirect(user.role === "PLATFORM_ADMIN" ? "/admin" : "/app");
   }
-  const groups = await getRegistrationOptions();
+  const emailReady = accountEmailAvailable();
+  const groups = emailReady ? await getRegistrationOptions() : [];
   const { exam } = await searchParams;
   const initialExam = findRegistrationExam(groups, typeof exam === "string" ? exam : undefined);
 
@@ -29,7 +32,13 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
 
       <main className="tp-auth-main tp-auth-layout" id="main">
         <AuthIntro />
-        <RegisterConversation groups={groups} currentYear={new Date().getFullYear()} initialExam={initialExam} />
+        {emailReady ? <RegisterConversation groups={groups} currentYear={new Date().getFullYear()} initialExam={initialExam} /> :
+          <section className="tp-auth-form-surface p-7">
+            <h1 className="text-3xl font-semibold text-ink">Registration is temporarily unavailable</h1>
+            <p className="my-5 max-w-[48ch] text-base leading-7 text-muted">Email verification is currently offline. Please try again later or contact learner support.</p>
+            <div className="flex flex-wrap items-center gap-5"><Link className="tp-btn" href="/contact">Contact support</Link><Link className="tp-text-link" href="/login">Sign in to an existing account</Link></div>
+          </section>}
+
       </main>
 
       <p className="px-[clamp(16px,4vw,34px)] pb-8 text-center text-[11.5px] text-faint">

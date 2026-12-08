@@ -1,4 +1,5 @@
 import { createCipheriv, createDecipheriv, randomBytes, randomUUID } from "node:crypto";
+import { company } from "@/shared/company";
 import { z } from "zod";
 import { prisma } from "@/server/db";
 import { Prisma } from "@/generated/prisma/client";
@@ -23,6 +24,10 @@ export function readRecoveryConfig(): DeliveryConfig {
     return { key, apiKey: process.env.RESEND_API_KEY!, from: process.env.AUTH_EMAIL_FROM!, appUrl: url.origin };
   } catch { throw unavailable(); }
 }
+export function accountEmailAvailable() {
+  try { readRecoveryConfig(); return true; } catch { return false; }
+}
+
 export function encryptRecoveryPayload(value: { email: string; token: string }, id: string, key: Buffer) {
   const iv = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -75,7 +80,7 @@ export async function deliverPasswordRecoveries(limit = 5, config = readRecovery
       if (hashSessionToken(payload.token) !== row.tokenHash || row.expiresAt.getTime() <= Date.now()) throw new Error();
       const response = await transport("https://api.resend.com/emails", { method: "POST", redirect: "error", signal: AbortSignal.timeout(5000),
         headers: { authorization: "Bearer " + config.apiKey, "content-type": "application/json", "Idempotency-Key": "toprank-recovery-" + row.id },
-        body: JSON.stringify({ from: config.from, to: [payload.email], subject: "Reset your TopRank AI password",
+        body: JSON.stringify({ from: config.from, to: [payload.email], reply_to: company.email, subject: "Reset your TopRank AI password",
           text: "Use this link within 30 minutes to reset your password: " + config.appUrl + "/reset-password#token=" + payload.token + "\nIf you did not request this, you can ignore this email." }) });
       await response.body?.cancel();
       if (!response.ok) throw new Error();

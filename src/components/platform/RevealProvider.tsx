@@ -3,63 +3,190 @@
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 
-/**
- * Progressive reveal for elements marked with data-reveal.
- *
- * GSAP is loaded lazily so the first paint never waits on it. If the reduced
- * motion preference is set, or the animation library fails to load, content
- * stays fully visible and only a subtle CSS fade is applied.
- */
+const surfaces = [
+  ".portrait-pill",
+  ".family-browser",
+  ".studio-sheet",
+  ".eva-chat",
+  ".tp-directory-entry",
+  ".tp-guide-stages",
+  ".tp-about-mission",
+  ".tp-about-vision",
+  ".about-goals",
+  ".wallet-plan",
+  ".wallet-packs",
+  ".tp-workspace-shortcuts a",
+  ".tp-stat",
+  ".tp-daily-card",
+  ".tp-page .tp-card",
+  ".tp-demo-workspace",
+  ".tp-admin-card",
+].join(",");
+
+const entries = [
+  "[data-reveal]",
+  "[data-enter]",
+  "main h1",
+  "main h2",
+  ".index-columns nav a",
+  ".route-line > li",
+  ".tp-directory-entry",
+  ".tp-guide-section-head",
+  ".tp-page-head",
+  ".tp-workspace-shortcuts a",
+  ".tp-stat",
+  ".wallet-plan",
+  ".wallet-packs",
+  ".wallet-history",
+  ".tp-page .tp-card",
+  ".tp-activity-row",
+  ".tp-about-commitment-list article",
+  ".tp-method-accordions details",
+  ".family-browser",
+  ".studio-sheet",
+  ".eva-chat",
+  ".tp-auth-form-surface",
+  ".study-context",
+  ".learning-totals > div",
+].join(",");
+
 export function RevealProvider() {
   const pathname = usePathname();
   useEffect(() => {
-    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const elements = Array.from(document.querySelectorAll<HTMLElement>("[data-reveal]"));
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+    const mouse = matchMedia("(hover: hover) and (pointer: fine)");
+    let version = 0;
+    let clean = () => {};
 
-    if (media.matches || elements.length === 0) {
-      elements.forEach((element) => element.setAttribute("data-visible", "true"));
-      return;
-    }
+    async function start(generation: number) {
+      if (reduce.matches) return;
+      const { gsap } = await import("gsap");
+      if (generation !== version || reduce.matches) return;
 
-    let cleanup: (() => void) | undefined;
-    let cancelled = false;
-
-    (async () => {
-      try {
-        const [{ gsap }, { ScrollTrigger }] = await Promise.all([import("gsap"), import("gsap/ScrollTrigger")]);
-        if (cancelled) return;
-        gsap.registerPlugin(ScrollTrigger);
-
-        const context = gsap.context(() => {
-          elements.forEach((element) => {
-            const delay = Number(element.dataset.revealDelay ?? 0);
-            gsap.fromTo(
-              element,
-              { autoAlpha: 0, y: 22 },
-              {
-                autoAlpha: 1,
-                y: 0,
-                duration: 0.7,
-                delay,
-                ease: "power3.out",
-                scrollTrigger: { trigger: element, start: "top 88%", once: true },
-                onStart: () => element.setAttribute("data-visible", "true"),
+      const tweens = new Set<gsap.core.Tween>();
+      const observer = new IntersectionObserver(
+        (records) => {
+          const visible = records
+            .filter((record) => record.isIntersecting)
+            .map((record) => record.target as HTMLElement);
+          for (const el of visible) observer.unobserve(el);
+          if (!visible.length) return;
+          const tween = gsap.fromTo(
+            visible,
+            { y: 16, opacity: 0.66 },
+            {
+              y: 0,
+              opacity: 1,
+              duration: 0.45,
+              ease: "power2.out",
+              stagger: {
+                each: 0.035,
+                amount: Math.min(0.16, 0.035 * (visible.length - 1)),
               },
-            );
-          });
-        });
+              clearProps: "transform,opacity",
+              onComplete: () => {
+                tweens.delete(tween);
+              },
+            },
+          );
+          tweens.add(tween);
+        },
+        { threshold: 0, rootMargin: "0px 0px -2% 0px" },
+      );
 
-        cleanup = () => context.revert();
-      } catch {
-        elements.forEach((element) => element.setAttribute("data-visible", "true"));
+      const seen = new WeakSet<Element>();
+      function observe(root: Element) {
+        const candidates = root.matches(entries)
+          ? [root, ...root.querySelectorAll(entries)]
+          : root.querySelectorAll(entries);
+        for (const el of candidates) {
+          if (
+            seen.has(el) ||
+            el.closest(
+              ".exam-hero-gallery, .exam-marquee, .tp-player, .tp-question-strip, [role=dialog]",
+            )
+          )
+            continue;
+          if (el.parentElement?.closest(entries)) continue;
+          seen.add(el);
+          observer.observe(el);
+        }
       }
-    })();
+      observe(document.body);
+      const mutations = new MutationObserver((records) => {
+        for (const record of records)
+          for (const node of record.addedNodes)
+            if (node instanceof HTMLElement) observe(node);
+      });
+      mutations.observe(document.body, { childList: true, subtree: true });
 
+      let lit: HTMLElement | null = null;
+      let frame = 0;
+      let pointer: PointerEvent | null = null;
+      function clearLight() {
+        cancelAnimationFrame(frame);
+        frame = 0;
+        if (lit) {
+          lit.removeAttribute("data-pointer-lit");
+          lit.style.removeProperty("--light-x");
+          lit.style.removeProperty("--light-y");
+          lit = null;
+        }
+      }
+      function paint() {
+        frame = 0;
+        if (!pointer || !mouse.matches) {
+          clearLight();
+          return;
+        }
+        const el =
+          pointer.target instanceof Element
+            ? pointer.target.closest<HTMLElement>(surfaces)
+            : null;
+        if (lit !== el) clearLight();
+        if (!el) return;
+        const rect = el.getBoundingClientRect();
+        lit = el;
+        el.dataset.pointerLit = "";
+        el.style.setProperty("--light-x", pointer.clientX - rect.left + "px");
+        el.style.setProperty("--light-y", pointer.clientY - rect.top + "px");
+      }
+      function move(event: PointerEvent) {
+        if (event.pointerType !== "mouse" || !mouse.matches) return;
+        pointer = event;
+        if (!frame) frame = requestAnimationFrame(paint);
+      }
+      document.addEventListener("pointermove", move, { passive: true });
+      document.documentElement.addEventListener("pointerleave", clearLight);
+      window.addEventListener("blur", clearLight);
+      window.addEventListener("scroll", clearLight, { passive: true });
+      clean = () => {
+        mutations.disconnect();
+        observer.disconnect();
+        tweens.forEach((tween) => tween.revert());
+        clearLight();
+        document.removeEventListener("pointermove", move);
+        document.documentElement.removeEventListener(
+          "pointerleave",
+          clearLight,
+        );
+        window.removeEventListener("blur", clearLight);
+        window.removeEventListener("scroll", clearLight);
+      };
+    }
+    // Content is rendered and usable before the animation module loads.
+    const enable = () => {
+      clean();
+      clean = () => {};
+      void start(++version).catch(() => {});
+    };
+    enable();
+    reduce.addEventListener("change", enable);
     return () => {
-      cancelled = true;
-      cleanup?.();
+      version++;
+      reduce.removeEventListener("change", enable);
+      clean();
     };
   }, [pathname]);
-
   return null;
 }

@@ -1,5 +1,4 @@
 import { getCurrentUser } from "@/server/auth/session";
-import { RevealProvider } from "./RevealProvider";
 import { SiteFooter } from "./SiteFooter";
 import { SiteHeader } from "./SiteHeader";
 
@@ -21,7 +20,6 @@ export async function PublicShell({ children, className = "" }: { children: Reac
         {children}
       </main>
       <SiteFooter />
-      <RevealProvider />
     </div>
   );
 }

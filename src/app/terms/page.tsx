@@ -1,90 +1,121 @@
 import Link from "next/link";
-import { PublicShell } from "@/components/platform/PublicShell";
-import { ACCOUNT_OPERATING_ENTITY, ACCOUNT_POLICY_VERSION } from "@/shared/account-policy";
+import {
+  LegalDocument,
+  type PolicySection,
+} from "@/components/platform/LegalDocument";
+import { company, contactEmail } from "@/shared/company";
 
 export const metadata = {
-  title: "Terms of use",
-  description: "The terms that govern use of the TopRank AI exam preparation platform.",
+  title: "Terms and conditions",
+  description:
+    "Read the terms for using TopRank AI exam guides, practice papers, EVA and the demo wallet.",
 };
+
+const sections: PolicySection[] = [
+  {
+    id: "service",
+    title: "Using TopRank AI",
+    content: (
+      <p>
+        {company.name} operates TopRank AI, an independent exam preparation
+        service. You can explore exam guides, practise questions, review results
+        and track your syllabus. Applications, eligibility decisions and
+        admissions are handled by the relevant examination authority.
+      </p>
+    ),
+  },
+  {
+    id: "account",
+    title: "Your account",
+    content: (
+      <p>
+        Give accurate registration details and keep your password and
+        verification codes private. Candidates aged 18 or older can register for
+        themselves. A younger learner needs verified guardian authorisation
+        through a supported registration route. Contact support if you need help
+        with account access.
+      </p>
+    ),
+  },
+  {
+    id: "exam-information",
+    title: "Exam information and results",
+    content: (
+      <p>
+        Check dates, eligibility, fees, syllabuses and application instructions
+        against the examining authority’s current notice before acting. Practice
+        scores and readiness indicators describe work you have completed on
+        TopRank AI. They cannot guarantee a rank, seat, job or qualification. To
+        flag an error, send the exam name and the question code or page link.
+      </p>
+    ),
+  },
+  {
+    id: "practice",
+    title: "Practice and EVA",
+    content: (
+      <p>
+        The platform calculates objective scores from its answer keys and
+        marking rules. EVA and other AI-assisted features can help explain
+        topics or suggest what to study next. Their responses can contain
+        errors. AI-generated practice questions enter the published question
+        bank after administrator review.
+      </p>
+    ),
+  },
+  {
+    id: "wallet",
+    title: "Plans, credits and demo purchases",
+    content: (
+      <p>
+        The wallet shows the plan, credit allowance or top-up you select before
+        you confirm. Transactions labelled “demo” simulate a purchase.
+        Confirmation updates your in-app balance without charging a card, bank
+        account or UPI account. Check your wallet history if you have a question
+        about a balance.
+      </p>
+    ),
+  },
+  {
+    id: "fair-use",
+    title: "Fair use",
+    content: (
+      <p>
+        Use your own account and submit your own work. Keep account credentials
+        private, use the practice features as intended and respect the question
+        bank. Bulk extraction, automated attempts and interference with scoring
+        may lead to suspension to protect other learners and the integrity of
+        their results.
+      </p>
+    ),
+  },
+  {
+    id: "contact",
+    title: "Changes and questions",
+    content: (
+      <p>
+        The date above identifies this publication. Material changes to the
+        terms are reflected in the account policy version. Read our{" "}
+        <Link className="tp-link" href="/privacy">
+          privacy policy
+        </Link>{" "}
+        for information about your data. For questions about these terms, email{" "}
+        <a className="tp-link" href={contactEmail("Terms and conditions")}>
+          {company.email}
+        </a>{" "}
+        or write to our mailing address below.
+      </p>
+    ),
+  },
+];
 
 export default function TermsPage() {
   return (
-    <PublicShell className="tp-reading-page">
-      <section className="tp-section">
-        <div className="tp-shell tp-reading-layout">
-          <span className="tp-eyebrow">Legal</span>
-          <h1 style={{ fontSize: "clamp(30px, 4vw, 44px)", letterSpacing: "-0.035em", margin: "14px 0 10px" }}>Terms of use</h1>
-          <p className="tp-small tp-muted">Policy version {ACCOUNT_POLICY_VERSION} · Operated by {ACCOUNT_OPERATING_ENTITY}</p>
-
-          <div className="tp-stack tp-gap-28 tp-mt-32">
-            <section>
-              <h2 style={{ fontSize: 21, marginBottom: 10 }}>1. What the platform is</h2>
-              <p className="tp-small tp-muted" style={{ lineHeight: 1.75 }}>
-                TopRank AI is an exam-preparation workspace. It assembles practice papers from a curated
-                question bank, calculates objective scores on the server, tracks syllabus progress and
-                provides analytics. It is not an official examination body and does not represent any
-                examining authority.
-              </p>
-            </section>
-
-            <section>
-              <h2 style={{ fontSize: 21, marginBottom: 10 }}>2. Accuracy of content</h2>
-              <p className="tp-small tp-muted" style={{ lineHeight: 1.75 }}>
-                Exam patterns, marking schemes and syllabus structures change. The platform records its
-                understanding of these publicly published details and links the official website for each
-                exam. You must verify current details on the official website before relying on them.
-                Where a date has not been recorded from an official source, the platform states that it is
-                not announced rather than publishing a guess.
-              </p>
-            </section>
-
-            <section>
-              <h2 style={{ fontSize: 21, marginBottom: 10 }}>3. Your account</h2>
-              <p className="tp-small tp-muted" style={{ lineHeight: 1.75 }}>
-                You are responsible for the accuracy of the profile information you provide and for keeping
-                your password confidential. Self-registration in this build is limited to candidates aged
-                18 and over. Accounts for younger candidates require verified guardian consent, which is not
-                enabled in this build.
-              </p>
-            </section>
-
-            <section>
-              <h2 style={{ fontSize: 21, marginBottom: 10 }}>4. Acceptable use</h2>
-              <p className="tp-small tp-muted" style={{ lineHeight: 1.75 }}>
-                Do not attempt to extract the question bank at scale, automate attempts, share account
-                credentials, or interfere with scoring. Do not submit another person&apos;s work as your own.
-                Access may be suspended where activity compromises the integrity of the platform.
-              </p>
-            </section>
-
-            <section>
-              <h2 style={{ fontSize: 21, marginBottom: 10 }}>5. AI-assisted features</h2>
-              <p className="tp-small tp-muted" style={{ lineHeight: 1.75 }}>
-                Explanations, study notes, study plans and feedback may be produced with the assistance of
-                a third-party language model. These outputs are labelled where relevant and may contain
-                errors. They do not affect objective scoring, which is deterministic. AI-generated
-                questions remain unpublished until a human administrator approves them.
-              </p>
-            </section>
-
-            <section>
-              <h2 style={{ fontSize: 21, marginBottom: 10 }}>6. No guarantee of outcome</h2>
-              <p className="tp-small tp-muted" style={{ lineHeight: 1.75 }}>
-                The platform does not guarantee a rank, score, seat, admission or qualification. Readiness
-                scores and analytics are descriptions of recorded activity, not predictions of results.
-              </p>
-            </section>
-
-            <section>
-              <h2 style={{ fontSize: 21, marginBottom: 10 }}>7. Changes and contact</h2>
-              <p className="tp-small tp-muted" style={{ lineHeight: 1.75 }}>
-                These terms may be updated as the platform develops; material changes will be reflected in
-                the policy version. Questions can be sent through the <Link className="tp-link" href="/contact">contact page</Link>.
-              </p>
-            </section>
-          </div>
-        </div>
-      </section>
-    </PublicShell>
+    <LegalDocument
+      title="Terms and conditions"
+      introduction="These terms explain how to use the exam directory, your study workspace and the features available through your account."
+      sections={sections}
+      related={{ href: "/privacy", label: "Read the privacy policy" }}
+    />
   );
 }

@@ -1,5 +1,9 @@
 "use server";
 
+import { z } from "zod";
+import { checkRegistrationCode, consumeRegistrationCode, sendRegistrationCode } from "@/server/auth/registration-email";
+import { ApiError } from "@/server/api/errors";
+import { AuthThrottleError } from "@/server/auth/request-security";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -14,7 +18,18 @@ import { registrationSchema } from "@/server/platform/validation";
 export type AuthActionResult = { ok: true; redirectTo: string } | { ok: false; message: string; field?: string };
 export type AdminPasswordResult = { ok: true; message: string } | { ok: false; message: string };
 
-export async function registerCandidate(raw: unknown): Promise<AuthActionResult> {
+export async function requestRegistrationCode(rawEmail: unknown): Promise<{ok: true; challenge: string} | {ok: false; message: string}> {
+  const email = z.string().trim().toLowerCase().pipe(z.email().max(254)).safeParse(rawEmail);
+  if (!email.success) return {ok:false,message:"Enter a valid email address."};
+  try {
+    return {ok:true,challenge:await sendRegistrationCode(email.data)};
+  } catch (error) {
+    if (error instanceof AuthThrottleError) return {ok:false,message:"Too many code requests. Try again in " + Math.ceil(error.retryAfterSeconds / 60) + " minutes."};
+    return {ok:false,message:"We could not send the verification email. Please try again later or contact hello@toprankai.online."};
+  }
+}
+
+export async function registerCandidate(raw: unknown, verification?: unknown): Promise<AuthActionResult> {
   const parsed = registrationSchema.safeParse(raw);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
@@ -32,6 +47,13 @@ export async function registerCandidate(raw: unknown): Promise<AuthActionResult>
     };
   }
   if (age > 100) return { ok: false, message: "Enter a valid date of birth.", field: "dateOfBirth" };
+
+  let verificationId: string;
+  try {
+    verificationId = await checkRegistrationCode(input.email, verification);
+  } catch (error) {
+    return {ok:false,field:"verification",message:error instanceof ApiError && error.status === 400 ? error.message : "Email verification is unavailable or the code has expired. Request a new code."};
+  }
 
   const [exams, existing] = await Promise.all([
     prisma.exam.findMany({
@@ -69,11 +91,13 @@ export async function registerCandidate(raw: unknown): Promise<AuthActionResult>
   let session: Awaited<ReturnType<typeof createSession>>;
   try {
     session = await prisma.$transaction(async (tx) => {
+      await consumeRegistrationCode(tx, verificationId, input.email);
       const user = await tx.user.create({
         data: {
           email: input.email,
           passwordHash,
           pinHash: null,
+          emailVerifiedAt: new Date(),
           name: input.name,
           role: "CANDIDATE",
           status: "ACTIVE",

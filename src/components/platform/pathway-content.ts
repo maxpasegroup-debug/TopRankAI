@@ -6,7 +6,7 @@ type Pathway = {
   icon: IconName;
   title: string;
   description: string;
-  exams: [string, string][];
+  exams: [string, string, string][];
   guidance: [string, string, string];
   goal: string;
   lesson: string;
@@ -28,9 +28,9 @@ export const pathways: Pathway[] = [
     description:
       "Work backwards from the course you want. Engineering, medicine and university programmes use different papers. Choose a guide before you build your subject list.",
     exams: [
-      ["JEE Main", "jee_main"],
-      ["NEET UG", "neet"],
-      ["CUET UG", "cuet"],
+      ["JEE Main", "jee_main", "Engineering degrees"],
+      ["NEET UG", "neet", "Medicine and dentistry"],
+      ["CUET UG", "cuet", "Undergraduate programmes"],
     ],
     guidance: [
       "Which course do you want to enter? Shortlist two programmes, then check the subjects each one accepts. That gives you a subject list you can use this week.",
@@ -59,9 +59,9 @@ export const pathways: Pathway[] = [
     description:
       "Start with the state you want to serve. Open its commission guide, choose a post and check which state-history, language and general studies papers it requires.",
     exams: [
-      ["Kerala PSC", "kerala_psc"],
-      ["TNPSC", "tnpsc"],
-      ["APPSC", "appsc"],
+      ["Kerala PSC", "kerala_psc", "Kerala state services"],
+      ["TNPSC", "tnpsc", "Tamil Nadu state services"],
+      ["APPSC", "appsc", "Andhra Pradesh state services"],
     ],
     guidance: [
       "Pick a state and a post first. Write the notification number beside the syllabus so you can check that your practice matches the recruitment.",
@@ -89,9 +89,9 @@ export const pathways: Pathway[] = [
     description:
       "Compare officer recruitment at SBI, participating public-sector banks and the RBI. Use the guide for your chosen post to separate timed aptitude practice from later selection stages.",
     exams: [
-      ["SBI PO", "sbi_po"],
-      ["IBPS PO", "ibps_po"],
-      ["RBI Grade B", "rbi_grade_b"],
+      ["SBI PO", "sbi_po", "Probationary officers"],
+      ["IBPS PO", "ibps_po", "Bank officer recruitment"],
+      ["RBI Grade B", "rbi_grade_b", "Central banking careers"],
     ],
     guidance: [
       "Decide which post you want to apply for. Compare one SBI recruitment with one IBPS recruitment, then record the stages for your chosen post.",
@@ -120,9 +120,9 @@ export const pathways: Pathway[] = [
     description:
       "Explore NDA for an entry route after school, or compare graduate routes through CDS and AFCAT. Each guide distinguishes the written examination from the selection stages that follow.",
     exams: [
-      ["NDA & NA", "nda"],
-      ["UPSC CDS", "upsc_cds"],
-      ["AFCAT", "afcat"],
+      ["NDA & NA", "nda", "Officer training after school"],
+      ["UPSC CDS", "upsc_cds", "Graduate officer entry"],
+      ["AFCAT", "afcat", "Air Force officer entry"],
     ],
     guidance: [
       "Start with your education stage. Compare the NDA route after school with graduate entries such as CDS and AFCAT, then read the guide for your target.",
@@ -150,9 +150,9 @@ export const pathways: Pathway[] = [
     description:
       "Compare graduate-level CGL, higher-secondary CHSL and technical JE recruitment. Start with the posts that match your qualification, then check their papers and skill tests.",
     exams: [
-      ["SSC CGL", "ssc_cgl"],
-      ["SSC CHSL", "ssc_chsl"],
-      ["SSC JE", "ssc_je"],
+      ["SSC CGL", "ssc_cgl", "Graduate-level posts"],
+      ["SSC CHSL", "ssc_chsl", "Higher-secondary posts"],
+      ["SSC JE", "ssc_je", "Junior engineering roles"],
     ],
     guidance: [
       "Compare the post lists for CGL, CHSL and JE. Use your qualification and the kind of work you want to narrow the list to one recruitment.",

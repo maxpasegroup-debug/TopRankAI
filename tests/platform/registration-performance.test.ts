@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   exams: vi.fn(), existing: vi.fn(), hash: vi.fn(), cookie: vi.fn(), session: vi.fn(),
-  transaction: vi.fn(),
+  transaction: vi.fn(), verification:vi.fn(), consume:vi.fn(),
   tx: {
     user: { create: vi.fn() },
     accountConsent: { create: vi.fn() },
@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
     session: { create: vi.fn() },
   },
 }));
+vi.mock("@/server/auth/registration-email", () => ({checkRegistrationCode:mocks.verification,consumeRegistrationCode:mocks.consume,sendRegistrationCode:vi.fn()}));
 vi.mock("@/server/db", () => ({ prisma: {
   exam: { findMany: mocks.exams }, user: { findUnique: mocks.existing }, $transaction: mocks.transaction,
 } }));
@@ -37,6 +38,7 @@ const input = {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  mocks.verification.mockResolvedValue("signup-challenge-id");
   mocks.exams.mockResolvedValue([{ id: "exam", name: "NEET", configuration: null }]);
   mocks.existing.mockResolvedValue(null);
   mocks.hash.mockResolvedValue("hashed-password");
@@ -55,9 +57,18 @@ describe("registration transaction", () => {
       data: [expect.objectContaining({ type: "TARGET" }), expect.objectContaining({ type: "SYSTEM" })],
     });
     expect(mocks.session).toHaveBeenCalledWith("candidate", mocks.tx);
+    expect(mocks.consume).toHaveBeenCalledWith(mocks.tx, "signup-challenge-id", input.email);
+    expect(mocks.tx.user.create).toHaveBeenCalledWith(expect.objectContaining({data:expect.objectContaining({emailVerifiedAt:expect.any(Date)})}));
     expect(mocks.tx.accountConsent.create).toHaveBeenCalledTimes(1);
     expect(mocks.tx.subscription.create).toHaveBeenCalledTimes(1);
     expect(mocks.cookie).toHaveBeenCalledTimes(1);
+  });
+
+  it("requires email verification before creating an account", async () => {
+    mocks.verification.mockRejectedValue(new Error("Missing verification"));
+    expect(await registerCandidate(input)).toMatchObject({ok:false,field:"verification"});
+    expect(mocks.transaction).not.toHaveBeenCalled();
+    expect(mocks.cookie).not.toHaveBeenCalled();
   });
 
   it("does not set a session cookie when transactional notifications fail", async () => {
@@ -75,7 +86,8 @@ describe("registration transaction", () => {
   });
 
   it("revalidates exam availability against the database", async () => {
-    mocks.exams.mockResolvedValue([]);
+    mocks.verification.mockResolvedValue("signup-challenge-id");
+  mocks.exams.mockResolvedValue([]);
     expect((await registerCandidate(input)).ok).toBe(false);
     expect(mocks.transaction).not.toHaveBeenCalled();
   });

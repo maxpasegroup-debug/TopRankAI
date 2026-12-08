@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import localFont from "next/font/local";
+import { RevealProvider } from "@/components/platform/RevealProvider";
+import { ThemeSync } from "@/components/theme/ThemeSync";
 import { AppToaster } from "@/components/platform/AppToaster";
 import "./../styles/tailwind.css";
 
@@ -87,6 +89,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className="body-platform">
         <a className="tp-skip" href="#main">Skip to content</a>
         {children}
+        <ThemeSync />
+        <RevealProvider />
         <AppToaster />
       </body>
     </html>

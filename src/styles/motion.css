@@ -1,0 +1,228 @@
+/* Motion follows the interactive surface. The native cursor and focus ring stay visible. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-float] {
+    animation: gentle-float 4.5s ease-in-out infinite alternate;
+  }
+  .exam-family-intro .folio-label,
+  .exam-family-intro > p,
+  .exam-family-intro .goals-actions,
+  .hero-inventory {
+    animation: hero-arrival 0.58s cubic-bezier(0.17, 0.8, 0.25, 1) backwards;
+  }
+  .exam-family-intro > p {
+    animation-delay: 0.06s;
+  }
+  .exam-family-intro .goals-actions {
+    animation-delay: 0.11s;
+  }
+  .hero-inventory {
+    animation-delay: 0.16s;
+  }
+  .portrait-trigger .portrait-art img {
+    animation: portrait-rise 0.65s cubic-bezier(0.22, 0.76, 0.2, 1) backwards;
+  }
+  .portrait-pill:nth-child(2) img {
+    animation-delay: 0.06s;
+  }
+  .portrait-pill:nth-child(3) img {
+    animation-delay: 0.12s;
+  }
+  .portrait-pill:nth-child(4) img {
+    animation-delay: 0.18s;
+  }
+  .portrait-pill:nth-child(5) img {
+    animation-delay: 0.24s;
+  }
+  :where(.tp-public-site, .tp-app, .tp-register-stage, .rank)
+    :is(button, a, summary)
+    > svg {
+    transition:
+      translate 0.22s ease,
+      rotate 0.22s ease,
+      scale 0.22s ease;
+  }
+  :where(main, .tp-sidebar, .tp-admin-sidebar)
+    :is(a, button, summary):active:not(:disabled) {
+    scale: 0.985;
+  }
+  :is(.tp-site-header, .tp-app, .tp-register-stage) .tp-theme:active svg {
+    rotate: 18deg;
+    scale: 0.88;
+  }
+  :where(.tp-public-site, .tp-app, .tp-register-stage, .rank)
+    :is(input, textarea, select) {
+    transition:
+      border-color 0.2s,
+      box-shadow 0.2s,
+      background-color 0.2s;
+  }
+  :is(.tp-app, .tp-public-site, .rank, .tp-register-stage)
+    details[open]
+    > :not(summary):not(style) {
+    animation: menu-arrival 0.22s cubic-bezier(0.22, 0.8, 0.24, 1);
+  }
+}
+@keyframes hero-arrival {
+  from {
+    opacity: 0.65;
+    translate: 0 9px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@keyframes portrait-rise {
+  from {
+    opacity: 0.6;
+    translate: 0 12px;
+    scale: 0.97;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+@keyframes gentle-float {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 0 -7px;
+  }
+}
+@keyframes menu-arrival {
+  from {
+    opacity: 0.55;
+    translate: 0 -5px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :is(
+    .tp-directory-entry,
+    .tp-workspace-shortcuts a,
+    .tp-stat,
+    .tp-daily-card,
+    .wallet-plan,
+    .wallet-packs,
+    .tp-about-purpose-grid article,
+    .tp-about-commitment-list article,
+    .tp-page .tp-card,
+    .rank .card,
+    .tp-admin-card
+  ) {
+    transition:
+      translate 0.24s ease,
+      box-shadow 0.24s,
+      border-color 0.24s;
+  }
+  :is(
+      .tp-directory-entry,
+      .tp-workspace-shortcuts a,
+      .tp-stat,
+      .tp-daily-card,
+      .wallet-plan,
+      .wallet-packs,
+      .tp-about-purpose-grid article,
+      .tp-about-commitment-list article,
+      .tp-page .tp-card,
+      .rank .card,
+      .tp-admin-card
+    ):hover:not(:focus-within) {
+    translate: 0 -3px;
+    box-shadow: var(--glass-depth);
+    border-color: color-mix(in srgb, var(--tp-brand) 45%, var(--tp-line));
+  }
+  :is(.tp-public-site, .tp-app, .tp-register-stage, .rank)
+    :is(
+      .tp-text-link,
+      .tp-btn,
+      .tp-activity-row,
+      .tp-side-link,
+      .tp-list-item,
+      .family-guide-links a,
+      .opportunity-links a,
+      .family-study,
+      .index-columns a,
+      .tp-workspace-shortcuts a
+    ):hover
+    > svg:last-child {
+    translate: 3px 0;
+  }
+  :is(
+    .tp-side-link,
+    .tp-nav-link,
+    .tp-directory-quick,
+    .index-columns nav a,
+    .tp-activity-row,
+    .tp-subject-block a,
+    .ws-profile-menu a,
+    .study-context-menu button,
+    .rank nav a
+  ) {
+    transition:
+      background-color 0.2s,
+      color 0.2s,
+      translate 0.22s,
+      border-color 0.2s;
+  }
+  :is(
+    .tp-side-link,
+    .tp-directory-quick,
+    .ws-profile-menu a,
+    .study-context-menu button
+  ):hover {
+    translate: 2px 0;
+  }
+  [data-pointer-lit] {
+    position: relative;
+    isolation: isolate;
+  }
+  [data-pointer-lit]::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    inset: 0;
+    border-radius: inherit;
+    z-index: 1;
+    background: radial-gradient(
+      165px circle at var(--light-x) var(--light-y),
+      color-mix(in srgb, var(--tp-brand) 9%, transparent),
+      transparent 85%
+    );
+  }
+  .portrait-pill[data-pointer-lit]::after,
+  .studio-sheet[data-pointer-lit]::after,
+  .wallet-pro[data-pointer-lit]::after {
+    background: radial-gradient(
+      140px circle at var(--light-x) var(--light-y),
+      #ffffff29,
+      transparent 85%
+    );
+  }
+  .tp-guide-hero img,
+  .tp-guide-banner img,
+  .tp-about-portrait img,
+  .about-portrait img {
+    transition: scale 0.55s cubic-bezier(0.2, 0.75, 0.2, 1);
+  }
+  .tp-guide-hero:hover img,
+  .tp-guide-banner:hover img,
+  .about-goals a:hover .about-portrait img {
+    scale: 1.035;
+  }
+}
+@media print {
+  [data-pointer-lit]::after,
+  .exam-marquee-control {
+    display: none;
+  }
+  [data-float] {
+    animation: none;
+  }
+}

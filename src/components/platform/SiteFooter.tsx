@@ -22,8 +22,8 @@ const groups = [
   {
     title: "Legal",
     links: [
-      { href: "/terms", label: "Terms of use" },
-      { href: "/privacy", label: "Privacy notice" },
+      { href: "/terms", label: "Terms and conditions" },
+      { href: "/privacy", label: "Privacy policy" },
     ],
   },
 ];

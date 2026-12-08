@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { Icon } from "./Icon";
+import { ExamFamilyHero } from "./ExamFamilyHero";
+import type { MarqueeExam } from "./ExamMarquee";
 import { pathways } from "./pathway-content";
 
 const prompts = [
@@ -15,9 +17,13 @@ const steps = ["Plan", "Study", "Practise", "Improve"];
 export function PathwayHero({
   startHref,
   startLabel,
+  exams,
+  categoryCount,
 }: {
   startHref: string;
   startLabel: string;
+  exams: MarqueeExam[];
+  categoryCount: number;
 }) {
   const [family, setFamily] = useState(pathways[0]);
   const [step, setStep] = useState(0);
@@ -41,60 +47,13 @@ export function PathwayHero({
 
   return (
     <>
-      <section className="goals-hero" aria-labelledby="goals-title">
-        <div className="goals-intro">
-          <h1 id="goals-title">
-            Different goals.
-            <br />
-            <em>One platform.</em>
-          </h1>
-          <p>
-            From your first entrance test to your next career move. Choose an
-            exam family to explore its papers and try a question.
-          </p>
-          <div className="goals-actions">
-            <Link className="tp-btn" href={startHref}>
-              {startLabel}
-              <Icon name="arrow-right" size={18} />
-            </Link>
-            <Link className="tp-text-link" href="/exams">
-              Explore exams
-              <Icon name="chevron-right" size={16} />
-            </Link>
-          </div>
-        </div>
-        <div
-          className="portrait-gallery"
-          role="group"
-          aria-label="Choose an exam family"
-        >
-          {pathways.map((path) => (
-            <button
-              type="button"
-              key={path.id}
-              className={"portrait-pill tone-" + path.id}
-              aria-label={"Explore " + path.label}
-              aria-controls="family-guides"
-              onClick={() => selectFamily(path, true)}
-            >
-              <span className="portrait-art">
-                <img
-                  src={"/brand/aspirants/" + path.id + ".webp"}
-                  alt=""
-                  width={330}
-                  height={460}
-                  decoding="async"
-                />
-              </span>
-              <span className="portrait-caption">
-                <Icon name={path.icon} size={22} />
-                <strong>{path.label}</strong>
-              </span>
-            </button>
-          ))}
-        </div>
-      </section>
-
+      <ExamFamilyHero
+        startHref={startHref}
+        startLabel={startLabel}
+        exams={exams}
+        categoryCount={categoryCount}
+        onStudy={(path) => selectFamily(path, true)}
+      />
       <section
         id="family-guides"
         className="family-library page-pad"
