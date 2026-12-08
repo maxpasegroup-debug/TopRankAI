@@ -42,6 +42,7 @@ describe("password recovery with mocked persistence and transport", () => {
     const send = vi.fn().mockResolvedValue(new Response("accepted", { status: 200 })); expect(await deliverPasswordRecoveries(5, config, send)).toEqual({ processed: 1, accepted: 1 });
     expect(send).toHaveBeenCalledWith("https://api.resend.com/emails", expect.objectContaining({ method: "POST", redirect: "error", signal: expect.any(AbortSignal) }));
     const message = JSON.parse(send.mock.calls[0][1].body); expect(message.to).toEqual([payload.email]); expect(message.text).toContain("/reset-password#token=" + token);
+    expect(message.html).toContain(`href="${config.appUrl}/reset-password#token=${token}"`);
     expect(mocks.resets).toHaveBeenLastCalledWith(expect.objectContaining({ data: { deliveryState: "SENT", deliveryPayload: null, deliveryLeaseUntil: null } }));
   });
   it("marks provider failure without returning its secret details", async () => { mocks.findMany.mockResolvedValue([{ id: "r1", tokenHash: hashSessionToken(token), expiresAt: new Date(Date.now() + 60000), deliveryPayload: encryptRecoveryPayload(payload, "r1", config.key) }]); const send = vi.fn().mockRejectedValue(new Error("secret provider detail")); expect(await deliverPasswordRecoveries(5, config, send)).toEqual({ processed: 1, accepted: 0 }); expect(mocks.resets).toHaveBeenLastCalledWith(expect.objectContaining({ data: { deliveryState: "FAILED", deliveryLeaseUntil: null } })); });

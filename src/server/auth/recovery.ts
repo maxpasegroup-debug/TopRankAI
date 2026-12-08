@@ -7,6 +7,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { ApiError, ValidationApiError } from "@/server/api/errors";
 import { hashPassword } from "./password";
 import { createSessionToken, hashSessionToken } from "./session";
+import { passwordResetEmail } from "./account-email";
 
 export const RECOVERY_MESSAGE = "If an eligible account exists, recovery instructions will be sent.";
 export const RESET_DURATION_MS = 30 * 60 * 1000;
@@ -75,8 +76,8 @@ export async function deliverPasswordRecoveries(limit = 5, config = readRecovery
       if (hashSessionToken(payload.token) !== row.tokenHash || row.expiresAt.getTime() <= Date.now()) throw new Error();
       const response = await transport("https://api.resend.com/emails", { method: "POST", redirect: "error", signal: AbortSignal.timeout(5000),
         headers: { authorization: "Bearer " + config.apiKey, "content-type": "application/json", "Idempotency-Key": "toprank-recovery-" + row.id },
-        body: JSON.stringify({ from: config.from, to: [payload.email], reply_to: company.email, subject: "Reset your TopRank AI password",
-          text: "Use this link within 30 minutes to reset your password: " + config.appUrl + "/reset-password#token=" + payload.token + "\nIf you did not request this, you can ignore this email." }) });
+        body: JSON.stringify({ from: `TopRank AI <${config.from}>`, to: [payload.email], reply_to: company.email, subject: "Reset your TopRank AI password",
+          ...passwordResetEmail(config.appUrl + "/reset-password#token=" + payload.token) }) });
       await response.body?.cancel();
       if (!response.ok) throw new Error();
       await prisma.passwordReset.updateMany({ where: { id: row.id, consumedAt: null }, data: { deliveryState: "SENT", deliveryPayload: null, deliveryLeaseUntil: null } });

@@ -7,6 +7,7 @@ import { ValidationApiError } from "@/server/api/errors";
 import { createSessionToken, hashSessionToken } from "./session";
 import { readRecoveryConfig } from "./recovery";
 import { limitAccountEmail } from "./email-limits";
+import { verificationEmail } from "./account-email";
 
 const purpose = "PASSWORD_SIGNUP";
 const invalid = () =>
@@ -53,14 +54,11 @@ export async function sendRegistrationCode(
         "Idempotency-Key": "signup/" + id,
       },
       body: JSON.stringify({
-        from: config.from,
+        from: `TopRank AI <${config.from}>`,
         to: [email],
         reply_to: company.email,
         subject: "Verify your email for TopRank AI",
-        text:
-          "Enter " +
-          code +
-          " on the TopRank AI registration screen. This code expires in 10 minutes. If you did not request it, you can ignore this email.",
+        ...verificationEmail(code, "registration"),
       }),
     });
     if (

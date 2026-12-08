@@ -10,6 +10,7 @@ import { hashPassword, verifyPassword } from "./password";
 import { AuthThrottleError } from "./request-security";
 import { mobileSchema, registrationSchema, pinRequestSchema } from "./pin-validation";
 import { ACCOUNT_POLICY_VERSION, needsGuardian } from "@/shared/account-policy";
+import { verificationEmail } from "./account-email";
 
 type Registration = z.infer<typeof registrationSchema>;
 const WINDOW = 15 * 60 * 1000;
@@ -31,8 +32,8 @@ export async function sendPinOtp(email: string, code: string, id: string, fetche
   try {
     const response = await fetcher("https://api.resend.com/emails", { method: "POST", redirect: "error", signal: AbortSignal.timeout(7000),
       headers: { authorization: `Bearer ${process.env.RESEND_API_KEY}`, "content-type": "application/json", "idempotency-key": "pin-otp/" + id },
-      body: JSON.stringify({ from: process.env.AUTH_EMAIL_FROM, to: [email], subject: "Your TopRank AI verification code",
-        text: `Your TopRank AI email verification code is ${code}. It expires in 10 minutes. Never share this code or your PIN. If you did not request this, ignore this email.` }) });
+      body: JSON.stringify({ from: `TopRank AI <${process.env.AUTH_EMAIL_FROM}>`, to: [email], subject: "Your TopRank AI verification code",
+        ...verificationEmail(code, "pin") }) });
     if (!response.ok) throw unavailable();
     const body = await response.json(); if (!z.object({ id: z.string().min(1).max(200) }).safeParse(body).success) throw unavailable();
   } catch { throw unavailable(); }

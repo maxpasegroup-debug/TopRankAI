@@ -33,7 +33,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
     <div className="tp-register-stage">
       <SiteHeader user={null} />
 
-      <main className="tp-auth-main tp-auth-layout" id="main">
+      <main className="tp-auth-main tp-auth-layout tp-signup-layout" id="main">
         <AuthIntro mode="register" />
         {emailReady ? <RegisterConversation verifyEmail={verifyEmail} savedCredential={credential ? {id: credential.id, email: credential.email} : null} groups={groups} currentYear={new Date().getFullYear()} initialExam={initialExam} /> :
           <section className="tp-auth-form-surface p-7">

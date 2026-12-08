@@ -12,13 +12,17 @@
 .signup-exam-list, .signup-plan-list { align-items: start; }
 .signup-exam-list details { min-inline-size: 0; }
 .signup-exam-list .tp-exam-option { align-items: start; }
-.tp-auth-form-surface[data-step="exams"] .signup-actions,
-.tp-auth-form-surface[data-step="plan"] .signup-actions {
+:root:has(.tp-signup-layout) { scrollbar-gutter: stable; }
+.tp-register-stage .tp-signup-layout > .tp-auth-form-surface {
+  align-self: start;
+  min-block-size: min(32rem, 80svh);
+}
+.tp-signup-layout .signup-actions {
   position: sticky; inset-block-end: 0; z-index: 2; padding-block: .65rem max(.65rem, env(safe-area-inset-bottom));
-  background: var(--tp-surface); border-block-start: 1px solid var(--tp-line);
+  margin-block-start: auto; background: var(--tp-surface); border-block-start: 1px solid var(--tp-line);
 }
 @media (min-width: 64rem) {
-  .tp-register-stage .tp-auth-layout:has([data-step]:is([data-step="exams"],[data-step="plan"],[data-step="review"])) {
+  .tp-register-stage .tp-auth-layout.tp-signup-layout {
     grid-template-columns: minmax(14rem,.57fr) minmax(0,1.43fr);
   }
   .tp-register-stage .tp-auth-layout:has([data-step]) > .account-story { position: sticky; top: calc(var(--site-chrome-height, 80px) + 1rem); }
@@ -30,7 +34,7 @@
   .tp-register-stage .tp-auth-layout > .account-story { display:grid; grid-template-columns: minmax(0,1fr) minmax(5rem,27%); align-items:center; padding:1.15rem; gap:1rem; }
   .tp-register-stage .account-story h2 { font-size:clamp(1.4rem,4vw,2rem); max-width:none; margin:.35rem 0; }
   .tp-register-stage .account-story .study-loop { margin:0; }
-  .tp-register-stage .tp-auth-layout:has([data-step]:not([data-step="intro"])) > .account-story { display:none; }
+  .tp-register-stage .tp-auth-layout.tp-signup-layout > .account-story { display:none; }
   .tp-register-stage .tp-auth-layout > section.tp-auth-form-surface { justify-self:stretch; }
 }
 @media (max-width: 40rem) {
