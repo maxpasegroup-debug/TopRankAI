@@ -25,12 +25,12 @@ describe("account privacy initial rendering (not browser acceptance)", () => {
   it("keeps student age selection but does not let parents self-select minor status", () => {
     const student = renderToStaticMarkup(createElement(AccountConsent));
     const parent = renderToStaticMarkup(createElement(AccountConsent, { accountRole: "PARENT" }));
-    expect(student).toContain("Age group"); expect(student).toContain("Under 13");
+    expect(student).toContain("Age group"); expect(student).toContain("15 to 17"); expect(student).not.toContain("Under 13");
     expect(parent).not.toContain("Under 13"); expect(parent).toContain("verified adulthood");
   });
-  it.each([Privacy, Terms])("identifies the supplied company while retaining draft policy status", Page => {
+  it.each([Privacy, Terms])("identifies the registered company, publication date and how to contact support", Page => {
     const html = renderToStaticMarkup(createElement(Page));
-    expect(html).toContain(ACCOUNT_OPERATING_ENTITY); expect(html).toContain(ACCOUNT_POLICY_VERSION);
-    expect(html.toLowerCase()).toContain("draft"); expect(html).toContain("/account/privacy-requests");
+    expect(html).toContain(ACCOUNT_OPERATING_ENTITY); expect(html).toContain("2026-12-09");
+    expect(html).toContain("hello@toprankai.online");
   });
 });

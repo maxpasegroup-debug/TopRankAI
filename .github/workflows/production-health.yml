@@ -1,0 +1,27 @@
+name: Production health
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+concurrency:
+  group: production-health
+  cancel-in-progress: false
+
+jobs:
+  public-probes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Check the app, database and shared authentication limiter
+        shell: bash
+        run: |
+          failed=0
+          for route in /api/live /api/health /api/auth/readiness; do
+            if ! curl --fail --silent --show-error --output /dev/null --max-time 10 --retry 2 --retry-delay 2 "https://toprankai.online$route"; then
+              echo "::error::Production check failed for $route"
+              failed=1
+            fi
+          done
+          exit "$failed"

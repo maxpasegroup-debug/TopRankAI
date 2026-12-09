@@ -3,7 +3,7 @@ import { Prisma } from "@/generated/prisma/client";
 import type { AuthUser } from "@/server/auth/session";
 import { ConflictApiError, AuthorizationApiError, ValidationApiError } from "@/server/api/errors";
 import { calculateResult, type Snapshot } from "@/server/mock/engine";
-const db = vi.hoisted(() => ({ $transaction: vi.fn(), studentProfile: { findUnique: vi.fn() },
+const db = vi.hoisted(() => ({ $transaction: vi.fn(), paidResource: { findUnique: vi.fn() }, studentProfile: { findUnique: vi.fn() },
  mockExam: { findFirst: vi.fn(), findUnique: vi.fn(), findMany: vi.fn(), create: vi.fn(), updateMany: vi.fn() },
  mockAttempt: { findFirst: vi.fn(), findUnique: vi.fn(), findMany: vi.fn(), count: vi.fn(), create: vi.fn(), updateMany: vi.fn() },
  mockAnswer: { updateMany: vi.fn(), update: vi.fn() }, exam: { findFirst: vi.fn(), findUnique: vi.fn(), findMany: vi.fn() },

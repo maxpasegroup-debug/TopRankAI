@@ -70,7 +70,10 @@ export async function withdrawAccountConsent(user: AuthUser) {
   return atomic(async tx => {
     const now = new Date();
     await withdrawUserAccess(tx, user.id, now);
-    if (user.role === "PARENT") await tx.guardianRegistrationGrant.updateMany({ where: { guardianId: user.id, revokedAt: null }, data: { revokedAt: now } });
+    if (user.role === "PARENT") {
+      await tx.session.updateMany({ where: { revokedAt: null, user: { is: { role: { in: ["CANDIDATE","STUDENT"] }, accountConsent: { is: { guardianGrant: { is: {guardianId:user.id} } } } } } }, data: {revokedAt:now} });
+      await tx.guardianRegistrationGrant.updateMany({ where: { guardianId: user.id, revokedAt: null }, data: { revokedAt: now } });
+    }
     await tx.auditEvent.create({ data: { actorId: user.id, action: "ACCOUNT_CONSENT_WITHDRAWN", entity: "User", entityId: user.id } });
     return { withdrawn: true };
   });

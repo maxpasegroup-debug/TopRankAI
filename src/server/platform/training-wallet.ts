@@ -79,10 +79,12 @@ export async function refundCredit(
     )
       return;
     const data = featureObject(sub.features);
+    const stored = data[debit.bucket];
+    const remaining = typeof stored === "number" && Number.isSafeInteger(stored) ? stored : 0;
     await tx.subscription.update({
       where: { userId },
       data: {
-        features: { ...data, [debit.bucket]: amount(data[debit.bucket]) + 1 },
+        features: { ...data, [debit.bucket]: remaining + 1 },
       },
     });
   });

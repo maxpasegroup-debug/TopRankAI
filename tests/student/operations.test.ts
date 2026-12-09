@@ -4,7 +4,7 @@ import { AuthorizationApiError, ValidationApiError } from "@/server/api/errors";
 const db = vi.hoisted(() => ({ $transaction: vi.fn(), exam: { findMany: vi.fn(), findUnique: vi.fn(), update: vi.fn(), create: vi.fn() },
   contentEditorialRecord: { findUnique: vi.fn() }, contentSource: { findUnique: vi.fn() },
   question: { findUnique: vi.fn(), update: vi.fn() }, learningResource: { findUnique: vi.fn(), update: vi.fn() },
-  auditEvent: { create: vi.fn() }, commerceNotification: { upsert: vi.fn() }, helpRequest: { findUnique: vi.fn(), updateMany: vi.fn(), update: vi.fn(), findMany: vi.fn(), upsert: vi.fn() } }));
+  auditEvent: { create: vi.fn() }, notification: { upsert: vi.fn() }, helpRequest: { findUnique: vi.fn(), updateMany: vi.fn(), update: vi.fn(), findMany: vi.fn(), upsert: vi.fn() } }));
 vi.mock("@/server/db", () => ({ prisma: db }));
 import { changePublication, listPublicationRecords, respondToHelp, publicationSchema, createExam, examCreateSchema, helpResponseSchema, listSupportQueue } from "@/server/operations/service";
 import { createHelpRequest, listHelpRequests } from "@/server/help/service";
@@ -69,14 +69,14 @@ describe("versioned support responses (mocked persistence)", () => {
   it("atomically writes a versioned response and a generic owner-only notice", async () => {
     expect(await respondToHelp(admin, input)).toEqual({ id: "help", version: 1 });
     expect(db.helpRequest.updateMany.mock.calls[0][0]).toEqual({ where: { id: "help", version: 0 }, data: { status: "RESOLVED", response: input.response, version: { increment: 1 } } });
-    expect(db.commerceNotification.upsert.mock.calls[0][0]).toMatchObject({ create: { userId: student.id, channel: "IN_APP", template: "SUPPORT_UPDATED", eventKey: "help:help:1" }, update: {} });
-    expect(JSON.stringify(db.commerceNotification.upsert.mock.calls)).not.toContain(input.response); expect(JSON.stringify(db.auditEvent.create.mock.calls)).not.toContain(input.response);
+    expect(db.notification.upsert.mock.calls[0][0]).toMatchObject({ create: { userId: student.id, type: "SYSTEM", id: "help:help:1" }, update: {} });
+    expect(JSON.stringify(db.notification.upsert.mock.calls)).not.toContain(input.response); expect(JSON.stringify(db.auditEvent.create.mock.calls)).not.toContain(input.response);
   });
-  it("rejects stale edits with no audit or notice", async () => { db.helpRequest.updateMany.mockResolvedValue({ count: 0 }); await expect(respondToHelp(admin, input)).rejects.toMatchObject({ status: 409 }); expect(db.auditEvent.create).not.toHaveBeenCalled(); expect(db.commerceNotification.upsert).not.toHaveBeenCalled(); });
-  it("replays a lost acknowledgement without another write or notice", async () => { db.helpRequest.findUnique.mockResolvedValue({ id: "help", version: 1, status: input.status, response: input.response }); expect(await respondToHelp(admin, input)).toEqual({ id: "help", version: 1 }); expect(db.helpRequest.updateMany).not.toHaveBeenCalled(); expect(db.commerceNotification.upsert).not.toHaveBeenCalled(); });
+  it("rejects stale edits with no audit or notice", async () => { db.helpRequest.updateMany.mockResolvedValue({ count: 0 }); await expect(respondToHelp(admin, input)).rejects.toMatchObject({ status: 409 }); expect(db.auditEvent.create).not.toHaveBeenCalled(); expect(db.notification.upsert).not.toHaveBeenCalled(); });
+  it("replays a lost acknowledgement without another write or notice", async () => { db.helpRequest.findUnique.mockResolvedValue({ id: "help", version: 1, status: input.status, response: input.response }); expect(await respondToHelp(admin, input)).toEqual({ id: "help", version: 1 }); expect(db.helpRequest.updateMany).not.toHaveBeenCalled(); expect(db.notification.upsert).not.toHaveBeenCalled(); });
   it("rejects missing requests before writes", async () => { db.helpRequest.findUnique.mockResolvedValue(null); await expect(respondToHelp(admin, input)).rejects.toMatchObject({ status: 400 }); expect(db.helpRequest.updateMany).not.toHaveBeenCalled(); });
   it.each(["STUDENT", "PARENT", "PARENT", "PARENT"] as const)("denies %s responses and queue reads", async role => { await expect(respondToHelp({ ...admin, role }, input)).rejects.toThrow(); await expect(listSupportQueue({ ...admin, role })).rejects.toThrow(); expect(db.$transaction).not.toHaveBeenCalled(); expect(db.helpRequest.findMany).not.toHaveBeenCalled(); });
   it.each([{ ...input, version: -1 }, { ...input, version: 0.5 }, { ...input, response: " " }, { ...input, userId: "foreign" }])("rejects invalid response %j", async forged => { expect(helpResponseSchema.safeParse(forged).success).toBe(false); await expect(respondToHelp(admin, forged)).rejects.toThrow(); expect(db.$transaction).not.toHaveBeenCalled(); });
   it("prioritizes active requests with stable bounded queue ordering", async () => { await listSupportQueue(admin); expect(db.helpRequest.findMany.mock.calls[0][0]).toMatchObject({ take: 100, orderBy: [{ status: "asc" }, { createdAt: "asc" }, { id: "asc" }] }); });
-  it("propagates notice failure inside the transaction instead of claiming success", async () => { db.commerceNotification.upsert.mockRejectedValue(new Error("notice unavailable")); await expect(respondToHelp(admin, input)).rejects.toThrow("notice unavailable"); expect(db.auditEvent.create).not.toHaveBeenCalled(); });
+  it("propagates notice failure inside the transaction instead of claiming success", async () => { db.notification.upsert.mockRejectedValue(new Error("notice unavailable")); await expect(respondToHelp(admin, input)).rejects.toThrow("notice unavailable"); expect(db.auditEvent.create).not.toHaveBeenCalled(); });
 });

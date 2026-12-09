@@ -21,7 +21,7 @@ const select = { id: true, subjectId: true, kind: true, message: true, followUp:
 const pageSchema = z.coerce.number().int().min(1).max(1000);
 async function freshActor(user: AuthUser, tx: Tx, roles: readonly string[]) {
   const actor = await tx.user.findUnique({ where: { id: user.id }, select: { id: true, role: true, status: true } });
-  if (!actor || actor.status !== "ACTIVE" || !roles.includes(actor.role)) throw new AuthorizationApiError();
+  if (!actor || actor.role !== user.role || actor.status !== "ACTIVE" || !roles.includes(actor.role)) throw new AuthorizationApiError();
   return actor;
 }
 function privacyProcessingEnabled() { return process.env.ACCOUNT_POLICY_REVIEWED === "true" && process.env.ACCOUNT_PRIVACY_PROCESSING_APPROVED === "true"; }

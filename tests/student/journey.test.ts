@@ -7,6 +7,7 @@ import { journeySchema, taskSchema, planSchema, dateSchema } from "@/server/jour
 import { safeResourceUrl } from "@/server/content/resource-url";
 
 const db = vi.hoisted(() => ({
+  candidateExamTarget: {findMany:vi.fn()},
   studentProfile: { findUnique: vi.fn(), update: vi.fn() }, exam: { findFirst: vi.fn(), findMany: vi.fn() },
   examSubject: { findMany: vi.fn(), count: vi.fn() }, studyPlan: { findUnique: vi.fn(), updateMany: vi.fn(), create: vi.fn(), findFirst: vi.fn() },
   missionTask: { findFirst: vi.fn(), updateMany: vi.fn(), count: vi.fn() }, missionTaskEvent: { create: vi.fn() },
@@ -32,6 +33,7 @@ describe("student journey", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     db.$transaction.mockImplementation((fn) => fn(db));
+    db.candidateExamTarget.findMany.mockResolvedValue([]);
     db.studentProfile.findUnique.mockResolvedValue(profile);
     db.exam.findFirst.mockResolvedValue({ id: "exam" });
     db.examSubject.findMany.mockResolvedValue([{ subject: { name: "Biology", slug: "biology", chapters: [{ slug: "cells", lessons: [{ title: "Cell structure", slug: "structure" }] }] } }]);

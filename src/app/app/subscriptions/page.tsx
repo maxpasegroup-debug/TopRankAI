@@ -1,3 +1,4 @@
+import { liveCheckoutEnabled } from "@/server/platform/razorpay";
 import Link from "next/link";
 import { aiUsageSummary } from "@/server/platform/ai-quota";
 import { TrainingWallet } from "@/components/platform/app/TrainingWallet";
@@ -34,7 +35,21 @@ export default async function WalletPage({
     aiUsageSummary(user.id),
     searchParams,
   ]);
+  const mode = liveCheckoutEnabled() ? "live" : process.env.NODE_ENV === "production" ? "closed" : "demo";
+  const [charges, mandates] = await Promise.all([
+    prisma.billingCharge.findMany({where:{checkout:{userId:user.id}},include:{checkout:{select:{product:true,credits:true}}},orderBy:{paidAt:"desc"},take:50}),
+    prisma.billingCheckout.findMany({where:{userId:user.id,planId:{not:null},providerId:{not:null},
+      OR:[{state:{in:["active","pending","halted","paused","authenticated","cancelling"]}},
+        {state:"created",expiresAt:{gt:new Date()}}]},orderBy:{createdAt:"desc"}}),
+  ]);
   const wallet = balance(subscription);
+  const returnedLink = params.razorpay_payment_link_id;
+  const returnedCheckout = typeof returnedLink === "string" && /^plink_[A-Za-z0-9]+$/.test(returnedLink)
+    ? await prisma.billingCheckout.findFirst({
+        where: { userId: user.id, providerId: returnedLink },
+        select: { state: true, credits: true, charges: { select: { refundedPaise: true }, take: 1 } },
+      })
+    : null;
   const current = planForSubscription(subscription);
   const target = exams.find((exam) => exam.targetId === params.target);
   const count = Number(params.papers);
@@ -54,7 +69,7 @@ export default async function WalletPage({
     <div className="training-wallet">
       <header className="wallet-head">
         <div>
-          <span className="tp-section-label">Wallet · Demo purchases</span>
+          <span className="tp-section-label">{mode === "demo" ? "Wallet · Demo purchases" : "Wallet"}</span>
           <h1>Plans &amp; credits</h1>
           <p>
             Choose your monthly training plan or add credits for extra study
@@ -70,7 +85,15 @@ export default async function WalletPage({
         </div>
       </header>
       <TrainingWallet
+        paymentReturn={returnedCheckout ? {
+          received: returnedCheckout.charges.length > 0,
+          refunded: (returnedCheckout.charges[0]?.refundedPaise ?? 0) > 0,
+          closed: ["expired", "cancelled"].includes(returnedCheckout.state),
+          credits: returnedCheckout.credits,
+        } : null}
         current={wallet.current ? subscription!.plan : ""}
+        mode={mode}
+        subscriptions={mandates.map(item => ({id:item.id,label:planLabel(item.product),state:item.state,url:item.state === "created" ? item.checkoutUrl : null}))}
         schedule={schedule}
       />
       <p>
@@ -99,6 +122,10 @@ export default async function WalletPage({
       </details>
       <section className="wallet-history">
         <h2>Wallet history</h2>
+        {charges.map(row => <article key={row.id}><div>
+          <strong>{row.checkout.product === "TOPUP" ? row.checkout.credits + " credit top-up" : planLabel(row.checkout.product) + " plan"}</strong>
+          <small>{date(row.paidAt)} · {row.id}{row.refundedPaise > 0 ? " · Refunded " + formatPrice(row.refundedPaise) : " · Paid"}</small>
+        </div><strong>{formatPrice(row.amountPaise)}</strong></article>)}
         {history.length ? (
           history.map((row) => (
             <article key={row.id}>
@@ -117,7 +144,7 @@ export default async function WalletPage({
             </article>
           ))
         ) : (
-          <p>Your plan and top-up receipts will appear here.</p>
+          charges.length ? null : <p>Your plan and top-up receipts will appear here.</p>
         )}
       </section>
     </div>

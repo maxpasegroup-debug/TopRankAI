@@ -6,8 +6,8 @@ import type { AuthUser } from "@/server/auth/session";
 const mocks = vi.hoisted(() => ({
   currentUser: vi.fn(),
   prisma: {
-    commerceGate: { findUnique: vi.fn() },
-    entitlement: { findFirst: vi.fn() },
+    paidResource: { findUnique: vi.fn() },
+    subscription: { findUnique: vi.fn() },
     exam: {
       findMany: vi.fn(),
       findFirst: vi.fn(),
@@ -38,7 +38,7 @@ const parent: AuthUser = { id: "parent_1", email: "p@example.com", name: "Parent
 describe("content service", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.prisma.commerceGate.findUnique.mockResolvedValue(null);
+    mocks.prisma.paidResource.findUnique.mockResolvedValue(null);
     mocks.currentUser.mockResolvedValue(student);
     mocks.prisma.chapter.findMany.mockResolvedValue([{ id: "chapter-1" }]);
     mocks.prisma.lesson.findMany.mockResolvedValue([{ id: "lesson-1" }]);
@@ -141,8 +141,8 @@ describe("content service", () => {
 
   it("denies paid lesson detail before disclosing resources when entitlement is absent", async () => {
     mocks.prisma.lesson.findFirst.mockResolvedValue({ id: "paid-lesson" });
-    mocks.prisma.commerceGate.findUnique.mockResolvedValue({ featureCode: "LESSON_ACCESS" });
-    mocks.prisma.entitlement.findFirst.mockResolvedValue(null);
+    mocks.prisma.paidResource.findUnique.mockResolvedValue({ featureCode: "LESSON_ACCESS" });
+    mocks.prisma.subscription.findUnique.mockResolvedValue(null);
     const { getLessonDetail } = await import("@/server/content/service");
     await expect(getLessonDetail("paid-lesson")).rejects.toBeInstanceOf(AuthorizationApiError);
   });

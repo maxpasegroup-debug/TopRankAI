@@ -41,7 +41,7 @@ const sections: PolicySection[] = [
         We use your exam targets, answers, attempt times, topic progress and
         revision history to build papers, calculate scores and recommend what to
         revise. We keep goals and achievements so you can return to them. If you
-        use the wallet, we record your plan, demo transactions, dates and
+        use the wallet, we record your plan, amounts, payment and subscription identifiers, refund status, dates and
         balance so you can track your credits.
       </p>
     ),
@@ -51,6 +51,9 @@ const sections: PolicySection[] = [
     title: "Cookies and service providers",
     content: (
       <>
+        <p>
+          Razorpay processes payments on its hosted checkout. We share the purchase amount, plan or credit pack and a checkout reference, and receive confirmation and refund details. Card details and UPI PINs are entered with the payment provider.
+        </p>
         <p>
           A session cookie keeps you signed in. A separate preference cookie and
           browser storage remember your Light or Dark theme. Session records,

@@ -34,6 +34,7 @@ const mocks = vi.hoisted(() => {
         findUnique: vi.fn(),
       },
       missionTask: { findFirst: vi.fn() },
+      candidateExamTarget: {findMany:vi.fn()},
       $transaction: vi.fn(),
     },
     tx: {
@@ -69,6 +70,7 @@ describe("student service", () => {
     vi.clearAllMocks();
     mocks.tx.user.updateMany.mockResolvedValue({ count: 1 });
     mocks.prisma.exam.findFirst.mockResolvedValue(mocks.exam);
+    mocks.prisma.candidateExamTarget.findMany.mockResolvedValue([]);
     mocks.prisma.exam.findMany.mockResolvedValue([mocks.exam]);
     mocks.prisma.studentProfile.findUnique.mockResolvedValue({ ...mocks.profile });
     mocks.prisma.missionTask.findFirst.mockResolvedValue(null);

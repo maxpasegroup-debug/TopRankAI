@@ -64,15 +64,13 @@ const sections: PolicySection[] = [
   },
   {
     id: "wallet",
-    title: "Plans, credits and demo purchases",
+    title: "Payments, cancellations and refunds",
     content: (
-      <p>
-        The wallet shows the plan, credit allowance or top-up you select before
-        you confirm. Transactions labelled “demo” simulate a purchase.
-        Confirmation updates your in-app balance without charging a card, bank
-        account or UPI account. Check your wallet history if you have a question
-        about a balance.
-      </p>
+      <>
+        <p>{company.name} offers monthly training plans and one-time credit packs. Checkout shows the total in INR, the number of credits and any recurring charge before you authorise payment on Razorpay. A purchase marked “demo” is a simulation and collects no money.</p>
+        <p>Monthly subscriptions renew for the number of billing cycles shown at checkout. You can cancel future charges in your wallet. Access for a paid period continues until its end. One-time packs have no recurring charge.</p>
+        <p>If you see a duplicate or incorrect charge, paid credits are missing, or you wish to request a refund, email <a className="tp-link" href={contactEmail("Payment or refund request")}>{company.email}</a> with your registered email and payment ID. We will check the payment and reply with the outcome. Approved refunds are returned through Razorpay to the original payment method. Your rights under applicable law continue to apply.</p>
+      </>
     ),
   },
   {

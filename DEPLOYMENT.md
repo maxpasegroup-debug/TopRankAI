@@ -1,134 +1,35 @@
-# Deploying TopRank AI (Vercel + Neon)
+# TopRank AI production on Railway
 
-This project is a Next.js 16 app with Prisma 7 on PostgreSQL (Neon), AI calls to
-Google Gemini, and Cloudinary image uploads. The database schema and migrations
-are already applied to the Neon database in `.env`; deploying does **not** touch
-the `main` branch.
+The production web service is TopRankAI. The public origin is https://toprankai.online. The application uses Node 22 and a separate PostgreSQL service.
 
-## 1. What must exist before the first deploy
+## Release
 
-- A Neon PostgreSQL database and its pooled connection string
-  (`postgresql://...-pooler.../neondb?sslmode=require`).
-- A Cloudinary account with cloud name, API key and API secret (the
-  `toprank/avatars` folder is created automatically).
-- A Gemini API key.
-- Migrations applied once from your machine:
+1. Run `npm ci`, `npm run prisma:generate`, `npm run typecheck`, `npm test` and `npm run build`.
+2. Check the current database backup and review pending migrations. Production uses `npm run prisma:deploy` before starting the new release. Review schema deletions or data conversions separately.
+3. Push the verified release to the branch connected to the Railway service. Confirm the deployed commit in Railway and check `/api/live`, `/api/health` and `/api/auth/readiness` on the production origin.
+4. For rollback, redeploy the previous working commit. Confirm it supports the current database schema. Restore a snapshot into a separate service before considering any replacement of production data.
 
-```bash
-npm run prisma:deploy
-```
+## Checkout
 
-`npm run build` already runs `prisma generate` before `next build`, so the
-generated client is rebuilt on every deploy.
+Set these variables on the production web service in Railway. Keep all secret values server-side.
 
-## 2. Import the repository
-
-1. Go to <https://vercel.com/new> and import the GitHub repository
-   `maxpasegroup-debug/TopRankAI`.
-2. Leave the framework preset as **Next.js**.
-3. Leave the build command as the `package.json` default (`npm run build`) and
-   the install command as `npm install`.
-4. Open **Settings → Git → Production Branch** and choose
-   **`feature/ai-exam-platform`**. This deploys your branch to the public
-   project URL without merging it into `main`.
-
-If you prefer to keep Vercel's production branch on `main`, skip that step and
-share the branch **Preview** URL instead (see step 5).
-
-## 3. Environment variables
-
-Add these in **Settings → Environment Variables** (Production **and** Preview).
-Copy the secret values from your local `.env`; never commit them.
-
-| Name | Value |
+| Variable | Value |
 | --- | --- |
-| `DATABASE_URL` | Your Neon pooled connection string |
-| `APP_URL` | The public URL users open, e.g. `https://toprank-ai.vercel.app` |
-| `AUTH_SECRET` | A long random string (16+ characters) |
-| `ACCOUNT_POLICY_REVIEWED` | `true` |
-| `GEMINI_API_KEY` | Your Gemini key |
-| `GEMINI_MODEL` | `gemini-3.5-flash` (or the model you use locally) |
-| `AI_FEATURES_ENABLED` | `true` |
-| `CLOUDINARY_CLOUD_NAME` | From the Cloudinary dashboard |
-| `CLOUDINARY_API_KEY` | From the Cloudinary dashboard |
-| `CLOUDINARY_API_SECRET` | From the Cloudinary dashboard (server-only) |
-| `STORAGE_PROVIDER` | `cloudinary` |
+| RAZORPAY_KEY_ID | Live Razorpay key ID |
+| RAZORPAY_KEY_SECRET | Secret paired with that ID |
+| RAZORPAY_WEBHOOK_SECRET | Independent random secret matching the merchant webhook |
+| RAZORPAY_STANDARD_PLAN_ID | Monthly INR plan charging ₹1,649 |
+| RAZORPAY_PRO_PLAN_ID | Monthly INR plan charging ₹4,999 |
+| RAZORPAY_CHECKOUT_ENABLED | Use true to accept new purchases after the webhook and plan settings are verified |
 
-Notes:
+Use the merchant's live webhook at `https://toprankai.online/api/webhooks/razorpay`. Subscribe to `payment_link.paid`, `payment_link.cancelled`, `payment_link.expired`, `refund.processed`, `subscription.charged` and subscription lifecycle events. Real credits are settled from a signed event and a server-side payment lookup. The browser return alone cannot credit a wallet. Repeated deliveries are reconciled against the stored payment ID.
 
-- `APP_URL` must be the exact `https://` origin. The auth API routes compare the
-  request origin against it. If you deploy to a new domain, update this value.
-- The R2 variables are optional and can stay unset while `STORAGE_PROVIDER` is
-  `cloudinary`.
-- `NODE_ENV` is set by Vercel automatically; do not add it.
+Subscriptions authorize up to twelve monthly charges. Learners can stop future charges from their wallet. Use the merchant dashboard for approved refunds. Wallet reconciliation uses the provider's cumulative refunded amount. For a missing payment, locate the receipt by Razorpay payment ID and check webhook delivery before retrying the event.
 
-## 4. Deploy
+When restricting the live key by IP, deploy the web service with static outbound IPv4 enabled. Add every assigned IPv4 address to the live-key whitelist and update it when moving regions. Keep the inbound webhook URL public over HTTPS.
 
-```bash
-git push origin feature/ai-exam-platform
-```
+## Authentication and operations
 
-Vercel builds automatically on every push. The build runs:
+Configure `APP_URL` for the public HTTPS origin and set `AUTH_RATE_LIMIT_STORE=postgres` for shared authentication throttling. Set the Resend sender and credentials using the names in `.env.example`. The policy-review flag records the operator's actual review of the account policy.
 
-1. `prisma generate --config prisma7.config.ts`
-2. `next build`
-
-If the first build ran before `APP_URL` was known, add or correct the variable
-and redeploy (**Deployments → ⋯ → Redeploy**).
-
-## 5. Share the link
-
-- **Production URL** (`https://<project>.vercel.app`): public by default and
-  stable. This is the easiest link to send someone.
-- **Preview URL** (`https://<project>-git-feature-ai-exam-platform-<team>.vercel.app`):
-  created for the branch. If opening it asks you to log in to Vercel, go to
-  **Settings → Deployment Protection** and either disable Vercel Authentication
-  for previews or use the deployment's **Share** action to create a temporary
-  bypass link.
-
-## 6. CLI alternative (optional)
-
-```bash
-npm i -g vercel
-vercel login
-vercel link          # create/link the project
-vercel project update toprank-ai-demo --framework nextjs --node-version 22.x
-vercel --prod        # deploy the current branch to production
-```
-
-A CLI-created project can default to the **Other** framework preset, which makes
-every route return `404 NOT_FOUND` even though the Next.js build succeeded. The
-`project update` line fixes that once.
-
-If the link redirects to a Vercel login page, disable SSO protection:
-
-```bash
-vercel project protection disable toprank-ai-demo --sso
-```
-
-`vercel` prints the deployment URL when it finishes. Environment variables still
-need to be added in the dashboard (or with `vercel env add`). Keep the
-administrator password private even when the site itself is public.
-
-## Troubleshooting
-
-- **`Value 'CANDIDATE' not found in enum 'UserRole'` in local dev.** The
-  `.next` build cache was copied from another checkout. Stop the dev server,
-  delete `.next`, run `npm run prisma:generate`, and start again.
-- **Every route returns `404 NOT_FOUND` after a CLI deploy.** The project's
-  framework preset is **Other**. Run
-  `vercel project update <project> --framework nextjs --node-version 22.x` and
-  redeploy.
-- **`MIDDLEWARE_INVOCATION_FAILED` / `Cannot find module next/server`.** This
-  was caused by the deprecated `middleware.ts` entry being shipped unbundled by
-  Next 16. The headers now live in `next.config.ts`; do not re-add a root
-  `middleware.ts`.
-- **`PrismaClientInitializationError` on Vercel.** `DATABASE_URL` is missing or
-  still points at `localhost`. Use the Neon pooled URL.
-- **Sign-in/sign-up works locally but 403s in production.** `APP_URL` does not
-  match the origin in the browser. Set it to the deployment origin and redeploy.
-- **Uploads answer `503`.** The Cloudinary variables are missing or
-  `STORAGE_PROVIDER` pins R2. Check `GET /api/uploads/avatar`; it reports the
-  active provider and any missing variable names.
-- **AI text is disabled.** `GEMINI_API_KEY` is missing or
-  `AI_FEATURES_ENABLED=false`. Scores and marks never depend on the AI key.
+Railway schedules daily and weekly database snapshots. To verify recovery, restore a recent snapshot into a new isolated service, query its migration history, then remove the temporary service and volume. The scheduled GitHub Actions workflow **Production health** checks web availability, database connectivity and authentication readiness. GitHub notification preferences determine who receives workflow failures.

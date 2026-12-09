@@ -1,8 +1,10 @@
+import { postgresAuthLimiter } from "./postgres-rate-limit";
 import type { AuthRateLimiter } from "./rate-limit";
 import { createRedisRateLimiter, readRedisLimiterConfig } from "./redis-rate-limit";
 import { createUpstashRestExecutor, readUpstashRestConfig } from "./upstash-rest";
 
 export function createConfiguredAuthRateLimiter(env: Record<string, string | undefined>, fetcher: typeof fetch = fetch): AuthRateLimiter | null {
+  if (env.AUTH_RATE_LIMIT_STORE === "postgres") return postgresAuthLimiter;
   // Credentials/sandbox success never enable authentication by themselves.
   if (env.AUTH_RATE_LIMIT_ACTIVATED !== "true" || env.AUTH_RATE_LIMIT_LIVE_VERIFIED !== "true" ||
       env.AUTH_TRUSTED_PROXY_VERIFIED !== "true" || env.AUTH_TRUSTED_CLIENT_HEADER !== "x-toprank-client-ip") return null;

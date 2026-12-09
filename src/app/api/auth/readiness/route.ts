@@ -11,8 +11,8 @@ export async function GET(request: Request) {
   try {
     const url = new URL(process.env.APP_URL ?? "");
     const configured = url.protocol === "https:" && !url.username && !url.password &&
-      process.env.AUTH_TRUSTED_PROXY_VERIFIED === "true" &&
-      process.env.AUTH_TRUSTED_CLIENT_HEADER === "x-toprank-client-ip";
+      (process.env.AUTH_RATE_LIMIT_STORE === "postgres" || (process.env.AUTH_TRUSTED_PROXY_VERIFIED === "true" &&
+      process.env.AUTH_TRUSTED_CLIENT_HEADER === "x-toprank-client-ip"));
     if (configured && authRateLimiter) {
       ready = await Promise.race([
         authRateLimiter.check(),

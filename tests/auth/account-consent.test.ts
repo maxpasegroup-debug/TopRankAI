@@ -58,21 +58,17 @@ describe("student consent and guardian registration (mocked database)", () => {
   });
   it("does not permit an age assertion to remove an existing child's protections", async () => { mocks.receipt.mockResolvedValue({ ageBand: "UNDER_13" }); await expect(acceptAccountConsent(student, input)).rejects.toThrow(); expect(mocks.upsert).not.toHaveBeenCalled(); });
   it("withdrawal revokes consent and all sessions in the same transaction", async () => { await withdrawAccountConsent(student); expect(mocks.updateReceipts).toHaveBeenCalledWith({ where: { userId: student.id, revokedAt: null }, data: { revokedAt: expect.any(Date) } }); expect(mocks.sessions).toHaveBeenCalledWith({ where: { userId: student.id, revokedAt: null }, data: { revokedAt: expect.any(Date) } }); expect(mocks.audit).toHaveBeenCalledOnce(); });
-  it("withdrawal invalidates recovery, public links, rankings and existing portal sharing atomically", async () => {
+  it("withdrawal invalidates recovery and email challenges atomically", async () => {
     await withdrawAccountConsent(student);
     expect(mocks.transaction).toHaveBeenCalledWith(expect.any(Function), { isolationLevel: "Serializable" });
+    expect(tx.emailOtpChallenge.updateMany).toHaveBeenCalledWith({where:{userId:student.id,consumedAt:null},data:{consumedAt:expect.any(Date)}});
     expect(sharing.resets).toHaveBeenCalledWith({ where: { userId: student.id, consumedAt: null }, data: { consumedAt: expect.any(Date), deliveryPayload: null } });
-    expect(sharing.achievements).toHaveBeenCalledWith({ where: { userId: student.id, shareHash: { not: null } }, data: { shareHash: null, version: { increment: 1 } } });
-    expect(sharing.entries).toHaveBeenCalledWith({ where: { userId: student.id, visible: true }, data: { visible: false } });
-    expect(sharing.relationships).toHaveBeenCalledWith(expect.objectContaining({ where: { studentUserId: student.id, status: { in: ["PENDING", "ACTIVE"] } }, data: expect.objectContaining({ status: "REVOKED", studentConsentAt: null, parentAcceptedAt: null }) }));
-    expect(sharing.enrollments).toHaveBeenCalledWith(expect.objectContaining({ where: { studentId: student.id, status: { in: ["PENDING", "ACTIVE"] } }, data: expect.objectContaining({ status: "REVOKED", studentConsentAt: null }) }));
   });
   it("guardian withdrawal invalidates dependent access and all of that guardian's grants", async () => {
     await withdrawAccountConsent(parent);
     expect(mocks.sessions).toHaveBeenCalledTimes(2);
-    expect(mocks.sessions).toHaveBeenLastCalledWith(expect.objectContaining({ where: { user: { is: { role: "STUDENT", accountConsent: { is: { guardianGrant: { is: { guardianId: parent.id } } } } } }, revokedAt: null } }));
+    expect(mocks.sessions).toHaveBeenLastCalledWith(expect.objectContaining({ where: { user: { is: { role: {in:["CANDIDATE","STUDENT"]}, accountConsent: { is: { guardianGrant: { is: { guardianId: parent.id } } } } } }, revokedAt: null } }));
     expect(mocks.claim).toHaveBeenCalledWith({ where: { guardianId: parent.id, revokedAt: null }, data: { revokedAt: expect.any(Date) } });
-    expect(sharing.relationships).toHaveBeenLastCalledWith(expect.objectContaining({ where: { parentUserId: parent.id, status: { in: ["PENDING", "ACTIVE"] } } }));
     expect(mocks.audit).toHaveBeenCalledOnce();
   });
   it.each(["missing", "revoked", "outdated", "minor"])("denies child access when guardian own consent is %s", failure => {

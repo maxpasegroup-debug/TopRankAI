@@ -1,5 +1,5 @@
 "use server";
-import { z } from "zod";
+import { walletPurchase } from "@/shared/wallet-purchase";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/server/db";
 import { requireAuth } from "@/server/auth/session";
@@ -11,31 +11,13 @@ import {
 } from "@/server/platform/training-wallet";
 import { renewalEnd } from "@/shared/subscriptions";
 
-const purchase = z.discriminatedUnion("kind", [
-  z.object({
-    kind: z.literal("plan"),
-    id: z.uuid(),
-    plan: z.enum(["STANDARD_MONTHLY", "PRO_MONTHLY"]),
-    schedule: z
-      .object({
-        targetId: z.string(),
-        count: z.number().int().min(1).max(8),
-        startMinutes: z.number().int().min(0).max(1439),
-      })
-      .optional(),
-  }),
-  z.object({
-    kind: z.literal("pack"),
-    id: z.uuid(),
-    counts: z.array(z.number().int().min(0).max(99)).length(3),
-  }),
-]);
 export async function buyTrainingDemo(raw: unknown) {
+  if (process.env.NODE_ENV === "production") return { ok: false, message: "Demo purchases are closed." };
   const user = await requireAuth();
   if (user.role !== "CANDIDATE" && user.role !== "STUDENT") {
     return { ok: false, message: "Sign in to a student workspace to use the wallet." };
   }
-  const parsed = purchase.safeParse(raw);
+  const parsed = walletPurchase.safeParse(raw);
   if (!parsed.success)
     return { ok: false, message: "Check your selection and try again." };
   const order = parsed.data;

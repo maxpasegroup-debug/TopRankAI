@@ -33,7 +33,7 @@ describe("PIN API boundaries (mocked persistence/provider service, real HTTP val
   });
   it("passes only parsed registration and a normalized email to the service", async () => {
     const response = await POST(request({ action: "requestSignup", registration: { ...registration, email: "STUDENT@example.com" } }));
-    expect(response.status).toBe(200); expect(service.request).toHaveBeenCalledWith("student@example.com", expect.objectContaining({ role: "STUDENT", email: "student@example.com" }));
+    expect(response.status).toBe(200); expect(service.request).toHaveBeenCalledWith("student@example.com", expect.objectContaining({ role: "CANDIDATE", email: "student@example.com" }));
     expect(response.headers.get("cache-control")).toBe("no-store");
   });
   it("applies identity throttling before mail/PIN verification", async () => {

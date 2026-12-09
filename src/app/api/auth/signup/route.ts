@@ -10,7 +10,7 @@ export async function POST(request: Request) {
     requireAuthOrigin(request); await enforceAuthRateLimit("signup");
     const body = signupSchema.parse(await readAuthJson(request));
     await enforceAuthIdentityRateLimit("signup", request, body.email);
-    throw new ApiError(410, "SIGNUP_UPDATED", "Continue with EVA signup to verify your email and create a PIN.");
+    throw new ApiError(410, "SIGNUP_UPDATED", "Continue at /register to verify your email and create your account.");
   } catch (error) {
     const response = handleApiError(error, id); response.headers.set("Cache-Control", "no-store");
     if (error instanceof AuthThrottleError) response.headers.set("Retry-After", String(error.retryAfterSeconds));

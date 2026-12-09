@@ -43,7 +43,7 @@ describe("email OTP and mobile/PIN service (mocked persistence and mail)", () =>
     expect(registrationSchema.safeParse({ ...registration, emailVerified: true }).success).toBe(false);
   });
   it("defaults to student, normalizes email, and requires an international number", () => {
-    expect(registration.role).toBe("STUDENT"); expect(registration.email).toBe("student@example.com");
+    expect(registration.role).toBe("CANDIDATE"); expect(registration.email).toBe("student@example.com");
     for (const phone of ["9876543210", "+91 9876543210", "+012345678", "+123"]) expect(registrationSchema.safeParse({ ...registration, phone }).success).toBe(false);
   });
   it.each(["AUTH_PIN_ENABLED", "AUTH_PIN_EMAIL_VERIFIED"])("fails before persistence or sending without %s approval", async flag => {
@@ -85,10 +85,10 @@ describe("email OTP and mobile/PIN service (mocked persistence and mail)", () =>
   });
   it("creates only a student with hashed PIN, verified email, required profile, consent and session", async () => {
     const { start, proof } = await verified(); const result = await finishPinSignup({ action: "signup", challenge: start.challenge, proof, registration, pin: "482619", confirmPin: "482619" });
-    expect(db.user.create).toHaveBeenCalledWith({ data: expect.objectContaining({ role: "STUDENT", email: registration.email, phone: registration.phone, pinHash: "hashed:482619", emailVerifiedAt: expect.any(Date) }) });
+    expect(db.user.create).toHaveBeenCalledWith({ data: expect.objectContaining({ role: "CANDIDATE", email: registration.email, phone: registration.phone, pinHash: "hashed:482619", emailVerifiedAt: expect.any(Date) }) });
     expect(db.user.create.mock.calls[0][0].data.passwordHash).not.toBe("hashed:482619");
     expect(db.studentProfile.create).toHaveBeenCalledWith({ data: { userId: "student-1" } }); expect(db.accountConsent.upsert).toHaveBeenCalledOnce();
-    expect(db.session.create).toHaveBeenCalledOnce(); expect(result.user).toEqual({ id: "student-1", name: "Student", role: "STUDENT" });
+    expect(db.session.create).toHaveBeenCalledOnce(); expect(result.user).toEqual({ id: "student-1", name: "Student", role: "CANDIDATE" });
   });
   it("rejects changed registration details after email verification", async () => {
     const { start, proof } = await verified();
@@ -112,7 +112,7 @@ describe("email OTP and mobile/PIN service (mocked persistence and mail)", () =>
   it("resets only the bound current student and invalidates sessions and both recovery mechanisms", async () => {
     db.user.findFirst.mockResolvedValue({ id: "student-1", pinVersion: 2, phone: registration.phone }); const { start, proof } = await verified(true);
     expect(await finishPinReset({ action: "reset", challenge: start.challenge, proof, pin: "482619", confirmPin: "482619" })).toEqual({ reset: true });
-    expect(db.user.updateMany).toHaveBeenCalledWith({ where: expect.objectContaining({ id: "student-1", email: registration.email, pinVersion: 2, role: "STUDENT", status: "ACTIVE", phone: registration.phone }), data: expect.objectContaining({ pinHash: "hashed:482619", pinVersion: { increment: 1 } }) });
+    expect(db.user.updateMany).toHaveBeenCalledWith({ where: expect.objectContaining({ id: "student-1", email: registration.email, pinVersion: 2, role: { in: ["CANDIDATE", "STUDENT"] }, status: "ACTIVE", phone: registration.phone }), data: expect.objectContaining({ pinHash: "hashed:482619", pinVersion: { increment: 1 } }) });
     expect(db.session.updateMany).toHaveBeenCalledOnce(); expect(db.passwordReset.updateMany).toHaveBeenCalledOnce(); expect(db.auditEvent.create).toHaveBeenCalledOnce();
     expect(db.pinAttemptWindow.updateMany).toHaveBeenCalledWith({ where: { id: { in: [expect.stringMatching(/^[a-f0-9]{64}$/), expect.stringMatching(/^[a-f0-9]{64}$/)] } }, data: { count: 0 } });
     expect(db.session.create).not.toHaveBeenCalled();
@@ -150,7 +150,7 @@ describe("email OTP and mobile/PIN service (mocked persistence and mail)", () =>
   it("creates a session only after rechecking active role, PIN and credential version", async () => {
     db.user.findFirst.mockResolvedValue({ id: "student-1", name: "Student", role: "STUDENT", pinHash: "hashed:482619", pinVersion: 3 });
     const result = await loginWithPin(registration.phone, "482619"); expect(result.user.id).toBe("student-1");
-    expect(db.user.findFirst).toHaveBeenLastCalledWith({ where: expect.objectContaining({ id: "student-1", role: "STUDENT", status: "ACTIVE", pinHash: "hashed:482619", pinVersion: 3 }), select: { id: true } });
+    expect(db.user.findFirst).toHaveBeenLastCalledWith({ where: expect.objectContaining({ id: "student-1", role: { in: ["CANDIDATE", "STUDENT"] }, status: "ACTIVE", pinHash: "hashed:482619", pinVersion: 3 }), select: { id: true } });
     expect(db.session.create).toHaveBeenCalledOnce();
   });
   it("rejects a wrong PIN without resetting the guessing counter", async () => {

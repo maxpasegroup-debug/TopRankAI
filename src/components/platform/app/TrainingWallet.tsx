@@ -1,7 +1,8 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { openRazorpayCheckout, cancelWalletSubscription } from "@/server/actions/razorpay";
 import { buyTrainingDemo } from "@/server/actions/training-wallet";
 import {
   packs,
@@ -15,7 +16,11 @@ type Selection =
   | { kind: "plan"; plan: TrainingPlan }
   | { kind: "pack"; counts: number[] };
 type Props = {
+  paymentReturn: { received: boolean; refunded: boolean; closed: boolean; credits: number } | null;
   current: string;
+  mode: "live" | "demo" | "closed";
+  subscriptions: {id:string; label:string; state:string; url:string | null}[];
+
   schedule?: {
     targetId: string;
     name: string;
@@ -25,7 +30,7 @@ type Props = {
 };
 const money = (rupees: number) => "₹" + rupees.toLocaleString("en-IN");
 
-export function TrainingWallet({ current, schedule }: Props) {
+export function TrainingWallet({ current, schedule, mode, subscriptions, paymentReturn }: Props) {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const [pack, setPack] = useState(1);
@@ -34,6 +39,16 @@ export function TrainingWallet({ current, schedule }: Props) {
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [busy, start] = useTransition();
+  const awaitingConfirmation = !!paymentReturn && !paymentReturn.received && !paymentReturn.closed;
+  useEffect(() => {
+    if (!awaitingConfirmation) return;
+    let refreshes = 0;
+    const timer = window.setInterval(() => {
+      router.refresh();
+      if (++refreshes >= 6) window.clearInterval(timer);
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [awaitingConfirmation, router]);
   const quantities =
     pack === 3 ? counts : packs.map((_, i) => Number(i === pack));
   const quote = packQuote(quantities);
@@ -53,6 +68,12 @@ export function TrainingWallet({ current, schedule }: Props) {
     if (!order || busy) return;
     start(async () => {
       try {
+        if (mode === "live") {
+          const result = await openRazorpayCheckout({...order, ...(order.kind === "plan" ? {schedule} : {})});
+          if (result.ok) window.location.assign(result.url);
+          else setError(result.message);
+          return;
+        }
         const result = await buyTrainingDemo({
           ...order,
           ...(order.kind === "plan" ? { schedule } : {}),
@@ -71,6 +92,24 @@ export function TrainingWallet({ current, schedule }: Props) {
   }
   return (
     <>
+      {paymentReturn && <section className="wallet-history" role="status">
+        {paymentReturn.received
+          ? paymentReturn.refunded ? "A refund was recorded. See your wallet history for the amount."
+            : `Payment confirmed. ${paymentReturn.credits} credits were added to your wallet.`
+          : paymentReturn.closed ? "This checkout has closed. You can choose a new pack."
+            : "Waiting for Razorpay to confirm your payment. This wallet will refresh automatically."}
+        {awaitingConfirmation && <button type="button" className="tp-btn tp-btn-ghost" onClick={() => router.refresh()}>Check payment status</button>}
+      </section>}
+      {mode === "closed" && <p role="status">Paid checkout is being set up. You can continue using your current study plan.</p>}
+      {subscriptions.map(item => <section className="wallet-history" key={item.id}>
+        <h2>{item.label} subscription</h2>
+        <p>Razorpay status · {item.state}</p>
+        {item.url && <a className="tp-btn tp-btn-ghost" href={item.url}>Resume checkout</a>}
+        <button className="tp-btn tp-btn-ghost" disabled={busy} onClick={() => {
+          if (!window.confirm("Stop future charges for this subscription? Access continues for the period already paid.")) return;
+          start(async () => {const result = await cancelWalletSubscription(item.id); setNotice(result.message); router.refresh();});
+        }}>Cancel subscription</button>
+      </section>)}
       <div className="wallet-offers">
         {(Object.keys(trainingPlans) as TrainingPlan[]).map((code) => {
           const plan = trainingPlans[code];
@@ -103,7 +142,7 @@ export function TrainingWallet({ current, schedule }: Props) {
               </ul>
               <button
                 className="tp-btn"
-                disabled={current === code}
+                disabled={mode === "closed" || current === code || (mode === "live" && subscriptions.length > 0)}
                 onClick={() => choose({ kind: "plan", plan: code })}
               >
                 {current === code ? "Current plan" : "Choose " + plan.name}
@@ -169,7 +208,7 @@ export function TrainingWallet({ current, schedule }: Props) {
           )}
           <button
             className="tp-btn tp-btn-ghost"
-            disabled={!quote.credits}
+            disabled={mode === "closed" || !quote.credits}
             onClick={() => choose({ kind: "pack", counts: quantities })}
           >
             Review {quote.credits} credits · {money(quote.rupees)}
@@ -187,13 +226,13 @@ export function TrainingWallet({ current, schedule }: Props) {
           if (busy) e.preventDefault();
         }}
       >
-        <span className="tp-section-label">Demo checkout</span>
+        <span className="tp-section-label">{mode === "live" ? "Razorpay checkout" : "Demo checkout"}</span>
         <h2 id="demo-review">Review your selection</h2>
         {review && (
           <>
             <p>
               {order?.kind === "plan"
-                ? trainingPlans[order.plan].name + " · one month"
+                ? trainingPlans[order.plan].name + (mode === "live" ? " · monthly subscription" : " · one month")
                 : "One-time credit top-up"}
             </p>
             <strong>
@@ -202,11 +241,13 @@ export function TrainingWallet({ current, schedule }: Props) {
           </>
         )}
         <p>
-          No money is collected.{" "}
-          {order?.kind === "plan"
+          {mode === "live" ? (order?.kind === "plan"
+            ? "Authorise monthly billing for up to 12 payments. Cancel future charges from your wallet. Each paid month refreshes your monthly allowance."
+            : "This is a one-time payment. Credits appear after Razorpay confirms payment.") : order?.kind === "plan"
             ? "Your demo plan starts today. It replaces your current plan and monthly allowance. Top-ups are retained. Renew manually after one month."
             : "Credits will be added to your demo wallet."}
         </p>
+        {mode === "live" && <p><a href="/account/terms#wallet" target="_blank" rel="noreferrer">Payment, cancellation and refund terms</a></p>}
         {schedule && order?.kind === "plan" && (
           <p>
             Your {schedule.name} schedule will change to {schedule.count} papers
@@ -216,7 +257,7 @@ export function TrainingWallet({ current, schedule }: Props) {
         {error && <p role="alert">{error}</p>}
         <div className="path-actions">
           <button className="tp-btn" disabled={busy} onClick={confirm}>
-            {busy ? "Confirming…" : "Confirm demo purchase"}
+            {busy ? "Opening checkout…" : mode === "live" ? "Continue to Razorpay" : "Confirm demo purchase"}
           </button>
           <button
             className="tp-btn tp-btn-ghost"

@@ -6,12 +6,13 @@ import { requiresVerifiedSignup } from "@/server/auth/recovery";
 import { limitAccountEmail } from "@/server/auth/email-limits";
 import { ApiError } from "@/server/api/errors";
 import { AuthThrottleError } from "@/server/auth/request-security";
-import { cookies } from "next/headers";
+import { enforceAuthIdentityRateLimit, enforceAuthRateLimit } from "@/server/auth/request-security";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/server/db";
 import { hashPassword, verifyPassword } from "@/server/auth/password";
-import { createSession, requireAuth, revokeSession, sessionCookieOptions, SESSION_COOKIE } from "@/server/auth/session";
+import { createSession, hashSessionToken, requireAuth, revokeSession, sessionCookieOptions, SESSION_COOKIE } from "@/server/auth/session";
 import { ACCOUNT_POLICY_VERSION, latestEligibleBirthDate } from "@/shared/account-policy";
 import { ageFromDate } from "@/server/platform/utils";
 import { validPaperCodes } from "@/shared/paper-choices";
@@ -192,13 +193,26 @@ export async function registerCandidate(raw: unknown, verification?: unknown, cr
   return { ok: true, redirectTo: "/app" };
 }
 
+async function passwordAttempt(email: string) {
+  if (!email || email.length > 254) return "Enter a valid email address.";
+  try {
+    await enforceAuthRateLimit("login");
+    await enforceAuthIdentityRateLimit("login", new Request("https://localhost/login", { headers: await headers() }), email);
+    return null;
+  } catch (error) {
+    return error instanceof AuthThrottleError ? "Too many sign-in attempts. Please try again later." : "Sign-in is temporarily unavailable. Please try again.";
+  }
+}
+
 export async function loginUser(raw: { email: string; password: string }): Promise<AuthActionResult> {
   const email = String(raw.email ?? "").trim().toLowerCase();
   const password = String(raw.password ?? "");
   if (!email || !password) return { ok: false, message: "Enter your email and password." };
+  const failure = await passwordAttempt(email);
+  if (failure) return { ok: false, message: failure };
   const user = await prisma.user.findUnique({ where: { email } });
   if (!user || user.status !== "ACTIVE" || user.pinHash) return { ok: false, message: "Invalid email or password." };
-  if (user.role === "PLATFORM_ADMIN") return { ok: false, message: "Administrators must sign in at /login/admin." };
+  if (user.role === "PLATFORM_ADMIN") return { ok: false, message: "Invalid email or password." };
   if (!(await verifyPassword(password, user.passwordHash))) return { ok: false, message: "Invalid email or password." };
 
   const [session] = await Promise.all([
@@ -228,6 +242,8 @@ export async function loginAdmin(raw: { email: string; password: string }): Prom
   const password = String(raw.password ?? "");
   if (!email || !password) return { ok: false, message: "Enter your administrator email and password." };
 
+  const failure = await passwordAttempt(email);
+  if (failure) return { ok: false, message: failure };
   const user = await prisma.user.findUnique({ where: { email } });
   if (!user || user.role !== "PLATFORM_ADMIN" || user.status !== "ACTIVE" || user.pinHash) {
     return { ok: false, message: "Invalid administrator credentials." };
@@ -260,6 +276,8 @@ export async function resetAdminPassword(raw: {
   if (newPassword !== confirmPassword) return { ok: false, message: "The new passwords do not match." };
   if (newPassword === currentPassword) return { ok: false, message: "Choose a password different from the current one." };
 
+  const failure = await passwordAttempt(email);
+  if (failure) return { ok: false, message: failure };
   const user = await prisma.user.findUnique({ where: { email } });
   if (!user || user.role !== "PLATFORM_ADMIN" || user.status !== "ACTIVE") {
     return { ok: false, message: "Administrator account not found." };
@@ -277,6 +295,7 @@ export async function resetAdminPassword(raw: {
 }
 
 export async function changeCandidatePassword(raw: {
+  currentPassword: string;
   newPassword: string;
   confirmPassword: string;
 }): Promise<AdminPasswordResult> {
@@ -284,6 +303,10 @@ export async function changeCandidatePassword(raw: {
   const newPassword = String(raw.newPassword ?? "");
   const confirmPassword = String(raw.confirmPassword ?? "");
 
+  const failure = await passwordAttempt(user.email);
+  if (failure) return {ok:false,message:failure};
+  if (!raw.currentPassword) return {ok:false,message:"Enter your current password."};
+  if (Buffer.byteLength(newPassword,"utf8") > 72) return {ok:false,message:"The new password is too long."};
   if (newPassword.length < 8) return { ok: false, message: "Use at least 8 characters for the new password." };
   if (newPassword.length > 72) return { ok: false, message: "The new password is too long." };
   if (newPassword !== confirmPassword) return { ok: false, message: "The new passwords do not match." };
@@ -292,15 +315,20 @@ export async function changeCandidatePassword(raw: {
     where: { id: user.id },
     select: { passwordHash: true },
   });
-  if (!account) return { ok: false, message: "Account not found." };
+  if (!account || !await verifyPassword(raw.currentPassword, account.passwordHash)) return {ok:false,message:"The current password is incorrect."};
   if (await verifyPassword(newPassword, account.passwordHash)) {
     return { ok: false, message: "The new password must be different from your current password." };
   }
 
   const passwordHash = await hashPassword(newPassword);
-  await prisma.$transaction([
-    prisma.user.update({ where: { id: user.id }, data: { passwordHash } }),
-    prisma.auditEvent.create({
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  const changed = await prisma.$transaction(async tx => {
+    const updated = await tx.user.updateMany({where:{id:user.id,passwordHash:account.passwordHash,status:"ACTIVE"},data:{passwordHash}});
+    if (!updated.count) return false;
+    await tx.session.updateMany({where:{userId:user.id,revokedAt:null,...(token ? {tokenHash:{not:hashSessionToken(token)}} : {})},data:{revokedAt:new Date()}});
+    await tx.passwordReset.updateMany({where:{userId:user.id,consumedAt:null},data:{consumedAt:new Date(),deliveryPayload:null}});
+
+    await tx.auditEvent.create({
       data: {
         actorId: user.id,
         action: "PASSWORD_CHANGED",
@@ -308,7 +336,9 @@ export async function changeCandidatePassword(raw: {
         entityId: user.id,
         detail: JSON.stringify({ source: "candidate_profile" }),
       },
-    }),
-  ]);
+    });
+    return true;
+  });
+  if (!changed) return {ok:false,message:"Your credentials changed. Please sign in again."};
   return { ok: true, message: "Password changed. Use the new password the next time you sign in." };
 }

@@ -160,6 +160,7 @@ enum SubscriptionStatus {
 }
 
 model User {
+  billingCheckouts BillingCheckout[]
   id           String     @id @default(cuid())
   email        String     @unique
   phone        String?    @unique
@@ -1418,4 +1419,40 @@ model SyllabusSource {
   @@unique([examId, url])
   @@index([examId, status])
   @@index([kind, status])
+}
+
+model BillingCheckout {
+  id          String   @id
+  userId      String
+  product     String
+  amountPaise Int
+  credits     Int
+  schedule    Json?
+  providerId  String?  @unique
+  planId      String?
+  checkoutUrl String?
+  state       String   @default("creating")
+  expiresAt   DateTime
+  createdAt   DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  charges     BillingCharge[]
+  @@index([userId, createdAt])
+}
+
+model BillingCharge {
+  id             String   @id
+  checkoutId     String
+  amountPaise    Int
+  refundedPaise  Int      @default(0)
+  cycleEnd       DateTime?
+  paidAt         DateTime
+  checkout       BillingCheckout @relation(fields: [checkoutId], references: [id], onDelete: Restrict)
+  @@index([checkoutId, paidAt])
+}
+
+/// Only explicitly marked materials require an active paid training plan.
+model PaidResource {
+  kind       String
+  resourceId String
+  @@id([kind, resourceId])
 }

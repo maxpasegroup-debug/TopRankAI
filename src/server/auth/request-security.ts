@@ -68,6 +68,10 @@ export async function enforceAuthRateLimit(action: AuthAction, identity?: AuthRa
 
 export async function enforceAuthIdentityRateLimit(action: AuthAction, request: Request, account: string) {
   if (!authRateLimiter) return enforceAuthRateLimit(action);
+  if (process.env.AUTH_RATE_LIMIT_STORE === "postgres") {
+    await enforceAuthRateLimit(action, { client: "shared", account });
+    return;
+  }
   let client: string;
   try { client = trustedClient(request); } catch { throw unavailable(); }
   await enforceAuthRateLimit(action, { client, account });

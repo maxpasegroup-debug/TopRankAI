@@ -45,6 +45,7 @@ function isDeclined(method: "CARD" | "UPI", reference: string) {
 }
 
 export async function mockCheckout(raw: unknown) {
+  if (process.env.NODE_ENV === "production") return { ok: false, message: "Demo purchases are closed." };
   const user = await requireAuth();
   const parsed = checkoutSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, message: "Check the payment details and try again." };

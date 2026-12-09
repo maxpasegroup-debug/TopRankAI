@@ -4,7 +4,7 @@ import { ACCOUNT_POLICY_VERSION } from "@/shared/account-policy";
 const consent = { country: "IN", ageBand: "18_PLUS", termsAccepted: true, privacyAccepted: true, termsVersion: ACCOUNT_POLICY_VERSION, privacyVersion: ACCOUNT_POLICY_VERSION };
 
 describe("auth validation", () => {
-  it("normalizes signup email and defaults to student role", () => {
+  it("normalizes signup email and defaults to candidate role", () => {
     const result = signupSchema.parse({
       name: "Rahul",
       email: "RAHUL@example.com",
@@ -13,7 +13,7 @@ describe("auth validation", () => {
     });
 
     expect(result.email).toBe("rahul@example.com");
-    expect(result.role).toBe("STUDENT");
+    expect(result.role).toBe("CANDIDATE");
   });
 
   it("rejects short passwords", () => {
@@ -26,8 +26,8 @@ describe("auth validation", () => {
     ).toThrow();
   });
 
-  it("accepts an explicit student role", () => {
-    expect(signupSchema.parse({ name: "Rahul", email: "rahul@example.com", password: "password123", role: "STUDENT", ...consent }).role).toBe("STUDENT");
+  it("accepts an explicit candidate role", () => {
+    expect(signupSchema.parse({ name: "Rahul", email: "rahul@example.com", password: "password123", role: "CANDIDATE", ...consent }).role).toBe("CANDIDATE");
   });
 
   it.each(["PLATFORM_ADMIN", "PARENT", "PARENT", "PARENT"])("rejects public signup with role %s", (role) => {

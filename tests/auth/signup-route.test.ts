@@ -9,7 +9,7 @@ function request(extra = {}) { return new Request("http://localhost/api/auth/sig
 beforeEach(() => { vi.resetAllMocks(); vi.stubEnv("NODE_ENV", "test"); vi.stubEnv("APP_URL", "http://localhost"); });
 afterEach(() => vi.unstubAllEnvs());
 describe("retired password signup cannot bypass email OTP", () => {
-  it.each([{}, { role: "STUDENT" }])("requires the new workflow even for a valid student request", async extra => {
+  it.each([{}, { role: "CANDIDATE" }])("requires the new workflow even for a valid student request", async extra => {
     const response = await POST(request(extra)); expect(response.status).toBe(410);
     expect(await response.json()).toMatchObject({ error: { code: "SIGNUP_UPDATED" } });
     expect(response.headers.get("set-cookie")).toBeNull(); expect(db.transaction).not.toHaveBeenCalled(); expect(db.user).not.toHaveBeenCalled();

@@ -8,6 +8,7 @@ import { changeCandidatePassword } from "@/server/actions/auth";
 
 export function PasswordSettings() {
   const [pending, startTransition] = useTransition();
+  const [currentPassword,setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
 
@@ -15,12 +16,13 @@ export function PasswordSettings() {
     event.preventDefault();
     const toastId = toast.loading("Updating your password…");
     startTransition(async () => {
-      const result = await changeCandidatePassword({ newPassword, confirmPassword });
+      const result = await changeCandidatePassword({ currentPassword, newPassword, confirmPassword });
       if (!result.ok) {
         toast.error(result.message, { id: toastId });
         return;
       }
       toast.success(result.message, { id: toastId });
+      setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
     });
@@ -32,13 +34,16 @@ export function PasswordSettings() {
         <div>
           <h2 style={{ fontSize: 18 }}>Change password</h2>
           <p className="tp-xs tp-faint" style={{ marginTop: 3 }}>
-            Choose a new password. You are already signed in, so your current password is not required.
+            Confirm your current password and choose a new one.
           </p>
         </div>
         <span className="tp-pill"><Icon name="lock" size={13} /> Account security</span>
       </div>
 
       <form className="tp-stack tp-gap-14" onSubmit={onSubmit}>
+        <div className="tp-field"><label className="tp-label" htmlFor="profile-current-password">Current password</label>
+          <PasswordInput id="profile-current-password" className="tp-input" value={currentPassword} onChange={e=>setCurrentPassword(e.target.value)} autoComplete="current-password" required />
+        </div>
         <div className="tp-grid tp-grid-2">
           <div className="tp-field">
             <label className="tp-label" htmlFor="profile-new-password">New password</label>
@@ -74,7 +79,7 @@ export function PasswordSettings() {
           <button type="submit" className="tp-btn" disabled={pending}>
             {pending ? "Updating…" : "Update password"} {pending ? null : <Icon name="check" size={15} />}
           </button>
-          <span className="tp-xs tp-faint">Entering your current password again is not needed while you are signed in.</span>
+          <span className="tp-xs tp-faint">Changing your password signs out your other sessions.</span>
         </div>
       </form>
     </section>
