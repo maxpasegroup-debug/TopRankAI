@@ -1,11 +1,10 @@
 import { AuthIntro } from "@/components/platform/auth/AuthIntro";
-import { redirect } from "next/navigation";
+import { redirectSignedInVisitor } from "@/components/platform/PublicShell";
 import Link from "next/link";
 import { Icon } from "@/components/platform/Icon";
 import { Logo } from "@/components/platform/Logo";
 import { ThemeCycle } from "@/components/platform/ThemeCycle";
 import { AdminLoginForm } from "@/components/platform/auth/AdminLoginForm";
-import { getCurrentUser } from "@/server/auth/session";
 
 export const dynamic = "force-dynamic";
 
@@ -15,8 +14,7 @@ export const metadata = {
 };
 
 export default async function AdminLoginPage() {
-  const user = await getCurrentUser(true);
-  if (user?.role === "PLATFORM_ADMIN" && !user.requiresLegalConsent) redirect("/admin");
+  await redirectSignedInVisitor();
 
   return (
     <div className="tp-register-stage">

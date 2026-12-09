@@ -148,7 +148,7 @@ export default function PrivacyPage() {
       title="Privacy policy"
       introduction="Learn what information we use when you prepare for an exam, who processes it and how to reach us about your data."
       sections={sections}
-      related={{ href: "/terms", label: "Read the terms and conditions" }}
+      related={{ href: "./terms", label: "Read the terms and conditions" }}
     />
   );
 }

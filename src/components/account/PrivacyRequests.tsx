@@ -47,7 +47,7 @@ export function PrivacyRequests({ operator = false, guardian = false }: { operat
     } finally { setBusy(false); }
   }
   return <main className="journey-shell"><h1>{operator ? "Account privacy queue" : "Account support & privacy"}</h1>
-    <nav className="mock-links"><a href={operator ? "/admin/accounts" : "/account/consent"}>{operator ? "Account operations" : "Account consent"}</a><a href="/privacy">Privacy Notice</a><a href="/workspace">Workspace</a></nav>
+    <nav className="mock-links"><a href={operator ? "/admin/accounts" : "/account/consent"}>{operator ? "Account operations" : "Account consent"}</a><a href="/account/privacy">Privacy Notice</a><a href="/workspace">Workspace</a></nav>
     <p>Deletion, access and correction requests are reviewed by an authorized operator. Submitting a request does not immediately erase or export account records.</p>
     {error && <p role="alert">{error}</p>}{busy && <p role="status">Please wait...</p>}
     {!operator && <section><h2>New request</h2><form className="commerce-form" onSubmit={create}>

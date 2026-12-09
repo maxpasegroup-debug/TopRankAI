@@ -3,7 +3,7 @@ import { Icon } from "./Icon";
 import { getExamGuide } from "@/data/exam-guides";
 import type { DirectoryExam } from "@/shared/exam-directory";
 
-export function ExamGuideBody({ exam }: { exam: DirectoryExam }) {
+export function ExamGuideBody({ exam, workspace = false }: { exam: DirectoryExam; workspace?: boolean }) {
  const guide=getExamGuide(exam);
  return <div className="tp-guide-body">
    <section id="guide-overview" className="tp-guide-section tp-guide-overview">
@@ -19,7 +19,7 @@ export function ExamGuideBody({ exam }: { exam: DirectoryExam }) {
      <div className="tp-guide-subjects">{guide.syllabus.map((subject,index)=><article id={"guide-subject-" + (index + 1)} key={subject.title}><div><span className="tp-guide-subject-number">{String(index+1).padStart(2,"0")}</span><Icon name="book" size={22}/></div><h3>{subject.title}</h3><ul>{subject.topics.map(topic=><li key={topic}>{topic}</li>)}</ul></article>)}</div>
    </section>
    <section id="guide-plan" className="tp-guide-section tp-guide-plan">
-     <div><span className="tp-section-label">TURN INTENT INTO ACTION</span><h2>A clearer way<br/><em>to prepare.</em></h2><p>You do not need to do everything at once. Start with the right priorities and build a routine you can keep.</p><Link className="tp-btn" href={"/register?exam="+encodeURIComponent(exam.code)}>{exam.preparation ? "Build my preparation plan" : "Save this exam goal"}<Icon name="arrow-right" size={18}/></Link></div>
+     <div><span className="tp-section-label">TURN INTENT INTO ACTION</span><h2>A clearer way<br/><em>to prepare.</em></h2><p>You do not need to do everything at once. Start with the right priorities and build a routine you can keep.</p><Link className="tp-btn" href={(workspace ? "/app/exams?exam=" : "/register?exam=")+encodeURIComponent(exam.code)}>{workspace ? "Manage my exam plan" : exam.preparation ? "Build my preparation plan" : "Save this exam goal"}<Icon name="arrow-right" size={18}/></Link></div>
      <ol>{guide.studyPlan.map((step,index)=><li key={step.title}><span>{index+1}</span><div><h3>{step.title}</h3><p>{step.body}</p></div></li>)}</ol>
    </section>
    <section id="guide-questions" className="tp-guide-section tp-guide-faq">

@@ -84,3 +84,11 @@
   .tp-student-workspace .tp-topbar-actions { grid-row:1; grid-column:2; justify-self:end; }
   .tp-student-workspace .ws-search { grid-row:2; grid-column:1/-1; width:100%; max-width:none; }
 }
+
+.profile-layout, .profile-settings { display: grid; gap: clamp(1rem, 2vw, 1.75rem); align-items: start; }
+.profile-layout > *, .profile-settings > * { min-width: 0; }
+.profile-settings .tp-grid-2 { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 64rem) {
+  .profile-layout { grid-template-columns: minmax(0, 1.55fr) minmax(18rem, 1fr); }
+  .profile-settings { position: sticky; top: var(--profile-sticky-offset, 6rem); }
+}

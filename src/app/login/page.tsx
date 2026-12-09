@@ -20,7 +20,7 @@ export default async function LoginPage() {
 
   return (
     <div className="tp-register-stage">
-      <SiteHeader user={null} />
+      <SiteHeader />
 
       <main className="tp-auth-main tp-auth-layout" id="main">
         <AuthIntro />

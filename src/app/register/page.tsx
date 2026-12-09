@@ -31,7 +31,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
 
   return (
     <div className="tp-register-stage">
-      <SiteHeader user={null} />
+      <SiteHeader />
 
       <main className="tp-auth-main tp-auth-layout tp-signup-layout" id="main">
         <AuthIntro mode="register" />

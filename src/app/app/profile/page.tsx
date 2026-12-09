@@ -32,27 +32,26 @@ export default async function ProfilePage() {
         <Link className="tp-btn tp-btn-ghost" href="/app/exams">Manage exams</Link>
       </div>
 
-      <div className="tp-dash">
-        <div className="tp-stack tp-gap-20">
-          <ProfileForm
-            defaults={{
-              name: profile.name,
-              dateOfBirth: profile.dateOfBirth ? profile.dateOfBirth.toISOString().slice(0, 10) : "",
-              gender: profile.gender ?? "PREFER_NOT_TO_SAY",
-              state: profile.state ?? "Kerala",
-              city: profile.city ?? "",
-              education: profile.education ?? "Graduate",
-              preferredLanguage: profile.preferredLanguage ?? "en",
-              phone: profile.phone ?? "",
-              avatarUrl: profile.avatarUrl ?? "",
-              dailyStudyMinutes: profile.dailyStudyMinutes ?? 45,
-              timezone: profile.timezone ?? "Asia/Kolkata",
-            }}
-          />
-          <PasswordSettings />
-        </div>
+      <div className="profile-layout">
+        <ProfileForm
+          defaults={{
+            name: profile.name,
+            dateOfBirth: profile.dateOfBirth ? profile.dateOfBirth.toISOString().slice(0, 10) : "",
+            gender: profile.gender ?? "PREFER_NOT_TO_SAY",
+            state: profile.state ?? "Kerala",
+            city: profile.city ?? "",
+            education: profile.education ?? "Graduate",
+            preferredLanguage: profile.preferredLanguage ?? "en",
+            phone: profile.phone ?? "",
+            avatarUrl: profile.avatarUrl ?? "",
+            dailyStudyMinutes: profile.dailyStudyMinutes ?? 45,
+            timezone: profile.timezone ?? "Asia/Kolkata",
+          }}
+        />
 
-        <aside className="tp-stack tp-gap-20">
+
+        <aside className="profile-settings">
+          <PasswordSettings />
           <section className="tp-card tp-card-pad">
             <h3 style={{ fontSize: 16, marginBottom: 12 }}>Exam plan</h3>
             <div className="tp-stack tp-gap-12">
@@ -78,7 +77,7 @@ export default async function ProfilePage() {
               <div className="tp-row-between tp-small"><span className="tp-muted">Study time</span><span style={{ fontWeight: 600 }}>{profile.dailyStudyMinutes ?? 45} min/day</span></div>
             </div>
             <div className="tp-row tp-gap-8 tp-mt-16 tp-wrap">
-              <Link className="tp-btn tp-btn-ghost tp-btn-sm" href="/privacy">Privacy notice</Link>
+              <Link className="tp-btn tp-btn-ghost tp-btn-sm" href="/account/privacy">Privacy notice</Link>
               <Link className="tp-btn tp-btn-ghost tp-btn-sm" href="/account/privacy-requests">Data requests</Link>
             </div>
           </section>

@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SiteHeader } from "@/components/platform/SiteHeader";
 import { AppShell } from "@/components/platform/app/AppShell";
 import { GET as getViewer } from "@/app/api/auth/viewer/route";
+import { redirectSignedInVisitor } from "@/components/platform/PublicShell";
 import Workspace from "@/app/workspace/page";
 
 const mocks = vi.hoisted(() => ({ currentUser: vi.fn(), requireAuth: vi.fn(), redirect: vi.fn() }));
@@ -20,31 +21,31 @@ beforeEach(() => {
 
 describe("public account navigation", () => {
   it("shows sign in and registration without leaking a workspace link when logged out", () => {
-    const html = renderToStaticMarkup(createElement(SiteHeader, { user: null }));
+    const html = renderToStaticMarkup(createElement(SiteHeader));
     expect(html).toContain('href="/login"');
     expect(html).toContain('href="/register"');
     expect(html).not.toContain("My workspace");
     expect(html).not.toContain('href="/#questions"');
   });
 
-  it.each(["CANDIDATE", "STUDENT"])("offers a verified %s their preparation workspace", role => {
-    const html = renderToStaticMarkup(createElement(SiteHeader, { user: { role } }));
-    expect(html).toContain('href="/app"');
-    expect(html).toContain("My workspace");
-    expect(html).not.toContain('href="/login"');
+  it("allows a visitor with no valid session to continue", async () => {
+    mocks.currentUser.mockResolvedValue(null);
+    await redirectSignedInVisitor();
+    expect(mocks.redirect).not.toHaveBeenCalled();
   });
 
-  it("routes incomplete accounts to setup instead of implying workspace access", () => {
-    const html = renderToStaticMarkup(createElement(SiteHeader, { user: { role: "CANDIDATE", requiresLegalConsent: true } }));
-    expect(html).toContain('href="/account/consent"');
-    expect(html).toContain("Finish account setup");
-    expect(html).not.toContain("My workspace");
+  it.each([
+    ["CANDIDATE", false, "/app"], ["STUDENT", false, "/app"],
+    ["PLATFORM_ADMIN", false, "/admin"], ["PARENT", false, "/account/consent"],
+    ["CANDIDATE", true, "/account/consent"],
+  ])("redirects %s with pending consent %s to %s", async (role, requiresLegalConsent, destination) => {
+    mocks.currentUser.mockResolvedValue({ role, requiresLegalConsent });
+    await expect(redirectSignedInVisitor()).rejects.toThrow("redirect:" + destination);
   });
 
-  it.each(["PARENT", "PLATFORM_ADMIN"])("does not show a candidate workspace to a %s", role => {
-    const html = renderToStaticMarkup(createElement(SiteHeader, { user: { role } }));
-    expect(html).not.toContain("My workspace");
-    expect(html).not.toContain('href="/app"');
+  it("lets learners read the terms while completing account setup", async () => {
+    mocks.currentUser.mockResolvedValue({ role: "CANDIDATE", requiresLegalConsent: true });
+    await expect(redirectSignedInVisitor("/terms")).rejects.toThrow("redirect:/account/terms");
   });
 });
 

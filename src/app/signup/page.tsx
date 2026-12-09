@@ -1,3 +1,4 @@
+import { redirectSignedInVisitor } from "@/components/platform/PublicShell";
 import { redirect } from "next/navigation";
 import { CandidateAuth } from "@/components/experience/CandidateAuth";
 
@@ -16,5 +17,6 @@ export default async function Page({
         : "/register",
     );
   }
+  await redirectSignedInVisitor();
   return <CandidateAuth mode="signup" />;
 }

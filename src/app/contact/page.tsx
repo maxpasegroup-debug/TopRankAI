@@ -3,7 +3,6 @@ import { OfficeMap } from "@/components/platform/OfficeMap";
 import Link from "next/link";
 import { CompanyDetails } from "@/components/platform/CompanyDetails";
 import { Icon, type IconName } from "@/components/platform/Icon";
-import { PublicShell } from "@/components/platform/PublicShell";
 import { company, contactEmail } from "@/shared/company";
 
 export const metadata = {
@@ -43,7 +42,7 @@ const topics: {
 
 export default function ContactPage() {
   return (
-    <PublicShell className="tp-contact-page">
+    <div className="tp-contact-page">
       <header className="contact-cover contact-masthead">
         <div><span className="tp-section-label">Learner support</span><h1 className="tp-editorial-title">Contact TopRank AI</h1>
           <p>Ask about your account, report a question or speak to our team in Kochi.</p>
@@ -56,9 +55,9 @@ export default function ContactPage() {
       <ContactTopics topics={topics}/>
       <section id="office" className="contact-office" aria-labelledby="office-heading">
         <div><h2 id="office-heading">Our office in Kochi</h2><CompanyDetails />
-          <div className="flex flex-wrap gap-5"><Link className="tp-text-link" href="/privacy">Privacy policy</Link><Link className="tp-text-link" href="/terms">Terms and conditions</Link></div>
+          <div className="flex flex-wrap gap-5"><Link className="tp-text-link" href="./privacy">Privacy policy</Link><Link className="tp-text-link" href="./terms">Terms and conditions</Link></div>
         </div><OfficeMap/>
       </section>
-    </PublicShell>
+    </div>
   );
 }

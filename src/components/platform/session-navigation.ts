@@ -1,5 +1,12 @@
 export type NavigationViewer = { role: string; requiresLegalConsent?: boolean } | null;
 
+export function signedInDestination(viewer: NonNullable<NavigationViewer>, path = "/") {
+  if (["/privacy", "/terms", "/contact"].includes(path)) return "/account" + path;
+  if (viewer.requiresLegalConsent || viewer.role === "PARENT") return "/account/consent";
+  if (viewer.role === "PLATFORM_ADMIN") return "/admin";
+  return "/app";
+}
+
 type SessionEnvironment = {
   window: EventTarget;
   document: EventTarget & { readonly visibilityState: string };

@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { Icon } from "./Icon";
 import { Logo } from "./Logo";
 import { ThemeCycle } from "./ThemeCycle";
-import { observeViewerSession, type NavigationViewer } from "./session-navigation";
+import { observeViewerSession, signedInDestination } from "./session-navigation";
 
 const links = [
   { href: "/exams", label: "Exams" },
@@ -15,16 +15,11 @@ const links = [
   { href: "/contact", label: "Contact" },
 ];
 
-export type HeaderUser = NavigationViewer;
-
-export function SiteHeader({ user }: { user: HeaderUser }) {
+export function SiteHeader() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const [viewer, setViewer] = useState(user);
   const header = useRef<HTMLElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => setViewer(user), [user]);
 
   useEffect(() => {
     const el = header.current;
@@ -37,18 +32,18 @@ export function SiteHeader({ user }: { user: HeaderUser }) {
     return () => { observer.disconnect(); container.style.removeProperty("--site-chrome-height"); };
   }, []);
 
-  useEffect(() => observeViewerSession(setViewer, { window, document, fetch }), [pathname]);
+  useEffect(() => {
+    // A reset link remains usable even when another browser tab has a session.
+    if (pathname === "/reset-password") return;
+    return observeViewerSession(viewer => {
+      if (viewer) window.location.replace(signedInDestination(viewer, pathname));
+    }, { window, document, fetch });
+  }, [pathname]);
 
   useEffect(() => {
     setOpen(false);
   }, [pathname]);
 
-  // The public site deliberately stays public for administrators. They have a
-  // separate console at /login/admin that is not linked from public pages.
-  const candidate = viewer?.role === "CANDIDATE" || viewer?.role === "STUDENT";
-  const workspace = candidate && !viewer?.requiresLegalConsent ? "/app" : null;
-  const account = viewer && (viewer.requiresLegalConsent || viewer.role === "PARENT") ? "/account/consent" : null;
-  const accountLabel = viewer?.requiresLegalConsent ? "Finish account setup" : "My account";
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
   return (
@@ -73,16 +68,8 @@ export function SiteHeader({ user }: { user: HeaderUser }) {
 
         <div className="tp-header-actions">
           <ThemeCycle />
-          {workspace ? (
-            <Link className="tp-btn tp-btn-sm tp-workspace-link hidden min-[641px]:inline-flex" href={workspace}>My workspace</Link>
-          ) : account ? (
-            <Link className="tp-btn tp-btn-sm hidden min-[641px]:inline-flex" href={account}>{accountLabel}</Link>
-          ) : (
-            <>
-              <Link className="tp-btn tp-btn-ghost tp-btn-sm hidden min-[641px]:inline-flex" href="/login">Sign in</Link>
-              <Link className="tp-btn tp-btn-sm hidden min-[641px]:inline-flex" href="/register">Start preparing</Link>
-            </>
-          )}
+          <Link className="tp-btn tp-btn-ghost tp-btn-sm hidden min-[641px]:inline-flex" href="/login">Sign in</Link>
+          <Link className="tp-btn tp-btn-sm hidden min-[641px]:inline-flex" href="/register">Start preparing</Link>
           <button
             type="button"
             className="tp-menu-btn"
@@ -115,16 +102,8 @@ export function SiteHeader({ user }: { user: HeaderUser }) {
               {link.label}
             </Link>
           ))}
-          {workspace ? (
-            <Link className="rounded-sm px-3.5 py-3 font-semibold text-muted hover:bg-surface-3 hover:text-ink" href={workspace}>My workspace</Link>
-          ) : account ? (
-            <Link className="rounded-sm px-3.5 py-3 font-semibold text-muted hover:bg-surface-3 hover:text-ink" href={account}>{accountLabel}</Link>
-          ) : (
-            <>
-              <Link className="rounded-sm px-3.5 py-3 font-semibold text-muted hover:bg-surface-3 hover:text-ink" href="/login">Sign in</Link>
-              <Link className="rounded-sm px-3.5 py-3 font-semibold text-muted hover:bg-surface-3 hover:text-ink" href="/register">Create account</Link>
-            </>
-          )}
+          <Link className="rounded-sm px-3.5 py-3 font-semibold text-muted hover:bg-surface-3 hover:text-ink" href="/login">Sign in</Link>
+          <Link className="rounded-sm px-3.5 py-3 font-semibold text-muted hover:bg-surface-3 hover:text-ink" href="/register">Create account</Link>
         </nav>
       </div>
     </header>

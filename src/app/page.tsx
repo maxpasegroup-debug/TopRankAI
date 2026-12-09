@@ -3,7 +3,7 @@ import { PathwayHero } from "@/components/platform/PathwayHero";
 import { ExamSymbol } from "@/components/platform/ExamIdentity";
 import Link from "next/link";
 import { Icon } from "@/components/platform/Icon";
-import { PublicShell, getViewer } from "@/components/platform/PublicShell";
+import { PublicShell, redirectSignedInVisitor } from "@/components/platform/PublicShell";
 import { HomeQuestions } from "@/components/platform/HomeQuestions";
 import { getPlatformStats } from "@/server/platform/public";
 import { getExamDirectory } from "@/server/platform/exam-directory";
@@ -93,22 +93,10 @@ const marqueeLeaders: Record<string, string> = {
 };
 
 export default async function HomePage() {
-  const [stats, directory, viewer] = await Promise.all([
-    getPlatformStats(),
-    getExamDirectory(),
-    getViewer(),
-  ]);
-  const workspace = viewer && ["CANDIDATE", "STUDENT"].includes(viewer.role);
-  const startHref = viewer?.requiresLegalConsent
-    ? "/account/consent"
-    : workspace
-      ? "/app"
-      : "/register";
-  const startLabel = viewer?.requiresLegalConsent
-    ? "Finish account setup"
-    : workspace
-      ? "Open workspace"
-      : "Start preparing";
+  await redirectSignedInVisitor();
+  const [stats, directory] = await Promise.all([getPlatformStats(), getExamDirectory()]);
+  const startHref = "/register";
+  const startLabel = "Start preparing";
   const byCode = new Map(directory.exams.map((exam) => [exam.code, exam]));
   const marqueeExams = [
     ...Object.entries(marqueeLeaders)

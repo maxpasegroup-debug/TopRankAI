@@ -95,7 +95,7 @@ const sections: PolicySection[] = [
       <p>
         The date above identifies this publication. Material changes to the
         terms are reflected in the account policy version. Read our{" "}
-        <Link className="tp-link" href="/privacy">
+        <Link className="tp-link" href="./privacy">
           privacy policy
         </Link>{" "}
         for information about your data. For questions about these terms, email{" "}
@@ -114,7 +114,7 @@ export default function TermsPage() {
       title="Terms and conditions"
       introduction="These terms explain how to use the exam directory, your study workspace and the features available through your account."
       sections={sections}
-      related={{ href: "/privacy", label: "Read the privacy policy" }}
+      related={{ href: "./privacy", label: "Read the privacy policy" }}
     />
   );
 }

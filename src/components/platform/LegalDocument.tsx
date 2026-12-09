@@ -2,7 +2,6 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { company, contactEmail, policyUpdated } from "@/shared/company";
 import { CompanyDetails } from "./CompanyDetails";
-import { PublicShell } from "./PublicShell";
 
 export type PolicySection = { id: string; title: string; content: ReactNode };
 
@@ -18,7 +17,7 @@ export function LegalDocument({
   related: { href: string; label: string };
 }) {
   return (
-    <PublicShell className="legal-reader">
+    <div className="legal-reader">
       <header className="tp-page-intro px-[var(--page-gutter)] py-10 md:py-16">
         <p className="tp-kicker mb-4 text-brand">
           Last updated{" "}
@@ -68,12 +67,12 @@ export function LegalDocument({
             <a className="tp-text-link" href={contactEmail(title)}>
               {company.email}
             </a>
-            <Link className="tp-text-link" href="/contact">
+            <Link className="tp-text-link" href="./contact">
               Contact and support →
             </Link>
           </div>
         </article>
       </div>
-    </PublicShell>
+    </div>
   );
 }

@@ -1,24 +1,20 @@
+import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/server/auth/session";
+import { signedInDestination } from "./session-navigation";
 import { SiteFooter } from "./SiteFooter";
 import { SiteHeader } from "./SiteHeader";
 
-export async function getViewer() {
-  try {
-    const user = await getCurrentUser(true);
-    return user ? { role: user.role as string, requiresLegalConsent: user.requiresLegalConsent } : null;
-  } catch {
-    return null;
-  }
+export async function redirectSignedInVisitor(path = "/") {
+  const user = await getCurrentUser(true);
+  if (user) redirect(signedInDestination(user, path));
 }
 
-export async function PublicShell({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  const viewer = await getViewer();
+export async function PublicShell({ children, className = "", path }: { children: React.ReactNode; className?: string; path?: string }) {
+  await redirectSignedInVisitor(path);
   return (
     <div className={`tp-public-site flex min-h-screen flex-col ${className}`}>
-      <SiteHeader user={viewer} />
-      <main className="tp-site-main flex-1" id="main">
-        {children}
-      </main>
+      <SiteHeader />
+      <main className="tp-site-main flex-1" id="main">{children}</main>
       <SiteFooter />
     </div>
   );
