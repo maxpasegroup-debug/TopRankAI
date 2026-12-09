@@ -8,6 +8,7 @@ import { PasswordInput } from "@/components/platform/auth/PasswordInput";
 import { EvaCompanion } from "@/components/eva/eva-companion";
 import { toast } from "@/components/platform/AppToaster";
 import { ImageDropzone } from "@/components/platform/ImageDropzone";
+import { latestEligibleBirthDate } from "@/shared/account-policy";
 import { registerCandidate, requestRegistrationCode, saveRegistrationPassword } from "@/server/actions/auth";
 import { clearRegistrationDraft, readRegistrationDraft, writeRegistrationDraft } from "./registration-draft";
 import { educationStages, indianStates, languages } from "@/shared/india";
@@ -65,7 +66,7 @@ const prompts: Record<Step, { question: string; detail: string }> = {
   email: { question: "Where can I reach you?", detail: "Your sign-in email and where account notices go. I will not send marketing." },
   password: { question: "Choose a password.", detail: "At least 8 characters. Only you will know it." },
   phone: { question: "What is your mobile number?", detail: "Optional. Used only if support needs to reach you." },
-  dob: { question: "When were you born?", detail: "Self-registration is currently for candidates aged 18 and over." },
+  dob: { question: "When were you born?", detail: "You can create an account from your 15th birthday." },
   gender: { question: "How do you identify?", detail: "Optional. It is only used in anonymised statistics." },
   state: { question: "Which state or union territory are you in?", detail: "Used to pick your district next, and to show local exam dates." },
   district: { question: "Which district?", detail: "The list follows the state you chose." },
@@ -124,10 +125,7 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
   const phase = index < stepOrder.indexOf("dob") ? 0 : index < stepOrder.indexOf("exams") ? 1 : 2;
   const answerArea = useRef<HTMLFormElement>(null);
 
-  const maxDob = useMemo(() => {
-    const date = new Date(currentYear - 18, new Date().getMonth(), new Date().getDate());
-    return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
-  }, [currentYear]);
+  const maxDob = latestEligibleBirthDate();
 
   const districts = useMemo(() => districtsFor(profile.state), [profile.state]);
 
@@ -205,7 +203,7 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
     if (step === "phone" && internationalPhone(account.phone, phoneCountry) === undefined)
       return "Enter a valid number for the selected country, or skip this step.";
     if (step === "dob" && !profile.dateOfBirth) return "Choose your date of birth.";
-    if (step === "dob" && profile.dateOfBirth > maxDob) return "Self-registration is available for candidates aged 18 and over.";
+    if (step === "dob" && profile.dateOfBirth > maxDob) return "You must be at least 15 years old.";
     if (step === "state" && !profile.state) return "Choose your state or union territory.";
     if (step === "district" && !profile.district) return "Choose your district.";
     if (step === "exams" && !selected.length) return "Choose at least one exam.";

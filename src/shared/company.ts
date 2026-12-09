@@ -14,7 +14,7 @@ export const company = {
 } as const;
 
 // A publication date records editorial changes independently of account consent.
-export const policyUpdated = { iso: "2026-12-08", label: "8 December 2026" };
+export const policyUpdated = { iso: "2026-12-09", label: "9 December 2026" };
 
 export function contactEmail(subject?: string) {
   return (

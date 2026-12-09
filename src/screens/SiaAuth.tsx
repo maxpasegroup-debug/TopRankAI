@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Brand } from "@/components/layout/Brand";
 import { Icon } from "@/components/ui/Icon";
 import { studentRequest } from "@/components/journey/client";
-import { ACCOUNT_POLICY_VERSION, needsGuardian, type AccountAgeBand } from "@/shared/account-policy";
+import { ACCOUNT_POLICY_VERSION, type AccountAgeBand } from "@/shared/account-policy";
 import styles from "./SiaAuth.module.css";
 
 type Flow = "signup" | "login" | "reset" | "password";
@@ -26,7 +26,7 @@ export function SiaAuth({ mode }: { mode: "signup" | "login" }) {
   const [flow, setFlow] = useState<Flow>(mode), [step, setStep] = useState<Step>(mode === "signup" ? "identity" : "login");
   const [name, setName] = useState(""), [phone, setPhone] = useState(""), [email, setEmail] = useState("");
   const [country, setCountry] = useState(""), [ageBand, setAgeBand] = useState<AccountAgeBand | "">("");
-  const [guardianApproval, setGuardian] = useState(""), [terms, setTerms] = useState(false), [privacy, setPrivacy] = useState(false);
+  const [terms, setTerms] = useState(false), [privacy, setPrivacy] = useState(false);
   const [code, setCode] = useState(""), [pin, setPin] = useState(""), [confirmation, setConfirmation] = useState("");
   const [password, setPassword] = useState(""), [visiblePin, setVisiblePin] = useState(false);
   const [challenge, setChallenge] = useState(""), [proof, setProof] = useState("");
@@ -37,7 +37,7 @@ export function SiaAuth({ mode }: { mode: "signup" | "login" }) {
   useEffect(() => { dialog.current?.querySelector<HTMLInputElement>("input:not([type=checkbox]),select")?.focus(); }, [step, flow]);
   useEffect(() => { const update = () => setRemaining(Math.max(0, Math.ceil((resendAt - Date.now()) / 1000))); update(); const timer = setInterval(update, 1000); return () => clearInterval(timer); }, [resendAt]);
   const registration = { name, phone, email, country, ageBand, termsAccepted: terms, privacyAccepted: privacy,
-    termsVersion: ACCOUNT_POLICY_VERSION, privacyVersion: ACCOUNT_POLICY_VERSION, ...(ageBand && needsGuardian(ageBand) ? { guardianApproval } : {}) };
+    termsVersion: ACCOUNT_POLICY_VERSION, privacyVersion: ACCOUNT_POLICY_VERSION };
   function clearSecrets() { setCode(""); setPin(""); setConfirmation(""); setPassword(""); setChallenge(""); setProof(""); setVisiblePin(false); }
   function switchFlow(next: Flow) { clearSecrets(); setError(""); setNotice(""); setFlow(next); setStep(next === "signup" ? "identity" : next === "reset" ? "email" : next); }
   async function sendCode() {
@@ -94,8 +94,7 @@ export function SiaAuth({ mode }: { mode: "signup" | "login" }) {
         <form onSubmit={submit} className={styles.form}><fieldset disabled={busy}>
           {step === "identity" && <><label>Your name<input name="name" autoComplete="name" placeholder="Your name" value={name} onChange={e => setName(e.target.value)} minLength={2} maxLength={120} required /></label>{mobileField}</>}
           {step === "email" && <label>Email address<input name="email" type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={e => setEmail(e.target.value)} maxLength={254} required /></label>}
-          {step === "consent" && <><div className={styles.row}><label>Country<select required value={country} onChange={e => setCountry(e.target.value)}><option value="">Choose country</option><option value="IN">India</option><option value="AE">United Arab Emirates</option></select></label><label>Age group<select required value={ageBand} onChange={e => { setAgeBand(e.target.value as AccountAgeBand); setGuardian(""); }}><option value="">Choose age group</option><option value="UNDER_13">Under 13</option><option value="13_TO_17">13 to 17</option><option value="18_PLUS">18 or older</option></select></label></div>
-            {ageBand && needsGuardian(ageBand) && <label>Guardian authorization code<input type="password" autoComplete="off" value={guardianApproval} onChange={e => setGuardian(e.target.value)} minLength={43} maxLength={43} required /><a href="/guardian-registration" target="_blank" rel="noreferrer">Guardian authorization</a></label>}
+          {step === "consent" && <><div className={styles.row}><label>Country<select required value={country} onChange={e => setCountry(e.target.value)}><option value="">Choose country</option><option value="IN">India</option><option value="AE">United Arab Emirates</option></select></label><label>Age group<select required value={ageBand} onChange={e => setAgeBand(e.target.value as AccountAgeBand)}><option value="">Choose age group</option><option value="15_TO_17">15 to 17</option><option value="18_PLUS">18 or older</option></select></label></div>
             <label className={styles.check}><input type="checkbox" checked={terms} onChange={e => setTerms(e.target.checked)} required /> <span>I accept the <a href="/terms" target="_blank" rel="noreferrer">Terms</a>.</span></label>
             <label className={styles.check}><input type="checkbox" checked={privacy} onChange={e => setPrivacy(e.target.checked)} required /> <span>I accept the <a href="/privacy" target="_blank" rel="noreferrer">Privacy Notice</a>.</span></label></>}
           {step === "otp" && <><p className={styles.destination}>{email}</p><label>Email verification code<input className={styles.digits} name="code" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} pattern="[0-9]{6}" minLength={6} maxLength={6} required /></label><button type="button" className={styles.textButton} disabled={busy || remaining > 0} onClick={() => void work(sendCode)}>{remaining > 0 ? `Resend in ${remaining}s` : "Resend email code"}</button></>}

@@ -1,5 +1,6 @@
 "use client";
 
+import { latestEligibleBirthDate } from "@/shared/account-policy";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Icon } from "../Icon";
@@ -89,7 +90,7 @@ export function ProfileForm({ defaults }: { defaults: ProfileDefaults }) {
         </div>
         <div className="tp-field">
           <label className="tp-label" htmlFor="profile-dob">Date of birth <span>*</span></label>
-          <input id="profile-dob" className="tp-input" type="date" value={form.dateOfBirth} onChange={(event) => update("dateOfBirth", event.target.value)} required />
+          <input id="profile-dob" className="tp-input" type="date" max={latestEligibleBirthDate()} value={form.dateOfBirth} onChange={(event) => update("dateOfBirth", event.target.value)} required />
         </div>
         <div className="tp-field">
           <label className="tp-label" htmlFor="profile-gender">Gender</label>

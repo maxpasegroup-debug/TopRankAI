@@ -45,7 +45,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
       </main>
 
       <p className="px-[clamp(16px,4vw,34px)] pb-8 text-center text-[11.5px] text-faint">
-        Self-registration is currently available for candidates aged 18 and over.
+        You can create your own account from age 15.
       </p>
     </div>
   );

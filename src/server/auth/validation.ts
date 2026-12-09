@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ACCOUNT_POLICY_VERSION, accountAgeBands, accountCountries, needsGuardian } from "@/shared/account-policy";
+import { ACCOUNT_POLICY_VERSION, accountAgeBands, accountCountries, registrationAgeBands } from "@/shared/account-policy";
 
 export const newPasswordSchema = z.string().min(8).max(72)
   .refine(value => new TextEncoder().encode(value).length <= 72, "Password exceeds the supported byte length");
@@ -17,9 +17,7 @@ export const signupSchema = z.object({
   // Public registration creates a candidate account and rejects all other roles.
   role: z.literal("CANDIDATE").default("CANDIDATE"),
   targetExam: z.string().trim().max(32).optional(),
-}).extend(accountConsentSchema.shape).strict().superRefine((value, context) => {
-  if (needsGuardian(value.ageBand) && !value.guardianApproval) context.addIssue({ code: "custom", path: ["guardianApproval"], message: "Verified guardian authorization is required" });
-});
+}).extend({ ...accountConsentSchema.omit({ guardianApproval: true }).shape, ageBand: z.enum(registrationAgeBands) }).strict();
 
 export const loginSchema = z.object({
   email: z.email().transform((value) => value.toLowerCase()),

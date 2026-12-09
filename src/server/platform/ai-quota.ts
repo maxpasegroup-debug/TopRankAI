@@ -53,7 +53,7 @@ export async function assertAiRoom(userId: string, feature: AiFeature) {
   const room = await aiRoom(userId, feature);
   if (room.allowed && room.allowance > 0) return room;
   if (!isPaid(room.plan)) {
-    throw new TrainingAllowanceError(`${LABELS[feature]} is limited on Aspirant. Standard and Pro include monthly training credits.`);
+    throw new TrainingAllowanceError(`${LABELS[feature]} is limited on free accounts. Standard and Pro include monthly training credits.`);
   }
   throw new TrainingAllowanceError(`You have used this month's ${room.allowance} ${LABELS[feature].toLowerCase()}. The allowance resets on the 1st.`);
 }

@@ -53,7 +53,7 @@ export const PRO_CARD_POINTS = [
   "Up to 8 papers a day for every exam",
   "Custom tests, report cards and revision sheets",
   "Advanced analytics and streak freezes",
-  "Everything already included in Aspirant",
+  "Everything included with a free account",
 ];
 
 export const FREE_CARD_POINTS = [

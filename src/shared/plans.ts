@@ -61,7 +61,7 @@ export type Plan = {
 const free: Plan = {
   id: "FREE",
   code: null,
-  name: "Aspirant",
+  name: "Free",
   tagline: "The full daily loop, free forever.",
   pricePaise: 0,
   icon: "book",
@@ -94,7 +94,7 @@ const free: Plan = {
 const riser: Plan = {
   id: "RISER",
   code: "RISER_MONTHLY",
-  name: "Riser",
+  name: "Legacy",
   tagline: "More papers and the first layer of AI.",
   pricePaise: 9900,
   icon: "pulse",
@@ -127,7 +127,7 @@ const riser: Plan = {
 const scholar: Plan = {
   id: "SCHOLAR",
   code: "SCHOLAR_MONTHLY",
-  name: "Scholar",
+  name: "Legacy",
   tagline: "The full toolkit for a serious attempt.",
   pricePaise: 29900,
   icon: "cap",
@@ -161,7 +161,7 @@ const scholar: Plan = {
 const topper: Plan = {
   id: "TOPPER",
   code: "TOPPER_MONTHLY",
-  name: "Topper",
+  name: "Legacy",
   tagline: "Maximum practice and AI for the final stretch.",
   pricePaise: 59900,
   icon: "crown",

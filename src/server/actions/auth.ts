@@ -12,7 +12,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/server/db";
 import { hashPassword, verifyPassword } from "@/server/auth/password";
 import { createSession, requireAuth, revokeSession, sessionCookieOptions, SESSION_COOKIE } from "@/server/auth/session";
-import { ACCOUNT_POLICY_VERSION } from "@/shared/account-policy";
+import { ACCOUNT_POLICY_VERSION, latestEligibleBirthDate } from "@/shared/account-policy";
 import { ageFromDate } from "@/server/platform/utils";
 import { validPaperCodes } from "@/shared/paper-choices";
 import { readExamPattern } from "@/server/platform/patterns";
@@ -65,13 +65,6 @@ export async function registerCandidate(raw: unknown, verification?: unknown, cr
   const dateOfBirth = new Date(`${input.dateOfBirth}T00:00:00.000Z`);
   if (Number.isNaN(dateOfBirth.getTime())) return { ok: false, message: "Enter a valid date of birth." };
   const age = ageFromDate(dateOfBirth);
-  if (age < 18) {
-    return {
-      ok: false,
-      message: "Self-registration is currently available for candidates aged 18 and above. Accounts for younger candidates need verified guardian consent, which is not enabled in this build.",
-      field: "dateOfBirth",
-    };
-  }
   if (age > 100) return { ok: false, message: "Enter a valid date of birth.", field: "dateOfBirth" };
 
   let verificationId: string | null = null;
@@ -148,7 +141,7 @@ export async function registerCandidate(raw: unknown, verification?: unknown, cr
         data: {
           userId: user.id,
           country: "IN",
-          ageBand: "18_PLUS",
+          ageBand: input.dateOfBirth <= latestEligibleBirthDate(18) ? "18_PLUS" : "15_TO_17",
           termsVersion: ACCOUNT_POLICY_VERSION,
           privacyVersion: ACCOUNT_POLICY_VERSION,
         },

@@ -61,11 +61,11 @@ describe("email OTP and mobile/PIN service (mocked persistence and mail)", () =>
     db.emailOtpChallenge.count.mockResolvedValue(count); const send = vi.fn(); await expect(requestPinOtp(registration.email, registration, send)).rejects.toThrow("Too many requests");
     expect(send).not.toHaveBeenCalled(); expect(db.emailOtpChallenge.create).not.toHaveBeenCalled();
   });
-  it("requires real guardian authority before persisting a minor challenge", async () => {
-    vi.stubEnv("ACCOUNT_GUARDIAN_VERIFICATION_APPROVED", "true"); vi.stubEnv("AUTH_CONSENT_HMAC_KEY", "test-only-consent-key-".repeat(3));
-    const minor = registrationSchema.parse({ ...registration, ageBand: "UNDER_13", guardianApproval: "a".repeat(43) });
-    await expect(requestPinOtp(minor.email, minor, vi.fn())).rejects.toThrow("invalid or expired"); expect(db.emailOtpChallenge.create).not.toHaveBeenCalled();
-    expect(db.guardianRegistrationGrant.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ childEmailHash: expect.any(String), guardian: expect.objectContaining({ role: "PARENT", status: "ACTIVE", accountConsent: expect.any(Object) }) }) }));
+  it("accepts learners aged 15 to 17 and excludes younger age groups", () => {
+    expect(registrationSchema.safeParse({ ...registration, ageBand: "15_TO_17" }).success).toBe(true);
+    for (const ageBand of ["UNDER_13", "13_TO_17"]) {
+      expect(registrationSchema.safeParse({ ...registration, ageBand }).success).toBe(false);
+    }
   });
   it("commits a wrong-code attempt without creating an account or session", async () => {
     const { start, code } = await verified(); row!.verifiedAt = null; row!.attempts = 0;

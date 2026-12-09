@@ -27,10 +27,8 @@ const sections: PolicySection[] = [
         </p>
         <p>
           We record the country, age band, policy versions and time of account
-          consent. Self-registration is for adults aged 18 or older. Where a
-          verified guardian route is available, we also keep the authorisation
-          information needed to link the guardian and learner and record
-          withdrawal.
+          consent. Learners can register from age 15. For accounts previously
+          linked to a guardian, we keep the authorisation and withdrawal records.
         </p>
       </>
     ),

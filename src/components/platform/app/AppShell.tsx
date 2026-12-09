@@ -106,6 +106,7 @@ export function AppShell({
     return pathname === href || pathname.startsWith(`${href}/`);
   }
 
+  const [failedAvatar, setFailedAvatar] = useState<string | null>(null);
   const initials = user.name
     .split(/\s+/)
     .filter(Boolean)
@@ -257,6 +258,7 @@ export function AppShell({
                 </span>
               ) : null}
             </Link>
+            <ThemeCycle />
             <details
               className="ws-profile"
               key={pathname}
@@ -272,7 +274,9 @@ export function AppShell({
               }}
             >
               <summary className="tp-theme" aria-label="Profile menu">
-                {initials}
+                {user.avatarUrl && user.avatarUrl !== failedAvatar ? (
+                  <img className="ws-profile-photo" src={user.avatarUrl} alt="" onError={() => setFailedAvatar(user.avatarUrl ?? null)} />
+                ) : initials}
               </summary>
               <div className="ws-profile-menu">
                 <Link href="/app/profile">View profile</Link>{" "}
@@ -281,16 +285,6 @@ export function AppShell({
                     className="tp-row tp-gap-8"
                     style={{ padding: "0 8px 12px" }}
                   >
-                    <span
-                      className="tp-avatar"
-                      style={{ width: 36, height: 36, fontSize: 14 }}
-                    >
-                      {user.avatarUrl ? (
-                        <img src={user.avatarUrl} alt="" />
-                      ) : (
-                        initials || "T"
-                      )}
-                    </span>
                     <div className="tp-grow" style={{ minWidth: 0 }}>
                       <div
                         className="tp-small tp-row tp-gap-8"
@@ -335,7 +329,6 @@ export function AppShell({
                     <SignOutButton />
                   </form>
                 </div>
-                <ThemeCycle className="tp-theme" />
               </div>
             </details>
           </div>

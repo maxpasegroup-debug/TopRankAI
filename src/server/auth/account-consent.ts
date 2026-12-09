@@ -14,7 +14,7 @@ type Receipt = { termsVersion: string; privacyVersion: string; revokedAt: Date |
   guardianGrant?: { revokedAt: Date | null; policyVersion: string; usedAt: Date | null; guardian: { status: string; role: string; accountConsent: Receipt } } | null } | null;
 export function isConsentCurrent(receipt: Receipt): boolean {
   return Boolean(receipt && !receipt.revokedAt && receipt.termsVersion === ACCOUNT_POLICY_VERSION && receipt.privacyVersion === ACCOUNT_POLICY_VERSION &&
-    (receipt.ageBand === "18_PLUS" || ["UNDER_13", "13_TO_17"].includes(receipt.ageBand) && receipt.guardianGrant && !receipt.guardianGrant.revokedAt && receipt.guardianGrant.usedAt && receipt.guardianGrant.policyVersion === ACCOUNT_POLICY_VERSION && receipt.guardianGrant.guardian.status === "ACTIVE" && receipt.guardianGrant.guardian.role === "PARENT" && receipt.guardianGrant.guardian.accountConsent?.ageBand === "18_PLUS" && isConsentCurrent(receipt.guardianGrant.guardian.accountConsent)));
+    (receipt.ageBand === "18_PLUS" || receipt.ageBand === "15_TO_17" || ["UNDER_13", "13_TO_17"].includes(receipt.ageBand) && receipt.guardianGrant && !receipt.guardianGrant.revokedAt && receipt.guardianGrant.usedAt && receipt.guardianGrant.policyVersion === ACCOUNT_POLICY_VERSION && receipt.guardianGrant.guardian.status === "ACTIVE" && receipt.guardianGrant.guardian.role === "PARENT" && receipt.guardianGrant.guardian.accountConsent?.ageBand === "18_PLUS" && isConsentCurrent(receipt.guardianGrant.guardian.accountConsent)));
 }
 export function assertAccountPolicyReady() {
   if (process.env.ACCOUNT_POLICY_REVIEWED !== "true") {
@@ -60,7 +60,7 @@ export async function acceptAccountConsent(user: AuthUser, input: ConsentInput) 
   return prisma.$transaction(async tx => {
     const current = await tx.accountConsent.findUnique({ where: { userId: user.id } });
     // A claimed age change cannot remove an existing child's safeguards.
-    if (current && current.ageBand !== "18_PLUS" && input.ageBand === "18_PLUS") throw new ValidationApiError("Contact support to verify a change to your age group");
+    if (current && (current.ageBand === "UNDER_13" || current.ageBand === "13_TO_17") && !needsGuardian(input.ageBand)) throw new ValidationApiError("Contact support to verify a change to your age group");
     await saveAccountConsent(tx, user.id, user.email, input);
     return { accepted: true };
   });

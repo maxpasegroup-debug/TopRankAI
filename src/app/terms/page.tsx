@@ -30,9 +30,8 @@ const sections: PolicySection[] = [
     content: (
       <p>
         Give accurate registration details and keep your password and
-        verification codes private. Candidates aged 18 or older can register for
-        themselves. A younger learner needs verified guardian authorisation
-        through a supported registration route. Contact support if you need help
+        verification codes private. You must be at least 15 to create a learner
+        account. Contact support if you need help
         with account access.
       </p>
     ),

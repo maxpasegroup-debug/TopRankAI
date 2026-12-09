@@ -83,6 +83,23 @@ describe("registration transaction", () => {
     expect(mocks.cookie).toHaveBeenCalledTimes(1);
   });
 
+  it("accepts a learner on their 15th birthday in India and rejects one still aged 14", async () => {
+    vi.useFakeTimers();
+    try {
+      const year = new Date().getFullYear();
+      vi.setSystemTime(new Date(`${year}-12-08T19:30:00Z`));
+      const exam = { ...input.exams[0], targetYear: year + 1 };
+      const signup = { ...input, exams: [exam] };
+      expect(await registerCandidate({ ...signup, dateOfBirth: `${year - 15}-12-10` })).toMatchObject({ ok: false, field: "dateOfBirth" });
+      expect(mocks.transaction).not.toHaveBeenCalled();
+      expect(await registerCandidate({ ...signup, dateOfBirth: `${year - 15}-12-09` })).toMatchObject({ ok: true });
+      expect(mocks.tx.accountConsent.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ ageBand: "15_TO_17" }),
+      });
+      expect(mocks.verification).toHaveBeenCalled();
+    } finally { vi.useRealTimers(); }
+  });
+
   it("creates a guide-only account without creating a daily-paper target", async () => {
     mocks.exams.mockResolvedValue([]);
     expect((await registerCandidate({ ...input, exams: [], examGoals: ["KERALA_PSC"] })).ok).toBe(true);

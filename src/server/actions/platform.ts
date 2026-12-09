@@ -287,6 +287,7 @@ export async function updateCandidateProfile(raw: unknown) {
         timezone: input.timezone,
       },
     });
+    revalidatePath("/app", "layout");
     return { ok: true as const };
   } catch {
     return { ok: false as const, message: "Could not save the profile. The phone number may already be in use." };

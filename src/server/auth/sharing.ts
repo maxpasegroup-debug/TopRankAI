@@ -11,7 +11,7 @@ export function currentConsentWhere(): Prisma.AccountConsentWhereInput {
     termsVersion: ACCOUNT_POLICY_VERSION,
     privacyVersion: ACCOUNT_POLICY_VERSION,
     OR: [
-      { ageBand: "18_PLUS" },
+      { ageBand: { in: ["15_TO_17", "18_PLUS"] } },
       { ageBand: { in: ["UNDER_13", "13_TO_17"] }, guardianGrant: { is: {
         revokedAt: null,
         usedAt: { not: null },

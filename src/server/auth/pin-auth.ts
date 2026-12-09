@@ -3,13 +3,11 @@ import { z } from "zod";
 import { prisma } from "@/server/db";
 import { atomic, type Tx } from "@/server/db/transaction";
 import { ApiError, AuthenticationApiError, ConflictApiError, ValidationApiError } from "@/server/api/errors";
-import { assertAccountPolicyReady, childEmailHash, prepareAccountConsent } from "./account-consent";
-import { adultConsentWhere } from "./sharing";
+import { assertAccountPolicyReady, prepareAccountConsent } from "./account-consent";
 import { createSession, createSessionToken, hashSessionToken } from "./session";
 import { hashPassword, verifyPassword } from "./password";
 import { AuthThrottleError } from "./request-security";
 import { mobileSchema, registrationSchema, pinRequestSchema } from "./pin-validation";
-import { ACCOUNT_POLICY_VERSION, needsGuardian } from "@/shared/account-policy";
 import { verificationEmail } from "./account-email";
 
 type Registration = z.infer<typeof registrationSchema>;
@@ -38,13 +36,6 @@ export async function sendPinOtp(email: string, code: string, id: string, fetche
     const body = await response.json(); if (!z.object({ id: z.string().min(1).max(200) }).safeParse(body).success) throw unavailable();
   } catch { throw unavailable(); }
 }
-async function checkMinor(input: Registration, tx: Tx) {
-  if (!needsGuardian(input.ageBand)) { if (input.guardianApproval) throw invalid(); return; }
-  if (process.env.ACCOUNT_GUARDIAN_VERIFICATION_APPROVED !== "true") throw unavailable();
-  if (!await tx.guardianRegistrationGrant.findFirst({ where: { tokenHash: hashSessionToken(input.guardianApproval!), childEmailHash: childEmailHash(input.email),
-    country: input.country, policyVersion: ACCOUNT_POLICY_VERSION, usedAt: null, revokedAt: null, expiresAt: { gt: new Date() },
-    guardian: { role: "PARENT", status: "ACTIVE", accountConsent: { is: adultConsentWhere() } } }, select: { id: true } })) throw invalid();
-}
 export async function requestPinOtp(email: string, registration?: Registration, send = sendPinOtp) {
   assertPinReady();
   // No PII persistence or provider call before the approved email workflow is enabled.
@@ -53,7 +44,6 @@ export async function requestPinOtp(email: string, registration?: Registration, 
   if (registration) assertAccountPolicyReady();
   const challenge = createSessionToken(), id = randomUUID(), code = randomInt(0, 1000000).toString().padStart(6, "0");
   await atomic(async tx => {
-    if (registration) await checkMinor(registration, tx);
     const recent = { email, purpose, createdAt: { gt: new Date(Date.now() - WINDOW) } };
     if (await tx.emailOtpChallenge.count({ where: recent }) >= 3) throw new AuthThrottleError(900);
     if (await tx.emailOtpChallenge.count({ where: { email, purpose, createdAt: { gt: new Date(Date.now() - 86400000) } } }) >= 10) throw new AuthThrottleError(86400);

@@ -1,3 +1,4 @@
+import { latestEligibleBirthDate } from "@/shared/account-policy";
 import { directoryRecords } from "@/data/exam-directory";
 import { z } from "zod";
 import { educationStages, indianStates, languages } from "@/shared/india";
@@ -18,7 +19,7 @@ export const examSelectionSchema = z.object({
 
 const baseProfile = {
   name: z.string().trim().min(2).max(120),
-  dateOfBirth: z.iso.date(),
+  dateOfBirth: z.iso.date().refine(value => value <= latestEligibleBirthDate(), "You must be at least 15 years old."),
   gender: z.enum(["FEMALE", "MALE", "NON_BINARY", "PREFER_NOT_TO_SAY"]),
   state: z.enum(indianStates),
   // `city` holds the district chosen from the State -> District dropdowns. The
