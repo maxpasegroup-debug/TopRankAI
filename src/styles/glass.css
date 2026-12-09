@@ -354,6 +354,13 @@
   background: #24152088;
   backdrop-filter: blur(5px);
 }
+.wallet-total { display: grid; gap: .25rem; margin-block: 1rem; }
+.wallet-total strong { font-size: clamp(1.8rem, 5vw, 2.4rem); line-height: 1.1; }
+.wallet-agreement { display: flex; align-items: flex-start; gap: .75rem; padding: .9rem 1rem; margin-block: 1rem; border: 1px solid var(--tp-line); border-radius: .85rem; font-size: .95rem; line-height: 1.55; }
+.wallet-agreement input { flex: none; width: 1.2rem; height: 1.2rem; margin: .12rem 0 0; accent-color: var(--tp-accent); }
+.wallet-agreement a { color: inherit; text-decoration: underline; text-underline-offset: .16em; }
+.wallet-dialog { max-height: 90dvh; overflow-y: auto; }
+.wallet-dialog .tp-btn:disabled { opacity: .55; cursor: not-allowed; }
 @media (max-width: 1150px) {
   .wallet-offers {
     grid-template-columns: 1fr 1fr;

@@ -1,4 +1,17 @@
 import { z } from "zod";
+export const walletAgreementVersion = "2026-12-09.1";
+export const livePurchaseConsent = z.object({
+  agreement: z.literal(walletAgreementVersion),
+  replaceUnpaidId: z.uuid().optional(),
+});
+export type PaymentSession = {
+  checkoutId: string;
+  providerId: string;
+  keyId: string;
+  kind: "plan" | "pack";
+  amountPaise: number;
+  description: string;
+};
 export const walletPurchase = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("plan"),

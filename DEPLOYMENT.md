@@ -22,7 +22,7 @@ Set these variables on the production web service in Railway. Keep all secret va
 | RAZORPAY_PRO_PLAN_ID | Monthly INR plan charging ₹4,999 |
 | RAZORPAY_CHECKOUT_ENABLED | Use true to accept new purchases after the webhook and plan settings are verified |
 
-Use the merchant's live webhook at `https://toprankai.online/api/webhooks/razorpay`. Subscribe to `payment_link.paid`, `payment_link.cancelled`, `payment_link.expired`, `refund.processed`, `subscription.charged` and subscription lifecycle events. Real credits are settled from a signed event and a server-side payment lookup. The browser return alone cannot credit a wallet. Repeated deliveries are reconciled against the stored payment ID.
+Use the merchant's live webhook at `https://toprankai.online/api/webhooks/razorpay`. Subscribe to `order.paid` for credit packs, `subscription.charged` and subscription lifecycle events for monthly plans, and `refund.processed` for refunds. Keep `payment_link.paid`, `payment_link.cancelled` and `payment_link.expired` for existing payment links. The wallet records the accepted terms and opens Razorpay Standard Checkout with the server-created order or subscription ID. Wallet settlement checks the captured payment with Razorpay and reconciles repeated callbacks and webhooks against the stored payment ID.
 
 Subscriptions authorize up to twelve monthly charges. Learners can stop future charges from their wallet. Use the merchant dashboard for approved refunds. Wallet reconciliation uses the provider's cumulative refunded amount. For a missing payment, locate the receipt by Razorpay payment ID and check webhook delivery before retrying the event.
 

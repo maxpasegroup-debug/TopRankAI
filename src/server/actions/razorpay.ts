@@ -1,20 +1,53 @@
 "use server";
 import { requireAuth } from "@/server/auth/session";
 import { prisma } from "@/server/db";
-import { walletPurchase } from "@/shared/wallet-purchase";
+import {
+  livePurchaseConsent,
+  walletPurchase,
+  type PaymentSession,
+} from "@/shared/wallet-purchase";
+import { z } from "zod";
 import { packQuote, trainingPlans } from "@/shared/training-wallet";
 import {
   checkPlan,
   gateway,
   liveCheckoutEnabled,
+  validCheckoutSignature,
 } from "@/server/platform/razorpay";
+import { handleRazorpayEvent } from "@/server/platform/razorpay-events";
 import { lockAccount } from "@/server/platform/training-wallet";
 import { revalidatePath } from "next/cache";
 
 type CheckoutResult =
-  | { ok: true; url: string }
+  | { ok: true; session: PaymentSession }
   | { ok: false; message: string };
-const pending = ["creating", "created", "authenticated"];
+const pending = ["creating", "created"];
+
+async function discardUnpaidCheckout(
+  userId: string,
+  id: string,
+  nextProduct: string,
+) {
+  const item = await prisma.billingCheckout.findFirst({
+    where: { id, userId, product: { not: nextProduct }, planId: { not: null } },
+  });
+  if (!item?.providerId) return false;
+  if (["expired", "cancelled"].includes(item.state)) return true;
+  if (item.state !== "created") return false;
+  const path = "subscriptions/" + encodeURIComponent(item.providerId);
+  const remote = await gateway<{ status: string; paid_count: number }>(path);
+  if (remote.status === "created" && remote.paid_count === 0) {
+    const cancelled = await gateway<{ status: string }>(path + "/cancel", {
+      cancel_at_cycle_end: 0,
+    });
+    if (cancelled.status !== "cancelled") return false;
+  } else if (!["expired", "cancelled"].includes(remote.status)) return false;
+  await prisma.billingCheckout.updateMany({
+    where: { id, userId, state: "created" },
+    data: { state: remote.status === "expired" ? "expired" : "cancelled" },
+  });
+  return true;
+}
 export async function openRazorpayCheckout(
   raw: unknown,
 ): Promise<CheckoutResult> {
@@ -25,17 +58,90 @@ export async function openRazorpayCheckout(
   if (!parsed.success)
     return { ok: false, message: "Check your selection and try again." };
   const order = parsed.data;
+  const consent = livePurchaseConsent.safeParse(raw);
+  if (!consent.success)
+    return {
+      ok: false,
+      message: "Read and accept the payment terms before continuing.",
+    };
   const monthly = order.kind === "plan";
   const product = monthly ? order.plan : "TOPUP";
   const quote = monthly ? trainingPlans[order.plan] : packQuote(order.counts);
   if (!quote.credits)
     return { ok: false, message: "Choose at least one pack." };
+  let reserved = false;
   try {
     const planId = monthly ? await checkPlan(order.plan) : null;
     const expiresAt = new Date(Date.now() + 60 * 60_000);
     const amountPaise = quote.rupees * 100;
+    if (monthly && consent.data.replaceUnpaidId) {
+      if (
+        order.schedule &&
+        !(await prisma.candidateExamTarget.findFirst({
+          where: { id: order.schedule.targetId, userId: user.id, active: true },
+        }))
+      )
+        return {
+          ok: false,
+          message: "Reopen your active exam schedule and try again.",
+        };
+      if (
+        !(await discardUnpaidCheckout(
+          user.id,
+          consent.data.replaceUnpaidId,
+          product,
+        ))
+      )
+        return {
+          ok: false,
+          message:
+            "Your existing subscription changed. Refresh the wallet to check its status before paying.",
+        };
+    }
+    const session = (
+      checkoutId: string,
+      providerId: string,
+    ): CheckoutResult => ({
+      ok: true,
+      session: {
+        checkoutId,
+        providerId,
+        keyId: process.env.RAZORPAY_KEY_ID!,
+        kind: order.kind,
+        amountPaise,
+        description: monthly
+          ? trainingPlans[order.plan].name + " monthly subscription"
+          : quote.credits + " training credits",
+      },
+    });
     const reservation = await prisma.$transaction(async (tx) => {
       await lockAccount(tx, user.id);
+      const recordConsent = (id: string) =>
+        tx.auditEvent.create({
+          data: {
+            actorId: user.id,
+            entity: "BillingCheckout",
+            entityId: id,
+            action: "PAYMENT_TERMS_ACCEPTED",
+            detail: JSON.stringify({
+              version: consent.data.agreement,
+              product,
+              amountPaise,
+              credits: quote.credits,
+              currency: "INR",
+              billingCycles: monthly ? 12 : 1,
+            }),
+          },
+        });
+      if (
+        monthly &&
+        order.schedule &&
+        !(await tx.candidateExamTarget.findFirst({
+          where: { id: order.schedule.targetId, userId: user.id, active: true },
+        }))
+      ) {
+        return { error: "Reopen your active exam schedule and try again." };
+      }
       const existing = await tx.billingCheckout.findUnique({
         where: { id: order.id },
       });
@@ -44,13 +150,21 @@ export async function openRazorpayCheckout(
           existing.userId !== user.id ||
           existing.product !== product ||
           existing.amountPaise !== amountPaise ||
+          existing.credits !== quote.credits ||
           existing.expiresAt <= new Date() ||
           !pending.includes(existing.state)
         )
           return { error: "Reopen checkout to start a new purchase." };
-        return existing.checkoutUrl
-          ? { url: existing.checkoutUrl }
-          : { error: "Your checkout is being prepared. Try again shortly." };
+        if (!existing.providerId)
+          return {
+            error: "Your checkout is being prepared. Try again shortly.",
+          };
+        if (!monthly && !existing.providerId.startsWith("order_"))
+          return {
+            error: "Close the review and select your credit pack again.",
+          };
+        await recordConsent(existing.id);
+        return { resume: { id: existing.id, providerId: existing.providerId } };
       }
       if (monthly) {
         const other = await tx.billingCheckout.findFirst({
@@ -77,27 +191,23 @@ export async function openRazorpayCheckout(
         if (other) {
           if (
             other.product === product &&
-            other.checkoutUrl &&
+            other.providerId &&
             pending.includes(other.state) &&
             other.expiresAt > new Date()
-          )
-            return { url: other.checkoutUrl };
+          ) {
+            if (order.schedule)
+              await tx.billingCheckout.update({
+                where: { id: other.id },
+                data: { schedule: order.schedule },
+              });
+            await recordConsent(other.id);
+            return { resume: { id: other.id, providerId: other.providerId } };
+          }
           return {
             error:
               "You already have a subscription or an open monthly checkout. Manage it in your wallet first.",
           };
         }
-        if (
-          order.schedule &&
-          !(await tx.candidateExamTarget.findFirst({
-            where: {
-              id: order.schedule.targetId,
-              userId: user.id,
-              active: true,
-            },
-          }))
-        )
-          return { error: "Reopen your active exam schedule and try again." };
       }
       await tx.billingCheckout.create({
         data: {
@@ -111,16 +221,19 @@ export async function openRazorpayCheckout(
           ...(monthly && order.schedule ? { schedule: order.schedule } : {}),
         },
       });
+      await recordConsent(order.id);
       return { create: true };
     });
     if (reservation.error) return { ok: false, message: reservation.error };
-    if (reservation.url) return { ok: true, url: reservation.url };
+    if (reservation.resume)
+      return session(reservation.resume.id, reservation.resume.providerId);
+    reserved = true;
     const options = {
       expire_by: Math.floor(expiresAt.getTime() / 1000),
       notes: { toprank_checkout: order.id },
     };
-    const remote = await gateway<{ id: string; short_url: string }>(
-      monthly ? "subscriptions" : "payment_links",
+    const remote = await gateway<{ id: string }>(
+      monthly ? "subscriptions" : "orders",
       monthly
         ? {
             ...options,
@@ -130,32 +243,74 @@ export async function openRazorpayCheckout(
             customer_notify: 0,
           }
         : {
-            ...options,
             amount: amountPaise,
             currency: "INR",
-            description: quote.credits + " TopRank training credits",
-            reference_id: order.id,
-            accept_partial: false,
-            callback_method: "get",
-            callback_url: new URL("/app/subscriptions", process.env.APP_URL)
-              .href,
+            receipt: order.id,
+            notes: options.notes,
           },
     );
-    const url = new URL(remote.short_url);
-    if (url.protocol !== "https:" || !remote.id)
-      throw new Error("Invalid checkout URL");
+    if (!(monthly ? /^sub_[a-z0-9]+$/i : /^order_[a-z0-9]+$/i).test(remote.id))
+      throw new Error("Invalid checkout reference");
     await prisma.billingCheckout.updateMany({
       where: { id: order.id, state: "creating" },
-      data: { state: "created", providerId: remote.id, checkoutUrl: url.href },
+      data: { state: "created", providerId: remote.id },
     });
-    return { ok: true, url: url.href };
+    return session(order.id, remote.id);
   } catch {
+    // No provider reference was returned to the browser. Release only our own
+    // unissued reservation so a failed request cannot block another selection.
+    if (reserved)
+      await prisma.billingCheckout.updateMany({
+        where: {
+          id: order.id,
+          userId: user.id,
+          state: "creating",
+          providerId: null,
+        },
+        data: { state: "failed" },
+      });
     return {
       ok: false,
       message:
         "Razorpay checkout could not open. Check your wallet before trying again.",
     };
   }
+}
+
+const checkoutResponse = z.object({
+  checkoutId: z.uuid(),
+  paymentId: z.string().regex(/^pay_[a-z0-9]+$/i),
+  signature: z.string().regex(/^[a-f0-9]{64}$/i),
+});
+export async function verifyWalletCheckout(raw: unknown) {
+  const user = await requireAuth();
+  const parsed = checkoutResponse.safeParse(raw);
+  if (!parsed.success) return { ok: false };
+  const { checkoutId, paymentId, signature } = parsed.data;
+  const item = await prisma.billingCheckout.findFirst({
+    where: { id: checkoutId, userId: user.id },
+  });
+  if (
+    !item?.providerId ||
+    !validCheckoutSignature(item.providerId, paymentId, signature)
+  )
+    return { ok: false };
+  if (item.providerId.startsWith("order_")) {
+    // Settlement re-reads the payment's capture status, order ID, currency and amount.
+    // A delayed capture is completed by the signed order.paid webhook.
+    try {
+      await handleRazorpayEvent({
+        event: "order.paid",
+        payload: {
+          order: { entity: { id: item.providerId, receipt: item.id } },
+          payment: { entity: { id: paymentId } },
+        },
+      });
+    } catch {
+      return { ok: true };
+    }
+  }
+  return { ok: true };
 }
 
 export async function cancelWalletSubscription(id: string) {
@@ -184,7 +339,9 @@ export async function cancelWalletSubscription(id: string) {
     return {
       ok: true,
       message:
-        "Automatic charges are cancelled. Your paid access continues until the end of your current period.",
+        item.state === "created"
+          ? "Your unfinished checkout is closed."
+          : "Automatic charges are cancelled. Your paid access continues until the end of your current period.",
     };
   } catch {
     return {

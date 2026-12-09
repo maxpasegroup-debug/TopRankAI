@@ -1,7 +1,10 @@
 import { createHmac } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { handleRazorpayEvent } from "@/server/platform/razorpay-events";
-import { validWebhook } from "@/server/platform/razorpay";
+import {
+  validCheckoutSignature,
+  validWebhook,
+} from "@/server/platform/razorpay";
 
 const db = vi.hoisted(() => ({
   billingCharge: { findUnique: vi.fn(), upsert: vi.fn(), count: vi.fn() },
@@ -88,6 +91,41 @@ describe("Razorpay wallet settlement", () => {
       db.subscription.upsert.mock.calls[0][0].update.features.extraCredits,
     ).toBe(100);
     expect(db.billingCharge.upsert).toHaveBeenCalledTimes(1);
+  });
+
+  it("settles an order callback and a repeated webhook once, for the same captured order", async () => {
+    const remoteId = "order_example";
+    const local = { ...order, providerId: remoteId };
+    db.billingCheckout.findUnique.mockResolvedValue(local);
+    db.billingCheckout.findUniqueOrThrow.mockResolvedValue(local);
+    const event = {
+      event: "order.paid",
+      payload: {
+        order: { entity: { id: remoteId, receipt: order.id } },
+        payment: { entity: { id: payment.id } },
+      },
+    };
+    providerResult({ ...payment, order_id: "order_other" });
+    await expect(handleRazorpayEvent(event)).rejects.toThrow(
+      "Capture mismatch",
+    );
+    expect(db.billingCharge.upsert).not.toHaveBeenCalled();
+    db.billingCharge.findUnique
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ checkoutId: order.id, refundedPaise: 0 });
+    for (let attempt = 0; attempt < 2; attempt++) {
+      providerResult({ ...payment, order_id: remoteId });
+      await handleRazorpayEvent(event);
+    }
+    expect(db.subscription.upsert).toHaveBeenCalledTimes(1);
+    expect(db.billingCharge.upsert).toHaveBeenCalledTimes(1);
+    const signature = createHmac("sha256", "fixture")
+      .update(remoteId + "|" + payment.id)
+      .digest("hex");
+    expect(validCheckoutSignature(remoteId, payment.id, signature)).toBe(true);
+    expect(validCheckoutSignature("order_other", payment.id, signature)).toBe(
+      false,
+    );
   });
 
   it("deducts only the additional portion of a partial refund", async () => {

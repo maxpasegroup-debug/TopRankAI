@@ -1,10 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { openRazorpayCheckout } from "@/server/actions/razorpay";
+import {
+  openRazorpayCheckout,
+  verifyWalletCheckout,
+} from "@/server/actions/razorpay";
+import { walletAgreementVersion as agreement } from "@/shared/wallet-purchase";
+import { createHmac } from "node:crypto";
 
 const mocks = vi.hoisted(() => ({
   user: vi.fn(),
   create: vi.fn(),
   findUnique: vi.fn(),
+  other: vi.fn(),
+  owned: vi.fn(),
+  audit: vi.fn(),
   updateMany: vi.fn(),
   transaction: vi.fn(),
   fetch: vi.fn(),
@@ -13,7 +21,7 @@ vi.mock("@/server/auth/session", () => ({ requireAuth: mocks.user }));
 vi.mock("@/server/db", () => ({
   prisma: {
     $transaction: mocks.transaction,
-    billingCheckout: { updateMany: mocks.updateMany },
+    billingCheckout: { updateMany: mocks.updateMany, findFirst: mocks.owned },
   },
 }));
 
@@ -28,14 +36,16 @@ beforeEach(() => {
   vi.stubEnv("RAZORPAY_STANDARD_PLAN_ID", "plan_fixture");
   vi.stubGlobal("fetch", mocks.fetch);
   mocks.user.mockResolvedValue({ id: "learner", role: "CANDIDATE" });
+  mocks.updateMany.mockResolvedValue({ count: 1 });
   mocks.transaction.mockImplementation((work) =>
     work({
       $queryRaw: vi.fn(),
       billingCheckout: {
         create: mocks.create,
         findUnique: mocks.findUnique,
-        findFirst: vi.fn(),
+        findFirst: mocks.other,
       },
+      auditEvent: { create: mocks.audit },
     }),
   );
 });
@@ -44,30 +54,63 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-describe("hosted checkout", () => {
+describe("embedded checkout", () => {
+  it("requires the current agreement before reserving or contacting Razorpay", async () => {
+    for (const consent of [undefined, "outdated"]) {
+      expect(
+        await openRazorpayCheckout({
+          id,
+          kind: "plan",
+          plan: "STANDARD_MONTHLY",
+          agreement: consent,
+        }),
+      ).toMatchObject({ ok: false, message: expect.stringMatching(/accept/i) });
+    }
+    expect(mocks.fetch).not.toHaveBeenCalled();
+    expect(mocks.create).not.toHaveBeenCalled();
+  });
   it("prices combined packs on the server and reuses the same checkout on retry", async () => {
-    const url = "https://rzp.io/i/fixture";
-    mocks.fetch.mockResolvedValueOnce(
-      Response.json({ id: "plink_fixture", short_url: url }),
+    mocks.fetch.mockResolvedValueOnce(Response.json({ id: "order_fixture" }));
+    const input = { id, kind: "pack", counts: [1, 1, 0], amount: 1, agreement };
+    const expected = {
+      ok: true,
+      session: {
+        keyId: "rzp_live_fixture",
+        checkoutId: id,
+        providerId: "order_fixture",
+        amountPaise: 340000,
+        kind: "pack",
+        description: "300 training credits",
+      },
+    };
+    expect(await openRazorpayCheckout(input)).toEqual(expected);
+    expect(mocks.fetch.mock.calls[0][0]).toBe(
+      "https://api.razorpay.com/v1/orders",
     );
-    const input = { id, kind: "pack", counts: [1, 1, 0], amount: 1 };
-    expect(await openRazorpayCheckout(input)).toEqual({ ok: true, url });
+    expect(mocks.audit.mock.calls[0][0].data).toMatchObject({
+      actorId: "learner",
+      entityId: id,
+      action: "PAYMENT_TERMS_ACCEPTED",
+    });
+    expect(JSON.parse(mocks.audit.mock.calls[0][0].data.detail)).toMatchObject({
+      version: agreement,
+      amountPaise: 340000,
+      billingCycles: 1,
+    });
     const body = JSON.parse(mocks.fetch.mock.calls[0][1].body);
     expect(body).toMatchObject({
       amount: 340000,
       currency: "INR",
-      accept_partial: false,
-      reference_id: id,
-      callback_url: "https://example.test/app/subscriptions",
+      receipt: id,
     });
     const row = mocks.create.mock.calls[0][0].data;
     expect(row.credits).toBe(300);
     mocks.findUnique.mockResolvedValue({
       ...row,
       state: "created",
-      checkoutUrl: url,
+      providerId: "order_fixture",
     });
-    expect(await openRazorpayCheckout(input)).toEqual({ ok: true, url });
+    expect(await openRazorpayCheckout(input)).toEqual(expected);
     expect(mocks.fetch).toHaveBeenCalledTimes(1);
   });
 
@@ -85,6 +128,7 @@ describe("hosted checkout", () => {
           id,
           kind: "plan",
           plan: "STANDARD_MONTHLY",
+          agreement,
         })
       ).ok,
     ).toBe(false);
@@ -111,6 +155,7 @@ describe("hosted checkout", () => {
           id,
           kind: "plan",
           plan: "STANDARD_MONTHLY",
+          agreement,
         })
       ).ok,
     ).toBe(true);
@@ -124,5 +169,99 @@ describe("hosted checkout", () => {
       amountPaise: 164900,
       credits: 100,
     });
+  });
+
+  const standard = { id, kind: "plan", plan: "STANDARD_MONTHLY", agreement };
+  it("releases an unissued reservation after the gateway rejects creation", async () => {
+    matchPrice();
+    mocks.fetch.mockResolvedValueOnce(Response.json({}, { status: 400 }));
+    expect(await openRazorpayCheckout(standard)).toMatchObject({ ok: false });
+    expect(mocks.updateMany).toHaveBeenCalledWith({
+      where: { id, userId: "learner", state: "creating", providerId: null },
+      data: { state: "failed" },
+    });
+  });
+  const oldId = "fd86812e-85cb-481d-ab2a-e84f181280a9";
+  function matchPrice() {
+    mocks.fetch.mockResolvedValueOnce(
+      Response.json({
+        period: "monthly",
+        interval: 1,
+        item: { amount: 164900, currency: "INR" },
+      }),
+    );
+  }
+  it("lets the learner resume an unfinished checkout only for its matching plan", async () => {
+    const item = {
+      id: oldId,
+      product: "STANDARD_MONTHLY",
+      providerId: "sub_example",
+      state: "created",
+      expiresAt: new Date(Date.now() + 60000),
+    };
+    mocks.other.mockResolvedValue(item);
+    matchPrice();
+    expect(await openRazorpayCheckout(standard)).toMatchObject({
+      ok: true,
+      session: { checkoutId: oldId, providerId: "sub_example" },
+    });
+    for (const change of [
+      { product: "PRO_MONTHLY" },
+      { state: "authenticated" },
+      { state: "active" },
+    ]) {
+      mocks.other.mockResolvedValue({ ...item, ...change });
+      matchPrice();
+      expect(await openRazorpayCheckout(standard)).toMatchObject({ ok: false });
+    }
+    expect(mocks.create).not.toHaveBeenCalled();
+  });
+  it("switches only after checking the old mandate is still unpaid at Razorpay", async () => {
+    const input = { ...standard, replaceUnpaidId: oldId };
+    mocks.owned.mockResolvedValue({
+      providerId: "sub_previous",
+      state: "created",
+    });
+    matchPrice();
+    mocks.fetch.mockResolvedValueOnce(
+      Response.json({ status: "authenticated", paid_count: 0 }),
+    );
+    expect(await openRazorpayCheckout(input)).toMatchObject({ ok: false });
+    expect(mocks.create).not.toHaveBeenCalled();
+    expect(mocks.updateMany).not.toHaveBeenCalled();
+    matchPrice();
+    for (const data of [
+      { status: "created", paid_count: 0 },
+      { status: "cancelled" },
+      { id: "sub_new" },
+    ])
+      mocks.fetch.mockResolvedValueOnce(Response.json(data));
+    expect(await openRazorpayCheckout(input)).toMatchObject({
+      ok: true,
+      session: { providerId: "sub_new" },
+    });
+    expect(mocks.owned).toHaveBeenCalledWith({
+      where: {
+        id: oldId,
+        userId: "learner",
+        product: { not: "STANDARD_MONTHLY" },
+        planId: { not: null },
+      },
+    });
+  });
+  it("verifies callback signatures against the learner's stored subscription", async () => {
+    const signature = createHmac("sha256", "fixture")
+      .update("pay_example|sub_example")
+      .digest("hex");
+    const input = { checkoutId: id, paymentId: "pay_example", signature };
+    expect(await verifyWalletCheckout(input)).toEqual({ ok: false });
+    expect(mocks.owned).toHaveBeenCalledWith({
+      where: { id, userId: "learner" },
+    });
+    mocks.owned.mockResolvedValue({ id, providerId: "sub_example" });
+    expect(await verifyWalletCheckout(input)).toEqual({ ok: true });
+    expect(
+      await verifyWalletCheckout({ ...input, paymentId: "pay_different" }),
+    ).toEqual({ ok: false });
   });
 });

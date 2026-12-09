@@ -23,6 +23,22 @@ export function validWebhook(raw: Buffer, signature: string | null) {
   return timingSafeEqual(expected, Buffer.from(signature, "hex"));
 }
 
+export function validCheckoutSignature(
+  providerId: string,
+  paymentId: string,
+  signature: string,
+) {
+  const secret = process.env.RAZORPAY_KEY_SECRET;
+  if (!secret || !/^[0-9a-f]{64}$/i.test(signature)) return false;
+  const message = providerId.startsWith("sub_")
+    ? paymentId + "|" + providerId
+    : providerId + "|" + paymentId;
+  return timingSafeEqual(
+    createHmac("sha256", secret).update(message).digest(),
+    Buffer.from(signature, "hex"),
+  );
+}
+
 export async function gateway<T>(path: string, body?: object): Promise<T> {
   const id = process.env.RAZORPAY_KEY_ID,
     secret = process.env.RAZORPAY_KEY_SECRET;

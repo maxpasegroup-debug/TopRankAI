@@ -8,6 +8,7 @@ const source = z.object({
   status: z.string().optional(),
   plan_id: z.string().optional(),
   reference_id: z.string().nullish(),
+  receipt: z.string().nullish(),
   current_start: z.number().nullish(),
   current_end: z.number().nullish(),
   notes: z.unknown().optional(),
@@ -17,6 +18,7 @@ const envelope = z.object({
   payload: z.object({
     subscription: z.object({ entity: source }).optional(),
     payment_link: z.object({ entity: source }).optional(),
+    order: z.object({ entity: source }).optional(),
     payment: z.object({ entity: z.object({ id: z.string() }) }).optional(),
     refund: z
       .object({ entity: z.object({ payment_id: z.string() }) })
@@ -24,6 +26,7 @@ const envelope = z.object({
   }),
 });
 type RemotePayment = {
+  order_id?: string;
   id: string;
   status: string;
   amount: number;
@@ -53,7 +56,9 @@ export async function handleRazorpayEvent(input: unknown) {
   const { event, payload } = envelope.parse(input);
   const refund = event === "refund.processed";
   const charge =
-    event === "subscription.charged" || event === "payment_link.paid";
+    event === "subscription.charged" ||
+    event === "payment_link.paid" ||
+    event === "order.paid";
   if (
     !refund &&
     !charge &&
@@ -61,7 +66,10 @@ export async function handleRazorpayEvent(input: unknown) {
     !event.startsWith("payment_link.")
   )
     return;
-  const entity = payload.subscription?.entity ?? payload.payment_link?.entity;
+  const entity =
+    payload.subscription?.entity ??
+    payload.payment_link?.entity ??
+    payload.order?.entity;
   const paymentId = refund
     ? payload.refund?.entity.payment_id
     : payload.payment?.entity.id;
@@ -79,20 +87,26 @@ export async function handleRazorpayEvent(input: unknown) {
       .safeParse(entity.notes);
     checkoutId = notes.success
       ? notes.data.toprank_checkout
-      : (entity.reference_id ?? undefined);
+      : (entity.reference_id ?? entity.receipt ?? undefined);
   }
-  if (!checkoutId) return;
+  if (!checkoutId || !z.uuid().safeParse(checkoutId).success) return;
   const checkout = await prisma.billingCheckout.findUnique({
     where: { id: checkoutId },
   });
   if (!checkout) return;
   const monthly = !!checkout.planId;
   if (
+    event === "order.paid" &&
+    (monthly || checkout.providerId?.startsWith("plink_"))
+  )
+    return;
+  if (
     entity &&
     ((checkout.providerId && entity.id !== checkout.providerId) ||
       (monthly
         ? entity.plan_id !== checkout.planId
-        : entity.reference_id !== checkout.id))
+        : (event === "order.paid" ? entity.receipt : entity.reference_id) !==
+          checkout.id))
   )
     throw new Error("Checkout mismatch");
   if (charge && ((event === "subscription.charged") !== monthly || !entity))
@@ -113,6 +127,7 @@ export async function handleRazorpayEvent(input: unknown) {
     (payment.id !== paymentId ||
       !["captured", "refunded"].includes(payment.status) ||
       payment.currency !== "INR" ||
+      (event === "order.paid" && payment.order_id !== entity?.id) ||
       payment.amount !== checkout.amountPaise ||
       !Number.isSafeInteger(payment.amount_refunded) ||
       payment.amount_refunded < 0 ||
