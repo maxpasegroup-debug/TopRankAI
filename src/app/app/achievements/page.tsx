@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Icon, type IconName } from "@/components/platform/Icon";
-import { requireAuth } from "@/server/auth/session";
+import { requireStudyUser } from "@/server/platform/study-access";
 import { getAchievementProgress } from "@/server/platform/achievements";
 import { formatDate, percent } from "@/server/platform/utils";
 
@@ -14,7 +14,7 @@ function iconName(value: string): IconName {
 }
 
 export default async function AchievementsPage() {
-  const user = await requireAuth();
+  const user = await requireStudyUser();
   const progress = await getAchievementProgress(user.id);
   const earned = progress.items.filter((item) => item.earned);
   const locked = progress.items.filter((item) => !item.earned);

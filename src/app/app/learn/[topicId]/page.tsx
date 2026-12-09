@@ -1,3 +1,4 @@
+import { EvaCompanion } from "@/components/eva/eva-companion";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Icon } from "@/components/platform/Icon";
@@ -5,7 +6,7 @@ import { StudyNotes } from "@/components/platform/StudyNotes";
 import { TopicActions } from "@/components/platform/app/TopicActions";
 import { TopicVisitTracker } from "@/components/platform/app/TopicVisitTracker";
 import { prisma } from "@/server/db";
-import { requireAuth } from "@/server/auth/session";
+import { requireStudyUser } from "@/server/platform/study-access";
 import { getTopicView } from "@/server/platform/insights";
 import { getOfficialSyllabusExcerpt, getSyllabusDocuments } from "@/server/platform/syllabus-sources";
 import { getOfficialStudyResources } from "@/server/platform/study-resources";
@@ -23,7 +24,7 @@ const statusLabel: Record<string, string> = {
 
 export default async function TopicPage({ params, searchParams }: { params: Promise<{ topicId: string }>; searchParams: Promise<{ source?: string }> }) {
   const { topicId } = await params;
-  const user = await requireAuth();
+  const user = await requireStudyUser();
   const view = await getTopicView(user.id, topicId);
   if (!view) notFound();
 
@@ -95,6 +96,7 @@ export default async function TopicPage({ params, searchParams }: { params: Prom
             <span className="tp-pill"><Icon name="clock" size={13} /> {topic.estimatedMinutes} min</span>
           </div>
           <h1>{topic.title}</h1>
+          <div className="tp-row tp-gap-8"><EvaCompanion compact context={{ phase: "section" }} /><p>EVA’s study guide · Start with the syllabus for {topic.chapter.title}, then check your understanding against the topic notes.</p></div>
           {topic.description ? <p>{topic.description}</p> : null}
         </div>
         {exam ? (

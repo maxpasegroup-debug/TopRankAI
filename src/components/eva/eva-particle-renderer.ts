@@ -5,7 +5,7 @@ import { particleVertex, particleFragment } from "./eva-particle-shaders";
 export type ParticleFrame = { time: number; activity: number; response: number; x: number; y: number };
 
 /** A single point draw, without textures, model downloads or post-processing passes. */
-export function createEvaParticleRenderer(host: HTMLElement, initialQuality: EvaQuality) {
+export function createEvaParticleRenderer(host: HTMLElement, initialQuality: EvaQuality, surface: "transparent" | "assessment" = "transparent") {
   let canvas = document.createElement("canvas");
   canvas.setAttribute("aria-hidden", "true");
   host.append(canvas);
@@ -32,7 +32,7 @@ export function createEvaParticleRenderer(host: HTMLElement, initialQuality: Eva
   }
   function lost(event: Event) { event.preventDefault(); fallback(); }
   try {
-    gl = canvas.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: "low-power", depth: false, stencil: false });
+    gl = canvas.getContext("webgl", { alpha: surface === "transparent", premultipliedAlpha: true, antialias: false, powerPreference: "low-power", depth: false, stencil: false });
     if (!gl) throw new Error("WebGL unavailable");
     program = gl.createProgram(); if (!program) throw new Error("Program unavailable");
     for (const [type, source] of [[gl.VERTEX_SHADER, particleVertex], [gl.FRAGMENT_SHADER, particleFragment]] as const) {
@@ -49,8 +49,13 @@ export function createEvaParticleRenderer(host: HTMLElement, initialQuality: Eva
     for (const key of ["clock", "activity", "response", "ratio", "resolution", "pointer"]) uniforms[key] = gl.getUniformLocation(program, key);
     gl.enable(gl.BLEND);
     // Add the glow and its coverage separately so the page shows between particles.
-    gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE, gl.ONE, gl.ONE);
-    gl.clearColor(0, 0, 0, 0);
+    if (surface === "assessment") {
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+      gl.clearColor(4 / 255, 4 / 255, 7 / 255, 1);
+    } else {
+      gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE, gl.ONE, gl.ONE);
+      gl.clearColor(0, 0, 0, 0);
+    }
     canvas.dataset.renderer = "webgl"; canvas.addEventListener("webglcontextlost", lost);
   } catch { fallback(); }
 
@@ -73,7 +78,10 @@ export function createEvaParticleRenderer(host: HTMLElement, initialQuality: Eva
     }
     if (!ctx) return;
     const w = canvas.width, h = canvas.height, r = h * .365;
-    ctx.clearRect(0, 0, w, h);
+    if (surface === "assessment") {
+      ctx.fillStyle = "#040407";
+      ctx.fillRect(0, 0, w, h);
+    } else ctx.clearRect(0, 0, w, h);
     ctx.globalCompositeOperation = "lighter";
     for (let i = 0; i < data.length; i += 12) {
       const u = data[i], v = data[i + 1] + frame.time * .055, s = data[i + 2], dust = data[i + 3];

@@ -1,3 +1,5 @@
+import { IntroWorkspace } from "@/components/platform/app/IntroWorkspace";
+import { getCandidateExams } from "@/server/platform/candidate";
 import { prisma } from "@/server/db";
 import Link from "next/link";
 import { EvaCompanion } from "@/components/eva/eva-companion";
@@ -24,10 +26,22 @@ function greeting() {
   return "Good evening";
 }
 
-export default async function DashboardPage() {
+export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ plans?: string }> }) {
   const user = await requireAuth();
   const pro = Boolean(await getProSubscription(user.id));
   const active = await getActiveExam(user.id);
+  if (!pro) {
+    const [exams, attempt, legacy, query] = await Promise.all([
+      getCandidateExams(user.id),
+      prisma.examAttempt.findFirst({ where: { userId: user.id }, orderBy: { startedAt: "desc" },
+        select: { dailyExamId: true, status: true, dailyExam: { select: { title: true } } } }),
+      prisma.mockAttempt.findFirst({ where: { userId: user.id }, select: { id: true } }),
+      searchParams,
+    ]);
+    return <IntroWorkspace exams={exams.map(e => ({ code: e.code, name: e.shortName || e.name }))}
+      selected={active?.code} prompt={query.plans} used={Boolean(attempt || legacy)}
+      attempt={attempt ? { dailyExamId: attempt.dailyExamId, status: attempt.status, title: attempt.dailyExam.title } : null} />;
+  }
   const [data, readiness] = await Promise.all([
     getDashboardData(user.id, active?.code ?? null),
     active ? getReadiness(user.id, active) : Promise.resolve(null),
@@ -258,8 +272,9 @@ export default async function DashboardPage() {
           <section className="workspace-companion" aria-labelledby="dashboard-eva">
             <EvaCompanion context={{ phase: "welcome", selectionKey: exam.code }} />
             <div>
-              <h2 id="dashboard-eva">Plan with EVA</h2>
-              <p>Build a study session around your {exam.shortName ?? exam.name} topics and your daily time budget.</p>
+              <h2 id="dashboard-eva">EVA’s readiness review</h2>
+              <p>{readiness.answered === 0 ? "Take a paper so I can assess your starting point." :
+                `Your readiness score is ${readiness.score}/100 from your recorded practice. You answered ${readiness.answered} questions with ${readiness.accuracy.toFixed(1)}% accuracy. ${readiness.score >= 75 ? "Try a full timed mock to check your consistency." : "Use your next session to revisit mistakes before your next timed paper."}`}</p>
               <Link className="tp-text-link" href="/app/planner#suggested-plan">Open study planner <Icon name="arrow-right" size={16} /></Link>
             </div>
           </section>

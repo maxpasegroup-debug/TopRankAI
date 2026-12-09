@@ -24,6 +24,7 @@ import { isExamFeedbackPending } from "@/server/platform/exam-feedback";
 import { ValidationApiError } from "@/server/api/errors";
 import { validPaperCodes } from "@/shared/paper-choices";
 import { examGoalsSchema } from "@/server/platform/validation";
+import { requireStudyUser, SubscriptionRequired } from "@/server/platform/study-access";
 import { z } from "zod";
 
 export type PlatformActionResult<T = undefined> =
@@ -52,6 +53,7 @@ export async function prepareDailyExam(code: string, slot = 0) {
     const dailyExam = await ensureDailyExam(user.id, exam, slot);
     return { ok: true as const, data: { id: dailyExam.id } };
   } catch (error) {
+    if (error instanceof SubscriptionRequired) return { ok: false as const, paywall: true, message: error.message };
     return { ok: false as const, message: error instanceof Error ? error.message : "Could not prepare the daily exam." };
   }
 }
@@ -62,16 +64,48 @@ export async function beginDailyExam(dailyExamId: string) {
     const attemptId = await startDailyExam(user.id, dailyExamId);
     return { ok: true as const, data: { attemptId } };
   } catch (error) {
+    if (error instanceof SubscriptionRequired) return { ok: false as const, paywall: true, message: error.message };
     return { ok: false as const, message: error instanceof Error ? error.message : "Could not start the paper." };
   }
 }
 
-export async function submitExamAttempt(attemptId: string, answers: unknown) {
+export async function savePaperDraft(attemptId: string, revision: number, index: number, raw: unknown) {
+  const user = await requireAuth();
+  const parsed = attemptAnswerSchema.safeParse(raw);
+  if (!parsed.success || !Number.isSafeInteger(revision) || !Number.isSafeInteger(index))
+    return { ok: false as const, message: "This draft could not be read." };
+  const attempt = await prisma.examAttempt.findFirst({ where: { id: attemptId, userId: user.id },
+    select: { dailyExam: { select: { questionIds: true } } } });
+  const ids = new Set(attempt?.dailyExam.questionIds);
+  if (!attempt || index < 0 || index >= ids.size || parsed.data.some(a => !ids.has(a.questionId)) ||
+    new Set(parsed.data.map(a => a.questionId)).size !== parsed.data.length)
+    return { ok: false as const, message: "This draft does not match your paper." };
+  const answered = parsed.data.filter(a => a.selected.length);
+  if (answered.length) {
+    const questions = await prisma.question.findMany({ where: { id: { in: answered.map(a => a.questionId) } },
+      select: { id: true, type: true, options: { where: { active: true }, select: { id: true } } } });
+    const types = new Map(questions.map(q => [q.id, q]));
+    const invalid = answered.some(a => {
+      const q = types.get(a.questionId);
+      if (!q || (q.type !== "MULTIPLE_CHOICE" && a.selected.length !== 1)) return true;
+      return q.type !== "NUMERICAL" && a.selected.some(id => !q.options.some(option => option.id === id));
+    });
+    if (invalid) return { ok: false as const, message: "One answer does not match the options on this paper. Reload to check your selection." };
+  }
+  const changed = await prisma.examAttempt.updateMany({
+    where: { id: attemptId, userId: user.id, status: "IN_PROGRESS", deadline: { gt: new Date() }, draftRevision: revision },
+    data: { draftAnswers: parsed.data, draftRevision: { increment: 1 }, draftIndex: index },
+  });
+  if (!changed.count) return { ok: false as const, message: "The paper changed in another session or the timer ended. Reload to open the latest saved paper." };
+  return { ok: true as const, revision: revision + 1 };
+}
+
+export async function submitExamAttempt(attemptId: string, answers: unknown, revision?: number) {
   const user = await requireAuth();
   const parsed = attemptAnswerSchema.safeParse(answers);
   if (!parsed.success) return { ok: false as const, message: "The submitted answers were not valid. Please reload the paper." };
   try {
-    const result = await submitDailyExam(user.id, attemptId, parsed.data);
+    const result = await submitDailyExam(user.id, attemptId, parsed.data, revision);
     return { ok: true as const, data: { attemptId: result.attemptId } };
   } catch (error) {
     return { ok: false as const, message: error instanceof Error ? error.message : "Could not submit the paper." };
@@ -88,7 +122,7 @@ export async function getExamFeedbackStatus(attemptId: string) {
 }
 
 export async function updateTopicProgress(raw: unknown) {
-  const user = await requireAuth();
+  const user = await requireStudyUser();
   const parsed = syllabusProgressSchema.safeParse(raw);
   if (!parsed.success) return { ok: false as const, message: "Choose a valid topic status." };
   const { topicId, status, bookmarked, notes } = parsed.data;
@@ -127,7 +161,7 @@ export async function updateTopicProgress(raw: unknown) {
  * without changing a topic the candidate has already completed or flagged.
  */
 export async function recordTopicVisit(topicId: string): Promise<PlatformActionResult<null>> {
-  const user = await requireAuth();
+  const user = await requireStudyUser();
   const topic = await prisma.syllabusTopic.findUnique({
     where: { id: topicId },
     select: { chapter: { select: { unit: { select: { examId: true } } } } },
@@ -153,7 +187,7 @@ export async function recordTopicVisit(topicId: string): Promise<PlatformActionR
 }
 
 export async function requestTopicNotes(topicId: string): Promise<PlatformActionResult<StudyNotes>> {
-  const user = await requireAuth();
+  const user = await requireStudyUser();
   const view = await getTopicView(user.id, topicId);
   if (!view) return { ok: false, message: "Topic not found." };
   if (!view.exam) return { ok: false, message: "This topic is not attached to an exam." };
@@ -222,7 +256,7 @@ export async function requestTopicNotes(topicId: string): Promise<PlatformAction
 }
 
 export async function completeRevisionItem(id: string) {
-  const user = await requireAuth();
+  const user = await requireStudyUser();
   const item = await prisma.revisionQueue.findFirst({ where: { id, userId: user.id, status: "PENDING" } });
   if (!item) return { ok: false as const, message: "Revision item not found." };
   await prisma.revisionQueue.update({ where: { id: item.id }, data: { status: "COMPLETED", completedAt: new Date() } });
@@ -235,13 +269,13 @@ export async function completeRevisionItem(id: string) {
 }
 
 export async function dismissRevisionItem(id: string) {
-  const user = await requireAuth();
+  const user = await requireStudyUser();
   await prisma.revisionQueue.updateMany({ where: { id, userId: user.id, status: "PENDING" }, data: { status: "DISMISSED" } });
   return { ok: true as const };
 }
 
 export async function requestStudyPlan(code: string): Promise<PlatformActionResult<{ plan: StudyPlanSuggestion; aiGenerated: boolean }>> {
-  const user = await requireAuth();
+  const user = await requireStudyUser();
   const exam = await getSelectedExam(user.id, code);
   if (!exam) return { ok: false, message: "Choose an exam first." };
 
@@ -295,7 +329,7 @@ export async function updateCandidateProfile(raw: unknown) {
 }
 
 export async function saveDailyWorkload(targetId: string, count: number, startMinutes?: number) {
-  const user = await requireAuth();
+  const user = await requireStudyUser();
   const exam = (await getCandidateExams(user.id)).find((item) => item.targetId === targetId);
   const start = startMinutes ?? exam?.dailyStartMinutes ?? 480;
   if (!exam || !Number.isInteger(count) || count < 1 || count > MAX_DAILY_PAPERS || !Number.isInteger(start) || start < 0 || start > 1439) {

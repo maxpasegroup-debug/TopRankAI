@@ -190,7 +190,7 @@ export async function registerCandidate(raw: unknown, verification?: unknown, cr
   const store = await cookies();
   if (saved) store.delete(DRAFT_PASSWORD_COOKIE);
   store.set(SESSION_COOKIE, session.token, sessionCookieOptions(session.expiresAt));
-  return { ok: true, redirectTo: "/app" };
+  return { ok: true, redirectTo: "/app?plans=welcome" };
 }
 
 async function passwordAttempt(email: string) {

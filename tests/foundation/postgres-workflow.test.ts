@@ -39,8 +39,8 @@ describe("guarded disposable workflow (mocked, no database)", () => {
   });
   it("fingerprints the complete ordered migration history", () => {
     const rows = migrationManifest();
-    expect(rows).toHaveLength(36);
-    expect(rows.at(-1)?.name).toBe("20261209000100_razorpay_checkout");
+    expect(rows).toHaveLength(37);
+    expect(rows.at(-1)?.name).toBe("20261209000200_exam_attempt_drafts");
     expect(rows.every(row => /^[a-f0-9]{64}$/.test(row.checksum))).toBe(true);
     expect(rows.map(row => row.name)).toEqual(rows.map(row => row.name).sort());
   });

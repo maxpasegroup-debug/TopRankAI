@@ -48,6 +48,7 @@ export async function buyTrainingDemo(raw: unknown) {
         where: { userId: user.id },
       });
       const wallet = balance(sub);
+      if (order.kind === "pack" && !wallet.current) throw new Error("Activate Standard or Pro before adding credits.");
       const features = featureObject(sub?.features);
       const start = new Date();
       const end = order.kind === "plan" ? renewalEnd(start, 1) : null;

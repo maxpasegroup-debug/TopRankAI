@@ -1,3 +1,4 @@
+import { isTrainingPlan } from "@/shared/training-wallet";
 import { liveCheckoutEnabled } from "@/server/platform/razorpay";
 import Link from "next/link";
 import { aiUsageSummary } from "@/server/platform/ai-quota";
@@ -127,7 +128,7 @@ export default async function WalletPage({
           </small>
         </div>
       </header>
-      <TrainingWallet
+      <TrainingWallet initialPlan={typeof params.plan === "string" && isTrainingPlan(params.plan) ? params.plan : undefined}
         paymentReturn={
           returnedCheckout
             ? {

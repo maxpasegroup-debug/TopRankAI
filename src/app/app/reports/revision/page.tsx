@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Icon } from "@/components/platform/Icon";
-import { requireAuth } from "@/server/auth/session";
+import { requireStudyUser } from "@/server/platform/study-access";
 import { getActiveExam } from "@/server/platform/active";
 import { getProSubscription } from "@/server/platform/pro";
 import { getRevisionSheet } from "@/server/platform/reports";
@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Revision sheet" };
 
 export default async function RevisionSheetPage() {
-  const user = await requireAuth();
+  const user = await requireStudyUser();
   const exam = await getActiveExam(user.id);
 
   if (!exam) {

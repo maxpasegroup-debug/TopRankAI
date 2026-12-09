@@ -22,6 +22,7 @@ type Selection =
   | { kind: "plan"; plan: TrainingPlan }
   | { kind: "pack"; counts: number[] };
 type Props = {
+  initialPlan?: TrainingPlan;
   paymentReturn: {
     received: boolean;
     refunded: boolean;
@@ -43,6 +44,7 @@ const money = (rupees: number) => "₹" + rupees.toLocaleString("en-IN");
 
 export function TrainingWallet({
   current,
+  initialPlan,
   schedule,
   mode,
   subscriptions,
@@ -91,6 +93,13 @@ export function TrainingWallet({
     setOrder({ ...selection, id: crypto.randomUUID() });
     dialog.current?.showModal();
   }
+  const initialReviewed = useRef(false);
+  useEffect(() => {
+    if (initialPlan && !initialReviewed.current && mode !== "closed") {
+      initialReviewed.current = true;
+      choose({ kind: "plan", plan: initialPlan });
+    }
+  }, [initialPlan, mode]);
   function confirm() {
     if (!order || busy || !agreed || hasMandate) return;
     start(async () => {
@@ -325,10 +334,10 @@ export function TrainingWallet({
           )}
           <button
             className="tp-btn tp-btn-ghost"
-            disabled={mode === "closed" || busy || !quote.credits}
+            disabled={mode === "closed" || busy || !quote.credits || !current}
             onClick={() => choose({ kind: "pack", counts: quantities })}
           >
-            Review {quote.credits} credits · {money(quote.rupees)}
+            {current ? `Review ${quote.credits} credits · ${money(quote.rupees)}` : "Activate a plan to add credits"}
           </button>
         </section>
       </div>

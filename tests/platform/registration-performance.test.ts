@@ -68,7 +68,7 @@ describe("registration transaction", () => {
     expect(mocks.transaction).not.toHaveBeenCalled();
   });
   it("saves the complete account, both notices and the session before setting its cookie", async () => {
-    expect(await registerCandidate(input)).toEqual({ ok: true, redirectTo: "/app" });
+    expect(await registerCandidate(input)).toEqual({ ok: true, redirectTo: "/app?plans=welcome" });
     expect(mocks.tx.candidateExamTarget.createMany).toHaveBeenCalledWith({
       data: [expect.objectContaining({ userId: "candidate", examId: "exam", preparationLevel: "INTERMEDIATE", dailyMinutes: 45 })],
     });
@@ -119,7 +119,7 @@ describe("registration transaction", () => {
   it("opens a password-mode workspace with an unverified email", async () => {
     vi.stubEnv("AUTH_REGISTRATION_MODE", "password");
     try {
-      expect(await registerCandidate(input)).toEqual({ok:true,redirectTo:"/app"});
+      expect(await registerCandidate(input)).toEqual({ok:true,redirectTo:"/app?plans=welcome"});
       expect(mocks.limitSignup).toHaveBeenCalledWith("signup", input.email);
       expect(mocks.consume).not.toHaveBeenCalled();
       expect(mocks.tx.user.create).toHaveBeenCalledWith(expect.objectContaining({data:expect.objectContaining({emailVerifiedAt:null})}));

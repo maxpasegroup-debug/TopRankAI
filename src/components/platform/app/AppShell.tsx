@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { EvaCompanion } from "@/components/eva/eva-companion";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
@@ -82,6 +83,22 @@ export type AppShellProps = {
   pro?: boolean;
   planName?: string | null;
   children: React.ReactNode;
+};
+
+const mentorPrompts: Record<string, string> = {
+  "/app/planner": "Start with the revisions due today. Then choose one syllabus topic for the time you have left.",
+  "/app/analytics": "Read accuracy alongside the number of questions answered. A single paper is only a starting point.",
+  "/app/daily": "Choose your exam and review the paper length and marking rules before starting the timer.",
+  "/app/practice": "Choose a subject you want to improve and build a focused practice set.",
+  "/app/learn": "Open a subject and pick one topic. Read its syllabus and test yourself before marking it complete.",
+  "/app/calendar": "Use the next verified exam date to decide how many study sessions you can fit in.",
+  "/app/reports/weekly": "Compare this week’s completed papers, accuracy and study time before planning the next week.",
+  "/app/reports/revision": "Try each missed question again before reading the solution.",
+  "/app/achievements": "Open a milestone to check what you have completed and what it takes to earn the next one.",
+  "/app/exams": "Choose the exams and papers you want to study. Select an active exam to set your workspace.",
+  "/app/profile": "Keep your contact details and study preferences up to date here.",
+  "/app/subscriptions": "Review your monthly credits and renewal terms. You can add credit packs to an active plan.",
+  "/app/notifications": "Open an update to go to the paper, revision or account change it refers to.",
 };
 
 export function AppShell({
@@ -345,9 +362,13 @@ export function AppShell({
             "/app/calendar",
             "/app/reports/weekly",
             "/app/reports/revision",
-          ].includes(pathname) && (
+          ].includes(pathname) && (pro || pathname !== "/app") && (
             <WorkspaceExamPicker exams={exams} activeCode={activeCode} />
           )}
+          {mentorPrompts[pathname] && <aside className="tp-mentor-tip" aria-label="EVA’s guidance">
+            <EvaCompanion compact context={{ phase: "welcome", sectionKey: pathname }} />
+            <div><strong>EVA’s tip</strong><p>{mentorPrompts[pathname]}</p></div>
+          </aside>}
           {["/app/planner", "/app/daily", "/app/analytics"].includes(pathname)
             ? <WorkspaceFlow key={pathname}>{children}</WorkspaceFlow>
             : children}

@@ -5,6 +5,8 @@ const mocks = vi.hoisted(() => ({
   listQuestions: vi.fn(),
 }));
 
+// These study-route fixtures represent an active subscriber.
+vi.mock("@/server/platform/pro", () => ({ hasPro: async () => true }));
 vi.mock("@/server/auth/session", () => ({ getCurrentUser: mocks.getCurrentUser }));
 vi.mock("@/server/question/service", async () => {
   const { AuthorizationApiError } = await vi.importActual<typeof import("@/server/api/errors")>("@/server/api/errors");

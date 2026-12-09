@@ -1,6 +1,6 @@
 ﻿import Link from "next/link";
 import { Icon } from "@/components/platform/Icon";
-import { requireAuth } from "@/server/auth/session";
+import { requireStudyUser } from "@/server/platform/study-access";
 import { getActiveExam } from "@/server/platform/active";
 import { getActivePlan } from "@/server/platform/pro";
 import { getCustomTestOptions, listCustomTests } from "@/server/platform/custom-tests";
@@ -26,7 +26,7 @@ const statusTone: Record<string, string> = {
 };
 
 export default async function PracticePage() {
-  const user = await requireAuth();
+  const user = await requireStudyUser();
   const exam = await getActiveExam(user.id);
 
   if (!exam) {

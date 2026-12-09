@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Icon } from "@/components/platform/Icon";
-import { requireAuth } from "@/server/auth/session";
+import { requireStudyUser } from "@/server/platform/study-access";
 import { getActiveExam } from "@/server/platform/active";
 import { getCalendarData } from "@/server/platform/insights";
 import { formatDate } from "@/server/platform/utils";
@@ -19,7 +19,7 @@ const eventTone: Record<string, string> = {
 };
 
 export default async function CalendarPage() {
-  const user = await requireAuth();
+  const user = await requireStudyUser();
   const exam = await getActiveExam(user.id);
 
   if (!exam) {

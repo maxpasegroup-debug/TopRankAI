@@ -8,6 +8,10 @@ import { finishExamFeedback, isExamFeedbackPending } from "./exam-feedback";
 import { evaluateAchievements } from "./achievements";
 import { EXAM_BREAK_MINUTES } from "@/shared/daily-workload";
 import { partForSlot } from "./candidate";
+import { hasPro } from "./pro";
+import { lockAccount } from "./training-wallet";
+import { mockMonthlyActive } from "@/shared/daily-workload";
+import { SubscriptionRequired } from "./study-access";
 import { checkPaperSlot } from "./paper-schedule";
 import { getCandidateExams, type CandidateExam } from "./candidate";
 import { notify } from "./notifications";
@@ -491,7 +495,17 @@ async function ensureGoals(userId: string, exam: CandidateExam, questionCount: n
 export async function ensureDailyExam(userId: string, exam: CandidateExam, slot = 0) {
   const today = todayDate();
   const part = partForSlot(exam, today, slot);
-  await checkPaperSlot(userId, exam, slot, today);
+  if (await hasPro(userId)) {
+    await checkPaperSlot(userId, exam, slot, today);
+  } else {
+    const existingAttempt = await prisma.examAttempt.findFirst({ where: { userId }, include: { dailyExam: { include: { attempt: true } } } });
+    if (slot !== 0) throw new SubscriptionRequired();
+    if (existingAttempt) {
+      if (existingAttempt.examId === exam.examId && existingAttempt.status === "IN_PROGRESS") return existingAttempt.dailyExam;
+      throw new SubscriptionRequired();
+    }
+    if (await prisma.mockAttempt.findFirst({ where: { userId }, select: { id: true } })) throw new SubscriptionRequired();
+  }
   const pool = await prisma.questionExam.findMany({
     where: {
       examId: exam.examId,
@@ -632,22 +646,26 @@ export async function startDailyExam(userId: string, dailyExamId: string) {
 
   const exam = (await getCandidateExams(userId)).find((entry) => entry.examId === dailyExam.examId);
   if (!exam) throw new Error("This exam is outside your active plan.");
-  if (!isCustomPaper(dailyExam.configSnapshot)) {
+  if (await hasPro(userId) && !isCustomPaper(dailyExam.configSnapshot)) {
     await checkPaperSlot(userId, exam, dailyExam.slot, dailyExam.scheduledDate);
   }
-  const attempt = await prisma.examAttempt.upsert({
-    where: { dailyExamId: dailyExam.id },
-    update: {},
-    create: {
-      dailyExamId: dailyExam.id,
-      userId,
-      examId: dailyExam.examId,
-      status: "IN_PROGRESS",
+  return prisma.$transaction(async tx => {
+    await lockAccount(tx, userId);
+    const resumed = await tx.examAttempt.findUnique({ where: { dailyExamId }, select: { id: true } });
+    if (resumed) return resumed.id;
+    const subscription = await tx.subscription.findUnique({ where: { userId } });
+    if (!mockMonthlyActive(subscription)) {
+      if (dailyExam.slot !== 0 || isCustomPaper(dailyExam.configSnapshot)
+        || await tx.examAttempt.findFirst({ where: { userId }, select: { id: true } })
+        || await tx.mockAttempt.findFirst({ where: { userId }, select: { id: true } })) throw new SubscriptionRequired();
+    }
+    const attempt = await tx.examAttempt.create({ data: {
+      dailyExamId, userId, examId: dailyExam.examId, status: "IN_PROGRESS",
       deadline: new Date(Date.now() + dailyExam.durationMinutes * 60_000),
-    },
+    } });
+    await tx.dailyExam.update({ where: { id: dailyExamId }, data: { status: "IN_PROGRESS", startedAt: attempt.startedAt } });
+    return attempt.id;
   });
-  await prisma.dailyExam.update({ where: { id: dailyExam.id }, data: { status: "IN_PROGRESS", startedAt: attempt.startedAt } });
-  return attempt.id;
 }
 
 export async function getAttemptPaper(userId: string, dailyExamId: string) {
@@ -660,7 +678,7 @@ export async function getAttemptPaper(userId: string, dailyExamId: string) {
   if (!dailyExam.attempt) return { state: "NOT_STARTED" as const, dailyExam, meta };
   if (dailyExam.attempt.status === "SUBMITTED") return { state: "SUBMITTED" as const, attemptId: dailyExam.attempt.id, dailyExam, meta };
   if (dailyExam.attempt.deadline.getTime() <= Date.now()) {
-    await submitDailyExam(userId, dailyExam.attempt.id, []);
+    await submitDailyExam(userId, dailyExam.attempt.id, dailyExam.attempt.draftAnswers);
     return { state: "SUBMITTED" as const, attemptId: dailyExam.attempt.id, dailyExam, meta };
   }
 
@@ -673,11 +691,13 @@ export async function getAttemptPaper(userId: string, dailyExamId: string) {
     },
   });
   const byId = new Map(questions.map((question) => [question.id, question]));
+  const sections = new Map(readPaperQuestions(dailyExam.configSnapshot).map(row => [row.questionId, row.section]));
   const paper = dailyExam.questionIds.flatMap((id, index) => {
     const question = byId.get(id);
     if (!question) return [];
     return [{
       position: index + 1,
+      section: sections.get(id) || question.subject.name,
       id: question.id,
       text: question.text,
       type: question.type,
@@ -698,14 +718,19 @@ export async function getAttemptPaper(userId: string, dailyExamId: string) {
   };
 }
 
-export async function submitDailyExam(userId: string, attemptId: string, rawAnswers: unknown) {
-  const answers = answerSchema.parse(rawAnswers);
+export async function submitDailyExam(userId: string, attemptId: string, rawAnswers: unknown, revision?: number) {
+  const inputAnswers = answerSchema.parse(rawAnswers);
   const attempt = await prisma.examAttempt.findFirst({
     where: { id: attemptId, userId },
     include: { dailyExam: true, exam: { select: { name: true, code: true } } },
   });
   if (!attempt) throw new Error("Attempt not found.");
   if (attempt.status === "SUBMITTED") return { attemptId, alreadySubmitted: true };
+  const expired = attempt.deadline.getTime() <= Date.now();
+  if (!expired && revision !== undefined && revision !== attempt.draftRevision)
+    throw new Error("Your paper was updated in another session. Reload before submitting.");
+  const answers = expired
+    ? answerSchema.parse(attempt.draftAnswers) : inputAnswers;
 
   const [questions, links] = await Promise.all([
     prisma.question.findMany({
@@ -837,8 +862,12 @@ export async function submitDailyExam(userId: string, attemptId: string, rawAnsw
     examId: attempt.examId,
   };
   const recorded = await prisma.$transaction(async (tx) => {
-    const claimed = await tx.examAttempt.updateMany({ where: { id: attemptId, status: "IN_PROGRESS" }, data: { status: "SUBMITTED" } });
-    if (!claimed.count) return false;
+    const claimed = await tx.examAttempt.updateMany({ where: { id: attemptId, status: "IN_PROGRESS", ...(!expired && revision !== undefined ? { draftRevision: revision } : {}) }, data: { status: "SUBMITTED" } });
+    if (!claimed.count) {
+      if (revision !== undefined && await tx.examAttempt.count({ where: { id: attemptId, status: "IN_PROGRESS" } }))
+        throw new Error("Your saved answers changed. Reload before submitting.");
+      return false;
+    }
     await tx.userAnswer.deleteMany({ where: { attemptId } });
     if (answerRows.length) await tx.userAnswer.createMany({ data: answerRows });
     await tx.examAttempt.update({
@@ -864,7 +893,7 @@ export async function submitDailyExam(userId: string, attemptId: string, rawAnsw
       where: { id: attempt.dailyExamId },
       data: { status: "SUBMITTED", submittedAt },
     });
-    if (target && !isCustomPaper(attempt.dailyExam.configSnapshot)) {
+    if (target?.monthlyUntil && !isCustomPaper(attempt.dailyExam.configSnapshot)) {
       const afterBreak = new Date(submittedAt.getTime() + EXAM_BREAK_MINUTES * 60_000);
       const nextToday = attempt.dailyExam.slot + 1 < target.papersPerDay &&
         localDateKey(afterBreak) === recordDate.toISOString().slice(0, 10);

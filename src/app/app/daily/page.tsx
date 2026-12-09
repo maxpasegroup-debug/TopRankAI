@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import Link from "next/link";
 import { Icon } from "@/components/platform/Icon";
 import { ExamScheduleList } from "@/components/platform/app/ExamScheduleList";
@@ -38,6 +39,7 @@ const statusLabel: Record<string, string> = {
 
 export default async function DailyExamsPage({ searchParams }: { searchParams: Promise<{ exam?: string }> }) {
   const user = await requireAuth();
+  if (!await getProSubscription(user.id)) redirect("/app");
   const code = (await searchParams).exam;
   const exam = code ? await getSelectedExam(user.id, code) : await getActiveExam(user.id);
 

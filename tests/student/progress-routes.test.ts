@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({ user: vi.fn(), evidence: vi.fn(), guidance: vi.fn() }));
+// These study-route fixtures represent an active subscriber.
+vi.mock("@/server/platform/pro", () => ({ hasPro: async () => true }));
 vi.mock("@/server/db", () => ({ prisma: {} }));
 vi.mock("@/server/auth/session", () => ({ getCurrentUser: mocks.user }));
 vi.mock("@/server/journey/progress", () => ({ getStudentEvidence: mocks.evidence }));

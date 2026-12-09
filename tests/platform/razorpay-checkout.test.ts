@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
   transaction: vi.fn(),
   fetch: vi.fn(),
 }));
+vi.mock("@/server/platform/pro", () => ({ hasPro: async () => true }));
 vi.mock("@/server/auth/session", () => ({ requireAuth: mocks.user }));
 vi.mock("@/server/db", () => ({
   prisma: {

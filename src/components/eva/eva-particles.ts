@@ -18,6 +18,6 @@ export function evaParticleData(quality: EvaQuality) {
 
 export function evaParticleMood(context: RobotContext, speaking: boolean) {
   const preparing = context.phase === "loading" || context.phase === "preparing" || context.phase === "submitting";
-  const status = context.phase === "preparing" ? "Preparing your next questions" : context.phase === "submitting" ? "Preparing your Career Passport" : context.phase === "loading" ? "Opening your exploration" : context.phase === "saving" ? "Saving your progress" : context.phase === "error" ? "Let's try again" : context.phase === "complete" ? "Exploration complete" : context.phase === "between" || context.phase === "section" ? "Whenever you're ready" : context.phase === "question" ? speaking ? "EVA is asking" : "Take your time" : "Here with you";
+  const status = context.phase === "preparing" ? "Preparing your next questions" : context.phase === "submitting" ? "Preparing your paper review" : context.phase === "loading" ? "Opening your exploration" : context.phase === "saving" ? "Saving your progress" : context.phase === "error" ? "Let's try again" : context.phase === "complete" ? "Exploration complete" : context.phase === "between" || context.phase === "section" ? "Whenever you're ready" : context.phase === "question" ? speaking ? "EVA is asking" : "Take your time" : "Here with you";
   return { status, activity: speaking ? 1 : preparing ? .5 : 0, speed: preparing ? 1.65 : 1 };
 }

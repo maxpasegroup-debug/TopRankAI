@@ -1,3 +1,5 @@
+// These study-route fixtures represent an active subscriber.
+vi.mock("@/server/platform/pro", () => ({ hasPro: async () => true }));
 vi.mock("@/server/platform/public-cache", () => ({ invalidatePublicContent: vi.fn() }));
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({ user: vi.fn(), mutate: vi.fn(), attempt: vi.fn(), list: vi.fn(), revision: vi.fn(), review: vi.fn(), admin: vi.fn(), adminMutate: vi.fn() }));

@@ -62,7 +62,7 @@ const free: Plan = {
   id: "FREE",
   code: null,
   name: "Free",
-  tagline: "The full daily loop, free forever.",
+  tagline: "One introductory mock across your selected exams.",
   pricePaise: 0,
   icon: "book",
   limits: {
@@ -82,13 +82,7 @@ const free: Plan = {
       voiceMinutesPerMonth: 0,
     },
   },
-  points: [
-    "1–4 daily papers, set by your level",
-    "Official-pattern mocks and practice sets",
-    "Learning centre, planner and revision queue",
-    "Core analytics and full paper history",
-    "Deterministic scoring on every paper",
-  ],
+  points: ["Profile and exam setup", "One introductory mock across all exams", "Scored answers and review"],
 };
 
 const riser: Plan = {

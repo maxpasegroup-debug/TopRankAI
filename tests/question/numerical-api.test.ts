@@ -12,6 +12,8 @@ const mocks = vi.hoisted(() => ({
   findChapter: vi.fn(),
 }));
 
+// These study-route fixtures represent an active subscriber.
+vi.mock("@/server/platform/pro", () => ({ hasPro: async () => true }));
 vi.mock("@/server/auth/session", () => ({ getCurrentUser: mocks.getCurrentUser }));
 vi.mock("@/server/db", () => ({ prisma: {
   question: { findMany: mocks.findMany, findFirst: mocks.findFirst },

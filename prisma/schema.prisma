@@ -1139,6 +1139,9 @@ model ExamAttempt {
   subjectBreakdown Json    @default("{}")
   topicBreakdown  Json     @default("{}")
   aiFeedback      Json?
+  draftAnswers    Json     @default("[]")
+  draftIndex      Int      @default(0)
+  draftRevision   Int      @default(0)
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 

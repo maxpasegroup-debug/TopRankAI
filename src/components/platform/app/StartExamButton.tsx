@@ -15,6 +15,11 @@ export function StartExamButton({ dailyExamId }: { dailyExamId: string }) {
     startTransition(async () => {
       const result = await beginDailyExam(dailyExamId);
       if (!result.ok) {
+        if ("paywall" in result && result.paywall) {
+          toast.dismiss(toastId);
+          router.push("/app?plans=required");
+          return;
+        }
         toast.error(result.message, { id: toastId });
         return;
       }

@@ -5,7 +5,7 @@ import { PrepareExamButton } from "@/components/platform/app/PrepareExamButton";
 import { RevisionActions } from "@/components/platform/app/RevisionActions";
 import { StreakFreezeCard } from "@/components/platform/app/StreakFreezeCard";
 import { ProUpsell } from "@/components/platform/app/ProUpsell";
-import { requireAuth } from "@/server/auth/session";
+import { requireStudyUser } from "@/server/platform/study-access";
 import { getActiveExam } from "@/server/platform/active";
 import { getPlannerData } from "@/server/platform/insights";
 import { getFreezeState } from "@/server/platform/streak-freeze";
@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Planner" };
 
 export default async function PlannerPage() {
-  const user = await requireAuth();
+  const user = await requireStudyUser();
   const exam = await getActiveExam(user.id);
 
   if (!exam) {

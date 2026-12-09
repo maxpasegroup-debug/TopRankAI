@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Icon } from "@/components/platform/Icon";
-import { requireAuth } from "@/server/auth/session";
+import { requireStudyUser } from "@/server/platform/study-access";
 import { getActiveExam } from "@/server/platform/active";
 import { getProSubscription } from "@/server/platform/pro";
 import { getWeeklyReport, reportRangeLabel, deltaLabel } from "@/server/platform/reports";
@@ -22,7 +22,7 @@ function Stat({ label, value, note, tone }: { label: string; value: string; note
 }
 
 export default async function WeeklyReportPage() {
-  const user = await requireAuth();
+  const user = await requireStudyUser();
   const exam = await getActiveExam(user.id);
 
   if (!exam) {

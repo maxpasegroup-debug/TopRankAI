@@ -1,3 +1,4 @@
+import { requireStudyAccess } from "@/server/platform/study-access";
 import { AuthenticationApiError } from "@/server/api/errors";
 import { apiOk, getRequestId, handleApiError } from "@/server/api/responses";
 import { getCurrentUser } from "@/server/auth/session";
@@ -11,6 +12,7 @@ export async function GET(request: Request, context: { params: Promise<{ lessonS
     const user = await getCurrentUser();
     if (!user) throw new AuthenticationApiError();
     requireStudentContentAccess(user);
+    await requireStudyAccess(user.id);
 
     const { lessonSlug } = slugParamSchema.required({ lessonSlug: true }).parse(await context.params);
     const query = new URL(request.url).searchParams;

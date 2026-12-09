@@ -1,6 +1,6 @@
 ﻿import Link from "next/link";
 import { Icon } from "@/components/platform/Icon";
-import { requireAuth } from "@/server/auth/session";
+import { requireStudyUser } from "@/server/platform/study-access";
 import { prisma } from "@/server/db";
 import { getActiveExam } from "@/server/platform/active";
 import { getSyllabusCompletion } from "@/server/platform/candidate";
@@ -16,7 +16,7 @@ export default async function LearnPage({
 }: {
   searchParams: Promise<{ q?: string }>;
 }) {
-  const user = await requireAuth();
+  const user = await requireStudyUser();
   const query = ((await searchParams).q ?? "").trim();
   const exam = await getActiveExam(user.id);
 

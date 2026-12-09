@@ -5,6 +5,8 @@ import { DailyPlayer } from "@/components/platform/app/DailyPlayer";
 import { StartExamButton } from "@/components/platform/app/StartExamButton";
 import { requireAuth } from "@/server/auth/session";
 import { getAttemptPaper } from "@/server/platform/daily-exam";
+import { attemptAnswerSchema } from "@/server/platform/validation";
+import { EvaCompanion } from "@/components/eva/eva-companion";
 import { formatDate, toNumber } from "@/server/platform/utils";
 
 export const dynamic = "force-dynamic";
@@ -55,7 +57,7 @@ export default async function DailyExamPlayerPage({ params }: { params: Promise<
 
         <div className="tp-dash">
           <section className="tp-daily-card">
-            <span className="tp-eyebrow">Ready when you are</span>
+            <div className="tp-row tp-gap-12"><EvaCompanion compact context={{ phase: "welcome" }} /><span className="tp-eyebrow">EVA · Before you begin</span></div>
             <h2>{warning ? "This paper is closed." : "The timer starts when you begin."}</h2>
             <p className="tp-small tp-muted" style={{ maxWidth: 540 }}>
               {warning
@@ -105,6 +107,9 @@ export default async function DailyExamPlayerPage({ params }: { params: Promise<
       <DailyPlayer
         dailyExamId={daily.id}
         attemptId={paper.attempt.id}
+        initialDraft={attemptAnswerSchema.parse(paper.attempt.draftAnswers)}
+        initialIndex={paper.attempt.draftIndex}
+        initialRevision={paper.attempt.draftRevision}
         paper={paper.paper}
         remainingSeconds={paper.remainingSeconds}
         durationMinutes={daily.durationMinutes}

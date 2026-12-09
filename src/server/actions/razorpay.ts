@@ -1,4 +1,5 @@
 "use server";
+import { hasPro } from "@/server/platform/pro";
 import { requireAuth } from "@/server/auth/session";
 import { prisma } from "@/server/db";
 import {
@@ -71,6 +72,7 @@ export async function openRazorpayCheckout(
     return { ok: false, message: "Choose at least one pack." };
   let reserved = false;
   try {
+    if (!monthly && !await hasPro(user.id)) return { ok: false, message: "Activate Standard or Pro before adding credits." };
     const planId = monthly ? await checkPlan(order.plan) : null;
     const expiresAt = new Date(Date.now() + 60 * 60_000);
     const amountPaise = quote.rupees * 100;

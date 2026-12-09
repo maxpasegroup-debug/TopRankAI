@@ -1,3 +1,4 @@
+import { requireStudyAccess } from "@/server/platform/study-access";
 import { AuthenticationApiError } from "@/server/api/errors";
 import { apiOk, getRequestId, handleApiError } from "@/server/api/responses";
 import { getCurrentUser } from "@/server/auth/session";
@@ -11,6 +12,7 @@ export async function GET(request: Request, context: { params: Promise<{ examCod
     const user = await getCurrentUser();
     if (!user) throw new AuthenticationApiError();
     requireStudentContentAccess(user);
+    await requireStudyAccess(user.id);
 
     const { examCode } = codeParamSchema.parse(await context.params);
 

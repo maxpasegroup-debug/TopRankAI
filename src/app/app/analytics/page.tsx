@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Icon } from "@/components/platform/Icon";
-import { requireAuth } from "@/server/auth/session";
+import { requireStudyUser } from "@/server/platform/study-access";
 import { getActiveExam } from "@/server/platform/active";
 import { getAnalytics } from "@/server/platform/insights";
 import { getProSubscription } from "@/server/platform/pro";
@@ -15,7 +15,7 @@ export const metadata = { title: "Analytics" };
 const maxByKey: Record<string, number> = { attendance: 20, accuracy: 35, volume: 15, syllabus: 20, consistency: 10 };
 
 export default async function AnalyticsPage() {
-  const user = await requireAuth();
+  const user = await requireStudyUser();
   const exam = await getActiveExam(user.id);
 
   if (!exam) {

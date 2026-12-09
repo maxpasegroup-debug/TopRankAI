@@ -49,6 +49,7 @@ beforeEach(() => {
   mocks.enabled = true;
   mocks.db.examAttempt.findFirst.mockResolvedValue({
     id: "attempt", status: "IN_PROGRESS", examId: "exam", dailyExamId: "daily",
+    deadline: new Date(Date.now() + 60_000), draftRevision: 0, draftAnswers: [],
     startedAt: new Date(Date.now() - 60_000), exam: { name: "Exam", code: "EXAM" },
     dailyExam: { questionIds: ["question"], configSnapshot: {}, durationMinutes: 180, scheduledDate: new Date(), slot: 0 },
   });
@@ -66,6 +67,19 @@ beforeEach(() => {
 });
 
 describe("deferred exam feedback", () => {
+  it("scores only the saved draft when time has expired", async () => {
+    const attempt = await mocks.db.examAttempt.findFirst();
+    mocks.db.examAttempt.findFirst.mockResolvedValue({ ...attempt, deadline: new Date(0),
+      draftRevision: 3, draftAnswers: [{ questionId: "question", selected: ["right"] }] });
+    expect(await submitDailyExam("candidate", "attempt", [{ questionId: "question", selected: ["wrong"] }]))
+      .toMatchObject({ correctCount: 1, scorePercent: 100 });
+  });
+
+  it("keeps a stale browser from submitting over a newer draft", async () => {
+    await expect(submitDailyExam("candidate", "attempt", [], 2)).rejects.toThrow("another session");
+    expect(mocks.db.examAttempt.updateMany).not.toHaveBeenCalled();
+  });
+
   it("commits the score and fallback before starting AI work", async () => {
     expect(await submitDailyExam("candidate", "attempt", [{ questionId: "question", selected: ["right"] }])).toMatchObject({
       alreadySubmitted: false, correctCount: 1, scorePercent: 100,

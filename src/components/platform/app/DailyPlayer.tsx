@@ -5,27 +5,19 @@ import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from
 import { Icon } from "../Icon";
 import { confirmAction, toast } from "../AppToaster";
 import { TimerNotice, type TimerNoticeData } from "./TimerNotice";
-import { submitExamAttempt } from "@/server/actions/platform";
+import { EvaCompanion } from "@/components/eva/assessment/eva-companion";
+import { EvaPaperQuestion, type PaperQuestion } from "@/components/eva/assessment/EvaPaperQuestion";
+import "@/components/eva/assessment/assessment.css";
+import { savePaperDraft, submitExamAttempt } from "@/server/actions/platform";
 
 const PALETTE_PAGE_SIZE = 25;
 const STRIP_PAGE_SIZE = 8;
 
-type PaperQuestion = {
-  position: number;
-  id: string;
-  text: string;
-  type: "SINGLE_CHOICE" | "MULTIPLE_CHOICE" | "NUMERICAL" | string;
-  difficulty: string;
-  subject: string;
-  topic: string | null;
-  options: { id: string; code: string; text: string }[];
-};
-
 type AnswerState = { selected: string[]; flagged: boolean; timeSpentSeconds: number };
 
 const TIME_WARNINGS = [
-  { seconds: 600, level: "info" as const, title: "10 minutes left", detail: "Finish the sections you have not touched yet — the palette still marks every unanswered question." },
-  { seconds: 300, level: "warn" as const, title: "5 minutes left", detail: "Commit to your best answers. You can still change them until the clock hits zero." },
+  { seconds: 600, level: "info" as const, title: "10 minutes left", detail: "Use the question palette to find the sections you still want to answer." },
+  { seconds: 300, level: "warn" as const, title: "5 minutes left", detail: "Finish the question you’re on, then revisit the ones you flagged." },
   { seconds: 60, level: "danger" as const, title: "1 minute left", detail: "Check your flagged questions now. The paper submits itself when the timer ends." },
   { seconds: 30, level: "danger" as const, title: "30 seconds left", detail: "Last pass. Unanswered questions stay blank and carry no penalty." },
   { seconds: 5, level: "critical" as const, title: "5 seconds left", detail: "Scoring starts automatically in a moment." },
@@ -34,6 +26,7 @@ const TIME_WARNINGS = [
 export function DailyPlayer({
   dailyExamId,
   attemptId,
+  initialDraft, initialIndex, initialRevision,
   paper,
   remainingSeconds,
   durationMinutes,
@@ -41,6 +34,9 @@ export function DailyPlayer({
 }: {
   dailyExamId: string;
   attemptId: string;
+  initialDraft: (AnswerState & { questionId: string })[];
+  initialIndex: number;
+  initialRevision: number;
   paper: PaperQuestion[];
   remainingSeconds: number;
   durationMinutes: number;
@@ -49,10 +45,20 @@ export function DailyPlayer({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [remaining, setRemaining] = useState(remainingSeconds);
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useState(initialIndex);
+  const revision = useRef(initialRevision);
+  const queue = useRef<Promise<boolean>>(Promise.resolve(true));
+  const [saving, setSaving] = useState(false);
+  const navigating = useRef(false);
+  const [saveError, setSaveError] = useState("");
+  const [sectionTarget, setSectionTarget] = useState<number | null>(null);
+  const enteredSections = useRef(new Set([paper[initialIndex]?.section, ...paper.filter(q => initialDraft.some(a => a.questionId === q.id && a.selected.length)).map(q => q.section)]));
+  const [reveal, setReveal] = useState({ id: "", active: false });
+  const onReveal = useCallback((id: string, active: boolean) => setReveal({ id, active }), []);
   const [answers, setAnswers] = useState<Record<string, AnswerState>>(() => {
     const initial: Record<string, AnswerState> = {};
     for (const question of paper) initial[question.id] = { selected: [], flagged: false, timeSpentSeconds: 0 };
+    for (const { questionId, ...state } of initialDraft) if (initial[questionId]) initial[questionId] = state;
     return initial;
   });
   const [hydrated, setHydrated] = useState(false);
@@ -69,7 +75,8 @@ export function DailyPlayer({
     try {
       const raw = window.localStorage.getItem(storageKey);
       if (raw) {
-        const saved = JSON.parse(raw) as { answers?: Record<string, AnswerState>; index?: number };
+        const saved = JSON.parse(raw) as { answers?: Record<string, AnswerState>; index?: number; revision?: number };
+        if ((saved.revision ?? 0) !== initialRevision) { setHydrated(true); return; }
         const valid = new Set(paper.map((question) => question.id));
         if (saved.answers) {
           setAnswers((current) => {
@@ -87,6 +94,7 @@ export function DailyPlayer({
         }
         if (typeof saved.index === "number") {
           const restored = Math.max(0, Math.min(paper.length - 1, saved.index));
+          enteredSections.current.add(paper[restored]?.section);
           setIndex(restored);
           setPalettePage(Math.floor(restored / PALETTE_PAGE_SIZE));
         }
@@ -95,12 +103,12 @@ export function DailyPlayer({
       // A corrupt local snapshot should never block the paper.
     }
     setHydrated(true);
-  }, [storageKey, paper]);
+  }, [storageKey, paper, initialRevision]);
 
   useEffect(() => {
     if (!hydrated || submittedRef.current) return;
     try {
-      window.localStorage.setItem(storageKey, JSON.stringify({ answers, index }));
+      window.localStorage.setItem(storageKey, JSON.stringify({ answers, index, revision: revision.current }));
     } catch {
       // Storage can be unavailable in private mode; the paper still works for this session.
     }
@@ -133,7 +141,7 @@ export function DailyPlayer({
     (auto: boolean) => {
       if (submittedRef.current) return;
       submittedRef.current = true;
-      const toastId = toast.loading(auto ? "Time is up. Scoring your paper…" : "Scoring your paper…");
+      const toastId = toast.loading(auto ? "Time is up. EVA is opening your review…" : "Scoring your paper…");
       const payload = paper.map((question) => {
         const state = answers[question.id];
         return {
@@ -144,7 +152,10 @@ export function DailyPlayer({
         };
       });
       startTransition(async () => {
-        const result = await submitExamAttempt(attemptId, payload);
+        await queue.current;
+        const result = await submitExamAttempt(attemptId, payload, revision.current).catch(() => ({
+          ok: false as const, message: "Could not reach TopRank. Your saved paper is still available. Please retry.",
+        }));
         if (!result.ok) {
           submittedRef.current = false;
           toast.error(result.message, { id: toastId });
@@ -163,7 +174,7 @@ export function DailyPlayer({
   );
 
   const confirmSubmit = useCallback(async () => {
-    if (pending || submittedRef.current) return;
+    if (pending || navigating.current || submittedRef.current) return;
     const confirmed = await confirmAction({
       title: "Submit this paper?",
       description: `You answered ${answeredCount} of ${paper.length} questions and flagged ${flaggedCount}. Once submitted, the paper is scored immediately and cannot be reopened.`,
@@ -224,21 +235,58 @@ export function DailyPlayer({
     return () => window.clearTimeout(timer);
   }, [remaining, submit]);
 
-  function recordTime() {
-    const spent = Math.round((Date.now() - questionEnteredAt.current) / 1000);
-    questionEnteredAt.current = Date.now();
-    if (!current || spent <= 0) return;
-    setAnswers((state) => ({
-      ...state,
-      [current.id]: { ...state[current.id], timeSpentSeconds: (state[current.id]?.timeSpentSeconds ?? 0) + spent },
-    }));
+  function persist(target: number, snapshot: typeof answers) {
+    const payload = paper.map(q => ({ questionId: q.id, ...snapshot[q.id] }));
+    const task = queue.current.then(async () => {
+      try {
+        const result = await savePaperDraft(attemptId, revision.current, target, payload);
+        if (!result.ok) { setSaveError(result.message); return false; }
+        revision.current = result.revision;
+        setSaveError("");
+        return true;
+      } catch {
+        setSaveError("Your answers are still here. Check your connection and try saving again.");
+        return false;
+      }
+    });
+    queue.current = task;
+    return task;
+  }
+
+  // Save the latest choice even if the learner closes the tab between questions.
+  const initialSnapshot = useRef(answers);
+  useEffect(() => {
+    if (!hydrated || navigating.current || submittedRef.current || answers === initialSnapshot.current) return;
+    const timer = window.setTimeout(() => { void persist(index, answers); }, 400);
+    return () => window.clearTimeout(timer);
+  }, [answers, index, hydrated]);
+
+  async function advance(target: number, leave = false) {
+    if (navigating.current || submittedRef.current || remaining === 0) return;
+    navigating.current = true;
+    setSaving(true);
+    const elapsed = Math.max(0, Math.round((Date.now() - questionEnteredAt.current) / 1000));
+    const snapshot = { ...answers, [current.id]: { ...answers[current.id],
+      timeSpentSeconds: Math.min(86400, answers[current.id].timeSpentSeconds + elapsed) } };
+    const ok = await persist(target, snapshot);
+    if (ok) {
+      setAnswers(snapshot);
+      questionEnteredAt.current = Date.now();
+      enteredSections.current.add(paper[target].section);
+      setIndex(target);
+      setSectionTarget(null);
+      setPalettePage(Math.floor(target / PALETTE_PAGE_SIZE));
+      if (leave) router.push("/app");
+    }
+    setSaving(false);
+    navigating.current = false;
   }
 
   function goTo(next: number) {
-    recordTime();
+    if (navigating.current || submittedRef.current || remaining === 0) return;
     const target = Math.max(0, Math.min(paper.length - 1, next));
-    setIndex(target);
-    setPalettePage(Math.floor(target / PALETTE_PAGE_SIZE));
+    if (!enteredSections.current.has(paper[target].section)) setSectionTarget(target);
+    else void advance(target);
   }
 
   function choose(question: PaperQuestion, optionId: string) {
@@ -363,67 +411,29 @@ export function DailyPlayer({
           </p>
         </div>
 
-        {timeNotice ? <TimerNotice key={timeNotice.id} notice={timeNotice} onDismiss={() => setTimeNotice(null)} /> : null}
-
-        <div className="tp-card tp-question">
-          <div className="tp-question-head">
-            <span className="tp-pill">{current.topic ?? "General"}</span>
-            {current.type === "MULTIPLE_CHOICE" ? <span className="tp-pill tp-pill-accent">Multiple correct options</span> : null}
-          </div>
-          <p className="tp-question-text">{current.text}</p>
-
-          {current.type === "NUMERICAL" ? (
-            <div className="tp-field tp-mt-24">
-              <label className="tp-label" htmlFor={`numeric-${current.id}`}>Your answer</label>
-              <input
-                id={`numeric-${current.id}`}
-                className="tp-input"
-                inputMode="decimal"
-                value={answers[current.id]?.selected[0] ?? ""}
-                onChange={(event) => setNumerical(current, event.target.value)}
-                placeholder="Enter a number"
-              />
-              <span className="tp-hint">Units are optional: 3, 3 A and 3A are all accepted. Values are compared with a tolerance of 1e-6.</span>
+        <section className="tp-eva-assessment" aria-label="EVA exam session" data-reminder={Boolean(timeNotice)}>
+          {timeNotice && <TimerNotice key={timeNotice.id} notice={timeNotice} onDismiss={() => setTimeNotice(null)} />}
+          <div className="career10 c10-experience"><div className="c10-experience-layout">
+            <EvaCompanion context={{ phase: pending ? "submitting" : saving ? "saving" : sectionTarget !== null ? "section" : "question",
+              questionKey: current.id, sectionTitle: current.section,
+              selectionKey: answers[current.id]?.selected.length ? current.id + ":" + answers[current.id].selected.join(",") : undefined }}
+              speaking={sectionTarget === null && reveal.id === current.id && reveal.active && !saving && !pending} />
+            <div className="c10-conversation">
+              {saveError && <p role="alert" className="tp-eva-save-error">{saveError}</p>}
+              {sectionTarget !== null ? <div className="c10-conversation-card">
+                <h2>Ready for {paper[sectionTarget].section}?</h2>
+                <p role="status">{saving ? "EVA is saving your progress and opening the section…" : "Your next section is ready. The paper timer continues."}</p>
+                <div className="c10-question-controls"><button className="c10-back-button" disabled={saving || locked} onClick={() => setSectionTarget(null)}>Back</button>
+                  <button className="c10-next-button" disabled={saving || locked} onClick={() => void advance(sectionTarget)}>Yes, continue</button></div>
+              </div> : hydrated && <EvaPaperQuestion key={current.id} question={current} index={index} total={paper.length}
+                selected={answers[current.id]?.selected ?? []} flagged={answers[current.id]?.flagged ?? false}
+                saving={saving} locked={locked || saving || pending} onRevealChange={onReveal}
+                onSelect={id => choose(current, id)} onNumber={value => setNumerical(current, value)}
+                onFlag={toggleFlag} onBack={() => goTo(index - 1)} onNext={() => index === paper.length - 1 ? void confirmSubmit() : goTo(index + 1)}
+                onBreak={() => void advance(index, true)} />}
             </div>
-          ) : (
-            <div className="tp-options" role={current.type === "MULTIPLE_CHOICE" ? "group" : "radiogroup"} aria-label="Answer options">
-              {current.options.map((option, optionIndex) => {
-                const selected = answers[current.id]?.selected.includes(option.id) ?? false;
-                return (
-                  <button
-                    type="button"
-                    className="tp-option"
-                    key={option.id}
-                    data-selected={selected}
-                    onClick={() => choose(current, option.id)}
-                    aria-pressed={selected}
-                  >
-                    <span className="tp-option-key">{String.fromCharCode(65 + optionIndex)}</span>
-                    <span className="tp-option-text">{option.text}</span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          {current.type === "MULTIPLE_CHOICE" ? (
-            <p className="tp-hint tp-mt-16">This question has more than one correct option. Select every option that applies.</p>
-          ) : null}
-
-          <div className="tp-row-between tp-question-actions">
-            <button type="button" className="tp-btn tp-btn-ghost tp-btn-sm" onClick={toggleFlag}>
-              <Icon name="flag" size={14} /> {answers[current.id]?.flagged ? "Unflag" : "Flag for review"}
-            </button>
-            <div className="tp-row tp-gap-8">
-              <button type="button" className="tp-btn tp-btn-ghost tp-btn-sm" onClick={() => goTo(index - 1)} disabled={index === 0}>
-                <Icon name="arrow-left" size={14} /> Previous
-              </button>
-              <button type="button" className="tp-btn tp-btn-sm" onClick={() => goTo(index + 1)} disabled={index === paper.length - 1}>
-                Next <Icon name="arrow-right" size={14} />
-              </button>
-            </div>
-          </div>
-        </div>
+          </div></div>
+        </section>
       </div>
 
       <aside className="tp-card tp-card-pad tp-palette">
@@ -510,7 +520,7 @@ export function DailyPlayer({
         </button>
         <p className="tp-xs tp-faint tp-mt-8" style={{ lineHeight: 1.5 }}>
           The server closes this paper at {durationMinutes} minutes. Unanswered questions carry no penalty.
-          Your selections are saved on this device until you submit.
+          Saved answers follow your account. Leaving the paper keeps the timer running.
         </p>
       </aside>
     </div>

@@ -1,3 +1,4 @@
+import { EvaCompanion } from "@/components/eva/eva-companion";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Icon } from "@/components/platform/Icon";
@@ -60,6 +61,7 @@ export default async function DailyExamResultPage({
         <div>
           <div className="tp-eyebrow">Result · {info.examName}</div>
           <h1>{info.title}</h1>
+          <div className="tp-row tp-gap-8"><EvaCompanion compact context={{ phase: "review" }} /><p>EVA’s paper review · {info.incorrectCount ? `Let’s look at the ${info.incorrectCount} answers you missed.` : "Let’s review how you did."}</p></div>
           <p>
             {formatDate(info.scheduledDate, { weekday: "long", day: "numeric", month: "long" })} · submitted {formatDate(info.submittedAt, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}
           </p>
