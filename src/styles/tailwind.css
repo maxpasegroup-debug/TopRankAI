@@ -30,6 +30,27 @@
 @import "./study-motion.css" layer(components);
 @import "./responsive.css" layer(components);
 
+/* Draw the focus indicator on the edge of the control that owns the field. */
+body :is(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, select):focus-visible {
+  outline: 2px solid var(--tp-brand);
+  outline-offset: -2px;
+  box-shadow: none;
+}
+body .family-search:focus-within,
+body .tp-app.tp-student-workspace .tp-topbar .ws-search:focus-within {
+  outline: 0;
+  box-shadow: none;
+}
+body .family-search:has(input:focus),
+body .tp-app.tp-student-workspace .tp-topbar .ws-search:has(input:focus) {
+  outline: 2px solid var(--tp-brand);
+  outline-offset: -2px;
+}
+body .family-search input:focus-visible, body .ws-search input:focus-visible {
+  outline: 0;
+  box-shadow: none;
+}
+
 /* Design tokens exposed to Tailwind. Values reference the existing CSS
    variables, so light/dark/system themes keep working exactly as before. */
 @theme {

@@ -1,4 +1,5 @@
 import { planForCode } from "@/shared/plans";
+import { mockMonthlyActive } from "@/shared/daily-workload";
 import Link from "next/link";
 import { ProfileForm } from "@/components/platform/app/ProfileForm";
 import { PasswordSettings } from "@/components/platform/app/PasswordSettings";
@@ -18,6 +19,7 @@ export default async function ProfilePage() {
     return <div className="tp-empty"><h3>Profile not found</h3></div>;
   }
 
+  const monthly = mockMonthlyActive(profile.subscription);
   const expired = profile.subscription?.status === "EXPIRED" || (profile.subscription?.endsAt && profile.subscription.endsAt <= new Date());
   return (
     <>
