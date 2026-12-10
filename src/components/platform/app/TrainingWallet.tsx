@@ -141,6 +141,7 @@ export function TrainingWallet({
               encodeURIComponent(result.session.checkoutId),
             { scroll: false },
           );
+          router.refresh();
           return;
         }
         const result = await buyTrainingDemo({

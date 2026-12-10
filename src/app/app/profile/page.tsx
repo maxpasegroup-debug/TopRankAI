@@ -1,4 +1,3 @@
-import { levelForPapers, mockMonthlyActive, paperCount } from "@/shared/daily-workload";
 import { planForCode } from "@/shared/plans";
 import Link from "next/link";
 import { ProfileForm } from "@/components/platform/app/ProfileForm";
@@ -19,7 +18,6 @@ export default async function ProfilePage() {
     return <div className="tp-empty"><h3>Profile not found</h3></div>;
   }
 
-  const monthly = mockMonthlyActive(profile.subscription);
   const expired = profile.subscription?.status === "EXPIRED" || (profile.subscription?.endsAt && profile.subscription.endsAt <= new Date());
   return (
     <>
@@ -51,7 +49,7 @@ export default async function ProfilePage() {
 
 
         <aside className="profile-settings">
-          <PasswordSettings />
+          <PasswordSettings email={profile.email} />
           <section className="tp-card tp-card-pad">
             <h3 style={{ fontSize: 16, marginBottom: 12 }}>Exam plan</h3>
             <div className="tp-stack tp-gap-12">
@@ -61,7 +59,7 @@ export default async function ProfilePage() {
                     <div style={{ fontWeight: 600 }}>{target.exam.name}</div>
                     <div className="tp-xs tp-faint">Target {target.targetYear}</div>
                   </div>
-                  <span className="tp-pill tp-pill-brand">{levelLabel(levelForPapers(paperCount(target.preparationLevel, target.dailyPaperCount, monthly)))}</span>
+                  <span className="tp-pill tp-pill-brand">{levelLabel(target.preparationLevel)}</span>
                 </div>
               )) : <p className="tp-small tp-muted">No exam added yet.</p>}
             </div>

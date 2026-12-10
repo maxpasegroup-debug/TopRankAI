@@ -332,6 +332,8 @@ model StudentProfile {
   id             String   @id @default(cuid())
   userId         String   @unique
   examGoalCodes  String[] @default([])
+  trainingSetupCompletedAt DateTime?
+  trainingPreferences Json?
   targetExamId   String?
   targetYear     Int?
   dreamCollege   String?

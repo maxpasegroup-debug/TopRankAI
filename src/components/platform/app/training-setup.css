@@ -1,0 +1,40 @@
+.eva-setup {
+  position: fixed; inset: 0; margin: auto; box-sizing: border-box; width: min(34rem, calc(100% - 1.5rem));
+  max-height: calc(100dvh - 2rem); overflow: auto; overscroll-behavior: contain; scrollbar-width: none;
+  padding: clamp(1.15rem, 4vw, 2rem); border: 1px solid var(--tp-line); border-radius: 1.5rem;
+  color: var(--tp-ink); background: linear-gradient(150deg, var(--tp-surface) 52%, var(--tp-brand-soft));
+  box-shadow: 0 1.5rem 6rem #24081540;
+}
+.eva-setup::backdrop { background: #200b1a75; backdrop-filter: blur(7px); }
+:root:has(.eva-setup[open]) { overflow: hidden; }
+.eva-setup-head,.eva-setup-guide,.eva-setup footer,.eva-choice-list button { display:flex; align-items:center; gap:.8rem; justify-content:space-between; }
+.eva-setup-guide {justify-content:flex-start;}
+.eva-setup small,.eva-setup-head > span { display:block; color:var(--tp-muted); font-size:.82rem; }
+.eva-setup-progress { display:flex; gap:.35rem; margin:1rem 0 1.35rem; }
+.eva-setup-progress i { height:4px; flex:1; border-radius:8px; background:var(--tp-line); }
+.eva-setup-progress i[data-active="true"] {background:var(--tp-brand);}
+.eva-setup-body { display:grid; gap:.85rem; }
+.eva-setup h2 {font-size:clamp(1.45rem,4vw,2rem); line-height:1.14; letter-spacing:-.035em; margin:0;}
+.eva-setup h2:focus { outline:none; }
+.eva-setup-body p {margin:0; color:var(--tp-muted); line-height:1.5;}
+.eva-setup-body .eva-stage {font-size:.75rem;font-weight:700;color:var(--tp-brand);letter-spacing:.07em;text-transform:uppercase;}
+.eva-choice-list {display:grid;gap:.5rem;}
+.eva-choice-list button,.eva-setup input,.eva-setup select { color:var(--tp-ink); background:var(--tp-surface); border:1px solid var(--tp-line); border-radius:.75rem; padding:.65rem .85rem; min-height:2.75rem; }
+.eva-choice-list button { text-align:start; font-weight:600; }
+.eva-choice-list button[aria-pressed="true"] {border-color:var(--tp-brand); box-shadow:inset 0 0 0 1px var(--tp-brand); }
+.eva-setup label { display:grid; gap:.3rem; font-size:.88rem; font-weight:600; min-width:0; }
+.eva-setup input,.eva-setup select { width:100%; min-width:0; font:inherit; }
+.eva-setup fieldset { border:1px solid var(--tp-line); border-radius:.9rem; padding:.85rem; min-width:0; }
+.eva-setup legend { font-weight:700; padding:0 .35rem; }
+.eva-field-grid,.eva-routine-summary {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.75rem; }
+.eva-routine-summary {padding:1rem;border:1px solid var(--tp-line);border-radius:.9rem;margin:0;}
+.eva-routine-summary dt {font-size:.8rem; color:var(--tp-muted);}
+.eva-routine-summary dd {margin:0; font-weight:700;text-transform:capitalize;}
+.eva-setup footer { justify-content:flex-end; margin-top:1.25rem; }
+#daily-exam {scroll-margin-top: 6rem;}
+@media (max-width:360px) { .eva-field-grid {grid-template-columns:1fr;} }
+@media (prefers-reduced-motion:no-preference) {
+  .eva-setup[open] .eva-setup-body { animation:eva-step-in .25s ease-out; }
+  .eva-choice-list button { transition:background-color .18s, border-color .18s, box-shadow .18s; }
+  @keyframes eva-step-in { from { opacity:.45; transform:translateY(4px); } }
+}

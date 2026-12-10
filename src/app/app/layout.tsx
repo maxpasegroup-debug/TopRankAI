@@ -1,5 +1,8 @@
 import "@/styles/student-studio.css";
 import "@/styles/workspace-finish.css";
+import { prisma } from "@/server/db";
+import { getSetupExams } from "@/server/platform/training-setup";
+import { EvaTrainingSetup } from "@/components/platform/app/EvaTrainingSetup";
 import { balance } from "@/server/platform/training-wallet";
 import { rewardsWallet } from "@/server/platform/studio-rewards";
 import { getSubscription } from "@/server/platform/subscriptions";
@@ -18,7 +21,9 @@ export default async function CandidateLayout({ children }: { children: React.Re
   if (user.role === "PLATFORM_ADMIN") redirect("/admin");
   if (user.role !== "CANDIDATE" && user.role !== "STUDENT") redirect("/account/consent");
 
-  const [subscription,unread,rewards]=await Promise.all([getSubscription(user.id),getUnreadNotificationCount(user.id),rewardsWallet(user.id)]);
+  const [subscription,unread,rewards,profile]=await Promise.all([getSubscription(user.id),getUnreadNotificationCount(user.id),rewardsWallet(user.id),prisma.studentProfile.findUnique({ where: { userId: user.id }, select: { trainingSetupCompletedAt: true } })]);
+  const paid = mockMonthlyActive(subscription);
+  const setup = paid && !profile?.trainingSetupCompletedAt ? await getSetupExams(user.id) : null;
   return (
     <AppShell
       user={{ name: user.name, email: user.email, avatarUrl: user.avatarUrl ?? null }}
@@ -27,7 +32,7 @@ export default async function CandidateLayout({ children }: { children: React.Re
       pro={mockMonthlyActive(subscription)}
       planName={mockMonthlyActive(subscription) ? planForSubscription(subscription).name : null}
     >
-      {children}
+      {setup ? <EvaTrainingSetup {...setup} cap={planForSubscription(subscription).limits.dailyPapers} firstName={user.name.trim().split(/\s+/)[0]} /> : children}
     </AppShell>
   );
 }

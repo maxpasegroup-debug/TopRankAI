@@ -3,7 +3,6 @@ import { useState, useTransition } from "react";
 import { saveDream } from "@/server/actions/studio-dreams";
 import {
   levels,
-  weekdays,
   planWeek,
   sessionMinutes,
   type StudioPlan,
@@ -69,7 +68,7 @@ export function DreamEditor({
   const steps = [
     "Dream details",
     ...(exam.parts.length && !exam.guideOnly ? ["Exam papers"] : []),
-    ...(planning ? ["Study week", "Review plan"] : []),
+    ...(planning ? ["Daily routine", "Review plan"] : []),
   ];
   const current = steps[step],
     last = step === steps.length - 1;
@@ -87,16 +86,13 @@ export function DreamEditor({
     )
       issue = "Select the papers you want to practise.";
     if (
-      current === "Study week" &&
-      (!plan.days.length ||
-        plan.minutes < 15 ||
+      current === "Daily routine" &&
+      (plan.minutes < 15 ||
         plan.minutes > 720 ||
-        plan.frequency < 1 ||
-        plan.frequency > plan.days.length ||
         plan.minutes < sessionMinutes(plan, exam.dailyTestMinutes))
     )
       issue =
-        "Choose enough study days and minutes for your practice sessions.";
+        "Allow enough daily time for your practice session and review.";
     setError(issue);
     if (issue) return;
     if (!last) {
@@ -114,12 +110,10 @@ export function DreamEditor({
       papers: String(papers),
       start: String(hours * 60 + minutes),
       minutes: String(plan.minutes),
-      frequency: String(plan.frequency),
       intensity: plan.intensity,
       paperChoices: "yes",
     }).forEach(([k, v]) => form.set(k, v));
     parts.forEach((p) => form.append("part", p));
-    plan.days.forEach((d) => form.append("days", String(d)));
     plan.subjects.forEach((s) => form.append("subjects", s));
     submit(async () => {
       try {
@@ -213,33 +207,12 @@ export function DreamEditor({
         {current === "Exam papers" && (
           <PaperChoices exam={exam} codes={parts} onChange={setParts} />
         )}
-        {current === "Study week" && (
+        {current === "Daily routine" && (
           <>
-            <fieldset>
-              <legend>Available study days</legend>
-              <div className="studio-checks">
-                {weekdays.map((day, i) => (
-                  <label key={day}>
-                    <input
-                      type="checkbox"
-                      checked={plan.days.includes(i)}
-                      onChange={(e) =>
-                        setPlan({
-                          ...plan,
-                          days: e.target.checked
-                            ? [...plan.days, i]
-                            : plan.days.filter((d) => d !== i),
-                        })
-                      }
-                    />
-                    {day}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
+            <p>Your exam is scheduled every day, including weekends.</p>
             <div className="studio-pair">
               <label>
-                Minutes per study day
+                Daily study minutes
                 <input
                   type="number"
                   min={15}
@@ -250,15 +223,6 @@ export function DreamEditor({
                   }
                 />
               </label>
-              <StudioSelect
-                label="Practice days per week"
-                value={String(plan.frequency)}
-                options={weekdays.map((_, i) => ({
-                  value: String(i + 1),
-                  label: String(i + 1),
-                }))}
-                onChange={(v) => setPlan({ ...plan, frequency: Number(v) })}
-              />
             </div>
             <StudioSelect
               label="Practice intensity"

@@ -78,29 +78,24 @@ export async function saveDream(_: string, form: FormData) {
   const targetDate = date ? new Date(date + "T00:00:00Z") : null;
   const editingPlan = form.get("plan") === "yes";
   const schema = z.object({
-    days: z.array(z.coerce.number().int().min(0).max(6)).min(1).max(7),
     minutes: z.coerce.number().int().min(15).max(720),
-    frequency: z.coerce.number().int().min(1).max(7),
     intensity: z.enum(["Light", "Balanced", "Focused"]),
     subjects: z.array(z.string()).max(40),
   });
   const input = schema.safeParse({
-    days: [...new Set(form.getAll("days"))],
     minutes: form.get("minutes"),
-    frequency: form.get("frequency"),
     intensity: form.get("intensity"),
     subjects: form.getAll("subjects"),
   });
   if (editingPlan && (!input.success || exam.guideOnly))
-    return "Choose a supported practice exam, study days and a weekly workload.";
+    return "Choose a supported practice exam and a daily workload.";
   const plan = editingPlan && input.success ? input.data : null;
   if (
     plan &&
-    (plan.frequency > plan.days.length ||
-      sessionMinutes(plan, exam.dailyTestMinutes) > plan.minutes ||
+    (sessionMinutes(plan, exam.dailyTestMinutes) > plan.minutes ||
       plan.subjects.some((s) => !exam.subjectNames.includes(s)))
   )
-    return "Adjust the practice frequency, subjects or daily time to fit this plan.";
+    return "Adjust the subjects or daily study time to fit this plan.";
   const editingParts =
     !exam.guideOnly && (editingPlan || form.get("paperChoices") === "yes");
   const selectedParts = editingParts

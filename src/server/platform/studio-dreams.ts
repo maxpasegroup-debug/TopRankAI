@@ -5,6 +5,7 @@ import { getRegistrationOptions } from "./public";
 import { getCandidateExams } from "./candidate";
 import { ACTIVE_EXAM_COOKIE } from "./cookies";
 import { canonicalExamCode } from "@/shared/exam-directory";
+import { startingPoints } from "@/shared/training-setup";
 import { defaultPlan, goalTitle, type StudioPlan } from "@/shared/studio-plan";
 
 export const getDreamBook = cache(async (userId: string) => {
@@ -13,7 +14,7 @@ export const getDreamBook = cache(async (userId: string) => {
     getCandidateExams(userId),
     prisma.studentProfile.findUnique({
       where: { userId },
-      select: { examGoalCodes: true, targetExamId: true },
+      select: { examGoalCodes: true, targetExamId: true, trainingPreferences: true },
     }),
     prisma.studyDream.findMany({ where: { userId } }),
     cookies(),
@@ -61,7 +62,11 @@ export const getDreamBook = cache(async (userId: string) => {
     dreams.find((d) => d.exam.id === profile?.targetExamId) ??
     dreams[0] ??
     null;
+  const preferencesJson = profile?.trainingPreferences;
+  const startingPoint = preferencesJson && typeof preferencesJson === "object" && !Array.isArray(preferencesJson)
+    ? startingPoints.find(value => value === preferencesJson.startingPoint) : undefined;
   return {
+    startingPoint,
     dreams,
     active,
     options,

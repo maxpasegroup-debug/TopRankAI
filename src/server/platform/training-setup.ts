@@ -1,0 +1,17 @@
+import { canonicalExamCode } from "@/shared/exam-directory";
+import type { SetupExam } from "@/shared/training-setup";
+import { getDreamBook } from "./studio-dreams";
+
+export async function getSetupExams(userId: string) {
+  const book = await getDreamBook(userId);
+  const saved: SetupExam[] = book.dreams.map(dream => ({
+    code: dream.code, name: dream.exam.shortName || dream.exam.name, guideOnly: dream.exam.guideOnly,
+    level: dream.level, minutes: dream.target?.dailyMinutes ?? dream.plan?.minutes ?? 45,
+    papers: Math.max(1, dream.target?.papersPerDay ?? 1), start: dream.target?.dailyStartMinutes ?? 480,
+  }));
+  const alternatives = saved.some(exam => !exam.guideOnly) ? [] : book.options.filter(exam => !exam.guideOnly).map(exam => ({
+    code: canonicalExamCode(exam.code), name: exam.shortName || exam.name, guideOnly: false,
+    level: "BEGINNER" as const, minutes: 45, papers: 1, start: 480,
+  }));
+  return { saved, alternatives, currentCode: book.active?.code ?? "", initialIntensity: book.active?.plan?.intensity ?? "Balanced" };
+}

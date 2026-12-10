@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { clearExpiredRecoveryPayloads, decryptRecoveryPayload, deliverPasswordRecoveries, encryptRecoveryPayload, queuePasswordRecovery, readRecoveryConfig, RECOVERY_MESSAGE, resetPassword, RESET_DURATION_MS } from "@/server/auth/recovery";
 import { hashSessionToken } from "@/server/auth/session";
-const mocks = vi.hoisted(() => ({ transaction: vi.fn(), user: vi.fn(), resets: vi.fn(), createReset: vi.fn(), findReset: vi.fn(), findMany: vi.fn(), updateUser: vi.fn(), sessions: vi.fn(), audit: vi.fn(), hash: vi.fn() }));
+const mocks = vi.hoisted(() => ({ transaction: vi.fn(), user: vi.fn(), resets: vi.fn(), createReset: vi.fn(), findReset: vi.fn(), findMany: vi.fn(), updateUser: vi.fn(), sessions: vi.fn(), audit: vi.fn(), hash: vi.fn(), compare: vi.fn() }));
 vi.mock("@/server/db", () => ({ prisma: { user: { findFirst: mocks.user }, $transaction: mocks.transaction, passwordReset: { findMany: mocks.findMany, updateMany: mocks.resets } } }));
-vi.mock("@/server/auth/password", () => ({ hashPassword: mocks.hash }));
+vi.mock("@/server/auth/password", () => ({ hashPassword: mocks.hash, verifyPassword: mocks.compare }));
 const tx = { passwordReset: { updateMany: mocks.resets, create: mocks.createReset, findFirst: mocks.findReset }, user: { update: mocks.updateUser }, session: { updateMany: mocks.sessions }, auditEvent: { create: mocks.audit } };
 const config = { key: Buffer.alloc(32, 7), apiKey: "test-only-provider-key", from: "sender@example.com", appUrl: "https://toprank.test" };
 const token = "a".repeat(43);
@@ -28,13 +28,20 @@ describe("password recovery with mocked persistence and transport", () => {
     expect(data.expiresAt.getTime() - Date.now()).toBeLessThanOrEqual(RESET_DURATION_MS); expect(mocks.transaction.mock.calls[0][1]).toEqual({ isolationLevel: "Serializable" });
   });
   it.each(["missing", "replayed"])("rejects %s recovery before changing credentials/sessions", async failure => {
-    mocks.findReset.mockResolvedValue(failure === "missing" ? null : { id: "r1", userId: "s1" }); if (failure === "replayed") mocks.resets.mockResolvedValue({ count: 0 });
+    mocks.findReset.mockResolvedValue(failure === "missing" ? null : { id: "r1", userId: "s1", user: { passwordHash: "previous-hash", role: "CANDIDATE" } }); if (failure === "replayed") mocks.resets.mockResolvedValue({ count: 0 });
     await expect(resetPassword(token, "new-password")).rejects.toThrow("invalid or expired"); expect(mocks.updateUser).not.toHaveBeenCalled(); expect(mocks.sessions).not.toHaveBeenCalled();
   });
   it("checks expiry/status, atomically claims once, hashes the replacement and revokes all sessions", async () => {
-    mocks.findReset.mockResolvedValue({ id: "r1", userId: "s1" }); expect(await resetPassword(token, "new-password")).toEqual({ reset: true });
-    expect(mocks.findReset).toHaveBeenCalledWith({ where: expect.objectContaining({ tokenHash: hashSessionToken(token), consumedAt: null, expiresAt: { gt: expect.any(Date) }, deliveryState: "SENT", user: { role: { in: ["CANDIDATE", "STUDENT", "PARENT"] }, status: "ACTIVE", pinHash: null } }) });
-    expect(mocks.updateUser).toHaveBeenCalledWith({ where: { id: "s1" }, data: { passwordHash: "test-only-bcrypt-hash" } }); expect(mocks.sessions).toHaveBeenCalledWith({ where: { userId: "s1", revokedAt: null }, data: { revokedAt: expect.any(Date) } }); expect(mocks.audit).toHaveBeenCalledOnce();
+    mocks.findReset.mockResolvedValue({ id: "r1", userId: "s1", user: { passwordHash: "previous-hash", role: "CANDIDATE" } }); expect(await resetPassword(token, "new-password")).toEqual({ reset: true });
+    expect(mocks.findReset).toHaveBeenCalledWith({ select: expect.any(Object), where: expect.objectContaining({ tokenHash: hashSessionToken(token), consumedAt: null, expiresAt: { gt: expect.any(Date) }, deliveryState: "SENT", user: { role: { in: ["CANDIDATE", "STUDENT", "PARENT", "PLATFORM_ADMIN"] }, status: "ACTIVE", pinHash: null } }) });
+    expect(mocks.updateUser).toHaveBeenCalledWith({ where: { id: "s1", passwordHash: "previous-hash" }, data: { passwordHash: "test-only-bcrypt-hash" } }); expect(mocks.sessions).toHaveBeenCalledWith({ where: { userId: "s1", revokedAt: null }, data: { revokedAt: expect.any(Date) } }); expect(mocks.audit).toHaveBeenCalledOnce();
+  });
+  it("rejects reuse without consuming the mailbox proof and routes an administrator back to admin sign-in", async () => {
+    mocks.findReset.mockResolvedValue({ id: "r1", userId: "a1", user: { passwordHash: "old", role: "PLATFORM_ADMIN" } });
+    mocks.compare.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+    await expect(resetPassword(token, "old-password")).rejects.toThrow("different");
+    expect(mocks.resets).not.toHaveBeenCalled();
+    expect(await resetPassword(token, "different-password")).toEqual({ reset: true, signInPath: "/login/admin" });
   });
   it("does not send without acquiring the bounded delivery lease", async () => { mocks.findMany.mockResolvedValue([{ id: "r1" }]); mocks.resets.mockResolvedValue({ count: 0 }); const send = vi.fn(); expect(await deliverPasswordRecoveries(5, config, send)).toEqual({ processed: 1, accepted: 0 }); expect(send).not.toHaveBeenCalled(); });
   it("delivers only to the fixed provider endpoint with redirect/timeout/idempotency safeguards", async () => {
@@ -50,7 +57,7 @@ describe("password recovery with mocked persistence and transport", () => {
   it("limits public recovery to active candidate, student and parent accounts", async () => {
     mocks.user.mockResolvedValue(null);
     await queuePasswordRecovery(payload.email, config);
-    expect(mocks.user).toHaveBeenCalledWith(expect.objectContaining({ where: { email: payload.email, role: { in: ["CANDIDATE", "STUDENT", "PARENT"] }, status: "ACTIVE", pinHash: null } }));
+    expect(mocks.user).toHaveBeenCalledWith(expect.objectContaining({ where: { email: payload.email, role: { in: ["CANDIDATE", "STUDENT", "PARENT", "PLATFORM_ADMIN"] }, status: "ACTIVE", pinHash: null } }));
     expect(mocks.createReset).not.toHaveBeenCalled();
   });
   it.each([0, 101, 1.5])("refuses cleanup limit %s before queries", async limit => {

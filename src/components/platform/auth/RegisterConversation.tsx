@@ -772,11 +772,9 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
             >
               <Icon name="arrow-left" size={15} /> Back
             </button>
-          ) : (
-            <span aria-hidden="true" />
-          )}
+          ) : null}
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className={step === "intro" ? "grid w-full" : "flex flex-wrap items-center gap-2"}>
             {step === "phone" || step === "photo" ? (
               <button type="button" className="tp-btn tp-btn-ghost tp-btn-sm" onClick={skip} disabled={pending || uploading}>
                 Skip

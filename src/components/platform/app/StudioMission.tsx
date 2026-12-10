@@ -6,6 +6,7 @@ import {
 } from "@/server/platform/studio-training";
 import { getSyllabusCompletion } from "@/server/platform/candidate";
 import { localDateKey } from "@/server/platform/utils";
+import { startingAdvice } from "@/shared/training-setup";
 import { planWeek } from "@/shared/studio-plan";
 import { PrepareExamButton } from "./PrepareExamButton";
 import { EvaInsight, StudioLink, type Book } from "./StudioLayout";
@@ -122,7 +123,7 @@ export function PlanNeeded({ book }: { book: Book }) {
         {d?.exam.guideOnly
           ? "You can study the exam guide while its reviewed practice bank is being prepared."
           : d
-            ? "Set your available study days and daily training time."
+            ? "Choose your daily training time and number of papers."
             : "Choose the exam you want to train for."}
       </p>
       <StudioLink
@@ -164,7 +165,7 @@ export async function StudioMission({
   const weakness = sessions.find((s) => s.kind === "weakness");
   return (
     <>
-      <section className="studio-panel arena-main">
+      <section id="daily-exam" className="studio-panel arena-main">
         <header className="arena-summary">
           <span className="world-symbol">
             <Icon name="book" size={26} />
@@ -173,6 +174,7 @@ export async function StudioMission({
             <h2>{d.exam.shortName || d.exam.name}</h2>
             <p>
               {d.title} · {d.level.toLowerCase()} · {planned.activity}
+              {" · " + d.target.papersPerDay + (d.target.papersPerDay === 1 ? " paper" : " papers") + " each day · " + d.plan.minutes + " study minutes"}
               {planned.subject ? " · " + planned.subject : ""}
             </p>
           </div>
@@ -194,7 +196,7 @@ export async function StudioMission({
             " Work through the focused paper, then retry your previous mistakes in the revision exam."
           : sessions[2].status === "Completed"
             ? "You’ve finished today’s revision. Open the result to compare your answers and explanations."
-            : "Start with the daily exam. I’ll use the answers you miss or skip to prepare your next two sessions."}
+            : book.startingPoint ? startingAdvice[book.startingPoint] : "Start with the daily exam. I’ll use the answers you miss or skip to prepare your next two sessions."}
       </EvaInsight>
       <div className="studio-links">
         <Link href="/app/learn">Study the syllabus</Link>

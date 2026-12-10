@@ -70,7 +70,7 @@ describe("student studio", () => {
     expect(weakness.map((q) => q.questionId)).toEqual(["fresh", "miss"]);
     expect(focusCandidates([], pool)).toEqual({ weakness: [], revision: [] });
   });
-  it("keeps a feasible preview with study, practice and rest on the chosen days", () => {
+  it("schedules a daily exam all seven days, including for legacy part-week plans", () => {
     const plan = {
       ...defaultPlan(),
       days: [1, 3, 6],
@@ -78,11 +78,10 @@ describe("student studio", () => {
       subjects: ["History", "Law"],
     };
     const week = planWeek(plan);
-    expect(
-      week.filter((d) => d.activity === "Practice and review"),
-    ).toHaveLength(2);
-    expect(week.filter((d) => d.activity === "Rest")).toHaveLength(4);
-    expect(week[1].subject).toBe("History");
+    expect(week).toHaveLength(7);
+    expect(week.every(day => day.activity === "Daily exam and review")).toBe(true);
+    expect(week[1].subject).toBe("Law");
+    expect(week[6].subject).toBe("History");
     expect(sessionMinutes(plan, 12)).toBe(22);
   });
   it("rotates four activities and replays their exact prompt and answer from a saved seed", () => {

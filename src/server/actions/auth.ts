@@ -15,7 +15,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/server/db";
 import { hashPassword, verifyPassword } from "@/server/auth/password";
-import { createSession, hashSessionToken, requireAuth, revokeSession, sessionCookieOptions, SESSION_COOKIE } from "@/server/auth/session";
+import { createSession, revokeSession, sessionCookieOptions, SESSION_COOKIE } from "@/server/auth/session";
 import { ACCOUNT_POLICY_VERSION, latestEligibleBirthDate } from "@/shared/account-policy";
 import { ageFromDate } from "@/server/platform/utils";
 import { validPaperCodes } from "@/shared/paper-choices";
@@ -24,7 +24,6 @@ import { registrationPasswordSchema, registrationSchema, resumedRegistrationSche
 import { DRAFT_PASSWORD_COOKIE, registrationPassword, rememberRegistrationPassword } from "@/server/auth/registration-password";
 
 export type AuthActionResult = { ok: true; redirectTo: string } | { ok: false; message: string; field?: string };
-export type AdminPasswordResult = { ok: true; message: string } | { ok: false; message: string };
 
 export async function requestRegistrationCode(rawEmail: unknown): Promise<{ok: true; challenge: string} | {ok: false; message: string}> {
   const email = z.string().trim().toLowerCase().pipe(z.email().max(254)).safeParse(rawEmail);
@@ -281,88 +280,4 @@ export async function loginAdmin(raw: { email: string; password: string }): Prom
   store.set(SESSION_COOKIE, session.token, sessionCookieOptions(session.expiresAt));
   await prisma.user.update({ where: { id: user.id }, data: { lastActiveAt: new Date() } });
   return { ok: true, redirectTo: "/admin" };
-}
-
-export async function resetAdminPassword(raw: {
-  email: string;
-  currentPassword: string;
-  newPassword: string;
-  confirmPassword: string;
-}): Promise<AdminPasswordResult> {
-  const email = String(raw.email ?? "").trim().toLowerCase();
-  const currentPassword = String(raw.currentPassword ?? "");
-  const newPassword = String(raw.newPassword ?? "");
-  const confirmPassword = String(raw.confirmPassword ?? "");
-
-  if (!email || !currentPassword) return { ok: false, message: "Enter your administrator email and current password." };
-  if (newPassword.length < 8) return { ok: false, message: "Use at least 8 characters for the new password." };
-  if (newPassword.length > 72) return { ok: false, message: "The new password is too long." };
-  if (newPassword !== confirmPassword) return { ok: false, message: "The new passwords do not match." };
-  if (newPassword === currentPassword) return { ok: false, message: "Choose a password different from the current one." };
-
-  const failure = await passwordAttempt(email);
-  if (failure) return { ok: false, message: failure };
-  const user = await prisma.user.findUnique({ where: { email } });
-  if (!user || user.role !== "PLATFORM_ADMIN" || user.status !== "ACTIVE") {
-    return { ok: false, message: "Administrator account not found." };
-  }
-  if (!(await verifyPassword(currentPassword, user.passwordHash))) {
-    return { ok: false, message: "The current password is incorrect." };
-  }
-
-  const passwordHash = await hashPassword(newPassword);
-  await prisma.$transaction([
-    prisma.user.update({ where: { id: user.id }, data: { passwordHash } }),
-    prisma.session.updateMany({ where: { userId: user.id, revokedAt: null }, data: { revokedAt: new Date() } }),
-  ]);
-  return { ok: true, message: "Administrator password updated. Sign in with the new password." };
-}
-
-export async function changeCandidatePassword(raw: {
-  currentPassword: string;
-  newPassword: string;
-  confirmPassword: string;
-}): Promise<AdminPasswordResult> {
-  const user = await requireAuth();
-  const newPassword = String(raw.newPassword ?? "");
-  const confirmPassword = String(raw.confirmPassword ?? "");
-
-  const failure = await passwordAttempt(user.email);
-  if (failure) return {ok:false,message:failure};
-  if (!raw.currentPassword) return {ok:false,message:"Enter your current password."};
-  if (Buffer.byteLength(newPassword,"utf8") > 72) return {ok:false,message:"The new password is too long."};
-  if (newPassword.length < 8) return { ok: false, message: "Use at least 8 characters for the new password." };
-  if (newPassword.length > 72) return { ok: false, message: "The new password is too long." };
-  if (newPassword !== confirmPassword) return { ok: false, message: "The new passwords do not match." };
-
-  const account = await prisma.user.findUnique({
-    where: { id: user.id },
-    select: { passwordHash: true },
-  });
-  if (!account || !await verifyPassword(raw.currentPassword, account.passwordHash)) return {ok:false,message:"The current password is incorrect."};
-  if (await verifyPassword(newPassword, account.passwordHash)) {
-    return { ok: false, message: "The new password must be different from your current password." };
-  }
-
-  const passwordHash = await hashPassword(newPassword);
-  const token = (await cookies()).get(SESSION_COOKIE)?.value;
-  const changed = await prisma.$transaction(async tx => {
-    const updated = await tx.user.updateMany({where:{id:user.id,passwordHash:account.passwordHash,status:"ACTIVE"},data:{passwordHash}});
-    if (!updated.count) return false;
-    await tx.session.updateMany({where:{userId:user.id,revokedAt:null,...(token ? {tokenHash:{not:hashSessionToken(token)}} : {})},data:{revokedAt:new Date()}});
-    await tx.passwordReset.updateMany({where:{userId:user.id,consumedAt:null},data:{consumedAt:new Date(),deliveryPayload:null}});
-
-    await tx.auditEvent.create({
-      data: {
-        actorId: user.id,
-        action: "PASSWORD_CHANGED",
-        entity: "User",
-        entityId: user.id,
-        detail: JSON.stringify({ source: "candidate_profile" }),
-      },
-    });
-    return true;
-  });
-  if (!changed) return {ok:false,message:"Your credentials changed. Please sign in again."};
-  return { ok: true, message: "Password changed. Use the new password the next time you sign in." };
 }

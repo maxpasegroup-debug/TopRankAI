@@ -5,13 +5,13 @@ import { z } from "zod";
 import { prisma } from "@/server/db";
 import { Prisma } from "@/generated/prisma/client";
 import { ApiError, ValidationApiError } from "@/server/api/errors";
-import { hashPassword } from "./password";
+import { hashPassword, verifyPassword } from "./password";
 import { createSessionToken, hashSessionToken } from "./session";
 import { passwordResetEmail } from "./account-email";
 
 export const RECOVERY_MESSAGE = "If an eligible account exists, recovery instructions will be sent.";
 export const RESET_DURATION_MS = 30 * 60 * 1000;
-export const RECOVERABLE_ROLES = ["CANDIDATE", "STUDENT", "PARENT"] as const;
+export const RECOVERABLE_ROLES = ["CANDIDATE", "STUDENT", "PARENT", "PLATFORM_ADMIN"] as const;
 type DeliveryConfig = { key: Buffer; apiKey: string; from: string; appUrl: string };
 export function readRecoveryConfig(): DeliveryConfig {
   const unavailable = () => new ApiError(503, "RECOVERY_UNAVAILABLE", "Account recovery is temporarily unavailable");
@@ -90,18 +90,23 @@ export async function deliverPasswordRecoveries(limit = 5, config = readRecovery
 }
 
 export async function resetPassword(token: string, password: string) {
-  const passwordHash = await hashPassword(password);
   return prisma.$transaction(async tx => {
     const where = { tokenHash: hashSessionToken(token), consumedAt: null, expiresAt: { gt: new Date() }, deliveryState: "SENT", user: { status: "ACTIVE" as const, role: { in: [...RECOVERABLE_ROLES] }, pinHash: null } };
-    const reset = await tx.passwordReset.findFirst({ where });
+    const reset = await tx.passwordReset.findFirst({ where, select: {
+      id: true, userId: true, user: { select: { role: true, passwordHash: true } },
+    } });
+    if (reset && await verifyPassword(password, reset.user.passwordHash)) {
+      throw new ValidationApiError("Choose a password different from your current password.");
+    }
     if (!reset || (await tx.passwordReset.updateMany({ where: { ...where, id: reset.id }, data: { consumedAt: new Date(), deliveryPayload: null } })).count !== 1) {
       throw new ValidationApiError("Recovery link is invalid or expired");
     }
-    await tx.user.update({ where: { id: reset.userId }, data: { passwordHash } });
+    const passwordHash = await hashPassword(password);
+    await tx.user.update({ where: { id: reset.userId, passwordHash: reset.user.passwordHash }, data: { passwordHash } });
     await tx.session.updateMany({ where: { userId: reset.userId, revokedAt: null }, data: { revokedAt: new Date() } });
     await tx.passwordReset.updateMany({ where: { userId: reset.userId, consumedAt: null }, data: { consumedAt: new Date(), deliveryPayload: null } });
     await tx.auditEvent.create({ data: { actorId: reset.userId, action: "PASSWORD_RECOVERED", entity: "User", entityId: reset.userId } });
-    return { reset: true };
+    return { reset: true, ...(reset.user.role === "PLATFORM_ADMIN" ? { signInPath: "/login/admin" } : {}) };
   });
 }
 

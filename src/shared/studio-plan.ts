@@ -7,17 +7,13 @@ export const levels = [
 ] as const;
 export const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 export type StudioPlan = {
-  days: number[];
   minutes: number;
-  frequency: number;
   intensity: "Light" | "Balanced" | "Focused";
   subjects: string[];
 };
 export function defaultPlan(minutes = 45): StudioPlan {
   return {
-    days: [0, 1, 2, 3, 4],
     minutes,
-    frequency: 3,
     intensity: "Balanced",
     subjects: [],
   };
@@ -29,28 +25,10 @@ export function sessionMinutes(plan: StudioPlan, paperMinutes: number) {
   );
 }
 export function planWeek(plan: StudioPlan) {
-  const sorted = [...new Set(plan.days)].sort((a, b) => a - b);
-  const practice = new Set(
-    Array.from(
-      { length: Math.min(plan.frequency, sorted.length) },
-      (_, i) =>
-        sorted[
-          Math.floor(
-            (i * sorted.length) / Math.min(plan.frequency, sorted.length),
-          )
-        ],
-    ),
-  );
   return weekdays.map((day, i) => ({
     day,
-    activity: practice.has(i)
-      ? "Practice and review"
-      : sorted.includes(i)
-        ? "Study and revise"
-        : "Rest",
-    subject: sorted.includes(i)
-      ? plan.subjects[sorted.indexOf(i) % Math.max(1, plan.subjects.length)]
-      : undefined,
+    activity: "Daily exam and review",
+    subject: plan.subjects.length ? plan.subjects[i % plan.subjects.length] : undefined,
   }));
 }
 export const goalTitles: Record<string, string> = {

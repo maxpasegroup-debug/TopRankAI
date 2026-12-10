@@ -6,11 +6,13 @@ import { AuthIntro } from "@/components/platform/auth/AuthIntro";
 import { PasswordInput } from "@/components/platform/auth/PasswordInput";
 
 export function RecoveryForm({ reset = false }: { reset?: boolean }) {
+  const [signInPath, setSignInPath] = useState("/login");
   const [token, setToken] = useState(""); const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(""); const [error, setError] = useState("");
   useEffect(() => {
     if (reset) {
-      setToken(new URLSearchParams(window.location.hash.slice(1)).get("token") ?? "");
+      const value = new URLSearchParams(window.location.hash.slice(1)).get("token");
+      if (value) setToken(value);
       window.history.replaceState(null, "", window.location.pathname);
     }
   }, [reset]);
@@ -24,7 +26,7 @@ export function RecoveryForm({ reset = false }: { reset?: boolean }) {
       const result = await response.json();
       if (!response.ok) throw new Error(result?.error?.message ?? "Account recovery is unavailable");
       setMessage(reset ? "Password updated. Sign in with your new password." : result.data.message);
-      if (reset) setToken("");
+      if (reset) { setToken(""); if (result.data.signInPath === "/login/admin") setSignInPath("/login/admin"); }
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to connect"); }
     finally { setBusy(false); }
   }
@@ -37,6 +39,6 @@ export function RecoveryForm({ reset = false }: { reset?: boolean }) {
     </>}
     {error && <p role="alert" className="form-error">{error}</p>}{message && <p role="status">{message}</p>}
     <button className="tp-btn" disabled={busy || reset && !token}>{busy ? "Please wait..." : reset ? "Update password" : "Request recovery"}</button>
-    <Link className="tp-text-link" href="/login">Back to sign in</Link><Link className="tp-text-link" href="/contact">Contact support</Link>
+    <Link className="tp-text-link" href={signInPath}>Back to sign in</Link><Link className="tp-text-link" href="/contact">Contact support</Link>
   </form></section></main></div>;
 }
