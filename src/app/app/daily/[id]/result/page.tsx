@@ -1,5 +1,7 @@
 import { EvaCompanion } from "@/components/eva/eva-companion";
 import Link from "next/link";
+import { chooseDream } from "@/server/actions/studio-dreams";
+import { canonicalExamCode } from "@/shared/exam-directory";
 import { notFound, redirect } from "next/navigation";
 import { Icon } from "@/components/platform/Icon";
 import { prisma } from "@/server/db";
@@ -68,23 +70,23 @@ export default async function DailyExamResultPage({
           {paperMeta ? (
             <div className="tp-row tp-gap-8 tp-wrap" style={{ marginTop: 10 }}>
               <span className={`tp-pill ${paperMeta.mode === "FULL_MOCK" ? "tp-pill-ok" : paperMeta.mode === "CUSTOM_TEST" ? "tp-pill-brand" : "tp-pill-warn"}`}>
-                {paperMeta.mode === "FULL_MOCK" ? "Full official mock" : paperMeta.mode === "CUSTOM_TEST" ? "Custom test" : "Practice set"}
+                {paperMeta.mode === "FULL_MOCK" ? "Full official mock" : paperMeta.mode === "CUSTOM_TEST" ? (paperMeta.trainingLabel ?? "Custom test") : "Practice set"}
               </span>
               <span className="tp-pill">
                 {paperMeta.mode === "FULL_MOCK"
                   ? `${paperMeta.officialTotal} questions · official pattern`
                   : paperMeta.mode === "CUSTOM_TEST"
-                    ? `${review.length} questions · your selection`
+                    ? `${review.length} questions${paperMeta.trainingLabel ? " · targeted practice" : " · your selection"}`
                     : `${review.length} of ${paperMeta.officialTotal} official questions`}
               </span>
             </div>
           ) : null}
         </div>
         <div className="tp-row tp-gap-8 tp-wrap">
-          <Link className="tp-btn tp-btn-ghost" href={paperMeta?.mode === "CUSTOM_TEST" ? "/app/practice" : "/app/daily"}>
-            {paperMeta?.mode === "CUSTOM_TEST" ? "Custom tests" : "All papers"}
+          <Link className="tp-btn tp-btn-ghost" href={paperMeta?.mode === "CUSTOM_TEST" && !paperMeta.trainingLabel ? "/app/practice" : "/app/training?view=history"}>
+            {paperMeta?.mode === "CUSTOM_TEST" && !paperMeta.trainingLabel ? "Custom tests" : "Training history"}
           </Link>
-          <Link className="tp-btn" href="/app/analytics">Analytics <Icon name="arrow-right" size={15} /></Link>
+          <form action={chooseDream}><input type="hidden" name="code" value={canonicalExamCode(info.examCode)}/><input type="hidden" name="to" value="/app/training"/><button className="tp-btn">{info.incorrectCount || info.unansweredCount ? "Open follow-up training" : "Return to Training Arena"} <Icon name="arrow-right" size={15}/></button></form>
         </div>
       </div>
 

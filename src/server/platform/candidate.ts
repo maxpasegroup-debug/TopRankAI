@@ -1,4 +1,4 @@
-import { includedPapers, levelForPapers, paperCount } from "@/shared/daily-workload";
+import { includedPapers, paperCount } from "@/shared/daily-workload";
 import { isPaid, planDailyPaperCap, planForSubscription } from "@/shared/plans";
 import { cache } from "react";
 import { prisma } from "@/server/db";
@@ -77,7 +77,7 @@ export const getCandidateExams = cache(async (userId: string): Promise<Candidate
       name: target.exam.name,
       shortName: target.exam.shortName,
       category: target.exam.examCategory?.name ?? target.exam.category,
-      level: levelForPapers(count),
+      level: target.preparationLevel,
       papersPerDay: count,
       includedPapers: includedPapers(target.preparationLevel),
       dailyStartMinutes: target.dailyStartMinutes,
@@ -168,7 +168,7 @@ export async function getDashboardData(userId: string, examCode?: string | null)
 
   const [dailyExams, recentAttempts, streaks, revisionDue, goals, unreadNotifications, syllabus, nextEvent, earnedAchievements, totalAchievements, performance] = await Promise.all([
     prisma.dailyExam.findMany({
-      where: { userId, examId: selected.examId, scheduledDate: today, slot: { lt: 1000 } },
+      where: { userId, examId: selected.examId, scheduledDate: today, slot: { gte: 0, lt: 1000 } },
       orderBy: { slot: "asc" },
       include: { attempt: { select: { id: true, status: true, obtainedMarks: true, totalMarks: true, accuracy: true } } },
     }),

@@ -109,6 +109,7 @@ export async function registerCandidate(raw: unknown, verification?: unknown, cr
   const first = input.exams[0];
   const firstExam = first ? examById.get(first.examId) : undefined;
 
+  const inviteCode=(await cookies()).get('toprank_invite')?.value;
   let session: Awaited<ReturnType<typeof createSession>>;
   try {
     session = await prisma.$transaction(async (tx) => {
@@ -138,6 +139,8 @@ export async function registerCandidate(raw: unknown, verification?: unknown, cr
         },
         select: { id: true },
       });
+      const invitation=inviteCode?await tx.memberInvite.findUnique({where:{code:inviteCode}}):null;
+      if(invitation && invitation.userId!==user.id) await tx.inviteAttribution.create({data:{userId:user.id,code:invitation.code}});
       await tx.accountConsent.create({
         data: {
           userId: user.id,
@@ -156,6 +159,9 @@ export async function registerCandidate(raw: unknown, verification?: unknown, cr
           dailyStudyMins: dailyMinutes,
           onboardingCompletedAt: new Date(),
         },
+      });
+      if (input.guideChoices?.length) await tx.studyDream.createMany({
+        data:input.guideChoices.filter(choice=>input.examGoals.includes(choice.code)).map(choice=>({userId:user.id,code:choice.code,aspiration:"",level:choice.level,targetDate:new Date(Date.UTC(choice.year,11,31))})),skipDuplicates:true,
       });
       if (input.exams.length) await tx.candidateExamTarget.createMany({
         data: input.exams.map((exam) => ({
@@ -188,6 +194,7 @@ export async function registerCandidate(raw: unknown, verification?: unknown, cr
   }
 
   const store = await cookies();
+  if(inviteCode) store.delete('toprank_invite');
   if (saved) store.delete(DRAFT_PASSWORD_COOKIE);
   store.set(SESSION_COOKIE, session.token, sessionCookieOptions(session.expiresAt));
   return { ok: true, redirectTo: "/app?plans=welcome" };

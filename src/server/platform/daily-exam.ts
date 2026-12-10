@@ -31,6 +31,7 @@ export type PaperMode = "FULL_MOCK" | "PRACTICE_SET" | "CUSTOM_TEST";
 
 export type PaperMeta = {
   mode: PaperMode;
+  trainingLabel?: string;
   officialTotal: number;
   officialMarks: number;
   officialDurationMinutes: number;
@@ -196,6 +197,7 @@ export function readPaperMeta(snapshot: unknown): PaperMeta | null {
     : [];
   return {
     mode,
+    ...(raw.trainingKind === "revision" ? { trainingLabel: "Revision Exam" } : raw.trainingKind === "weakness" ? { trainingLabel: "Weakness Training" } : {}),
     officialTotal: asNumber(raw.officialTotal),
     officialMarks: asNumber(raw.officialMarks),
     officialDurationMinutes: asNumber(raw.officialDurationMinutes),
@@ -1143,7 +1145,7 @@ export async function getAttemptResult(userId: string, attemptId: string) {
 
 export async function getDailyHistory(userId: string, examId: string) {
   return prisma.dailyExam.findMany({
-    where: { userId, examId, slot: { lt: 1000 } },
+    where: { userId, examId, slot: { gte: 0, lt: 1000 } },
     orderBy: [{ scheduledDate: "desc" }, { slot: "asc" }],
     take: 30,
     include: { attempt: { select: { id: true, status: true, accuracy: true, obtainedMarks: true, totalMarks: true, submittedAt: true, correctCount: true, incorrectCount: true, unansweredCount: true } } },

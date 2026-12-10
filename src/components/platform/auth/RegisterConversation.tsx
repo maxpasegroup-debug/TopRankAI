@@ -305,6 +305,7 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
           avatarUrl: profile.avatarUrl.trim(),
           termsAccepted: true,
           privacyAccepted: true,
+          guideChoices: selected.flatMap(item => { const exam=examById.get(item.examId); return exam?.guideOnly ? [{code:exam.code,level:item.level,year:item.targetYear}] : []; }),
           examGoals: selected.flatMap(item => { const exam = examById.get(item.examId); return exam?.guideOnly ? [exam.code] : []; }),
           exams: selected.filter(item => !examById.get(item.examId)?.guideOnly).map((item) => ({
             examId: item.examId,
@@ -681,9 +682,6 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
             {selected.map((item) => {
               const exam = examById.get(item.examId);
               if (!exam) return null;
-              if (exam.guideOnly) return <div key={exam.id} className="rounded-sm border border-line p-3">
-                <strong className="text-sm text-ink">{exam.name}</strong><PaperChoices exam={exam} codes={[]}/>
-              </div>;
               return (
                 <div key={item.examId} className="rounded-sm border border-line p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">

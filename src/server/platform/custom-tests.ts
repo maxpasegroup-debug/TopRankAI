@@ -57,7 +57,7 @@ type PoolRow = {
   text: string;
 };
 
-async function loadPool(examId: string, input?: Pick<CustomTestInput, "subjectIds" | "topicIds" | "difficulty">) {
+export async function loadReviewedPool(examId: string, input?: Pick<CustomTestInput, "subjectIds" | "topicIds" | "difficulty">) {
   const rows = await prisma.questionExam.findMany({
     where: {
       examId,
@@ -112,7 +112,7 @@ async function loadPool(examId: string, input?: Pick<CustomTestInput, "subjectId
 export async function getCustomTestOptions(userId: string, exam: CandidateExam): Promise<CustomTestOptions> {
   const today = todayDate();
   const [pool, usedToday, { plan }] = await Promise.all([
-    loadPool(exam.examId),
+    loadReviewedPool(exam.examId),
     prisma.dailyExam.count({ where: { userId, examId: exam.examId, scheduledDate: today, slot: { gte: CUSTOM_SLOT_BASE } } }),
     getActivePlan(userId),
   ]);
@@ -155,7 +155,7 @@ export async function createCustomTest(userId: string, exam: CandidateExam, inpu
     throw new Error(`You have used today's ${allowance} custom tests. Tomorrow's allowance resets at midnight IST.`);
   }
 
-  const pool = await loadPool(exam.examId, input);
+  const pool = await loadReviewedPool(exam.examId, input);
   if (!pool.length) {
     throw new Error("No reviewed questions match that filter yet. Try another subject or difficulty.");
   }

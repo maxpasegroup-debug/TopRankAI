@@ -4,7 +4,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { animateFlowRow } from "../animateFlowRow";
 
 const rowSelector = [
-  ".tp-goal", ".tp-list-item", "tbody tr", ".tp-stat", ".tp-card > h3",
+  ".studio-row", ".studio-dream-grid > article", ".tp-goal", ".tp-list-item", "tbody tr", ".tp-stat", ".tp-card > h3",
   ".tp-card > .tp-row-between", ".tp-activity-row", ".tp-bars", ".tp-meter",
 ].join(",");
 

@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { Icon } from "../Icon";
-import { toast } from "../AppToaster";
+import { confirmAction, toast } from "../AppToaster";
 import { requestStudyPlan } from "@/server/actions/platform";
 import type { StudyPlanSuggestion } from "@/server/ai/tasks";
 
@@ -10,7 +10,8 @@ export function PlanGenerator({ code }: { code: string }) {
   const [pending, startTransition] = useTransition();
   const [plan, setPlan] = useState<StudyPlanSuggestion | null>(null);
 
-  function generate() {
+  async function generate() {
+    if(!await confirmAction({title:'Generate a study plan?',description:'A completed AI generation uses 1 training credit. Rule-based suggestions are free.',confirmLabel:'Confirm generation'}))return;
     const toastId = toast.loading("Building a study plan…");
     startTransition(async () => {
       const result = await requestStudyPlan(code);

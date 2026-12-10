@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { Icon } from "../Icon";
-import { toast } from "../AppToaster";
+import { confirmAction, toast } from "../AppToaster";
 import { requestTopicNotes, updateTopicProgress } from "@/server/actions/platform";
 
 type Status = "NOT_STARTED" | "LEARNING" | "COMPLETED" | "NEEDS_REVISION";
@@ -56,7 +56,8 @@ export function TopicActions({
     });
   }
 
-  function generateNotes() {
+  async function generateNotes() {
+    if(!await confirmAction({title:'Generate topic notes?',description:'A completed AI generation uses 1 training credit. Failed generation is refunded.',confirmLabel:'Confirm generation'}))return;
     const toastId = toast.loading("Generating detailed notes…");
     startNotes(async () => {
       const result = await requestTopicNotes(topicId);

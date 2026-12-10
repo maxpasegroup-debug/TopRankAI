@@ -25,7 +25,7 @@ vi.mock("@/server/auth/session", () => ({
   createSession: mocks.session, revokeSession: vi.fn(), SESSION_COOKIE: "toprank_session",
   sessionCookieOptions: () => ({ httpOnly: true }),
 }));
-vi.mock("next/headers", () => ({ cookies: async () => ({ set: mocks.cookie, delete: mocks.deleteCookie }) }));
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined, set: mocks.cookie, delete: mocks.deleteCookie }) }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 

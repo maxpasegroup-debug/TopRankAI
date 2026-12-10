@@ -10,7 +10,7 @@ export async function getPaperSchedule(userId: string, exam: CandidateExam, day 
       select: { slot: true, durationMinutes: true, status: true, submittedAt: true, attempt: { select: { deadline: true } } },
     }),
     prisma.dailyExam.findFirst({
-      where: { userId, examId: exam.examId, scheduledDate: { lt: day },
+      where: { userId, examId: exam.examId, slot: { gte: 0, lt: 1000 }, scheduledDate: { lt: day },
         submittedAt: { gt: new Date(Date.now() - EXAM_BREAK_MINUTES * 60_000) } },
       orderBy: { submittedAt: "desc" }, select: { submittedAt: true },
     }),

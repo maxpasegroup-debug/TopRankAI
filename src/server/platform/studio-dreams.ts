@@ -1,0 +1,73 @@
+import { cache } from "react";
+import { cookies } from "next/headers";
+import { prisma } from "@/server/db";
+import { getRegistrationOptions } from "./public";
+import { getCandidateExams } from "./candidate";
+import { ACTIVE_EXAM_COOKIE } from "./cookies";
+import { canonicalExamCode } from "@/shared/exam-directory";
+import { defaultPlan, goalTitle, type StudioPlan } from "@/shared/studio-plan";
+
+export const getDreamBook = cache(async (userId: string) => {
+  const [groups, targets, profile, stored, jar] = await Promise.all([
+    getRegistrationOptions(),
+    getCandidateExams(userId),
+    prisma.studentProfile.findUnique({
+      where: { userId },
+      select: { examGoalCodes: true, targetExamId: true },
+    }),
+    prisma.studyDream.findMany({ where: { userId } }),
+    cookies(),
+  ]);
+  const options = groups.flatMap((group) =>
+    group.exams.map((exam) => ({
+      ...exam,
+      category: group.slug,
+      categoryName: group.name,
+    })),
+  );
+  const saved = new Set(profile?.examGoalCodes.map(canonicalExamCode));
+  const dreams = options.flatMap((exam) => {
+    const code = canonicalExamCode(exam.code);
+    const row = stored.find((d) => d.code === code);
+    const target = targets.find((t) => t.examId === exam.id);
+    if (row?.archived || (!row && !target && !saved.has(code))) return [];
+    const plan = row?.plan
+      ? (row.plan as unknown as StudioPlan)
+      : target
+        ? defaultPlan(target.dailyMinutes)
+        : null;
+    return [
+      {
+        code,
+        exam,
+        target,
+        plan,
+        title:
+          row?.aspiration ||
+          goalTitle(exam.category, exam.shortName || exam.name),
+        level: target?.level ?? row?.level ?? "INTERMEDIATE",
+        date:
+          row?.targetDate?.toISOString().slice(0, 10) ??
+          target?.targetExamDate?.toISOString().slice(0, 10) ??
+          "",
+        year: target?.targetYear,
+      },
+    ];
+  });
+  const chosen = jar.get(ACTIVE_EXAM_COOKIE)?.value;
+  const active =
+    dreams.find((d) => chosen && d.code === canonicalExamCode(chosen)) ??
+    dreams.find((d) => d.exam.id === profile?.targetExamId) ??
+    dreams[0] ??
+    null;
+  const preferences = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { timezone: true },
+  });
+  return {
+    dreams,
+    active,
+    options,
+    timezone: preferences?.timezone || "Asia/Kolkata",
+  };
+});

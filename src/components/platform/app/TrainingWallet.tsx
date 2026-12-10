@@ -277,7 +277,7 @@ export function TrainingWallet({
           );
         })}
         <section className="wallet-packs">
-          <h2>Top up credits</h2>
+          <h2 id="top-up">Top up credits</h2>
           <p>One-time packs. Top-up credits stay in your wallet until used.</p>
           <fieldset>
             <legend className="tp-sr">Choose a credit pack</legend>

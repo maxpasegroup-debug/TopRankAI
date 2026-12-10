@@ -160,6 +160,13 @@ enum SubscriptionStatus {
 }
 
 model User {
+  dreams StudyDream[]
+  brainSessions BrainSession[]
+  audioSessions AudioSession[]
+  audioPasses AudioPass[]
+  invite MemberInvite?
+  attributedInvite InviteAttribution?
+  rewardUses RewardUse[]
   billingCheckouts BillingCheckout[]
   id           String     @id @default(cuid())
   email        String     @unique
@@ -1458,4 +1465,80 @@ model PaidResource {
   kind       String
   resourceId String
   @@id([kind, resourceId])
+}
+
+model StudyDream {
+  userId String
+  code String
+  aspiration String
+  level PreparationLevel @default(INTERMEDIATE)
+  targetDate DateTime? @db.Date
+  archived Boolean @default(false)
+  plan Json?
+  createdAt DateTime @default(now())
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@id([userId, code])
+}
+model BrainSession {
+  userId String
+  day String
+  kind String
+  seed Int
+  difficulty Int
+  startedAt DateTime?
+  finishedAt DateTime?
+  correct Int?
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@id([userId, day])
+}
+model StudioRecording {
+  id String @id @default(cuid())
+  title String
+  language String
+  topic String
+  seconds Int
+  url String
+  published Boolean @default(false)
+  sessions AudioSession[]
+}
+model AudioSession {
+  userId String
+  recordingId String
+  position Int @default(0)
+  unlockedDay String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recording StudioRecording @relation(fields: [recordingId], references: [id], onDelete: Cascade)
+  @@id([userId, recordingId])
+}
+model AudioPass {
+  id String @id @default(cuid())
+  userId String
+  start DateTime
+  end DateTime
+  monthly Int
+  purchased Int
+  earned Int
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, end])
+}
+model MemberInvite {
+  userId String @id
+  code String @unique
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  friends InviteAttribution[]
+}
+model InviteAttribution {
+  userId String @id
+  code String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  invite MemberInvite @relation(fields: [code], references: [code], onDelete: Cascade)
+}
+model RewardUse {
+  id String @id @default(cuid())
+  userId String
+  chargeId String
+  amount Int
+  operation String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@unique([userId, operation, chargeId])
 }

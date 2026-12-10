@@ -40,13 +40,13 @@ export default async function DailyExamPlayerPage({ params }: { params: Promise<
             {meta ? (
               <div className="tp-row tp-gap-8 tp-wrap" style={{ marginTop: 10 }}>
                 <span className={`tp-pill ${meta.mode === "FULL_MOCK" ? "tp-pill-ok" : meta.mode === "CUSTOM_TEST" ? "tp-pill-brand" : "tp-pill-warn"}`}>
-                  {meta.mode === "FULL_MOCK" ? "Full official mock" : meta.mode === "CUSTOM_TEST" ? "Custom test" : "Practice set"}
+                  {meta.mode === "FULL_MOCK" ? "Full official mock" : meta.mode === "CUSTOM_TEST" ? (meta.trainingLabel ?? "Custom test") : "Practice set"}
                 </span>
                 <span className="tp-pill">
                   {meta.mode === "FULL_MOCK"
                     ? `${daily.questionIds.length} questions · ${daily.durationMinutes} minutes`
                     : meta.mode === "CUSTOM_TEST"
-                      ? `${daily.questionIds.length} questions · ${daily.durationMinutes} minutes · your selection`
+                      ? `${daily.questionIds.length} questions · ${daily.durationMinutes} minutes${meta.trainingLabel ? "" : " · your selection"}`
                       : `${daily.questionIds.length} of ${meta.officialTotal} official questions`}
                 </span>
               </div>
@@ -70,7 +70,7 @@ export default async function DailyExamPlayerPage({ params }: { params: Promise<
               <span className="tp-daily-fact"><Icon name="target" />{toNumber(daily.totalMarks)} marks</span>
             </div>
             {warning ? (
-              <Link className="tp-btn" href="/app/daily">View paper history</Link>
+              <Link className="tp-btn" href="/app/training?view=history">View paper history</Link>
             ) : (
               <StartExamButton dailyExamId={daily.id} />
             )}

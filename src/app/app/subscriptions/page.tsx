@@ -11,7 +11,8 @@ import { getCandidateExams } from "@/server/platform/candidate";
 import { formatPrice, planLabel } from "@/shared/subscriptions";
 import { planForSubscription } from "@/shared/plans";
 
-export const metadata = { title: "Wallet and subscriptions" };
+import {rewardsWallet} from "@/server/platform/studio-rewards";
+export const metadata = { title: "AI Wallet" };
 const date = (value: Date) =>
   value.toLocaleDateString("en-IN", {
     day: "numeric",
@@ -73,6 +74,7 @@ export default async function WalletPage({
     }),
   ]);
   const wallet = balance(subscription);
+  const [rewards,passes]=await Promise.all([rewardsWallet(user.id),prisma.audioPass.findMany({where:{userId:user.id},orderBy:{start:'desc'},take:30})]);
   const returnedLink = params.razorpay_payment_link_id;
   const checkoutId = params.checkout;
   const lookup =
@@ -114,7 +116,7 @@ export default async function WalletPage({
           <span className="tp-section-label">
             {mode === "demo" ? "Wallet · Demo purchases" : "Wallet"}
           </span>
-          <h1>Plans &amp; credits</h1>
+          <h1>My AI Wallet</h1>
           <p>
             Choose your monthly training plan or add credits for extra study
             sessions.
@@ -122,12 +124,14 @@ export default async function WalletPage({
         </div>
         <div className="wallet-balance">
           <span>{current.name} balance</span>
-          <strong>{wallet.monthly + wallet.extra} credits</strong>
+          <strong>{wallet.monthly + wallet.extra + rewards.available} credits</strong>
           <small>
-            {wallet.monthly} monthly · {wallet.extra} top-up
+            {wallet.monthly} monthly · {wallet.extra} top-up · {rewards.available} earned
           </small>
         </div>
       </header>
+      <nav className="studio-tabs" aria-label="Wallet actions"><a href="#manage-subscription">Manage subscription</a><a href="#top-up">Top up credits</a><Link href="/app/referrals">Rewards wallet</Link></nav>
+      <div id="manage-subscription"/>
       <TrainingWallet initialPlan={typeof params.plan === "string" && isTrainingPlan(params.plan) ? params.plan : undefined}
         paymentReturn={
           returnedCheckout
@@ -176,7 +180,7 @@ export default async function WalletPage({
         </Link>
       </details>
       <section className="wallet-history">
-        <h2>Wallet history</h2>
+        <h2>Wallet history</h2>{passes.map(p=><article key={p.id}><strong>Audio pass</strong><span>{date(p.start)} · {p.monthly+p.purchased+p.earned} credits spent · Confirmed</span></article>)}
         {charges.map((row) => (
           <article key={row.id}>
             <div>
@@ -212,7 +216,7 @@ export default async function WalletPage({
               <strong>{formatPrice(row.amountPaise)}</strong>
             </article>
           ))
-        ) : charges.length ? null : (
+        ) : charges.length || passes.length ? null : (
           <p>Your plan and top-up receipts will appear here.</p>
         )}
       </section>

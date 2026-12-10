@@ -79,7 +79,7 @@ describe("workspace stays within preparation", () => {
   it("keeps the brand and every navigation link inside the workspace", () => {
     const html = renderToStaticMarkup(createElement(AppShell, {
       user: { name: "Asha Nair", email: "asha@example.com", avatarUrl: null },
-      exams: [{ code: "nda", label: "NDA", level: "BEGINNER" }], activeCode: "nda", unread: 2,
+      exams: [{ code: "nda", label: "NDA", level: "BEGINNER" }], activeCode: "nda", credits: 0, unread: 2,
       children: createElement("h1", null, "Today's preparation"),
     }));
     const hrefs = [...html.matchAll(/<a\b[^>]*href="([^"]+)"/g)].map(match => match[1]);

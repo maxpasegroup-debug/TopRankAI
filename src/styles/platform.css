@@ -1,4 +1,4 @@
-﻿/* ============================================================================
+/* ============================================================================
    TopRank AI â€” platform design system
    Burgundy / warm white with a rose accent. Light, dark and system themes.
    Class prefix: tp-
@@ -2924,7 +2924,7 @@ details[open] > .tp-unit-head .tp-unit-chevron {
   .tp-hero-float-a,
   .tp-hero-float-b { animation: none; }
   html { scroll-behavior: auto; }
-  .body-platform * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+  .body-platform * { transition-property: none !important; transition-duration: 0s !important; transition-delay: 0s !important; animation-duration: 0.01ms !important; }
 }
 
 /* ---- responsive ---------------------------------------------------------- */

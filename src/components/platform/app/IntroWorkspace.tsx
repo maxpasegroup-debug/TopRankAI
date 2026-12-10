@@ -25,19 +25,19 @@ export function IntroWorkspace({ exams, selected, prompt, attempt, used }: Props
 
   return <div className="tp-stack tp-gap-20">
     <header className="tp-page-head"><div><div className="tp-eyebrow">My workspace</div>
-      <h1>Your first mock</h1><p>Try one timed paper in a selected exam and review your answers with EVA.</p>
+      <h2>Your first mock</h2><p>Try one timed paper in a selected exam and review your answers with EVA.</p>
     </div></header>
     <section className="tp-card tp-card-pad tp-stack tp-gap-16">
       <div className="tp-row tp-gap-12"><EvaCompanion compact context={{ phase: "welcome" }} /><h2>{attempt ? attempt.title : "Choose your paper"}</h2></div>
       {attempt && <div><Link className="tp-btn" href={`/app/daily/${attempt.dailyExamId}${attempt.status === "SUBMITTED" ? "/result" : ""}`}>{attempt.status === "SUBMITTED" ? "Review my result" : "Resume my mock"}</Link></div>}
       {exams.length > 0 ? <label className="tp-field">Exam
         <select className="tp-input" value={code} onChange={e => setCode(e.target.value)}>{exams.map(exam => <option key={exam.code} value={exam.code}>{exam.name}</option>)}</select></label> :
-        <p>Choose an exam with a published practice bank in My exams to take your mock.</p>}
+        <p>Choose an exam with a published practice bank in Dream Book to take your mock.</p>}
       <p>{used ? "You’ve used your introductory mock. Standard or Pro unlocks additional papers across your selected exams." : "Your account includes one introductory paper across all exams and levels. Your attempt begins when you start the timer."}</p>
       <div className="tp-row tp-gap-12 tp-wrap">
         {used ? <button className="tp-btn" onClick={() => dialog.current?.showModal()}>Choose a plan</button> :
           code && <PrepareExamButton code={code} label="Prepare my mock" />}
-        <Link className="tp-btn tp-btn-ghost" href="/app/exams">My exams</Link><Link className="tp-btn tp-btn-ghost" href="/app/profile">Personal details</Link>
+        <Link className="tp-btn tp-btn-ghost" href="/app/exams">Dream Book</Link><Link className="tp-btn tp-btn-ghost" href="/app/profile">Personal details</Link>
       </div>
     </section>
     <dialog ref={dialog} className="tp-plans-dialog" aria-labelledby="intro-plan-title"

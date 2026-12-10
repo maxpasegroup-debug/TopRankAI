@@ -50,6 +50,7 @@ const registrationFields = z.object({
   privacyAccepted: z.literal(true),
   ...baseProfile,
   exams: z.array(examSelectionSchema).max(512),
+  guideChoices: z.array(z.object({code:z.string().max(80),level:z.enum(["BEGINNER","INTERMEDIATE","ADVANCED","EXTREME"]),year:z.number().int().min(2020).max(2100)})).max(512).optional(),
   examGoals: examGoalsSchema.default([]),
 }).strict();
 export const registrationSchema = registrationFields.extend({ password: registrationPasswordSchema }).superRefine(districtBelongsToState);

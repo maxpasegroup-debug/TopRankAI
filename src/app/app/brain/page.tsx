@@ -1,0 +1,102 @@
+import Link from "next/link";
+import { StudioHero } from "@/components/platform/app/StudioLayout";
+import { requireStudyUser } from "@/server/platform/study-access";
+import {
+  dailyChallenge,
+  challengeItems,
+} from "@/server/platform/studio-brain";
+import { BrainPractice } from "@/components/platform/app/BrainPractice";
+import { prisma } from "@/server/db";
+import { AudioLibrary, AudioLibraryHeader } from "@/components/platform/app/AudioLibrary";
+export const metadata = { title: "Brain Studio" };
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ view?: string }>;
+}) {
+  const user = await requireStudyUser(),
+    audio = (await searchParams).view === "audio";
+  return (
+    <div className="studio-stack">
+      {audio ? (
+        <AudioLibraryHeader />
+      ) : (
+        <StudioHero
+          title="Brain"
+          accent="studio"
+          art="brain"
+          description="Practise attention, recall and reasoning in a short daily session."
+        />
+      )}
+      <nav className="studio-tabs" aria-label="Brain Studio views">
+        <Link aria-current={!audio ? "page" : undefined} href="/app/brain">
+          Daily Challenge
+        </Link>
+        <Link aria-current={audio ? "page" : undefined} href="?view=audio">
+          Audio Library
+        </Link>
+      </nav>
+      {audio ? <AudioLibrary /> : <Challenge userId={user.id} />}
+    </div>
+  );
+}
+async function Challenge({ userId }: { userId: string }) {
+  const s = await dailyChallenge(userId),
+    items = challengeItems(s),
+    previous = await prisma.brainSession.findMany({
+      where: {
+        userId,
+        kind: s.kind,
+        difficulty: s.difficulty,
+        finishedAt: { not: null },
+        day: { lt: s.day },
+      },
+      orderBy: { day: "desc" },
+      take: 5,
+    });
+  return (
+    <section className="studio-panel">
+      <span className="studio-status">
+        {s.day} · Level {s.difficulty}
+      </span>
+      <h2>{s.kind} challenge</h2>
+      <p>
+        Three prompts ·{" "}
+        {s.kind === "Memory"
+          ? "Read the word sequence for eight seconds and recall the positions."
+          : "Work at your own pace."}
+      </p>
+      {s.finishedAt ? (
+        <p>
+          <strong>{s.correct}/3 correct</strong> ·{" "}
+          {Math.round((+s.finishedAt - Number(s.startedAt)) / 1000)} seconds. A
+          fresh activity opens on your next study day.
+        </p>
+      ) : (
+        <BrainPractice
+          day={s.day}
+          started={s.startedAt?.getTime() ?? null}
+          items={s.startedAt ? items.map((i) => i.prompt) : []}
+          study={
+            s.startedAt && Date.now() < +s.startedAt + 8000
+              ? items[0].study
+              : undefined
+          }
+        />
+      )}
+      <h3>Previous results at this level</h3>
+      {previous.length ? (
+        previous.map((p) => (
+          <p key={p.day}>
+            {p.day} · {p.correct}/3 correct
+          </p>
+        ))
+      ) : (
+        <p>
+          Your next session of the same type and level will have a result to
+          compare.
+        </p>
+      )}
+    </section>
+  );
+}
