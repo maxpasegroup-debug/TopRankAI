@@ -11,10 +11,10 @@ export const metadata = { title: "Training Arena" };
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ view?: string }>;
+  searchParams: Promise<{ view?: string; source?: string }>;
 }) {
   const user = await requireAuth();
-  const [book, subscription, {view}] = await Promise.all([getDreamBook(user.id), getProSubscription(user.id), searchParams]);
+  const [book, subscription, {view, source}] = await Promise.all([getDreamBook(user.id), getProSubscription(user.id), searchParams]);
   if (!subscription)
     return (
       <div className="studio-stack">
@@ -30,11 +30,11 @@ export default async function Page({
           <p>Standard and Pro include both sessions for your selected exam.</p>
           <div className="world-session-line">
             <b>Weakness Training</b>
-            <span>Target a subject from your results</span>
+            <span>Retry only the questions you answered incorrectly</span>
           </div>
           <div className="world-session-line">
             <b>Revision Exam</b>
-            <span>Retry missed and skipped questions</span>
+            <span>Repeat the full paper in a new question order</span>
           </div>
           <Link className="studio-action" href="/app/subscriptions">
             Explore plans →
@@ -99,7 +99,7 @@ export default async function Page({
           )}
         </section>
       ) : (
-        <StudioMission userId={user.id} book={book} />
+        <StudioMission userId={user.id} book={book} sourceId={source} />
       )}
     </div>
   );

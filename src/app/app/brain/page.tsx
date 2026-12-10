@@ -1,4 +1,8 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { balance } from "@/server/platform/training-wallet";
+import { getSubscription } from "@/server/platform/subscriptions";
+import { rewardsWallet } from "@/server/platform/studio-rewards";
 import { StudioHero } from "@/components/platform/app/StudioLayout";
 import { requireStudyUser } from "@/server/platform/study-access";
 import { dailyChallenge, challengeItems } from "@/server/platform/studio-brain";
@@ -8,14 +12,14 @@ import {
   AudioLibrary,
   AudioLibraryHeader,
 } from "@/components/platform/app/AudioLibrary";
-import { DailyGame, FreezeButton } from "@/components/platform/app/DailyGame";
+import { FreezeButton } from "@/components/platform/app/DailyGame";
 import {
   brainGames,
   brainStreak,
   isGame,
   offsetDay,
 } from "@/shared/brain-games";
-import { dailyGame } from "@/server/platform/daily-games";
+
 import { brainDay } from "@/server/platform/studio-brain";
 import { Icon, type IconName } from "@/components/platform/Icon";
 export const metadata = { title: "Brain Studio" };
@@ -27,6 +31,7 @@ export default async function Page({
   const user = await requireStudyUser(),
     params = await searchParams,
     audio = params.view === "audio";
+  if (isGame(params.game)) redirect("/app/brain/games/" + params.game);
   const recordings = audio
     ? await prisma.studioRecording.findMany({
         where: { published: true },
@@ -53,18 +58,11 @@ export default async function Page({
           description="Practise attention, recall and reasoning in a short daily session."
         />
       )}
-      <nav className="studio-tabs" aria-label="Brain Studio views">
-        <Link aria-current={!audio ? "page" : undefined} href="/app/brain">
-          Daily Challenge
-        </Link>
-        <Link aria-current={audio ? "page" : undefined} href="?view=audio">
-          Audio Library
-        </Link>
-      </nav>
+      {audio && <Link href="/app/brain">← Brain Studio</Link>}
       {audio ? (
         <AudioLibrary tracks={recordings} />
       ) : (
-        <GameHub userId={user.id} selected={params.game} />
+        <GameHub userId={user.id} showChallenge={params.view === "challenge"} />
       )}
     </div>
   );
@@ -132,14 +130,14 @@ async function Challenge({ userId }: { userId: string }) {
 
 async function GameHub({
   userId,
-  selected,
+  showChallenge,
 }: {
   userId: string;
-  selected?: string;
+  showChallenge: boolean;
 }) {
   const today = await brainDay(userId),
     yesterday = offsetDay(today, -1);
-  const [played, games, sessions, freezes] = await Promise.all([
+  const [played, games, sessions, freezes, sub, rewards] = await Promise.all([
     prisma.brainGameResult.groupBy({ by: ["day"], where: { userId } }),
     prisma.brainGameResult.findMany({
       where: { userId, day: today },
@@ -153,63 +151,55 @@ async function GameHub({
       where: { userId },
       select: { day: true, cost: true },
     }),
+    getSubscription(userId),
+    rewardsWallet(userId),
   ]);
   const days = new Set([...played, ...sessions, ...freezes].map((x) => x.day)),
     done = new Set(games.map((g) => g.game)),
     free = Math.max(0, 2 - freezes.filter((f) => !f.cost).length);
-  const chosen = isGame(selected)
-    ? brainGames.find((g) => g.id === selected)
-    : undefined;
+  const wallet = balance(sub);
   return (
     <>
-      <section className="brain-tiles" aria-label="Daily games">
-        {brainGames.map((g) => (
+      <section
+        className="brain-tiles brain-arcade-menu"
+        aria-label="Daily games"
+      >
+        {brainGames.slice(0, 6).map((g) => (
           <Link
             key={g.id}
             className="studio-panel brain-tile"
-            aria-current={chosen?.id === g.id ? "page" : undefined}
-            href={"?game=" + g.id + "#daily-board"}
+            href={"/app/brain/games/" + g.id}
           >
             <Icon name={g.icon as IconName} size={26} />
-            <small>{g.category}</small>
-            <strong>{g.title}</strong>
+            <strong>{g.category}</strong>
+            <small>{g.title}</small>
             <p>{g.detail}</p>
-            <b>{done.has(g.id) ? "Completed ✓" : "Play →"}</b>
+            <b>{done.has(g.id) ? "Completed ✓" : "Open →"}</b>
           </Link>
         ))}
       </section>
-      {chosen && (
-        <section className="studio-panel studio-stack" id="daily-board">
-          <small>{today} · Daily puzzle</small>
-          <h2>{chosen.title}</h2>
-          {done.has(chosen.id) ? (
-            <p>You solved today’s board. A new puzzle opens tomorrow.</p>
-          ) : (
-            <DailyGame
-              key={today + chosen.id}
-              day={today}
-              game={chosen.id}
-              puzzle={dailyGame(today, chosen.id).puzzle}
-            />
-          )}
-        </section>
-      )}
-      <Link className="studio-audio-cover" href="?view=audio">
+      <Link className="studio-audio-cover arcade-audio" href="?view=audio">
         <div>
           <h2>Brain audio library</h2>
-          <p>Browse guided recordings for recall and exam focus →</p>
+          <p>Guided recordings for recall, focus and exam preparation.</p>
+          <strong>Open audio library →</strong>
         </div>
       </Link>
       <div className="studio-columns">
         <section className="studio-panel">
-          <h2>{brainStreak(days, today)} day streak</h2>
-          <p>
-            Finish a game or the daily challenge to keep your streak.{" "}
-            {done.size} of 6 games solved today.
-          </p>
+          <h2>Today’s games</h2>
+          <strong>
+            {done.size} / {brainGames.length} completed ·{" "}
+            {brainStreak(days, today)} day streak
+          </strong>
+          <p>Finish a game or the daily challenge to keep your streak. </p>
         </section>
         <section className="studio-panel">
-          <h2>Streak protection</h2>
+          <h2>Your credits</h2>
+          <strong>
+            {wallet.monthly + wallet.extra + rewards.available} credits
+          </strong>{" "}
+          · <Link href="/app/subscriptions#top-up">Top up →</Link>
           <p>
             {free} of 2 free freezes left. Each additional freeze costs 50
             credits and covers one missed day.
@@ -219,7 +209,26 @@ async function GameHub({
           )}
         </section>
       </div>
-      <Challenge userId={userId} />
+      <section className="studio-panel">
+        <h2>More games &amp; reasoning tests</h2>
+        <div className="extra-games">
+          {brainGames.slice(6).map((g) => (
+            <Link key={g.id} href={"/app/brain/games/" + g.id}>
+              <Icon name={g.icon as IconName} />
+              <strong>{g.title}</strong>
+              <small>{g.detail}</small>
+              <b>{done.has(g.id) ? "Completed ✓" : "Open →"}</b>
+            </Link>
+          ))}
+        </div>
+      </section>
+      {showChallenge ? (
+        <Challenge userId={userId} />
+      ) : (
+        <Link className="studio-action" href="?view=challenge">
+          Open today’s extra challenge →
+        </Link>
+      )}
     </>
   );
 }

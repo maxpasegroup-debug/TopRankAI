@@ -31,6 +31,7 @@ type Props = {
     credits: number;
   } | null;
   current: string;
+  expiry?: string;
   mode: "live" | "demo" | "closed";
   subscriptions: { id: string; label: string; state: string; plan: string }[];
 
@@ -44,7 +45,7 @@ type Props = {
 const money = (rupees: number) => "₹" + rupees.toLocaleString("en-IN");
 
 export function TrainingWallet({
-  current,
+  current, expiry,
   initialPlan,
   schedule,
   mode,
@@ -236,8 +237,8 @@ export function TrainingWallet({
           </button>
         </section>
       ))}
-      <div className="wallet-offers">
-        {(Object.keys(trainingPlans) as TrainingPlan[]).filter(code=>!current || (current==="STANDARD_MONTHLY" && code==="PRO_MONTHLY")).map((code) => {
+      <div id="manage-subscription" className="wallet-offers" data-current={current || undefined}>
+        {(Object.keys(trainingPlans) as TrainingPlan[]).filter(code=>current!=="PRO_MONTHLY" || code===current).map((code) => {
           const plan = trainingPlans[code];
           return (
             <article
@@ -250,7 +251,7 @@ export function TrainingWallet({
                 name={code === "PRO_MONTHLY" ? "crown" : "layers"}
                 size={26}
               />
-              <h2>{current==="STANDARD_MONTHLY"?"Upgrade to Pro":plan.name}</h2>
+              <div className="wallet-plan-title"><h2>{current==="STANDARD_MONTHLY" && code!==current?"Upgrade to Pro":plan.name}</h2>{current===code && <span className="wallet-expiry">{expiry ? "Expires "+expiry : "Current plan"}</span>}</div>
               <p className="wallet-price">
                 {money(plan.rupees)} <small>/ month</small>
               </p>
@@ -266,13 +267,13 @@ export function TrainingWallet({
                   </li>
                 ))}
               </ul>
-              <button
+              {code === current ? <strong className="wallet-current">✓ Current plan</strong> : <button
                 className="tp-btn"
                 disabled={mode === "closed" || busy}
                 onClick={() => choose({ kind: "plan", plan: code })}
               >
                 {current==="STANDARD_MONTHLY"?"Review upgrade":"Choose " + plan.name}
-              </button>
+              </button>}
             </article>
           );
         })}

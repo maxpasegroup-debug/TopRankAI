@@ -14,6 +14,6 @@ export async function startFocusedSession(form: FormData) {
     (kind !== "weakness" && kind !== "revision")
   )
     redirect("/app/training");
-  const id = await prepareFocusExam(user.id, dream.target, kind);
+  const id = await prepareFocusExam(user.id, dream.target, kind, String(form.get("sourceId") ?? ""));
   redirect(id ? "/app/daily/" + id : "/app/training");
 }

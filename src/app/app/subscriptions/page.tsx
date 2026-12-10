@@ -139,8 +139,8 @@ export default async function WalletPage({
           <Icon name="chevron-right" size={16} />
         </Link>
       </nav>
-      <section id="manage-subscription" className="studio-panel"><h2>{wallet.current ? current.name+" membership" : "Monthly memberships"}</h2>{wallet.current && subscription?.endsAt && <p>Your current paid period ends on <strong>{date(subscription.endsAt)}</strong>.</p>}</section>
       <TrainingWallet
+        expiry={wallet.current && subscription?.endsAt ? date(subscription.endsAt) : undefined}
         initialPlan={
           typeof params.plan === "string" && isTrainingPlan(params.plan)
             ? params.plan
@@ -169,7 +169,7 @@ export default async function WalletPage({
         schedule={schedule}
       />
       <p className="wallet-credit-note">
-        Each AI note or study plan costs 1 credit. Monthly credits are spent
+        An exam costs 5 credits. An EVA reply, game, AI note or study plan costs 1 credit. Monthly credits are spent
         first and expire at plan end.
       </p>
       <Suspense

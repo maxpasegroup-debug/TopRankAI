@@ -1,35 +1,43 @@
-import Link from "next/link";
 import { requireStudyUser } from "@/server/platform/study-access";
-import { getSiaGuidance } from "@/server/sia/service";
-import { EVA } from "@/components/eva/eva-companion";
-export const metadata = { title: "Ask EVA" };
+import { getDreamBook } from "@/server/platform/studio-dreams";
+import { EvaChat } from "@/components/platform/app/EvaChat";
+import { GoalPicker } from "@/components/platform/app/StudioLayout";
+import { prisma } from "@/server/db";
+export const metadata = { title: "Talk to EVA" };
 export default async function Page() {
   const user = await requireStudyUser(),
-    advice = await getSiaGuidance(user);
+    book = await getDreamBook(user.id),
+    dream = book.active;
+  const exam = dream?.exam.id ?? "general",
+    rows = await prisma.activityCharge.findMany({
+      where: {
+        userId: user.id,
+        examId: exam,
+        prompt: { not: null },
+        reply: { not: null },
+      },
+      orderBy: { createdAt: "desc" },
+      take: 40,
+      select: { operation: true, prompt: true, reply: true },
+    });
   return (
-    <section className="studio-panel studio-mentor">
-      <EVA state="listening" />
-      <div>
-        <h1>Ask EVA</h1>
-        <p>What should I work on next?</p>
-        <h2>Your next step</h2>
-        <p>{advice.suggestion}</p>
-        <p>For your platform rank, take my shared exam on Sunday. Each correct answer earns one point and tied scores share a place. <Link href="/app/rank">View Sunday exam</Link></p>
-        <div>
-          <Link
-            className="tp-btn"
-            href={
-              advice.href === "/onboarding"
-                ? "/app/dream-book"
-                : advice.href === "/home"
-                  ? "/app/training"
-                  : advice.href
-            }
-          >
-            Open next step →
-          </Link>
-        </div>
-      </div>
+    <section className="studio-panel eva-chat-page">
+      <header>
+        <h1>Talk to EVA</h1>
+        <p>{dream?.exam.name || "Your preparation"} · 1 credit per reply</p>
+        <GoalPicker book={book} />
+      </header>
+      <EvaChat
+        key={exam}
+        examId={exam}
+        initial={rows
+          .reverse()
+          .map((r) => ({
+            id: r.operation,
+            prompt: r.prompt!,
+            reply: r.reply!,
+          }))}
+      />
     </section>
   );
 }

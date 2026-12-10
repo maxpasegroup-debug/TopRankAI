@@ -64,7 +64,7 @@ html[data-theme] .body-platform .tp-input[aria-invalid="true"] { border-color: v
 .tp-section-head { margin-bottom: 34px; }
 .tp-text-link { display: inline-flex; align-items: center; gap: 12px; color: var(--tp-brand); font-size: 12px; font-weight: 750; }
 .tp-text-link:hover { text-decoration: underline; text-underline-offset: 5px; }
-.tp-logo-plate { display: inline-flex; background: #fff; border-radius: 7px; padding: 8px 10px; flex-shrink: 0; }
+.tp-logo-plate { display: inline-flex; background: transparent; padding: 0; flex-shrink: 0; }
 .tp-logo-image { width: 174px; height: auto; }
 .tp-brand { flex-shrink: 0; line-height: 1; }
 .tp-site-header { background: var(--tp-surface); border-bottom: 1px solid var(--tp-line); position: sticky; top: 0; z-index: 80; }

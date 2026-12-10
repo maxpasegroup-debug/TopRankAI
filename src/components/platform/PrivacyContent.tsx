@@ -116,16 +116,7 @@ const makeSections = (workspace: boolean): PolicySection[] => [
       <>
         <p>
           You can request access to your data, correction of inaccurate details,
-          deletion, or help with a privacy concern. If you are signed in, open{" "}
-          <Link
-            className="tp-link"
-            href={
-              workspace ? "/app/settings/data" : "/account/privacy-requests"
-            }
-          >
-            account privacy requests
-          </Link>{" "}
-          to submit a request and follow its progress. You can also manage or
+          deletion, or help with a privacy concern. Email the support address below with your request. You can manage or
           withdraw account consent from{" "}
           <Link
             className="tp-link"
@@ -136,7 +127,7 @@ const makeSections = (workspace: boolean): PolicySection[] => [
           . Withdrawal ends access to features that depend on that consent.
         </p>
         <p>
-          If you cannot sign in, or want to raise a grievance, email{" "}
+          For privacy requests and grievances, email{" "}
           <a
             className="tp-link"
             href={contactEmail("Privacy request or grievance")}

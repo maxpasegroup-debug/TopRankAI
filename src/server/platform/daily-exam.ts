@@ -1,3 +1,6 @@
+import { activityPrices } from "@/shared/activity-prices";
+import { chargeActivity } from "./training-wallet";
+import { frozenQuestions } from "./frozen-paper";
 import { z } from "zod";
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/server/db";
@@ -641,7 +644,7 @@ export async function startDailyExam(userId: string, dailyExamId: string) {
   if (dailyExam.status === "MISSED" || dailyExam.status === "EXPIRED" || dailyExam.status === "SUBMITTED") {
     throw new Error("This daily exam is closed.");
   }
-  if (dailyExam.scheduledDate.getTime() < todayDate().getTime()) {
+  if (dailyExam.scheduledDate.getTime() < todayDate().getTime() && !readPaperMeta(dailyExam.configSnapshot)?.trainingLabel) {
     await prisma.dailyExam.update({ where: { id: dailyExam.id }, data: { status: "MISSED", missedAt: new Date() } });
     throw new Error("This daily exam belongs to a previous day and is now closed.");
   }
@@ -661,6 +664,8 @@ export async function startDailyExam(userId: string, dailyExamId: string) {
         || await tx.examAttempt.findFirst({ where: { userId }, select: { id: true } })
         || await tx.mockAttempt.findFirst({ where: { userId }, select: { id: true } })) throw new SubscriptionRequired();
     }
+    if (mockMonthlyActive(subscription)) await chargeActivity(tx,userId,"exam/"+dailyExamId,activityPrices.exam);
+    await frozenQuestions(dailyExam, tx);
     const attempt = await tx.examAttempt.create({ data: {
       dailyExamId, userId, examId: dailyExam.examId, status: "IN_PROGRESS",
       deadline: new Date(Date.now() + dailyExam.durationMinutes * 60_000),
@@ -684,14 +689,7 @@ export async function getAttemptPaper(userId: string, dailyExamId: string) {
     return { state: "SUBMITTED" as const, attemptId: dailyExam.attempt.id, dailyExam, meta };
   }
 
-  const questions = await prisma.question.findMany({
-    where: { id: { in: dailyExam.questionIds } },
-    include: {
-      subject: { select: { name: true } },
-      topic: { select: { title: true } },
-      options: { where: { active: true }, orderBy: { order: "asc" }, select: { id: true, code: true, text: true } },
-    },
-  });
+  const questions = await frozenQuestions(dailyExam);
   const byId = new Map(questions.map((question) => [question.id, question]));
   const sections = new Map(readPaperQuestions(dailyExam.configSnapshot).map(row => [row.questionId, row.section]));
   const paper = dailyExam.questionIds.flatMap((id, index) => {
@@ -706,7 +704,7 @@ export async function getAttemptPaper(userId: string, dailyExamId: string) {
       difficulty: question.difficulty,
       subject: question.subject.name,
       topic: question.topic?.title ?? null,
-      options: question.type === "NUMERICAL" ? [] : question.options,
+      options: question.type === "NUMERICAL" ? [] : question.options.map(({id, code, text}) => ({id, code, text})),
     }];
   });
 
@@ -735,14 +733,7 @@ export async function submitDailyExam(userId: string, attemptId: string, rawAnsw
     ? answerSchema.parse(attempt.draftAnswers) : inputAnswers;
 
   const [questions, links] = await Promise.all([
-    prisma.question.findMany({
-      where: { id: { in: attempt.dailyExam.questionIds } },
-      include: {
-        options: { where: { active: true }, orderBy: { order: "asc" } },
-        subject: { select: { id: true, name: true } },
-        topic: { select: { id: true, title: true } },
-      },
-    }),
+    frozenQuestions(attempt.dailyExam),
     prisma.questionExam.findMany({
       where: { examId: attempt.examId, questionId: { in: attempt.dailyExam.questionIds } },
       select: { questionId: true, marks: true, negativeMarks: true },
@@ -1016,20 +1007,7 @@ export async function getAttemptResult(userId: string, attemptId: string) {
   if (!attempt) throw new Error("Result not found.");
   if (attempt.status !== "SUBMITTED") throw new Error("This attempt has not been submitted yet.");
 
-  const questions = await prisma.question.findMany({
-    where: { id: { in: attempt.answers.map((answer) => answer.questionId) } },
-    include: {
-      subject: { select: { id: true, name: true } },
-      topic: {
-        select: {
-          id: true,
-          title: true,
-          chapter: { select: { title: true, unit: { select: { title: true } } } },
-        },
-      },
-      options: { where: { active: true }, orderBy: { order: "asc" } },
-    },
-  });
+  const questions = await frozenQuestions(attempt.dailyExam);
   const byId = new Map(questions.map((question) => [question.id, question]));
   const snapshotPaper = new Map(readPaperQuestions(attempt.dailyExam.configSnapshot).map((item) => [item.questionId, item]));
   const topicIndex = await loadTopicIndex(attempt.examId, [...new Set(questions.map((question) => question.subject.id))]);
@@ -1049,7 +1027,7 @@ export async function getAttemptResult(userId: string, attemptId: string) {
             title: topic.title,
             chapter: topic.chapter.title,
             unit: topic.chapter.unit.title,
-            href: `/app/learn/${topic.id}`,
+            href: `/app/syllabus/${topic.id}`,
             inferred: !question.topic,
           }
         : null,

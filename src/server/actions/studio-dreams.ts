@@ -12,7 +12,7 @@ import { ACTIVE_EXAM_COOKIE } from "@/server/platform/cookies";
 import { canonicalExamCode } from "@/shared/exam-directory";
 import { isPaid, planForSubscription } from "@/shared/plans";
 import { includedPapers, MAX_DAILY_PAPERS } from "@/shared/daily-workload";
-import { levels, sessionMinutes } from "@/shared/studio-plan";
+import { defaultPlan, levels, sessionMinutes } from "@/shared/studio-plan";
 import { selectedPapers, validPaperCodes } from "@/shared/paper-choices";
 
 async function learner() {
@@ -48,6 +48,8 @@ export async function setCurrentDream(code: string) {
 export async function chooseDream(form: FormData) {
   const result = await setCurrentDream(String(form.get("code")));
   if (!result.ok) redirect("/app/dream-book");
+  const source = form.get("source");
+  if (form.get("to") === "/app/training" && typeof source === "string" && source) redirect("/app/training?source=" + encodeURIComponent(source));
   redirect(
     ["/app", "/app/training", "/app/evolution", "/app/rank"].includes(
       String(form.get("to")),
@@ -108,7 +110,6 @@ export async function saveDream(_: string, form: FormData) {
   const count = Number(form.get("papers"));
   const start = Number(form.get("start"));
   if (
-    !exam.guideOnly &&
     (!Number.isInteger(count) ||
       count < 1 ||
       count > MAX_DAILY_PAPERS ||
@@ -119,7 +120,7 @@ export async function saveDream(_: string, form: FormData) {
     return "Choose a valid daily paper count and start time.";
   const problem = await prisma.$transaction(async (tx) => {
     await lockAccount(tx, user.id);
-    if (!exam.guideOnly) {
+    {
       const subscription = await tx.subscription.findUnique({
         where: { userId: user.id },
       });
@@ -139,7 +140,7 @@ export async function saveDream(_: string, form: FormData) {
       level: level.data,
       targetDate,
       archived: false,
-      ...(plan ? { plan } : {}),
+      ...(exam.guideOnly ? {plan:{...(dream?.plan ?? defaultPlan()), preferredPapers:count}} : plan ? { plan } : {}),
     };
     await tx.studyDream.upsert({
       where: { userId_code: { userId: user.id, code } },

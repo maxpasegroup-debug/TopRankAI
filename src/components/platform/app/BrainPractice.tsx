@@ -1,5 +1,6 @@
 "use client";
 import { useActionState, useEffect, useState } from "react";
+import { GameClock } from "./DailyGame";
 import { playChallenge } from "@/server/actions/studio-brain";
 export function BrainPractice({
   day,
@@ -25,6 +26,7 @@ export function BrainPractice({
   }, [started, study]);
   return (
     <form action={action} className="studio-form">
+      {started && <GameClock start={started}/>}
       <input type="hidden" name="day" value={day} />
       {started &&
         (study && now < started + 8000 ? (
@@ -49,7 +51,7 @@ export function BrainPractice({
       {error && <p role="alert">{error}</p>}
       {(!study || !started || now >= started + 8000) && (
         <button className="tp-btn" disabled={busy}>
-          {busy ? "Saving…" : started ? "Finish challenge" : "Start challenge"}
+          {busy ? "Saving…" : started ? "Finish challenge" : "Start challenge · 1 credit"}
         </button>
       )}
     </form>

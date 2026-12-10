@@ -1,4 +1,7 @@
 "use server";
+import {activityPrices} from "@/shared/activity-prices";
+import {chargeActivity} from "@/server/platform/training-wallet";
+
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/server/db";
@@ -12,12 +15,23 @@ import {
   featureObject,
 } from "@/server/platform/training-wallet";
 import { rewardsWallet } from "@/server/platform/studio-rewards";
+export async function startGame(_:string,form:FormData) {
+  const user=await requireStudyUser(),day=await brainDay(user.id), game=form.get("game");
+  if(day!==form.get("day")||!isGame(game))return "Reload to see today’s game.";
+  try { await prisma.$transaction(async tx=>{
+    await lockAccount(tx,user.id);
+    if (!await tx.brainGameResult.count({where:{userId:user.id, day, game}}))
+      await chargeActivity(tx,user.id,"game/"+day+"/"+game,activityPrices.game);
+  }); } catch(error) {return error instanceof Error?error.message:"The game could not be opened."}
+  revalidatePath("/app","layout");return "";
+}
 export async function finishGame(_: string, form: FormData) {
   const user = await requireStudyUser(),
     day = await brainDay(user.id),
     game = form.get("game");
   if (day !== form.get("day") || !isGame(game))
     return "A new day has started. Reload your games.";
+  if (!await prisma.activityCharge.count({where:{userId:user.id,operation:"game/"+day+"/"+game}})) return "Start today’s game first.";
   const { answers } = dailyGame(day, game);
   if (
     !answers.every(
@@ -37,7 +51,7 @@ export async function finishGame(_: string, form: FormData) {
       create: { userId: user.id, day, game },
     });
   });
-  revalidatePath("/app/brain");
+  revalidatePath("/app/brain","layout");
   return "Solved. Your daily result is saved.";
 }
 export async function freezeBrainDay(_: string, form: FormData) {

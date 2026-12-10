@@ -25,3 +25,14 @@ jobs:
             fi
           done
           exit "$failed"
+
+      - name: Email the monitored inbox if a probe failed
+        if: failure()
+        env:
+          OUTAGE_EMAIL_KEY: ${{ secrets.OUTAGE_EMAIL_KEY }}
+        shell: bash
+        run: |
+          payload=$(jq -n --arg url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" '{from:"TopRank AI Operations <hello@toprankai.online>", to:["toprankai2026@gmail.com"], subject:"TopRank AI · A production health check failed", text:("A production endpoint failed its checks after retries. Review the run: " + $url)}')
+          curl --fail --silent --show-error --output /dev/null --max-time 15 --retry 2 \
+            -H "Authorization: Bearer $OUTAGE_EMAIL_KEY" -H "Content-Type: application/json" \
+            -H "Idempotency-Key: toprank-production-health-$GITHUB_RUN_ID" --data "$payload" https://api.resend.com/emails

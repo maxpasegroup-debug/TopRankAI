@@ -88,7 +88,7 @@ export default async function Page({
       </div>
       <section className="ops-card">
         <h2>Collections after refunds</h2>
-        <TrendLine points={series} label="Rupees by payment date" />
+        <TrendLine color="#8c66ba" points={series} label="Rupees by payment date" />
       </section>
       <section className="ops-card">
         <h2>

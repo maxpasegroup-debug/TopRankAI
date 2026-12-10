@@ -6,7 +6,7 @@ import { studentPages, studentDestination } from "@/shared/student-navigation";
 import { monthsAfter } from "@/shared/studio-policy";
 import { nextKind, challengeItems } from "@/server/platform/studio-brain";
 import { rewardEntry } from "@/server/platform/studio-rewards";
-import { focusCandidates } from "@/server/platform/studio-training";
+import { focusQuestionIds } from "@/server/platform/studio-training";
 import { EVA, evaStates, activityState } from "@/components/eva/eva-companion";
 import { AudioLibrary } from "@/components/platform/app/AudioLibrary";
 vi.mock("@/server/db", () => ({ prisma: {} }));
@@ -17,11 +17,12 @@ describe("student studio", () => {
     expect(html).toContain("Study focus");
     expect(html).not.toMatch(/<(audio|form|button)\b/);
   });
-  it("keeps all eight destinations and resolves earlier workspace links", () => {
+  it("keeps all workspace destinations and resolves earlier workspace links", () => {
     expect(studentPages.map((p) => p.label)).toEqual([
       "My World",
       "Dream Book",
       "Training Arena",
+      "Syllabus",
       "Brain Studio",
       "My Rank",
       "My Evolution",
@@ -35,40 +36,14 @@ describe("student studio", () => {
       "Training Arena",
     );
   });
-  it("uses the latest result per question, suggests fresh reviewed practice and retires corrected mistakes", () => {
-    const row = (questionId: string, subjectId: string) => ({
-      questionId,
-      subjectId,
-      subjectName: subjectId,
-      marks: 1,
-      negativeMarks: 0,
-      topicId: null,
-      topicTitle: null,
-      difficulty: "EASY" as const,
-      text: questionId,
-    });
-    const answer = (questionId: string, status: string, subjectId: string) => ({
-      questionId,
-      status,
-      question: { subjectId },
-    });
-    const pool = [
-      row("fixed", "law"),
-      row("miss", "math"),
-      row("fresh", "math"),
-      row("skipped", "history"),
-    ];
-    const evidence = [
-      answer("fixed", "CORRECT", "law"),
-      answer("fixed", "INCORRECT", "law"),
-      answer("miss", "INCORRECT", "math"),
-      answer("skipped", "UNANSWERED", "history"),
-      answer("removed", "INCORRECT", "math"),
-    ];
-    const { weakness, revision } = focusCandidates(evidence, pool);
-    expect(revision.map((q) => q.questionId)).toEqual(["miss", "skipped"]);
-    expect(weakness.map((q) => q.questionId)).toEqual(["fresh", "miss"]);
-    expect(focusCandidates([], pool)).toEqual({ weakness: [], revision: [] });
+  it("repeats exactly the incorrect questions and moves every question in a full revision", () => {
+    const ids = ["a","b","c","d"], wrong = new Set(["b","d"]);
+    expect(focusQuestionIds("weakness", ids, wrong)).toEqual(["b","d"]);
+    expect(focusQuestionIds("weakness", ids, new Set())).toEqual([]);
+    const shuffled = focusQuestionIds("revision", ids, wrong);
+    expect([...shuffled].sort()).toEqual(ids);
+    expect(shuffled.every((id,i)=>id!==ids[i])).toBe(true);
+    expect(focusQuestionIds("revision", ["only"], new Set())).toEqual(["only"]);
   });
   it("schedules a daily exam all seven days, including for legacy part-week plans", () => {
     const plan = {

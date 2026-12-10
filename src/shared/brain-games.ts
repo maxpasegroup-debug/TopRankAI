@@ -41,6 +41,69 @@ export const brainGames = [
     detail: "Deduce two weights from the clues.",
     icon: "chart",
   },
+  {
+    id: "knight",
+    category: "Spatial logic",
+    title: "Knight’s reach",
+    detail: "Find the squares a knight can reach in one move.",
+    icon: "compass",
+  },
+  {
+    id: "outlier",
+    category: "Verbal reasoning",
+    title: "Odd word out",
+    detail: "Choose the word outside the group.",
+    icon: "book",
+  },
+  {
+    id: "mirror",
+    category: "Spatial reasoning",
+    title: "Mirror map",
+    detail: "Reflect a coordinate across two axes.",
+    icon: "layers",
+  },
+  {
+    id: "cipher",
+    category: "Word puzzles",
+    title: "Cipher desk",
+    detail: "Decode a word using a rotating alphabet.",
+    icon: "pen",
+  },
+  {
+    id: "sprint",
+    category: "Aptitude test",
+    title: "Reasoning sprint",
+    detail: "Work through three short quantitative problems.",
+    icon: "target",
+  },
+  {
+    id: "lanterns",
+    category: "Grid deduction",
+    title: "Lantern grid",
+    detail: "Light the squares using the totals on both edges.",
+    icon: "layers",
+  },
+  {
+    id: "bridge",
+    category: "Word ladders",
+    title: "Word bridge",
+    detail: "Join two words by changing one letter at a time.",
+    icon: "book",
+  },
+  {
+    id: "hunt",
+    category: "Word search",
+    title: "Compass words",
+    detail: "Trace a hidden word across the compass grid.",
+    icon: "compass",
+  },
+  {
+    id: "mosaic",
+    category: "Tile puzzles",
+    title: "Mosaic seams",
+    detail: "Fit four pieces together by matching their inner edges.",
+    icon: "layers",
+  },
 ] as const;
 export type GameId = (typeof brainGames)[number]["id"];
 export function isGame(id: unknown): id is GameId {
@@ -52,6 +115,15 @@ export type Puzzle = {
   columns: number;
   labels: string[];
   recall?: boolean;
+  rowTotals?: number[];
+  columnTotals?: number[];
+  pieces?: {
+    name: string;
+    right?: string;
+    left?: string;
+    top?: string;
+    bottom?: string;
+  }[];
 };
 export function offsetDay(day: string, offset: number) {
   return new Date(Date.parse(day + "T12:00:00Z") + offset * 86400000)

@@ -11,7 +11,7 @@ export function EvaCompanion({
   const state = activityState(context, speaking);
   return (
     <div className="c10-eva-companion">
-      <EVA state={state} />
+      <EVA compact state={state} />
       <div className="c10-eva-presence">
         <strong>EVA</strong>
         <span>

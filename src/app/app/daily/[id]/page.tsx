@@ -1,3 +1,4 @@
+import { hasPro } from "@/server/platform/pro";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Icon } from "@/components/platform/Icon";
@@ -72,7 +73,7 @@ export default async function DailyExamPlayerPage({ params }: { params: Promise<
             {warning ? (
               <Link className="tp-btn" href="/app/training?view=history">View paper history</Link>
             ) : (
-              <StartExamButton dailyExamId={daily.id} />
+              <StartExamButton paid={await hasPro(user.id)} dailyExamId={daily.id} />
             )}
           </section>
 

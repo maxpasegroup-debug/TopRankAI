@@ -43,12 +43,6 @@ const groups: {
         detail: "See how TopRank handles your information.",
         icon: "shield",
       },
-      {
-        href: "/app/settings/data",
-        title: "Manage my data",
-        detail: "Request access to or deletion of your data.",
-        icon: "lock",
-      },
     ],
   },
 ];

@@ -1,4 +1,2 @@
-import { PrivacyRequests } from "@/components/account/PrivacyRequests";
-export default function Page() {
-  return <PrivacyRequests workspace />;
-}
+import { redirect } from "next/navigation";
+export default function Page() { redirect("/app/settings"); }

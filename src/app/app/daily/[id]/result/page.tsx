@@ -86,7 +86,7 @@ export default async function DailyExamResultPage({
           <Link className="tp-btn tp-btn-ghost" href={paperMeta?.mode === "CUSTOM_TEST" && !paperMeta.trainingLabel ? "/app/practice" : "/app/training?view=history"}>
             {paperMeta?.mode === "CUSTOM_TEST" && !paperMeta.trainingLabel ? "Custom tests" : "Training history"}
           </Link>
-          <form action={chooseDream}><input type="hidden" name="code" value={canonicalExamCode(info.examCode)}/><input type="hidden" name="to" value="/app/training"/><button className="tp-btn">{info.incorrectCount || info.unansweredCount ? "Open follow-up training" : "Return to Training Arena"} <Icon name="arrow-right" size={15}/></button></form>
+          <form action={chooseDream}>{!paperMeta?.trainingLabel && <input type="hidden" name="source" value={id} />}<input type="hidden" name="code" value={canonicalExamCode(info.examCode)}/><input type="hidden" name="to" value="/app/training"/><button className="tp-btn">{!paperMeta?.trainingLabel ? "Open follow-up training" : "Return to Training Arena"} <Icon name="arrow-right" size={15}/></button></form>
         </div>
       </div>
 

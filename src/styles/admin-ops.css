@@ -404,3 +404,9 @@
 .ops-media audio {
   width: 100%;
 }
+
+.ops-media[data-selected=true] {display:flex;align-items:center;justify-content:flex-start;gap:12px;flex-wrap:nowrap}
+.ops-media[data-selected=true] audio {flex:1;min-width:0;max-width:300px}
+.ops-form .ops-change {position:relative;flex:none;overflow:hidden;cursor:pointer;padding:.65rem .85rem;border-radius:10px;border:1px solid var(--tp-line-strong);color:var(--tp-brand)}
+.ops-change input {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.ops-change:focus-within {outline:2px solid var(--tp-brand);outline-offset:2px}

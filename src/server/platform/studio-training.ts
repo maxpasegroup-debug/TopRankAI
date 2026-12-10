@@ -1,5 +1,8 @@
 import { prisma } from "@/server/db";
-import { loadReviewedPool } from "./custom-tests";
+import { randomInt } from "node:crypto";
+import type { Prisma } from "@/generated/prisma/client";
+import { frozenQuestions } from "./frozen-paper";
+import { featureObject } from "./training-wallet";
 import { partForSlot, type CandidateExam } from "./candidate";
 import { getPaperSchedule } from "./paper-schedule";
 import { todayDate, formatDateTime } from "./utils";
@@ -18,91 +21,63 @@ export type Session = {
   minutes?: number;
   href?: string;
   slot?: number;
+  sourceId?: string;
 };
-const slots = { weakness: -11, revision: -12 } as const;
 const titles = {
   daily: "Daily Practice Exam",
   weakness: "Weakness Training",
   revision: "Revision Exam",
 } as const;
-type Pool = Awaited<ReturnType<typeof loadReviewedPool>>;
-type Answer = {
-  questionId: string;
-  status: string;
-  question: { subjectId: string };
-};
-
-export function focusCandidates(answers: Answer[], pool: Pool) {
-  // Newest submission first. A later correct answer retires a question from revision.
-  const latest = new Map<string, Answer>();
-  for (const answer of answers)
-    if (!latest.has(answer.questionId)) latest.set(answer.questionId, answer);
-  const subjects = new Map<string, { missed: number; total: number }>();
-  for (const a of latest.values()) {
-    const subject = subjects.get(a.question.subjectId) ?? {
-      missed: 0,
-      total: 0,
-    };
-    subject.total++;
-    if (a.status !== "CORRECT") subject.missed++;
-    subjects.set(a.question.subjectId, subject);
+export function focusQuestionIds(
+  kind: FocusKind,
+  ids: string[],
+  wrong: Set<string>,
+) {
+  if (kind === "weakness") return ids.filter((id) => wrong.has(id));
+  // Sattolo's shuffle gives a single cycle, so every question moves when there are at least two.
+  const shuffled = [...ids];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = randomInt(i);
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
   }
-  const available = new Set(pool.map((q) => q.subjectId));
-  const weakest = [...subjects.entries()]
-    .filter(([id, s]) => s.missed && available.has(id))
-    .sort(
-      (a, b) =>
-        b[1].missed / b[1].total - a[1].missed / a[1].total ||
-        b[1].missed - a[1].missed ||
-        a[0].localeCompare(b[0]),
-    )[0]?.[0];
-  const weakness = pool
-    .filter((q) => q.subjectId === weakest)
-    .sort(
-      (a, b) =>
-        Number(latest.has(a.questionId)) - Number(latest.has(b.questionId)) ||
-        a.questionId.localeCompare(b.questionId),
-    )
-    .slice(0, 10);
-  const byId = new Map(pool.map((q) => [q.questionId, q]));
-  const revision = [...latest.values()]
-    .filter((a) => a.status !== "CORRECT")
-    .flatMap((a) => byId.get(a.questionId) ?? [])
-    .slice(0, 10);
-  return { weakness, revision };
+  return shuffled;
 }
-async function getCandidates(userId: string, examId: string) {
-  const attempts = await prisma.examAttempt.findMany({
-    where: { userId, examId, status: "SUBMITTED" },
+
+function focusMinutes(count: number, total: number, minutes: number) {
+  return Math.max(1, Math.ceil((count / total) * minutes));
+}
+
+function submittedSource(
+  db: Prisma.TransactionClient,
+  userId: string,
+  examId: string,
+  sourceId?: string,
+) {
+  return db.examAttempt.findFirst({
+    where: {
+      userId,
+      examId,
+      status: "SUBMITTED",
+      ...(sourceId ? { dailyExamId: sourceId } : {}),
+      dailyExam: { slot: { gte: 0 } },
+    },
     orderBy: [{ submittedAt: "desc" }, { id: "desc" }],
-    take: 20,
     select: {
-      answers: {
-        orderBy: { position: "asc" },
+      incorrectCount: true,
+      dailyExam: {
         select: {
-          questionId: true,
-          status: true,
-          question: { select: { subjectId: true } },
+          id: true,
+          title: true,
+          durationMinutes: true,
+          questionIds: true,
         },
       },
     },
   });
-  const answers = attempts.flatMap((a) => a.answers);
-  const subjectIds = [
-    ...new Set(
-      answers
-        .filter((a) => a.status !== "CORRECT")
-        .map((a) => a.question.subjectId),
-    ),
-  ];
-  const pool = subjectIds.length
-    ? await loadReviewedPool(examId, {
-        subjectIds,
-        topicIds: [],
-        difficulty: "ANY",
-      })
-    : [];
-  return focusCandidates(answers, pool);
+}
+
+function sourceFilter(sourceId: string) {
+  return { configSnapshot: { path: ["sourcePaperId"], equals: sourceId } };
 }
 const paperSelect = {
   id: true,
@@ -138,10 +113,11 @@ function existing(kind: TrainingKind, p: Paper): Session {
 export async function getTrainingSessions(
   userId: string,
   exam: CandidateExam,
+  sourceId?: string,
 ): Promise<Session[]> {
   const day = todayDate(),
     base = { userId, examId: exam.examId };
-  const [papers, schedule, candidates] = await Promise.all([
+  const [papers, schedule, source] = await Promise.all([
     prisma.dailyExam.findMany({
       where: {
         ...base,
@@ -151,7 +127,7 @@ export async function getTrainingSessions(
       select: paperSelect,
     }),
     getPaperSchedule(userId, exam, day),
-    getCandidates(userId, exam.examId),
+    submittedSource(prisma, userId, exam.examId, sourceId),
   ]);
   const regular = papers.filter((p) => p.slot >= 0 && p.slot < 1000);
   const next = schedule.find(
@@ -185,27 +161,45 @@ export async function getTrainingSessions(
   if (daily.status === "Completed" && next)
     daily.detail +=
       " · Next sitting opens " + formatDateTime(next.startsAt) + " IST";
+  const previous = source?.dailyExam;
+  const saved = previous
+    ? await prisma.dailyExam.findMany({
+        where: { ...base, ...sourceFilter(previous.id) },
+        select: { ...paperSelect, configSnapshot: true },
+      })
+    : [];
   const focused = (["weakness", "revision"] as const).map((kind): Session => {
-    const saved = papers.find(
-      (p) =>
-        p.slot === slots[kind] &&
-        ["IN_PROGRESS", "SCHEDULED", "SUBMITTED"].includes(p.status),
+    const found = saved.find(
+      (row) => featureObject(row.configSnapshot).trainingKind === kind,
     );
-    if (saved) return existing(kind, saved);
-    const qs = candidates[kind];
+    if (found) return existing(kind, found);
+    const count =
+      kind === "weakness"
+        ? source?.incorrectCount
+        : previous?.questionIds.length;
     return {
       kind,
       title: titles[kind],
-      detail: qs.length
-        ? kind === "revision"
-          ? "Retry your missed and skipped questions."
-          : "Targeted practice in " + qs[0].subjectName + "."
-        : kind === "revision"
-          ? "Unlocks when a submitted paper has a missed or skipped question available to retry."
-          : "Complete a paper to identify a subject that needs practice.",
-      status: qs.length ? "Ready" : "Locked",
-      count: qs.length || undefined,
-      minutes: qs.length ? Math.max(3, Math.ceil(qs.length * 1.5)) : undefined,
+      status: count ? "Ready" : "Locked",
+      sourceId: previous?.id,
+      count: count || undefined,
+      minutes:
+        count && previous
+          ? focusMinutes(
+              count,
+              previous.questionIds.length,
+              previous.durationMinutes,
+            )
+          : undefined,
+      detail: !previous
+        ? "Submit a practice exam to unlock this session."
+        : kind === "weakness"
+          ? count
+            ? "Retry every incorrect answer from " + previous.title + "."
+            : "No incorrect answers in " + previous.title + "."
+          : "Repeat " +
+            previous.title +
+            (count === 1 ? "." : " in a new question order."),
     };
   });
   return [daily, ...focused];
@@ -214,11 +208,8 @@ export async function prepareFocusExam(
   userId: string,
   exam: CandidateExam,
   kind: FocusKind,
+  sourceId: string,
 ) {
-  const day = todayDate(),
-    slot = slots[kind],
-    base = { userId, examId: exam.examId, slot };
-  const candidates = await getCandidates(userId, exam.examId);
   return prisma.$transaction(async (tx) => {
     await lockAccount(tx, userId);
     if (
@@ -227,59 +218,106 @@ export async function prepareFocusExam(
       )
     )
       throw new SubscriptionRequired();
+    const base = { userId, examId: exam.examId };
     if (
-      !(await tx.candidateExamTarget.findFirst({
-        where: { id: exam.targetId, userId, examId: exam.examId, active: true },
-        select: { id: true },
+      !sourceId ||
+      !(await tx.candidateExamTarget.count({
+        where: { ...base, id: exam.targetId, active: true },
       }))
     )
       return null;
-    const current = await tx.dailyExam.findFirst({
+    const source = await submittedSource(tx, userId, exam.examId, sourceId);
+    if (!source) return null;
+    const saved = await tx.dailyExam.findFirst({
       where: {
         ...base,
-        OR: [{ scheduledDate: day }, { status: "IN_PROGRESS" }],
+        ...sourceFilter(sourceId),
+        AND: [{ configSnapshot: { path: ["trainingKind"], equals: kind } }],
       },
-      orderBy: { scheduledDate: "desc" },
       select: { id: true },
     });
-    if (current) return current.id;
-    const picks = candidates[kind].map((q) => ({
-      questionId: q.questionId,
-      section: q.subjectName,
-      subject: q.subjectName,
-      difficulty: q.difficulty,
-      marks: q.marks > 0 ? q.marks : exam.positiveMarks,
-      negativeMarks: q.negativeMarks,
-    }));
-    if (!picks.length) return null;
-    const durationMinutes = Math.max(3, Math.ceil(picks.length * 1.5)),
-      totalMarks = picks.reduce((sum, p) => sum + p.marks, 0);
-    const paper = await tx.dailyExam.create({
+    if (saved) return saved.id;
+    const original = await tx.dailyExam.findUniqueOrThrow({
+      where: { id: sourceId },
+      include: {
+        attempt: {
+          select: {
+            answers: {
+              where: { status: "INCORRECT" },
+              select: { questionId: true },
+            },
+          },
+        },
+      },
+    });
+    const wrong = new Set(original.attempt?.answers.map((a) => a.questionId));
+    const ids = focusQuestionIds(kind, original.questionIds, wrong);
+    if (!ids.length) return null;
+    const contents = await frozenQuestions(original, tx);
+    const byId = new Map(contents.map((q) => [q.id, q]));
+    const snapshot = featureObject(original.configSnapshot);
+    const weights = new Map(
+      (Array.isArray(snapshot.paper) ? snapshot.paper : [])
+        .map(featureObject)
+        .map((q) => [q.questionId, q]),
+    );
+    const links = await tx.questionExam.findMany({
+      where: { examId: exam.examId, questionId: { in: ids } },
+      select: { questionId: true, marks: true, negativeMarks: true },
+    });
+    const byWeight = new Map(links.map((q) => [q.questionId, q]));
+    const paper = ids.map((questionId) => {
+      const weight = weights.get(questionId),
+        link = byWeight.get(questionId);
+      return {
+        questionId,
+        section: String(weight?.section ?? byId.get(questionId)!.subject.name),
+        marks:
+          Number(weight?.marks) > 0
+            ? Number(weight!.marks)
+            : Number(link?.marks ?? 4),
+        negativeMarks: Number(
+          weight?.negativeMarks ?? link?.negativeMarks ?? 1,
+        ),
+      };
+    });
+    const day = todayDate(),
+      lowest = await tx.dailyExam.aggregate({
+        where: { ...base, scheduledDate: day },
+        _min: { slot: true },
+      });
+    const durationMinutes = focusMinutes(
+      ids.length,
+      original.questionIds.length,
+      original.durationMinutes,
+    );
+    const totalMarks = paper.reduce((sum, q) => sum + q.marks, 0);
+    const created = await tx.dailyExam.create({
       data: {
         ...base,
         scheduledDate: day,
-        title: titles[kind] + " · " + (exam.shortName || exam.name),
-        questionIds: picks.map((p) => p.questionId),
-        totalMarks,
-        negativeMarks: picks.reduce((sum, p) => sum + p.negativeMarks, 0),
+        slot: Math.min(-12, lowest._min.slot ?? 0) - 1,
+        title: titles[kind] + " · " + original.title,
+        questionIds: ids,
         durationMinutes,
+        totalMarks,
+        negativeMarks: paper.reduce((sum, q) => sum + q.negativeMarks, 0),
         configSnapshot: {
           mode: "CUSTOM_TEST",
           trainingKind: kind,
-          officialTotal: picks.length,
-          officialMarks: totalMarks,
-          officialDurationMinutes: durationMinutes,
-          durationMinutes,
+          sourcePaperId: sourceId,
+          officialTotal: ids.length,
           level: exam.level,
           examCode: exam.code,
-          positiveMarks: exam.positiveMarks,
-          negativeMarks: exam.negativeMarks,
-          paper: picks,
+          officialMarks: totalMarks,
+          officialDurationMinutes: durationMinutes,
+          paper,
           sectionCoverage: [],
         },
+        frozenPaper: { create: { questions: ids.map((id) => byId.get(id)!) } },
       },
       select: { id: true },
     });
-    return paper.id;
+    return created.id;
   });
 }

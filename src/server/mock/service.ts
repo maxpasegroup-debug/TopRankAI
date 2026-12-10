@@ -1,3 +1,7 @@
+import { activityPrices } from "@/shared/activity-prices";
+import { mockMonthlyActive } from "@/shared/daily-workload";
+import { chargeActivity, lockAccount } from "@/server/platform/training-wallet";
+import { TrainingAllowanceError } from "@/server/platform/ai-quota";
 import { Prisma } from "@/generated/prisma/client";
 import type { AuthUser } from "@/server/auth/session";
 import { prisma } from "@/server/db";
@@ -119,7 +123,8 @@ export async function listStudentMocks(user: AuthUser) {
    for (const a of history) { const finalized = await finalize(tx, a, new Date()); const snap = snapshotOf(finalized);
      attempts.push({ id: a.id, mockId: a.mockExamId, title: snap.title, status: finalized.status, startedAt: a.startedAt.toISOString(),
        result: finalized.result ? publicResult(finalized.result as unknown as Result) : null }); }
-   return { ownerId: user.id, mocks: mocks.map((m) => { const b = blueprintOf(m); return { id: m.id, title: m.title, durationSeconds: m.durationSeconds,
+   const subscription = await tx.subscription.findUnique({ where: { userId: user.id } });
+   return { ownerId: user.id, startCost: mockMonthlyActive(subscription) ? activityPrices.exam : 0, mocks: mocks.map((m) => { const b = blueprintOf(m); return { id: m.id, title: m.title, durationSeconds: m.durationSeconds,
      maxAttempts: m.maxAttempts, revealPolicy: m.revealPolicy, sections: b.sections.map(({ title, questionCount, marks, negativeMarks, unansweredMarks }) => ({ title, questionCount, marks, negativeMarks, unansweredMarks })) }; }), attempts };
  });
 }
@@ -127,6 +132,7 @@ export async function mutateMock(user: AuthUser, raw: z.infer<typeof mockMutatio
  assertStudent(user); const input = mockMutationSchema.parse(raw);
  return atomic(async (tx) => {
    if (input.action === "start") {
+     await lockAccount(tx, user.id);
      const previous = await tx.mockAttempt.findUnique({ where: { userId_requestKey: { userId: user.id, requestKey: input.requestKey } }, include: includeAnswers });
      if (previous) { if (previous.mockExamId !== input.mockId) throw new ConflictApiError("Request key already used");
        return attemptDto(await finalize(tx, previous, new Date())); }
@@ -140,10 +146,18 @@ export async function mutateMock(user: AuthUser, raw: z.infer<typeof mockMutatio
      const count = await tx.mockAttempt.count({ where: { userId: user.id, mockExamId: mock.id } });
      if (count >= mock.maxAttempts) { if (expired) return attemptDto(expired); throw new ValidationApiError("Attempt limit reached"); }
      await requireMockReview(tx, mock);
+     const subscription = await tx.subscription.findUnique({ where: { userId: user.id } });
+     if (!mockMonthlyActive(subscription) && (await tx.examAttempt.count({ where: { userId: user.id } }) || await tx.mockAttempt.count({ where: { userId: user.id } }))) {
+       throw new ValidationApiError("Your introductory mock has been used. Choose a subscription to start another exam.");
+     }
      const snapshot = await freeze(tx, blueprintOf(mock)); const startedAt = new Date();
      const attempt = await tx.mockAttempt.create({ data: { userId: user.id, mockExamId: mock.id, requestKey: input.requestKey,
        startedAt, deadline: new Date(startedAt.getTime() + mock.durationSeconds * 1000), snapshot: snapshot as unknown as Prisma.InputJsonValue,
        answers: { create: snapshot.questions.map((_, position) => ({ position, answer: {} })) } }, include: includeAnswers });
+     if (mockMonthlyActive(subscription)) {
+       try { await chargeActivity(tx, user.id, "mock/" + attempt.id, activityPrices.exam); }
+       catch (error) { if (error instanceof TrainingAllowanceError) throw new ValidationApiError(error.message); throw error; }
+     }
      return attemptDto(attempt);
    }
    const attempt = await ownerAttempt(tx, user, input.attemptId); const now = new Date();

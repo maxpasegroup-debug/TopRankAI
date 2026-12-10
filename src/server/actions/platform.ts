@@ -106,6 +106,7 @@ export async function submitExamAttempt(attemptId: string, answers: unknown, rev
   if (!parsed.success) return { ok: false as const, message: "The submitted answers were not valid. Please reload the paper." };
   try {
     const result = await submitDailyExam(user.id, attemptId, parsed.data, revision);
+    revalidatePath("/app", "layout");
     return { ok: true as const, data: { attemptId: result.attemptId } };
   } catch (error) {
     return { ok: false as const, message: error instanceof Error ? error.message : "Could not submit the paper." };

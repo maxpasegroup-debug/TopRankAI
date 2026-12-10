@@ -49,7 +49,7 @@ export function DreamBoard({
                 <dd>{d.level[0] + d.level.slice(1).toLowerCase()}</dd>
                 <dt>Daily papers</dt>
                 <dd>
-                  {d.target?.papersPerDay ??
+                  {d.target?.papersPerDay ?? d.plan?.preferredPapers ??
                     (d.exam.guideOnly ? "Guide only" : "Set a schedule")}
                 </dd>
                 {!!(d.date || d.year) && (

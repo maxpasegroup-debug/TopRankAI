@@ -1,15 +1,18 @@
-import { Distribution, TrendLine } from "@/components/platform/ReportCharts";
-import { getReadiness } from "@/server/platform/insights";
 import Link from "next/link";
+import {
+  PerformanceChart,
+  Distribution,
+} from "@/components/platform/ReportCharts";
+import { GoalPicker } from "@/components/platform/app/StudioLayout";
+import { EVA } from "@/components/eva/eva-companion";
 import { requireStudyUser } from "@/server/platform/study-access";
 import { getDreamBook } from "@/server/platform/studio-dreams";
-import {
-  GoalPicker,
-  StudioHero,
-  EvaInsight,
-} from "@/components/platform/app/StudioLayout";
+import { getReadiness } from "@/server/platform/insights";
+import { localDateKey, addDays } from "@/server/platform/utils";
+import { evolutionSeries } from "@/shared/evolution";
 import { prisma } from "@/server/db";
 export const metadata = { title: "My Evolution" };
+
 export default async function Page({
   searchParams,
 }: {
@@ -17,205 +20,267 @@ export default async function Page({
 }) {
   const user = await requireStudyUser(),
     book = await getDreamBook(user.id),
-    days = Number((await searchParams).period) === 90 ? 90 : 30;
-  const target = book.active?.target;
-  const rows = target
-    ? await prisma.examAttempt.findMany({
-        where: {
-          userId: user.id,
-          examId: target.examId,
-          status: "SUBMITTED",
-          submittedAt: { gte: new Date(Date.now() - days * 86400000) },
-        },
-        orderBy: { submittedAt: "asc" },
-        select: {
-          dailyExamId: true,
-          submittedAt: true,
-          correctCount: true,
-          incorrectCount: true,
-          unansweredCount: true,
-          subjectBreakdown: true,
-          dailyExam: { select: { title: true, configSnapshot: true } },
-        },
-      })
-    : [];
-  const readiness = target ? await getReadiness(user.id, target) : null;
-  const latest = rows.at(-1);
-  function format(d: Date | null) {
-    return d?.toLocaleDateString("en-IN", {
-      day: "numeric",
-      month: "short",
-      timeZone: book.timezone,
-    });
-  }
-  function cohort(row: (typeof rows)[number]) {
-    const data = row.dailyExam.configSnapshot as {
-      paperType?: string;
-      partCode?: string;
-      mode?: string;
-    };
-    return [
-      data?.mode,
-      data?.paperType,
-      data?.partCode,
-      row.correctCount + row.incorrectCount + row.unansweredCount,
-    ].join("|");
-  }
-  const trend = rows
-    .filter(
-      (r) =>
-        latest &&
-        cohort(r) === cohort(latest) &&
-        r.correctCount + r.incorrectCount > 0,
-    )
-    .slice(-10);
+    dream = book.active;
+  const period = (await searchParams).period,
+    days = period === "60" ? 60 : period === "30" ? 30 : 1;
+  const today = localDateKey(new Date(), book.timezone),
+    first = addDays(new Date(today + "T00:00Z"), 1 - days)
+      .toISOString()
+      .slice(0, 10);
+  const exam = dream?.target;
+  const [rows, readiness] = exam
+    ? await Promise.all([
+        prisma.examAttempt.findMany({
+          where: {
+            userId: user.id,
+            examId: exam.examId,
+            status: "SUBMITTED",
+            submittedAt: { gte: addDays(new Date(first + "T00:00Z"), -1) },
+          },
+          orderBy: [{ submittedAt: "asc" }, { id: "asc" }],
+          select: {
+            submittedAt: true,
+            correctCount: true,
+            incorrectCount: true,
+            unansweredCount: true,
+            timeTakenSeconds: true,
+            subjectBreakdown: true,
+            dailyExamId: true,
+          },
+        }),
+        getReadiness(user.id, exam),
+      ])
+    : [[], null];
+  const summary = evolutionSeries(
+    rows,
+    (d) => localDateKey(d, book.timezone),
+    first,
+    today,
+    days === 1,
+  );
   const subjects = new Map<string, { right: number; total: number }>();
-  for (const row of rows)
-    for (const [name, s] of Object.entries(
+  for (const row of rows) {
+    if (
+      !row.submittedAt ||
+      localDateKey(row.submittedAt, book.timezone) < first
+    )
+      continue;
+    for (const [name, data] of Object.entries(
       (row.subjectBreakdown ?? {}) as Record<
         string,
         { correct: number; incorrect: number }
       >,
     )) {
-      const attempted = s.correct + s.incorrect;
-      if (!attempted) continue;
-      const sum = subjects.get(name) ?? { right: 0, total: 0 };
-      subjects.set(name, {
-        right: sum.right + s.correct,
-        total: sum.total + attempted,
-      });
+      const s = subjects.get(name) ?? { right: 0, total: 0 };
+      s.right += data.correct;
+      s.total += data.correct + data.incorrect;
+      if (s.total) subjects.set(name, s);
     }
-  const ordered = [...subjects.entries()].sort(
-    ([, a], [, b]) => b.right / b.total - a.right / a.total,
-  );
+  }
+  const score = readiness?.answered ? readiness.score : null,
+    total = summary.selected.length;
+  const accuracy = summary.answered
+    ? Math.round((100 * summary.right) / summary.answered)
+    : null;
+  const milestones = [
+    {
+      name: "Submit your first paper",
+      done: (readiness?.answered ?? 0) > 0 || total > 0,
+    },
+    { name: "Answer 100 questions", done: (readiness?.answered ?? 0) >= 100 },
+    {
+      name: "Reach 70% practice accuracy",
+      done: (readiness?.accuracy ?? 0) >= 70,
+    },
+    { name: "Build a seven-day streak", done: (readiness?.streak ?? 0) >= 7 },
+    {
+      name: "Complete the mapped syllabus",
+      done: !!readiness?.syllabus.total && readiness.syllabus.percent === 100,
+    },
+  ];
+  const latest = rows
+    .filter(
+      (r) =>
+        r.submittedAt && localDateKey(r.submittedAt, book.timezone) >= first,
+    )
+    .at(-1);
   return (
-    <div className="studio-stack">
-      <StudioHero
-        title="My training"
-        accent="profile"
-        description={
-          book.active?.title ?? "Your practice history and progress."
-        }
-        art="evolution"
-      >
-        <GoalPicker book={book} to="/app/evolution" />
-      </StudioHero>
-      <nav className="studio-tabs" aria-label="Time period">
-        {[30, 90].map((n) => (
+    <div className="studio-stack evolution-page">
+      <header className="evo-hero">
+        <div>
+          <h1>
+            My <em>Training Profile</em>
+          </h1>
+          <p>
+            Your progress in{" "}
+            {dream?.exam.shortName || dream?.exam.name || "exam preparation"}.
+          </p>
+          <GoalPicker book={book} />
+        </div>
+        <img src="/brand/studio-art/evolution.svg" alt="" draggable={false} />
+        <div className="evo-index">
+          <div>
+            <small>Preparation index</small>
+            <strong>{score === null ? "—" : score + "/100"}</strong>
+          </div>
+          <div
+            aria-hidden="true"
+            className="evo-gauge"
+            style={{
+              background:
+                "conic-gradient(#dc7593 " +
+                (score ?? 0) +
+                "%, var(--tp-line) 0)",
+            }}
+          />
+        </div>
+      </header>
+      <nav className="studio-tabs" aria-label="Evolution period">
+        {[
+          [1, "Today"],
+          [30, "Last 30 days"],
+          [60, "Last 60 days"],
+        ].map(([v, l]) => (
           <Link
-            key={n}
-            href={"?period=" + n}
-            aria-current={days === n ? "page" : undefined}
+            href={"?period=" + v}
+            aria-current={v === days ? "page" : undefined}
+            key={v}
           >
-            Last {n} days
+            {l}
           </Link>
         ))}
       </nav>
-      <div className="studio-columns">
-        <section className="studio-panel">
-          <h2>Preparation index</h2>
-          <strong className="report-number">
-            {readiness?.answered
-              ? readiness.score + "/100"
-              : "Awaiting evidence"}
-          </strong>
-          <p>
-            Based on attendance, accuracy, answered questions, syllabus coverage
-            and consistency.
-          </p>
+      <div className="evo-grid">
+        <section className="evo-profile">
+          <div className="evo-avatar">
+            {user.avatarUrl ? (
+              <img src={user.avatarUrl} alt="" />
+            ) : (
+              user.name?.slice(0, 1)
+            )}
+          </div>
+          <h2>{user.name}</h2>
+          <p>{dream?.level.toLowerCase() || "Learner"}</p>
+          <dl>
+            <dt>Dream</dt>
+            <dd>{dream?.title || "Choose a dream"}</dd>
+            <dt>Active exams</dt>
+            <dd>{book.dreams.length}</dd>
+            <dt>Training streak</dt>
+            <dd>{readiness?.streak ?? 0} days</dd>
+            <dt>Papers this period</dt>
+            <dd>{total}</dd>
+          </dl>
         </section>
-        <EvaInsight>
-          {!readiness || readiness.answered < 20
-            ? "I don’t have enough evidence to judge your readiness yet. Complete a timed paper and review your missed answers."
-            : readiness.score < 70
-              ? "You’re not ready yet on the evidence I have. Review missed questions, then take another comparable timed paper."
-              : "Your preparation is on track. Check that you can sustain your accuracy under the full exam timer."}
-        </EvaInsight>
-      </div>
-      <section className="studio-panel">
-        <h2>Practice accuracy</h2>
-        <p>
-          Correct answers as a share of questions attempted in comparable
-          papers.
-        </p>
-        {trend.length >= 2 ? (
-          <TrendLine
-            label="Accuracy (%)"
-            ceiling={100}
-            points={trend.map((r) => ({
-              label: format(r.submittedAt) ?? "Paper",
-              value: Math.round(
-                (100 * r.correctCount) / (r.correctCount + r.incorrectCount),
-              ),
-            }))}
-          />
-        ) : (
+        <section className="studio-panel evo-trend">
+          <h2>Performance evolution</h2>
           <p>
-            {latest
-              ? "Your first result is recorded. Submit another paper of the same format and length to see a trend."
-              : "Submit a paper in this dream to start your private progress record."}
+            {days === 1
+              ? "Combined result after each exam today."
+              : "Combined results for each day you took an exam."}
           </p>
-        )}
-      </section>
-      <div className="studio-columns">
-        <section className="studio-panel">
+          <div className="evo-legend">
+            <span>Accuracy</span>
+            <span>Questions answered</span>
+          </div>
+          <PerformanceChart points={summary.points} />
+        </section>
+        <aside className="evo-insight">
+          <EVA compact state="encouraging" />
+          <h2>EVA Insight</h2>
+          <p>
+            {!readiness || readiness.answered < 20
+              ? "I need more scored answers before I can judge your exam readiness."
+              : readiness.score < 70
+                ? "You’re not ready yet on the evidence I have. Retry the questions you missed and check your progress on a fresh paper."
+                : "Your preparation is on track. Aim to sustain your accuracy across full timed papers."}
+          </p>
+          <Link href="/app/training">Open Training Arena →</Link>
+        </aside>
+        <section className="evo-kpis" aria-label="Training measures">
+          {[
+            ["Accuracy", accuracy === null ? "—" : accuracy + "%"],
+            [
+              "Syllabus covered",
+              readiness?.syllabus.total
+                ? readiness.syllabus.percent + "%"
+                : "—",
+            ],
+            [
+              "Pace",
+              summary.answered
+                ? Math.round(summary.seconds / summary.answered) + " s/answer"
+                : "—",
+            ],
+            ["Active days", summary.activeDays + " / " + days],
+          ].map(([label, val]) => (
+            <div className="studio-panel" key={label}>
+              <small>{label}</small>
+              <strong>{val}</strong>
+            </div>
+          ))}
+        </section>
+        <section className="studio-panel evo-subjects">
           <h2>Subject mastery</h2>
-          {ordered.length ? (
-            ordered.map(([name, s]) => (
-              <div className="report-meter" key={name}>
-                <b>{name}</b>
-                <progress
-                  aria-label={name + " accuracy"}
-                  max={s.total}
-                  value={s.right}
-                />
-                <span>
-                  {s.right}/{s.total} correct
-                </span>
-              </div>
-            ))
+          {subjects.size ? (
+            [...subjects]
+              .sort(([, a], [, b]) => b.right / b.total - a.right / a.total)
+              .map(([name, s], i) => (
+                <div className="evo-subject" key={name}>
+                  <span>{name}</span>
+                  <b>{Math.round((100 * s.right) / s.total)}%</b>
+                  <meter
+                    min={0}
+                    max={s.total}
+                    value={s.right}
+                    aria-label={name}
+                    style={
+                      {
+                        "--bar": ["#258582", "#cd7854", "#8b68be", "#4894c6"][
+                          i % 4
+                        ],
+                      } as React.CSSProperties
+                    }
+                  />
+                </div>
+              ))
           ) : (
-            <p>Subject evidence appears with scored answers.</p>
+            <p>Your first scored answers will appear here.</p>
           )}
         </section>
-        <EvaInsight>
-          {ordered.length
-            ? `For this period, ${ordered[0][0]} is your strongest observed subject. ${ordered.at(-1)![1].right < ordered.at(-1)![1].total ? "Revisit the answers you missed in " + ordered.at(-1)![0] + "." : "Continue practising to build more evidence."}`
-            : "A first result will help me suggest what to practise next."}
-        </EvaInsight>
-      </div>
-      <section className="studio-panel">
-        <h2>Answer breakdown</h2>
-        <Distribution
-          items={[
-            {
-              label: "Correct",
-              value: rows.reduce((n, r) => n + r.correctCount, 0),
-            },
-            {
-              label: "Incorrect",
-              value: rows.reduce((n, r) => n + r.incorrectCount, 0),
-            },
-            {
-              label: "Unanswered",
-              value: rows.reduce((n, r) => n + r.unansweredCount, 0),
-            },
-          ]}
-        />
-      </section>
-      <section className="studio-panel">
-        <h2>Training milestones</h2>
-        {rows.length ? (
-          <>
-            <p>{rows.length} papers submitted during this period.</p>
-            <Link href={"/app/daily/" + latest!.dailyExamId + "/result"}>
-              Latest result · {format(latest!.submittedAt)} →
+        <section className="studio-panel evo-journey">
+          <h2>Progress journey</h2>
+          <Distribution
+            items={[
+              { label: "Correct", value: summary.right },
+              { label: "Incorrect", value: summary.answered - summary.right },
+              { label: "Unanswered", value: summary.skipped },
+            ]}
+          />
+          {latest && (
+            <Link href={"/app/daily/" + latest.dailyExamId + "/result"}>
+              Review latest exam →
             </Link>
-          </>
-        ) : (
-          <Link href="/app/training">Open Training Arena →</Link>
-        )}
-      </section>
+          )}
+        </section>
+        <section className="studio-panel evo-milestones">
+          <h2>Milestones</h2>
+          <p>
+            {milestones.filter((m) => m.done).length} of {milestones.length}{" "}
+            reached
+          </p>
+          <ul>
+            {milestones.map((m) => (
+              <li key={m.name}>
+                <b aria-label={m.done ? "Reached" : "Upcoming"}>
+                  {m.done ? "✓" : "○"}
+                </b>{" "}
+                {m.name}
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
     </div>
   );
 }

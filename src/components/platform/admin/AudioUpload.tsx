@@ -17,15 +17,17 @@ function MediaDrop({ cover, version }: { cover?: boolean; version: number }) {
     return () => URL.revokeObjectURL(url);
   }, [file]);
   return (
-    <div className="ops-media">
-      <label className="ops-drop">
+    <div className="ops-media" data-selected={Boolean(file)}>
+      {src && (cover ? <img alt="Selected recording cover" src={src} /> : <audio controls preload="metadata" src={src} />)}
+      <label className={file ? "ops-change" : "ops-drop"}>
+        {file ? <strong>Change {cover ? "cover" : "audio"}</strong> : <>
         <strong>{cover ? "Cover image" : "Audio recording"}</strong>
-        <small>{file?.name || "Drop a file here or choose a file"}</small>
+        <small>Drop a file here or choose a file</small>
         <span>
           {cover
             ? "JPEG, PNG or WebP · up to 2 MB"
             : "MP3, WAV or OGG · up to 23 MB"}
-        </span>
+        </span></>}
         <input
           type="file"
           name={cover ? "thumbnail" : "file"}
@@ -35,12 +37,7 @@ function MediaDrop({ cover, version }: { cover?: boolean; version: number }) {
           onChange={(e) => setFile(e.target.files?.[0] ?? null)}
         />
       </label>
-      {src &&
-        (cover ? (
-          <img alt="Selected recording cover" src={src} />
-        ) : (
-          <audio controls preload="metadata" src={src} />
-        ))}
+
     </div>
   );
 }

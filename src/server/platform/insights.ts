@@ -12,7 +12,7 @@ export async function getReadiness(userId: string, exam: CandidateExam) {
   const today = todayDate();
   const [attempts, streak, syllabus] = await Promise.all([
     prisma.examAttempt.findMany({
-      where: { userId, examId: exam.examId, status: "SUBMITTED" },
+      where: { userId, examId: exam.examId, status: "SUBMITTED", dailyExam: { slot: { gte: 0 } } },
       orderBy: { submittedAt: "desc" },
       take: 60,
       select: { submittedAt: true, correctCount: true, incorrectCount: true, unansweredCount: true, accuracy: true },

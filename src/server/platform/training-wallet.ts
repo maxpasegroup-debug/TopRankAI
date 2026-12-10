@@ -115,3 +115,22 @@ export async function refundCredit(
     });
   });
 }
+
+/** The caller holds the user row lock and commits the activity in this same transaction. */
+export async function chargeActivity(tx: Prisma.TransactionClient, userId:string, operation:string, cost:number,
+  chat?:{prompt:string;reply:string;examId:string}) {
+  const key = {userId_operation:{userId,operation}};
+  if (await tx.activityCharge.findUnique({where:key})) return;
+  const sub=await tx.subscription.findUnique({where:{userId}}), wallet=balance(sub);
+  const monthly=Math.min(cost,wallet.monthly), remainder=cost-monthly;
+  const earned=remainder ? await rewardsWallet(userId,tx) : null;
+  if (!sub || !wallet.current || wallet.extra+(earned?.available??0)<remainder)
+    throw new TrainingAllowanceError("You need "+cost+" available credits for this activity. Open AI Wallet to top up.");
+  let needed=remainder;
+  for(const award of (earned?.rows??[]).filter(r=>r.available>0).sort((a,b)=>+a.end-+b.end)){
+    const amount=Math.min(needed,award.available); if (!amount) break;
+    await tx.rewardUse.create({data:{userId,chargeId:award.id,operation:randomUUID(),amount}}); needed-=amount;
+  }
+  await tx.subscription.update({where:{userId},data:{features:{...featureObject(sub.features),monthlyCredits:wallet.monthly-monthly,extraCredits:wallet.extra-needed}}});
+  await tx.activityCharge.create({data:{userId,operation,cost,...chat}});
+}

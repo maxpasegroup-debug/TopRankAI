@@ -177,8 +177,7 @@ export function DreamEditor({
                 />
               </label>
             </div>
-            {!exam.guideOnly ? (
-              <div className="studio-pair">
+            <div className="studio-pair">
                 <StudioSelect
                   label="Papers per day"
                   value={String(papers)}
@@ -188,20 +187,16 @@ export function DreamEditor({
                   }))}
                   onChange={(v) => setPapers(Number(v))}
                 />
-                <label>
+                {!exam.guideOnly && <label>
                   First paper · IST
                   <input
                     type="time"
                     value={start}
                     onChange={(e) => setStart(e.target.value)}
                   />
-                </label>
+                </label>}
               </div>
-            ) : (
-              <p>
-                This exam has a preparation guide. Daily papers are unavailable.
-              </p>
-            )}
+              {exam.guideOnly && <p>We’ll save your preferred paper count. The exam guide is available now, and practice starts when its question bank is published.</p>}
           </>
         )}
         {current === "Exam papers" && (

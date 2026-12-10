@@ -193,7 +193,7 @@ export function DreamDialog({
           date={dream?.date || ""}
           initial={dream?.plan || defaultPlan()}
           paperCodes={dream?.target?.parts.map((p) => p.code) || []}
-          count={dream?.target?.papersPerDay ?? Math.min(2, cap)}
+          count={dream?.target?.papersPerDay ?? dream?.plan?.preferredPapers ?? 1}
           startMinutes={dream?.target?.dailyStartMinutes ?? 480}
           cap={cap}
           paid={paid}
@@ -224,7 +224,7 @@ export function DreamActionLink({
   const query = new URL(href, "https://local.invalid").searchParams;
   const initial: DreamAction = query.has("plan")
     ? { mode: "plan", code: query.get("plan") || "" }
-    : { mode: "add" };
+    : query.has("edit") ? {mode:"edit",code:query.get("edit") || ""} : { mode: "add" };
   return (
     <>
       <Link

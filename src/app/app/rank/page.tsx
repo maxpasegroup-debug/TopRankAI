@@ -1,3 +1,4 @@
+import {SundayStart} from "@/components/platform/app/SundayStart";
 import { prisma } from "@/server/db";
 import { offsetDay } from "@/shared/brain-games";
 import { requireStudyUser } from "@/server/platform/study-access";
@@ -38,6 +39,7 @@ export default async function Page() {
         })
       : null;
   const change = board.rank && previousRank ? previousRank - board.rank : null;
+  const unlocked=window.open && await prisma.activityCharge.count({where:{userId:user.id,operation:"sunday/"+window.next}});
   const items = (paper?.questions ?? []) as unknown as MarkedWeeklyQuestion[];
   const date = (day: string) =>
     new Date(day + "T12:00:00Z").toLocaleDateString("en-IN", {
@@ -102,7 +104,7 @@ export default async function Page() {
             <strong>
               Submitted · {board.score} / {items.length}
             </strong>
-          ) : (
+          ) : !unlocked ? <SundayStart day={window.next}/> : (
             <SundayExam
               day={window.next}
               questions={items.map(({ id, text, choices }) => ({

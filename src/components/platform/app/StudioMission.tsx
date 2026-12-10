@@ -52,6 +52,7 @@ export function SessionAction({
     return (
       <form action={startFocusedSession}>
         <input type="hidden" name="code" value={code} />
+        <input type="hidden" name="sourceId" value={session.sourceId} />
         <input type="hidden" name="kind" value={session.kind} />
         <button className="tp-btn">
           {label ??
@@ -126,6 +127,7 @@ export function PlanNeeded({ book }: { book: Book }) {
             ? "Choose your daily training time and number of papers."
             : "Choose the exam you want to train for."}
       </p>
+      {d?.exam.guideOnly && <Link className="studio-action" href={"/app/dream-book?edit="+d.code}>Change preferred papers per day</Link>}
       <StudioLink
         href={
           !d
@@ -145,16 +147,18 @@ export function PlanNeeded({ book }: { book: Book }) {
   );
 }
 export async function StudioMission({
+  sourceId,
   book,
   userId,
 }: {
   book: Book;
   userId: string;
+  sourceId?: string;
 }) {
   const d = book.active;
   if (!d?.target || !d.plan) return <PlanNeeded book={book} />;
   const [sessions, syllabus] = await Promise.all([
-    getTrainingSessions(userId, d.target),
+    getTrainingSessions(userId, d.target, sourceId),
     getSyllabusCompletion(userId, d.target.examId),
   ]);
   const weekday =
@@ -179,6 +183,7 @@ export async function StudioMission({
             </p>
           </div>
           <div className="arena-plan">
+            <Link className="studio-action" href={"/app/dream-book?edit=" + d.code}>Change papers per day</Link>
             <small>Syllabus progress</small>
             <progress
               max="100"
@@ -193,13 +198,13 @@ export async function StudioMission({
       <EvaInsight>
         {weakness?.status === "Ready"
           ? weakness.detail +
-            " Work through the focused paper, then retry your previous mistakes in the revision exam."
+            " Use Revision Exam when you want to repeat the full paper."
           : sessions[2].status === "Completed"
             ? "You’ve finished today’s revision. Open the result to compare your answers and explanations."
-            : book.startingPoint ? startingAdvice[book.startingPoint] : "Start with the daily exam. I’ll use the answers you miss or skip to prepare your next two sessions."}
+            : book.startingPoint ? startingAdvice[book.startingPoint] : "Start with the daily exam. I’ll review your answers before opening follow-up training."}
       </EvaInsight>
       <div className="studio-links">
-        <Link href="/app/learn">Study the syllabus</Link>
+        <Link href="/app/syllabus">Study the syllabus</Link>
         <Link href={"/app/dream-book?plan=" + d.code}>Edit Top Rank Plan</Link>
       </div>
     </>

@@ -14,8 +14,7 @@ export function SundayExam({
   day: string;
   questions: WeeklyQuestion[];
 }) {
-  const [started, setStarted] = useState(false),
-    [index, setIndex] = useState(0),
+  const [index, setIndex] = useState(0),
     [answers, setAnswers] = useState<Record<string, string>>({}),
     [elapsed, tick] = useState(0);
   const [message, setMessage] = useState(""),
@@ -30,7 +29,6 @@ export function SundayExam({
       [q],
     );
   useEffect(() => {
-    if (!started) return;
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
       tick(plan.total);
       return;
@@ -44,19 +42,13 @@ export function SundayExam({
     }
     frame = requestAnimationFrame(advance);
     return () => cancelAnimationFrame(frame);
-  }, [started, plan]);
+  }, [plan]);
   const reveal = questionRevealFrame(plan, elapsed);
   function move(i: number) {
     tick(0);
     setIndex(i);
     setMessage("");
   }
-  if (!started)
-    return (
-      <button className="tp-btn" onClick={() => setStarted(true)}>
-        Start Sunday exam
-      </button>
-    );
   return (
     <div className="studio-stack">
       <div className="tp-row tp-gap-12">

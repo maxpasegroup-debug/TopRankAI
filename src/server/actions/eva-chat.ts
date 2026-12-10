@@ -1,0 +1,203 @@
+"use server";
+import { z } from "zod";
+import { revalidatePath } from "next/cache";
+import { requireStudyUser } from "@/server/platform/study-access";
+import { getReadiness } from "@/server/platform/insights";
+import { getDreamBook } from "@/server/platform/studio-dreams";
+import {
+  chargeActivity,
+  lockAccount,
+  balance,
+} from "@/server/platform/training-wallet";
+import { rewardsWallet } from "@/server/platform/studio-rewards";
+import { generateStructured } from "@/server/ai/gemini";
+import { prisma } from "@/server/db";
+export async function askEva(input: {
+  question: string;
+  examId: string;
+  requestId: string;
+}) {
+  const parsed = z
+    .object({
+      question: z.string().trim().min(2).max(1000),
+      examId: z.string().max(160),
+      requestId: z.uuid(),
+    })
+    .safeParse(input);
+  if (!parsed.success)
+    return { error: "Enter a question of 2–1,000 characters." };
+  const user = await requireStudyUser(),
+    dream = (await getDreamBook(user.id)).active;
+  const examId = dream?.exam.id ?? "general";
+  if (examId !== input.examId)
+    return { error: "Your selected exam changed. Reload the conversation." };
+  const operation = "eva/" + parsed.data.requestId,
+    where = { userId_operation: { userId: user.id, operation } };
+  const saved = await prisma.activityCharge.findUnique({ where });
+  if (saved?.reply) return { reply: saved.reply };
+  const [sub, earned, history, ready, last] = await Promise.all([
+    prisma.subscription.findUnique({ where: { userId: user.id } }),
+    rewardsWallet(user.id),
+    prisma.activityCharge.findMany({
+      where: { userId: user.id, examId, prompt: { not: null } },
+      orderBy: { createdAt: "desc" },
+      take: 4,
+      select: { prompt: true, reply: true },
+    }),
+    dream?.target ? getReadiness(user.id, dream.target) : null,
+    dream?.target
+      ? prisma.examAttempt.findFirst({
+          where: {
+            userId: user.id,
+            examId,
+            status: "SUBMITTED",
+            dailyExam: { slot: { gte: 0 } },
+          },
+          orderBy: { submittedAt: "desc" },
+          select: {
+            correctCount: true,
+            incorrectCount: true,
+            unansweredCount: true,
+            subjectBreakdown: true,
+          },
+        })
+      : null,
+  ]);
+  const wallet = balance(sub);
+  if (wallet.monthly + wallet.extra + earned.available < 1)
+    return {
+      error: "You need 1 credit for an EVA reply. Top up in AI Wallet.",
+    };
+  const question = parsed.data.question,
+    name = dream?.exam.shortName || dream?.exam.name || "your exam";
+  const evidence = {
+    exam: name,
+    answered: ready?.answered ?? 0,
+    accuracy: ready ? Math.round(ready.accuracy) : null,
+    preparationIndex: ready?.score ?? null,
+    syllabusPercent: ready?.syllabus.percent ?? null,
+    lastExam: last,
+  };
+  let reply = "";
+  const guided = [
+    "Where do I currently stand?",
+    "Am I ready to pass?",
+    "What should I revise next?",
+    "How did my last exam go?",
+  ];
+  if (guided.includes(question)) {
+    if (!last)
+      reply =
+        "I don’t have a submitted " +
+        name +
+        " paper to assess yet. " +
+        (dream?.exam.guideOnly
+          ? "Your saved goal currently has a preparation guide; choose a practice-enabled exam to start building evidence."
+          : "Take your daily exam in Training Arena. I’ll use your accuracy and missed questions to recommend the next step.");
+    else if (question === guided[3])
+      reply =
+        "On your latest " +
+        name +
+        " paper, you answered " +
+        last.correctCount +
+        " correctly, missed " +
+        last.incorrectCount +
+        " and left " +
+        last.unansweredCount +
+        " unanswered. " +
+        (last.incorrectCount
+          ? "Start Weakness Training to retry the missed questions."
+          : "Open Revision Exam to practise the entire paper again.");
+    else if (question === guided[2]) {
+      const subjects = Object.entries(
+        (last.subjectBreakdown ?? {}) as Record<
+          string,
+          { incorrect: number; unanswered: number }
+        >,
+      ).sort(
+        ([, a], [, b]) =>
+          b.incorrect - a.incorrect || b.unanswered - a.unanswered,
+      );
+      reply =
+        subjects.length &&
+        (subjects[0][1].incorrect || subjects[0][1].unanswered)
+          ? "Start with " +
+            subjects[0][0] +
+            ". In your last paper you missed " +
+            subjects[0][1].incorrect +
+            " and skipped " +
+            subjects[0][1].unanswered +
+            " in that subject. Review those explanations, then retake the paper."
+          : "Your latest paper shows no specific weak subject. Take a fresh timed paper to check consistency.";
+    } else
+      reply =
+        (ready?.answered ?? 0) < 20
+          ? "I need more scored answers before I can judge your readiness for " +
+            name +
+            ". You have " +
+            (ready?.answered ?? 0) +
+            " attempted answers so far. Take another timed paper, then ask me again."
+          : "Your preparation index for " +
+            name +
+            " is " +
+            ready!.score +
+            "/100. Your accuracy is " +
+            Math.round(ready!.accuracy) +
+            "% across " +
+            ready!.answered +
+            " answered questions. " +
+            (ready!.score < 70
+              ? "You’re not ready yet on this evidence. Review the errors in your last paper before the next timed attempt."
+              : "You’re on track. A passing result still depends on the official cutoff and your performance on exam day.");
+  } else {
+    const result = await generateStructured({
+      operation: "eva_mentor_chat",
+      userId: user.id,
+      examId: dream?.target?.examId,
+      system:
+        "You are EVA, the learner’s exam preparation mentor. Respond conversationally to the latest question. Ground personalised advice in the supplied evidence. Make no promises about passing or rank. If evidence is missing, say so. Do not invent results. Keep replies concise and use plain text.",
+      prompt: JSON.stringify({
+        evidence,
+        conversation: history.reverse(),
+        question,
+      }),
+      schema: z.object({ reply: z.string().trim().min(3).max(2600) }),
+      responseSchema: {
+        type: "object",
+        properties: { reply: { type: "string" } },
+        required: ["reply"],
+      },
+      maxOutputTokens: 750,
+      timeoutMs: 14000,
+      attempts: 1,
+    });
+    if (!result.ok)
+      return {
+        error:
+          "EVA couldn’t answer right now. No credits were used. Try a suggested question or try again shortly.",
+      };
+    reply = result.data.reply;
+  }
+  try {
+    const final = await prisma.$transaction(async (tx) => {
+      await lockAccount(tx, user.id);
+      const previous = await tx.activityCharge.findUnique({ where });
+      if (previous?.reply) return previous.reply;
+      await chargeActivity(tx, user.id, operation, 1, {
+        prompt: question,
+        reply,
+        examId,
+      });
+      return reply;
+    });
+    revalidatePath("/app", "layout");
+    return { reply: final };
+  } catch (error) {
+    return {
+      error:
+        error instanceof Error
+          ? error.message
+          : "Your reply could not be saved.",
+    };
+  }
+}

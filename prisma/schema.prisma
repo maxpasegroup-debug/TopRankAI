@@ -160,6 +160,7 @@ enum SubscriptionStatus {
 }
 
 model User {
+  activityCharges ActivityCharge[]
   weeklyEntries WeeklyRankEntry[]
   dreams StudyDream[]
   brainSessions BrainSession[]
@@ -1124,10 +1125,17 @@ model DailyExam {
   user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   exam    Exam        @relation(fields: [examId], references: [id], onDelete: Cascade)
   attempt ExamAttempt?
+  frozenPaper ExamPaperSnapshot?
 
   @@unique([userId, examId, scheduledDate, slot])
   @@index([userId, scheduledDate, status])
   @@index([examId, scheduledDate])
+}
+
+model ExamPaperSnapshot {
+  dailyExamId String @id
+  questions Json
+  dailyExam DailyExam @relation(fields: [dailyExamId], references: [id], onDelete: Cascade)
 }
 
 model ExamAttempt {
@@ -1604,4 +1612,17 @@ model PasswordChangeNotice {
   createdAt DateTime @default(now())
   retryAt DateTime @default(now())
   @@index([retryAt])
+}
+
+model ActivityCharge {
+  userId String
+  operation String
+  cost Int
+  createdAt DateTime @default(now())
+  prompt String?
+  reply String?
+  examId String?
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  @@id([userId, operation])
+  @@index([userId, examId, createdAt])
 }

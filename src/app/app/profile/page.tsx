@@ -78,7 +78,6 @@ export default async function ProfilePage() {
             </div>
             <div className="tp-row tp-gap-8 tp-mt-16 tp-wrap">
               <Link className="tp-btn tp-btn-ghost tp-btn-sm" href="/app/settings/privacy">Privacy notice</Link>
-              <Link className="tp-btn tp-btn-ghost tp-btn-sm" href="/app/settings/data">Manage my data</Link>
             </div>
           </section>
 

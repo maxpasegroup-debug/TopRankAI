@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   db: {
     examAttempt: { findFirst: vi.fn(), updateMany: vi.fn(), update: vi.fn() },
     question: { findMany: vi.fn() },
+    examPaperSnapshot: {findUnique: vi.fn(), upsert: vi.fn()},
     questionExam: { findMany: vi.fn() },
     syllabusTopic: { findMany: vi.fn() },
     userAnswer: { deleteMany: vi.fn(), createMany: vi.fn() },
@@ -57,6 +58,7 @@ beforeEach(() => {
     id: "question", type: "SINGLE_CHOICE", subject: { id: "subject", name: "Physics" }, topic: { id: "topic", title: "Topic" },
     options: [{ id: "right", isCorrect: true }, { id: "wrong", isCorrect: false }],
   }]);
+  mocks.db.examPaperSnapshot.upsert.mockImplementation(async ({create}) => create);
   mocks.db.questionExam.findMany.mockResolvedValue([{ questionId: "question", marks: 4, negativeMarks: 1 }]);
   mocks.db.syllabusTopic.findMany.mockResolvedValue([]);
   mocks.db.dailyGoal.findMany.mockResolvedValue([]);

@@ -3,7 +3,7 @@ import { Prisma } from "@/generated/prisma/client";
 import type { AuthUser } from "@/server/auth/session";
 import { ConflictApiError, AuthorizationApiError, ValidationApiError } from "@/server/api/errors";
 import { calculateResult, type Snapshot } from "@/server/mock/engine";
-const db = vi.hoisted(() => ({ $transaction: vi.fn(), paidResource: { findUnique: vi.fn() }, studentProfile: { findUnique: vi.fn() },
+const db = vi.hoisted(() => ({ $transaction: vi.fn(), $queryRaw: vi.fn(), subscription: { findUnique: vi.fn() }, examAttempt: { count: vi.fn() }, paidResource: { findUnique: vi.fn() }, studentProfile: { findUnique: vi.fn() },
  mockExam: { findFirst: vi.fn(), findUnique: vi.fn(), findMany: vi.fn(), create: vi.fn(), updateMany: vi.fn() },
  mockAttempt: { findFirst: vi.fn(), findUnique: vi.fn(), findMany: vi.fn(), count: vi.fn(), create: vi.fn(), updateMany: vi.fn() },
  mockAnswer: { updateMany: vi.fn(), update: vi.fn() }, exam: { findFirst: vi.fn(), findUnique: vi.fn(), findMany: vi.fn() },
@@ -30,6 +30,7 @@ let attempt: ReturnType<typeof record>;
 afterEach(() => vi.useRealTimers());
 beforeEach(() => {
  vi.resetAllMocks(); vi.useFakeTimers(); vi.setSystemTime(now); attempt = record();
+ db.subscription.findUnique.mockResolvedValue(null); db.examAttempt.count.mockResolvedValue(0);
  db.missionTask.aggregate.mockResolvedValue({ _sum: { minutes: 0 } });
  db.contentEditorialRecord.findMany.mockResolvedValue([]);
  db.contentEditorialRecord.findUnique.mockResolvedValue({ authorId: "author", reviewerId: "reviewer", revision: 0, reviewedRevision: 0,
@@ -56,6 +57,9 @@ describe("timed mock lifecycle (mocked database only)", () => {
    expect(db.mockAttempt.create.mock.calls[0][0].data.snapshot.questions[0].numericalAnswer).toBe("998.75");
    expect(JSON.stringify(value)).not.toContain("998.75"); expect(JSON.stringify(value)).not.toContain("numericalAnswer");
    expect(db.mockAttempt.create.mock.calls[0][0].data.answers.create).toEqual([{ position: 0, answer: {} }]);
+ });
+ it("requires a subscription for a new mock when the learner used their free paper in Training Arena",async()=>{
+   db.examAttempt.count.mockResolvedValue(1);await expect(mutateMock(user,startInput)).rejects.toThrow("introductory mock");expect(db.mockAttempt.create).not.toHaveBeenCalled();
  });
  it("replays the same start without inserting a second attempt", async () => { db.mockAttempt.findUnique.mockResolvedValue(attempt); await mutateMock(user, startInput); expect(db.mockAttempt.create).not.toHaveBeenCalled(); });
  it("rejects reuse of a start key for a different mock", async () => { db.mockAttempt.findUnique.mockResolvedValue({ ...attempt, mockExamId: "other" }); await expect(mutateMock(user, startInput)).rejects.toBeInstanceOf(ConflictApiError); });
