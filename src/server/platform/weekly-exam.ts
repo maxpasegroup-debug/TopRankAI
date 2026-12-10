@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { prisma } from "@/server/db";
 import { sundayWindow, type MarkedWeeklyQuestion } from "@/shared/sunday-exam";
+export class WeeklyPaperUnavailable extends Error {}
 export const prepareSunday = cache(async (day: string) => {
   const existing = await prisma.weeklyRankPaper.findUnique({ where: { day } });
   if (existing) return existing;
@@ -16,7 +17,7 @@ export const prepareSunday = cache(async (day: string) => {
       ORDER BY lower(trim(q.text)),q.id
     ) SELECT id FROM pool ORDER BY (subject ~* 'aptitude|reasoning|general knowledge|english|numerical|quantitative') DESC, md5(id || ${day}) LIMIT 15`;
   if (!ids.length)
-    throw new Error("No reviewed questions available for the Sunday exam.");
+    throw new WeeklyPaperUnavailable("No reviewed questions available for the Sunday exam.");
   const bank = await prisma.question.findMany({
     where: {
       id: { in: ids.map((q) => q.id) },
@@ -48,7 +49,7 @@ export const prepareSunday = cache(async (day: string) => {
     ];
   });
   if (!questions.length)
-    throw new Error("The reviewed question bank changed. Try again.");
+    throw new WeeklyPaperUnavailable("The reviewed question bank changed. Try again.");
   await prisma.weeklyRankPaper.createMany({
     data: [{ day, questions }],
     skipDuplicates: true,
@@ -86,3 +87,5 @@ export async function dashboardRank(userId: string) {
   const { rank, participants } = await weeklyBoard(day, userId);
   return rank ? [{ rank, participants, title: "the Sunday exam" }] : [];
 }
+
+export async function availableWeeklyPaper(day:string){try{return await prepareSunday(day)}catch(error){if(error instanceof WeeklyPaperUnavailable)return null;throw error}}

@@ -1,3 +1,4 @@
+import { detectImageType, AVATAR_MAX_BYTES } from "@/server/storage/image";
 import { getCurrentUser } from "@/server/auth/session";
 import { requireAuthOrigin } from "@/server/auth/request-security";
 import { activeProvider } from "@/server/storage";
@@ -6,7 +7,7 @@ import { uploadToCloudinary } from "@/server/storage/cloudinary";
 import { prisma } from "@/server/db";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-const limit = 24 * 1024 * 1024;
+const limit = 26 * 1024 * 1024;
 export async function POST(req: Request) {
   try {
     requireAuthOrigin(req);
@@ -66,6 +67,11 @@ export async function POST(req: Request) {
       { message: "Choose a valid MP3, WAV or OGG recording." },
       { status: 400 },
     );
+  const cover = data.get("thumbnail");
+  if (!(cover instanceof File) || !cover.size || cover.size > AVATAR_MAX_BYTES) return Response.json({message:"Choose a cover image up to 2 MB."},{status:400});
+  const coverBytes = new Uint8Array(await cover.arrayBuffer());
+  const type = detectImageType(coverBytes);
+  if (!type) return Response.json({message:"Use a JPEG, PNG or WebP cover."},{status:400});
   const provider = activeProvider();
   if (!provider)
     return Response.json(
@@ -81,10 +87,13 @@ export async function POST(req: Request) {
       provider === "r2"
         ? await uploadToR2({ ...object, folder: "brain-audio" })
         : await uploadToCloudinary({ ...object, audio: true });
+    const image = {bytes:coverBytes,extension:type.extension,contentType:type.mime};
+    const thumbnail = provider==="r2" ? await uploadToR2({...image,folder:"brain-covers"}) : await uploadToCloudinary({...image,cover:true});
     await prisma.studioRecording.create({
       data: {
         ...input.data,
         url: stored.url,
+        thumbnailUrl: thumbnail.url,
         published: data.get("published") === "on",
       },
     });

@@ -86,7 +86,7 @@ export function PreparationDemo({ initialFamily }: { initialFamily?: string }) {
           <h2 id="demo-heading-3" tabIndex={-1}>Give tomorrow a clear focus.</h2>
           <p>Your workspace connects practice, topic study and revision. Here’s an example of a focused study session.</p>
           <ol className="tp-demo-plan"><li><span><Icon name="book" size={18}/></span><div><strong>Revisit the concept</strong><p>{family.study}</p></div><small>LEARN</small></li><li><span><Icon name="pen" size={18}/></span><div><strong>Put it to work</strong><p>{family.review}</p></div><small>PRACTISE</small></li><li><span><Icon name="check" size={18}/></span><div><strong>Track what has improved</strong><p>Update your topic progress as you learn</p></div><small>REFLECT</small></li></ol>
-          <p className="tp-demo-small">Wrong answers from real papers enter your revision queue. Study time and paper attempts are tracked separately.</p>
+          <p className="tp-demo-small">Wrong answers from real papers enter your revision queue. You can budget revision time after each timed paper.</p>
           <Link href={"/register?exam="+family.exams[0][1]} className="tp-btn">Build my real study plan<Icon name="arrow-right" size={17}/></Link>
         </section>
       </div>

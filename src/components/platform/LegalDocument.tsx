@@ -10,7 +10,9 @@ export function LegalDocument({
   introduction,
   sections,
   related,
+  workspace=false,
 }: {
+  workspace?:boolean;
   title: string;
   introduction: string;
   sections: PolicySection[];
@@ -67,7 +69,7 @@ export function LegalDocument({
             <a className="tp-text-link" href={contactEmail(title)}>
               {company.email}
             </a>
-            <Link className="tp-text-link" href="./contact">
+            <Link className="tp-text-link" href={workspace?"/app/settings":"./contact"}>
               Contact and support →
             </Link>
           </div>

@@ -16,7 +16,7 @@ import {
   validCheckoutSignature,
 } from "@/server/platform/razorpay";
 import { handleRazorpayEvent } from "@/server/platform/razorpay-events";
-import { lockAccount } from "@/server/platform/training-wallet";
+import { balance, lockAccount } from "@/server/platform/training-wallet";
 import { revalidatePath } from "next/cache";
 
 type CheckoutResult =
@@ -118,6 +118,7 @@ export async function openRazorpayCheckout(
     });
     const reservation = await prisma.$transaction(async (tx) => {
       await lockAccount(tx, user.id);
+      if(monthly){const sub=await tx.subscription.findUnique({where:{userId:user.id}});if(balance(sub).current && (sub?.plan===product || sub?.plan==="PRO_MONTHLY"))return {error:"Your membership already includes this plan. You can add credits in the wallet."};}
       const recordConsent = (id: string) =>
         tx.auditEvent.create({
           data: {

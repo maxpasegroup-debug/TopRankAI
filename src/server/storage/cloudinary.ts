@@ -52,6 +52,7 @@ export async function uploadToCloudinary(input: {
   contentType: string;
   extension: string;
   audio?: boolean;
+  cover?: boolean;
 }): Promise<CloudinaryUpload> {
   const config = cloudinaryConfig();
   if (!config) throw new Error("Image uploads are temporarily unavailable.");
@@ -59,7 +60,7 @@ export async function uploadToCloudinary(input: {
   const timestamp = String(Math.floor(Date.now() / 1000));
   // Only `folder` and `timestamp` are sent besides the file, key and signature,
   // so only those two are signed. Cloudinary generates the public ID.
-  const params = { folder: input.audio ? "toprank/brain-audio" : FOLDER, timestamp };
+  const params = { folder: input.audio ? "toprank/brain-audio" : input.cover ? "toprank/brain-covers" : FOLDER, timestamp };
   const signature = signCloudinaryParams(params, config.apiSecret);
 
   const body = new FormData();

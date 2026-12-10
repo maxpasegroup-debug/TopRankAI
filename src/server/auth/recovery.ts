@@ -7,6 +7,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { ApiError, ValidationApiError } from "@/server/api/errors";
 import { hashPassword, verifyPassword } from "./password";
 import { createSessionToken, hashSessionToken } from "./session";
+import {deliverPasswordNotices} from "./password-notices";
 import { passwordResetEmail } from "./account-email";
 
 export const RECOVERY_MESSAGE = "If an eligible account exists, recovery instructions will be sent.";
@@ -86,14 +87,15 @@ export async function deliverPasswordRecoveries(limit = 5, config = readRecovery
       await prisma.passwordReset.updateMany({ where: { id: row.id, consumedAt: null }, data: { deliveryState: "FAILED", deliveryLeaseUntil: null } });
     }
   }
+  await deliverPasswordNotices(config).catch(()=>0);
   return { processed: rows.length, accepted };
 }
 
 export async function resetPassword(token: string, password: string) {
-  return prisma.$transaction(async tx => {
+  const change = await prisma.$transaction(async tx => {
     const where = { tokenHash: hashSessionToken(token), consumedAt: null, expiresAt: { gt: new Date() }, deliveryState: "SENT", user: { status: "ACTIVE" as const, role: { in: [...RECOVERABLE_ROLES] }, pinHash: null } };
     const reset = await tx.passwordReset.findFirst({ where, select: {
-      id: true, userId: true, user: { select: { role: true, passwordHash: true } },
+      id: true, userId: true, user: { select: { role: true, email:true, passwordHash: true } },
     } });
     if (reset && await verifyPassword(password, reset.user.passwordHash)) {
       throw new ValidationApiError("Choose a password different from your current password.");
@@ -106,8 +108,12 @@ export async function resetPassword(token: string, password: string) {
     await tx.session.updateMany({ where: { userId: reset.userId, revokedAt: null }, data: { revokedAt: new Date() } });
     await tx.passwordReset.updateMany({ where: { userId: reset.userId, consumedAt: null }, data: { consumedAt: new Date(), deliveryPayload: null } });
     await tx.auditEvent.create({ data: { actorId: reset.userId, action: "PASSWORD_RECOVERED", entity: "User", entityId: reset.userId } });
-    return { reset: true, ...(reset.user.role === "PLATFORM_ADMIN" ? { signInPath: "/login/admin" } : {}) };
+    const notice=await tx.passwordChangeNotice.create({data:{email:reset.user.email},select:{id:true}});
+    return { noticeId:notice.id, reset: true, ...(reset.user.role === "PLATFORM_ADMIN" ? { signInPath: "/login/admin" } : {}) };
   });
+  const {noticeId,...result}=change;
+  try{await deliverPasswordNotices(readRecoveryConfig(),noticeId)}catch{/* Delivery remains queued. */}
+  return result;
 }
 
 export async function clearExpiredRecoveryPayloads(limit = 100) {

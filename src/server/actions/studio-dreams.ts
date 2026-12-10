@@ -95,7 +95,7 @@ export async function saveDream(_: string, form: FormData) {
     (sessionMinutes(plan, exam.dailyTestMinutes) > plan.minutes ||
       plan.subjects.some((s) => !exam.subjectNames.includes(s)))
   )
-    return "Adjust the subjects or daily study time to fit this plan.";
+    return "Adjust the subjects or daily revision time to fit this plan.";
   const editingParts =
     !exam.guideOnly && (editingPlan || form.get("paperChoices") === "yes");
   const selectedParts = editingParts

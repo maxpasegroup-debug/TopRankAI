@@ -1,8 +1,42 @@
-import { ResetLinkRequest } from "@/components/account/ResetLinkRequest";
-
+"use client";
+import { useActionState } from "react";
+import { changeOwnPassword } from "@/server/actions/change-password";
 export function PasswordSettings({ email }: { email: string }) {
-  return <section className="tp-card tp-card-pad tp-stack tp-gap-14">
-    <h2>Reset password</h2>
-    <ResetLinkRequest email={email} />
-  </section>;
+  const [message, action, busy] = useActionState(changeOwnPassword, "");
+  return (
+    <section className="tp-card tp-card-pad tp-stack tp-gap-14">
+      <h2>Change password</h2>
+      <form action={action} className="tp-stack tp-gap-14">
+        <label className="tp-field">
+          New password
+          <input
+            className="tp-input"
+            name="password"
+            type="password"
+            autoComplete="new-password"
+            minLength={8}
+            maxLength={72}
+            required
+          />
+        </label>
+        <label className="tp-field">
+          Confirm new password
+          <input
+            className="tp-input"
+            name="confirm"
+            type="password"
+            autoComplete="new-password"
+            required
+          />
+        </label>
+        <p className="tp-small tp-muted">
+          We’ll notify {email} when you change your password.
+        </p>
+        <button className="tp-btn" disabled={busy}>
+          {busy ? "Saving…" : "Save new password"}
+        </button>
+        {message && <p role="status">{message}</p>}
+      </form>
+    </section>
+  );
 }

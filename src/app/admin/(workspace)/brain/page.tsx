@@ -26,7 +26,7 @@ export default async function Page() {
           {!rows.length && <p>Your first upload will appear here.</p>}
           {rows.map((r) => (
             <article className="ops-entry" key={r.id}>
-              <strong>{r.title}</strong>
+              {r.thumbnailUrl && <img className="ops-cover" alt="" src={r.thumbnailUrl} loading="lazy"/>}<strong>{r.title}</strong>
               <p>
                 {r.topic} · {r.language} · {r.published ? "Published" : "Draft"}
               </p>

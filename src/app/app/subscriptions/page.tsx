@@ -105,8 +105,7 @@ export default async function WalletPage({
           </span>
           <h1>My AI Wallet</h1>
           <p>
-            Choose your monthly training plan or add credits for extra study
-            sessions.
+            {wallet.current ? "Manage your active membership and add credits when you need them." : "Choose a monthly plan for exams and revision."}
           </p>
         </div>
         <div className="wallet-balance">
@@ -118,7 +117,7 @@ export default async function WalletPage({
             {wallet.monthly} monthly · {wallet.extra} top-up ·{" "}
             {rewards.available} earned
             {wallet.current && subscription?.endsAt && (
-              <span>Plan ends {date(subscription.endsAt)}</span>
+              <span>Access through {date(subscription.endsAt)}</span>
             )}
           </small>
         </div>
@@ -126,7 +125,7 @@ export default async function WalletPage({
       <nav className="wallet-actions" aria-label="Wallet actions">
         <a href="#manage-subscription">
           <Icon name="layers" />
-          <span>Manage subscription</span>
+          <span>{wallet.current ? "Membership details" : "View plans"}</span>
           <Icon name="chevron-right" size={16} />
         </a>
         <a href="#top-up">
@@ -140,7 +139,7 @@ export default async function WalletPage({
           <Icon name="chevron-right" size={16} />
         </Link>
       </nav>
-      <div id="manage-subscription" />
+      <section id="manage-subscription" className="studio-panel"><h2>{wallet.current ? current.name+" membership" : "Monthly memberships"}</h2>{wallet.current && subscription?.endsAt && <p>Your current paid period ends on <strong>{date(subscription.endsAt)}</strong>.</p>}</section>
       <TrainingWallet
         initialPlan={
           typeof params.plan === "string" && isTrainingPlan(params.plan)

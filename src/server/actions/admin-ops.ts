@@ -19,74 +19,30 @@ export async function saveMember(_: string, form: FormData) {
   if (!input.success) return "Enter a valid name, email and account status.";
   const { name, email, id, status } = input.data;
   try {
-    const newHash = !id
-      ? await hashPassword(randomBytes(36).toString("base64url"))
-      : null;
+    if (id) return "Learner details are managed by the learner.";
+    const newHash = await hashPassword(randomBytes(36).toString("base64url"));
     const message = await prisma.$transaction(async (tx) => {
-      if (id) {
-        const previous = await tx.user.findUnique({
-          where: { id },
-          select: { email: true, role: true, status: true },
-        });
-        if (!previous || previous.status === "DELETED")
-          return "That account has been removed.";
-        if (
-          previous.role === "PLATFORM_ADMIN" &&
-          (status !== previous.status || email !== previous.email)
-        )
-          return "Use the administrator’s own account recovery to manage sign-in.";
-        const changedEmail = email !== previous.email;
-        await tx.user.update({
-          where: { id },
-          data: {
-            name,
-            email,
-            status,
-            ...(changedEmail ? { emailVerifiedAt: null } : {}),
-          },
-        });
-        if (changedEmail || status !== previous.status) {
-          await tx.session.updateMany({
-            where: { userId: id, revokedAt: null },
-            data: { revokedAt: new Date() },
-          });
-          await tx.passwordReset.updateMany({
-            where: { userId: id, consumedAt: null },
-            data: { consumedAt: new Date(), deliveryPayload: null },
-          });
-        }
-      } else {
-        if (status !== "ACTIVE")
-          return "Create the account as active so its owner can set a password.";
-        const member = await tx.user.create({
-          data: {
-            name,
-            email,
-            status: "ACTIVE",
-            role: "CANDIDATE",
-            passwordHash: newHash!,
-          },
-          select: { id: true },
-        });
-        await tx.auditEvent.create({
-          data: {
-            actorId: admin.id,
-            action: "ADMIN_CREATED_USER",
-            entity: "User",
-            entityId: member.id,
-          },
-        });
-        return "Account created. The learner can choose Forgot your password on sign-in to set their password by email.";
-      }
+      if (status !== "ACTIVE")
+        return "Create the account as active so its owner can set a password.";
+      const member = await tx.user.create({
+        data: {
+          name,
+          email,
+          status: "ACTIVE",
+          role: "CANDIDATE",
+          passwordHash: newHash!,
+        },
+        select: { id: true },
+      });
       await tx.auditEvent.create({
         data: {
           actorId: admin.id,
-          action: "ADMIN_UPDATED_USER",
+          action: "ADMIN_CREATED_USER",
           entity: "User",
-          entityId: id,
+          entityId: member.id,
         },
       });
-      return "User updated.";
+      return "Account created. The learner can choose Forgot your password on sign-in to set their password by email.";
     });
     revalidatePath("/admin", "layout");
     return message;

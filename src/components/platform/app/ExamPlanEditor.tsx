@@ -290,7 +290,7 @@ export function ExamPlanEditor({ groups, initial, currentYear, initialSearch }: 
           <h3 style={{ fontSize: 16, marginBottom: 10 }}>How this affects today</h3>
           <p className="tp-small tp-muted">
             The active exam drives today&apos;s paper. The level sets how many full official papers you sit each day.
-            Study minutes are your own syllabus/revision target per exam, separate from exam time.
+            Budget these minutes for reviewing mistakes after your papers. Each paper keeps its own timer and question count.
             Paper size and marking always follow the official exam configuration.
           </p>
           <div className="tp-note tp-mt-16">

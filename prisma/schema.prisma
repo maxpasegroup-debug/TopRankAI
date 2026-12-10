@@ -163,6 +163,8 @@ model User {
   weeklyEntries WeeklyRankEntry[]
   dreams StudyDream[]
   brainSessions BrainSession[]
+  brainGames BrainGameResult[]
+  brainFreezes BrainFreeze[]
   audioSessions AudioSession[]
   audioPasses AudioPass[]
   invite MemberInvite?
@@ -1500,7 +1502,23 @@ model BrainSession {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   @@id([userId, day])
 }
+model BrainGameResult {
+  userId String
+  day String
+  game String
+  solvedAt DateTime @default(now())
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@id([userId, day, game])
+}
+model BrainFreeze {
+  userId String
+  day String
+  cost Int
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@id([userId, day])
+}
 model StudioRecording {
+  thumbnailUrl String?
   createdAt DateTime @default(now())
   id String @id @default(cuid())
   title String
@@ -1578,4 +1596,12 @@ model RewardUse {
   operation String
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   @@unique([userId, operation, chargeId])
+}
+
+model PasswordChangeNotice {
+  id String @id @default(cuid())
+  email String
+  createdAt DateTime @default(now())
+  retryAt DateTime @default(now())
+  @@index([retryAt])
 }

@@ -4,10 +4,11 @@ import { hashSessionToken } from "@/server/auth/session";
 const mocks = vi.hoisted(() => ({ transaction: vi.fn(), user: vi.fn(), resets: vi.fn(), createReset: vi.fn(), findReset: vi.fn(), findMany: vi.fn(), updateUser: vi.fn(), sessions: vi.fn(), audit: vi.fn(), hash: vi.fn(), compare: vi.fn() }));
 vi.mock("@/server/db", () => ({ prisma: { user: { findFirst: mocks.user }, $transaction: mocks.transaction, passwordReset: { findMany: mocks.findMany, updateMany: mocks.resets } } }));
 vi.mock("@/server/auth/password", () => ({ hashPassword: mocks.hash, verifyPassword: mocks.compare }));
-const tx = { passwordReset: { updateMany: mocks.resets, create: mocks.createReset, findFirst: mocks.findReset }, user: { update: mocks.updateUser }, session: { updateMany: mocks.sessions }, auditEvent: { create: mocks.audit } };
+const tx = { passwordChangeNotice:{create:async()=>({id:"notice"})}, passwordReset: { updateMany: mocks.resets, create: mocks.createReset, findFirst: mocks.findReset }, user: { update: mocks.updateUser }, session: { updateMany: mocks.sessions }, auditEvent: { create: mocks.audit } };
 const config = { key: Buffer.alloc(32, 7), apiKey: "test-only-provider-key", from: "sender@example.com", appUrl: "https://toprank.test" };
 const token = "a".repeat(43);
 const payload = { email: "student@example.com", token };
+vi.mock("@/server/auth/password-notices",()=>({deliverPasswordNotices:vi.fn(async()=>1)}));
 beforeEach(() => { vi.resetAllMocks(); vi.stubEnv("AUTH_RECOVERY_DELIVERY_VERIFIED", "false"); mocks.transaction.mockImplementation(fn => fn(tx)); mocks.resets.mockResolvedValue({ count: 1 }); mocks.hash.mockResolvedValue("test-only-bcrypt-hash"); });
 afterEach(() => vi.unstubAllEnvs());
 describe("password recovery with mocked persistence and transport", () => {

@@ -143,8 +143,7 @@ export default async function PlannerPage() {
               <PlanGenerator code={exam.code} />
             </div>
             <p className="tp-small tp-muted">
-              Built from your recorded weak topics and your {exam.dailyMinutes}-minute daily study target. Sitting papers is
-              tracked separately from syllabus study time.
+              Built from your recorded weak topics and your {exam.dailyMinutes}-minute daily revision target. Each exam keeps its own timer.
             </p>
             {plan.plan ? (
               <div className="tp-note tp-mt-16">

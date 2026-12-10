@@ -174,7 +174,7 @@ export async function StudioMission({
             <h2>{d.exam.shortName || d.exam.name}</h2>
             <p>
               {d.title} · {d.level.toLowerCase()} · {planned.activity}
-              {" · " + d.target.papersPerDay + (d.target.papersPerDay === 1 ? " paper" : " papers") + " each day · " + d.plan.minutes + " study minutes"}
+              {" · " + d.target.papersPerDay + (d.target.papersPerDay === 1 ? " paper" : " papers") + " each day · " + d.plan.minutes + " revision minutes"}
               {planned.subject ? " · " + planned.subject : ""}
             </p>
           </div>

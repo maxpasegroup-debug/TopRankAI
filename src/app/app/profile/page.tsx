@@ -74,11 +74,11 @@ export default async function ProfilePage() {
             <div className="tp-stack tp-gap-8">
               <div className="tp-row-between tp-small"><span className="tp-muted">Consent version</span><span style={{ fontWeight: 600 }}>{profile.accountConsent?.acceptedAt ? formatDate(profile.accountConsent.acceptedAt, { day: "numeric", month: "short", year: "numeric" }) : "—"}</span></div>
               <div className="tp-row-between tp-small"><span className="tp-muted">Subscription</span><span style={{ fontWeight: 600 }}>{monthly ? `${planForCode(profile.subscription?.plan).name} · until ${formatDate(profile.subscription!.endsAt!, { day: "numeric", month: "short", year: "numeric" })}` : expired ? "Expired" : "Free"}</span></div>
-              <div className="tp-row-between tp-small"><span className="tp-muted">Study time</span><span style={{ fontWeight: 600 }}>{profile.dailyStudyMinutes ?? 45} min/day</span></div>
+              <div className="tp-row-between tp-small"><span className="tp-muted">Daily revision target</span><span style={{ fontWeight: 600 }}>{profile.dailyStudyMinutes ?? 45} min/day</span></div>
             </div>
             <div className="tp-row tp-gap-8 tp-mt-16 tp-wrap">
-              <Link className="tp-btn tp-btn-ghost tp-btn-sm" href="/account/privacy">Privacy notice</Link>
-              <Link className="tp-btn tp-btn-ghost tp-btn-sm" href="/account/privacy-requests">Data requests</Link>
+              <Link className="tp-btn tp-btn-ghost tp-btn-sm" href="/app/settings/privacy">Privacy notice</Link>
+              <Link className="tp-btn tp-btn-ghost tp-btn-sm" href="/app/settings/data">Manage my data</Link>
             </div>
           </section>
 

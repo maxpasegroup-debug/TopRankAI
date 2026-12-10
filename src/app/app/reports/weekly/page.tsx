@@ -53,7 +53,7 @@ export default async function WeeklyReportPage() {
         </div>
         <ProUpsell
           title="The weekly report card is part of the paid plans"
-          body="A printable seven-day report built from your submitted papers: accuracy, marks, study time, subject movement and the topics that need another pass, with the previous week beside it."
+          body="A printable seven-day report built from your submitted papers: accuracy, marks, time spent taking papers, subject movement and the topics that need another pass, with the previous week beside it."
           points={["This week compared with last week", "Subject and weak-topic accuracy", "Every paper listed with its score", "Print or save as a PDF"]}
         />
         <div className="tp-note tp-mt-24">
@@ -73,7 +73,7 @@ export default async function WeeklyReportPage() {
     { label: "Accuracy", current: `${current.accuracy.toFixed(1)}%`, previous: `${previous.accuracy.toFixed(1)}%` },
     { label: "Marks", current: `${current.marksObtained} / ${current.marksTotal}`, previous: `${previous.marksObtained} / ${previous.marksTotal}` },
     { label: "Best score", current: `${current.bestScore.toFixed(0)}%`, previous: `${previous.bestScore.toFixed(0)}%` },
-    { label: "Study time", current: `${current.studyMinutes} min`, previous: `${previous.studyMinutes} min` },
+    { label: "Time taking papers", current: `${current.studyMinutes} min`, previous: `${previous.studyMinutes} min` },
     { label: "Negative marks lost", current: String(current.negativeMarks), previous: String(previous.negativeMarks) },
     { label: "Average time per question", current: `${current.averageTimePerQuestion}s`, previous: `${previous.averageTimePerQuestion}s` },
   ];

@@ -17,9 +17,9 @@ export function AudioLibraryHeader() {
   );
 }
 
-type Track = { id: string; title: string; topic:string; language:string; url:string };
+type Track = { id: string; title: string; topic:string; language:string; url:string; thumbnailUrl?:string|null };
 export function AudioLibrary({ tracks = [] }: { tracks?: Track[] } = {}) {
-  if(tracks.length) return <section className="studio-audio-library"><h2>Audio library</h2><ul>{tracks.map(track=><li key={track.id} className="studio-panel"><div><h3>{track.title}</h3><p>{track.topic} · {track.language}</p><audio aria-label={track.title} controls preload="none" src={track.url} style={{width:"100%"}} /></div></li>)}</ul></section>;
+  if(tracks.length) return <section className="studio-audio-library"><h2>Audio library</h2><ul>{tracks.map(track=><li key={track.id} className="studio-panel"><div>{track.thumbnailUrl && <img src={track.thumbnailUrl} alt="" loading="lazy" style={{width:"100%",aspectRatio:"16 / 9",objectFit:"cover",borderRadius:12}}/>}<h3>{track.title}</h3><p>{track.topic} · {track.language}</p><audio aria-label={track.title} controls preload="none" src={track.url} style={{width:"100%"}} /></div></li>)}</ul></section>;
   return (
     <section className="studio-audio-library" aria-labelledby="audio-collections">
       <h2 id="audio-collections">Upcoming collections</h2>

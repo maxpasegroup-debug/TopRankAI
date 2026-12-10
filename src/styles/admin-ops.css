@@ -304,3 +304,103 @@
     grid-template-columns: 1fr;
   }
 }
+
+.tp-admin-workspace .tp-sidebar {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  height: 100dvh;
+  min-height: 0;
+  box-sizing: border-box;
+  overflow: visible;
+  background: var(--tp-surface);
+  border-inline-end: 1px solid var(--tp-line);
+  padding: clamp(10px, 2.4vh, 22px) 14px;
+  display: flex;
+  flex-direction: column;
+}
+.tp-admin-workspace .tp-side-nav {
+  flex: 1;
+  min-height: 0;
+  overflow: visible;
+  align-content: start;
+}
+.tp-admin-workspace .tp-side-link {
+  min-height: 36px;
+  padding-block: clamp(4px, 1vh, 10px);
+}
+.tp-admin-workspace .tp-side-foot {
+  margin-top: auto;
+  border-top: 1px solid var(--tp-line);
+  padding-top: 10px;
+}
+@media (max-width: 900px) {
+  .tp-admin-workspace .tp-sidebar {
+    position: fixed;
+  }
+}
+@media (max-height: 540px) {
+  .tp-admin-workspace .tp-sidebar .tp-pill,
+  .tp-admin-workspace .tp-side-foot > div {
+    display: none;
+  }
+  .tp-admin-workspace .tp-side-nav {
+    display: grid;
+    gap: 1px;
+  }
+  .tp-admin-workspace .tp-sidebar .tp-brand {
+    margin-block: 0;
+  }
+}
+@media (max-height: 350px) {
+  .tp-admin-workspace .tp-side-nav {
+    grid-template-columns: 1fr 1fr;
+  }
+  .tp-admin-workspace .tp-side-link {
+    font-size: 0.76rem;
+  }
+}
+
+.ops-media {
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: 8px;
+}
+.ops-form .ops-drop {
+  position: relative;
+  padding: 16px 12px;
+  border: 1px dashed var(--tp-line-strong);
+  border-radius: 14px;
+  text-align: center;
+  cursor: pointer;
+  overflow: hidden;
+  min-height: 110px;
+  align-content: center;
+  background: var(--tp-surface-2);
+}
+.ops-drop input[type="file"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.ops-drop:is(:focus-within, :hover) {
+  outline: 2px solid var(--tp-brand);
+  outline-offset: 2px;
+}
+.ops-drop span {
+  font-size: 0.72rem;
+}
+.ops-media img,
+.ops-cover {
+  width: 88px;
+  height: 58px;
+  object-fit: cover;
+  border-radius: 9px;
+}
+.ops-media audio {
+  width: 100%;
+}

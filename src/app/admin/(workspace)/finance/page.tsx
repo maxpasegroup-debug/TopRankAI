@@ -1,3 +1,4 @@
+import { TrendLine } from "@/components/platform/ReportCharts";
 import { randomUUID } from "node:crypto";
 import { requireRole } from "@/server/auth/session";
 import { prisma } from "@/server/db";
@@ -49,6 +50,16 @@ export default async function Page({
       orderBy: { incurredOn: "desc" },
     }),
   ]);
+  const payments = await prisma.$queryRaw<
+    { day: string; amount: number }[]
+  >`SELECT to_char(("paidAt" AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Kolkata','YYYY-MM-DD') AS day, sum("amountPaise"-"refundedPaise")::float8 / 100 AS amount FROM "BillingCharge" WHERE "paidAt">=${from} AND "paidAt"<${until} GROUP BY 1 ORDER BY 1`;
+  const series = Array.from({ length: days }, (_, i) => {
+    const key = localDateKey(new Date(+from + i * 86400000));
+    return {
+      label: key.slice(5),
+      value: payments.find((p) => p.day === key)?.amount ?? 0,
+    };
+  });
   return (
     <div className="ops">
       <header>
@@ -75,6 +86,10 @@ export default async function Page({
           }
         />
       </div>
+      <section className="ops-card">
+        <h2>Collections after refunds</h2>
+        <TrendLine points={series} label="Rupees by payment date" />
+      </section>
       <section className="ops-card">
         <h2>
           Transactions <small>{totals.charges}</small>

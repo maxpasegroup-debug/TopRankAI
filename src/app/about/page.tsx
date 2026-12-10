@@ -20,7 +20,7 @@ const method: { icon: IconName; title: string; body: string }[] = [
 const commitments: { icon: IconName; title: string; body: string }[] = [
   { icon: "target", title: "Progress that means something", body: "Your progress comes from the work you complete: papers attempted, answers reviewed and syllabus topics studied." },
   { icon: "shield", title: "Clarity in every score", body: "Your marks are calculated from the answer key and marking rules. AI can help interpret your results; it does not decide your objective score." },
-  { icon: "calendar", title: "Room for your real life", body: "Choose your exams, preparation level and daily study time. Adjust them as your routine and confidence change." },
+  { icon: "calendar", title: "Room for your real life", body: "Choose your exams, preparation level and daily revision time. Adjust them as your routine and confidence change." },
   { icon: "layers", title: "Context behind the content", body: "Reviewed questions, explanations and syllabus sources help you understand what you are learning. Our support channels give you a way to flag a correction." },
 ];
 

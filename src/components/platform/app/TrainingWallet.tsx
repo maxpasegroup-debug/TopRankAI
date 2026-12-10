@@ -1,4 +1,5 @@
 "use client";
+import {confirmAction} from "@/components/platform/AppToaster";
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -66,6 +67,8 @@ export function TrainingWallet({
       ? unpaid
       : null;
   const hasMandate = order?.kind === "plan" && !!activeMandate;
+  const upgrade = order?.kind==="plan" && order.plan==="PRO_MONTHLY" && current==="STANDARD_MONTHLY";
+  const replacingRenewal = upgrade && hasMandate && activeMandate?.plan==="STANDARD_MONTHLY";
   const awaitingConfirmation =
     !!paymentReturn && !paymentReturn.received && !paymentReturn.closed;
   useEffect(() => {
@@ -87,6 +90,7 @@ export function TrainingWallet({
         ? packQuote(order.counts)
         : null;
   function choose(selection: Selection) {
+    if(selection.kind==="plan" && (selection.plan===current || current==="PRO_MONTHLY"))return;
     setNotice("");
     setError("");
     setAgreed(false);
@@ -101,11 +105,12 @@ export function TrainingWallet({
     }
   }, [initialPlan, mode]);
   function confirm() {
-    if (!order || busy || !agreed || hasMandate) return;
+    if (!order || busy || !agreed || (hasMandate && !replacingRenewal)) return;
     start(async () => {
       try {
         if (mode === "live") {
           const Checkout = await loadCheckout();
+          if(replacingRenewal && activeMandate){const cancelled=await cancelWalletSubscription(activeMandate.id);if(!cancelled.ok){setError(cancelled.message);return;}}
           const result = await openRazorpayCheckout({
             ...order,
             agreement: walletAgreementVersion,
@@ -217,14 +222,8 @@ export function TrainingWallet({
           <button
             className="tp-btn tp-btn-ghost"
             disabled={busy}
-            onClick={() => {
-              if (
-                !window.confirm(
-                  item.state === "created"
-                    ? "Close this unfinished checkout?"
-                    : "Stop future charges for this subscription? Access continues for the period already paid.",
-                )
-              )
+            onClick={async () => {
+              if (!(await confirmAction({title:item.state==="created"?"Close this unfinished checkout?":"Cancel automatic renewal?",description:"Your paid access continues through the current period.",confirmLabel:item.state==="created"?"Close checkout":"Cancel renewal",cancelLabel:"Keep it"})))
                 return;
               start(async () => {
                 const result = await cancelWalletSubscription(item.id);
@@ -238,7 +237,7 @@ export function TrainingWallet({
         </section>
       ))}
       <div className="wallet-offers">
-        {(Object.keys(trainingPlans) as TrainingPlan[]).map((code) => {
+        {(Object.keys(trainingPlans) as TrainingPlan[]).filter(code=>!current || (current==="STANDARD_MONTHLY" && code==="PRO_MONTHLY")).map((code) => {
           const plan = trainingPlans[code];
           return (
             <article
@@ -251,7 +250,7 @@ export function TrainingWallet({
                 name={code === "PRO_MONTHLY" ? "crown" : "layers"}
                 size={26}
               />
-              <h2>{plan.name}</h2>
+              <h2>{current==="STANDARD_MONTHLY"?"Upgrade to Pro":plan.name}</h2>
               <p className="wallet-price">
                 {money(plan.rupees)} <small>/ month</small>
               </p>
@@ -272,7 +271,7 @@ export function TrainingWallet({
                 disabled={mode === "closed" || busy}
                 onClick={() => choose({ kind: "plan", plan: code })}
               >
-                {current === code ? "View current plan" : "Choose " + plan.name}
+                {current==="STANDARD_MONTHLY"?"Review upgrade":"Choose " + plan.name}
               </button>
             </article>
           );
@@ -393,7 +392,7 @@ export function TrainingWallet({
             checkout.
           </p>
         )}
-        {hasMandate ? (
+        {hasMandate && !replacingRenewal ? (
           <p role="status">
             You already have an authorised {activeMandate?.label} subscription.
             Manage its renewal in your wallet before starting another.
@@ -406,12 +405,12 @@ export function TrainingWallet({
               onChange={(event) => setAgreed(event.target.checked)}
             />
             <span>
-              I agree to the{" "}
-              <a href="/account/terms#wallet" target="_blank" rel="noreferrer">
+              {upgrade && <><strong>Start Pro today at {money(trainingPlans.PRO_MONTHLY.rupees)}. </strong>Pro replaces your remaining Standard allowance with 500 monthly credits. Your top-ups carry over. {replacingRenewal && "Continuing stops Standard auto-renewal before checkout. If you close checkout, your paid Standard access lasts until expiry."} </>}I agree to the{" "}
+              <a href="/app/settings/terms#wallet" target="_blank" rel="noreferrer">
                 payment, cancellation and refund terms
               </a>{" "}
               and the{" "}
-              <a href="/account/privacy" target="_blank" rel="noreferrer">
+              <a href="/app/settings/privacy" target="_blank" rel="noreferrer">
                 privacy policy
               </a>
               .
@@ -432,7 +431,7 @@ export function TrainingWallet({
         )}
         {error && <p role="alert">{error}</p>}
         <div className="path-actions">
-          {!hasMandate && (
+          {(!hasMandate || replacingRenewal) && (
             <button
               className="tp-btn"
               disabled={busy || !agreed}

@@ -212,7 +212,8 @@ export function DreamEditor({
             <p>Your exam is scheduled every day, including weekends.</p>
             <div className="studio-pair">
               <label>
-                Daily study minutes
+                Daily revision time (minutes)
+                <small>For reviewing mistakes after your timed papers.</small>
                 <input
                   type="number"
                   min={15}

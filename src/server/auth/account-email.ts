@@ -65,3 +65,10 @@ export function passwordResetEmail(url: string) {
     text: `Use this link to reset your TopRank AI password:\n${url}\n\n${notice}\n\nNeed help? ${company.email}`,
   };
 }
+
+export function passwordChangedEmail(){
+  const title="Your TopRank AI password was changed";
+  const message="If you made this change, you can use your new password the next time you sign in.";
+  const notice="If this wasn’t you, contact "+company.email+" immediately to secure your account.";
+  return {subject:title,html:emailFrame(title,message,"",notice),text:[title,message,notice].join("\n\n")};
+}

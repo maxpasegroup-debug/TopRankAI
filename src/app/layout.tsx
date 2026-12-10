@@ -5,6 +5,7 @@ import { RevealProvider } from "@/components/platform/RevealProvider";
 import { ThemeSync } from "@/components/theme/ThemeSync";
 import { AppToaster } from "@/components/platform/AppToaster";
 import "./../styles/tailwind.css";
+import "@/styles/choices.css";
 
 // Fonts are vendored so the app does not need to reach Google Fonts at build or
 // request time. The latin-ext files cover ₹ and other extended Latin glyphs.

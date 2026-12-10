@@ -1,0 +1,69 @@
+export const brainGames = [
+  {
+    id: "sudoku",
+    category: "Brain puzzles",
+    title: "Pocket Sudoku",
+    detail: "Complete a four-by-four number grid.",
+    icon: "layers",
+  },
+  {
+    id: "sequence",
+    category: "Brain drills",
+    title: "Number rhythm",
+    detail: "Find two missing beats in a sequence.",
+    icon: "pulse",
+  },
+  {
+    id: "route",
+    category: "Brain diagrams",
+    title: "Coordinate trail",
+    detail: "Trace a route across a letter grid.",
+    icon: "compass",
+  },
+  {
+    id: "memory",
+    category: "Memory lab",
+    title: "Recall tiles",
+    detail: "Remember the order after the tiles disappear.",
+    icon: "spark",
+  },
+  {
+    id: "focus",
+    category: "Focus training",
+    title: "Symbol scan",
+    detail: "Count targets among lookalike symbols.",
+    icon: "target",
+  },
+  {
+    id: "logic",
+    category: "IQ & aptitude",
+    title: "Balance point",
+    detail: "Deduce two weights from the clues.",
+    icon: "chart",
+  },
+] as const;
+export type GameId = (typeof brainGames)[number]["id"];
+export function isGame(id: unknown): id is GameId {
+  return brainGames.some((g) => g.id === id);
+}
+export type Puzzle = {
+  prompt: string;
+  cells: string[];
+  columns: number;
+  labels: string[];
+  recall?: boolean;
+};
+export function offsetDay(day: string, offset: number) {
+  return new Date(Date.parse(day + "T12:00:00Z") + offset * 86400000)
+    .toISOString()
+    .slice(0, 10);
+}
+export function brainStreak(days: Set<string>, today: string) {
+  let cursor = days.has(today) ? today : offsetDay(today, -1),
+    n = 0;
+  while (days.has(cursor)) {
+    n++;
+    cursor = offsetDay(cursor, -1);
+  }
+  return n;
+}

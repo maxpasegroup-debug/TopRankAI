@@ -37,7 +37,7 @@
   .tp-sidebar
   .tp-brand
   .tp-logo-image {
-  filter: brightness(0) invert(0.95);
+  filter: none;
 }
 .tp-app.tp-student-workspace .tp-sidebar .tp-side-link,
 .tp-app.tp-student-workspace
@@ -355,7 +355,9 @@
   display: grid;
   gap: 5px;
 }
-.studio-select > button { background: transparent; }
+.studio-select > button {
+  background: transparent;
+}
 .studio-select > button,
 .studio-options [role="option"] {
   display: flex;
@@ -387,7 +389,9 @@
   flex-direction: column;
   overflow: hidden;
 }
-.studio-options > input { flex: none; }
+.studio-options > input {
+  flex: none;
+}
 .studio-options:has(> input) > [role="listbox"] {
   min-height: 0;
   overflow-y: auto;
@@ -602,4 +606,81 @@
       transform: rotate(360deg);
     }
   }
+}
+
+.tp-student-workspace .world-card.world-mentor {
+  background: linear-gradient(145deg, #520e2d, #81113c);
+  color: #fff5ef;
+}
+.tp-student-workspace .world-mentor :is(h2, h3, p, svg) {
+  color: inherit;
+}
+.tp-student-workspace .world-mentor .world-link {
+  background: #fff4ed;
+  color: #681233;
+}
+
+.brain-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(155px, 100%), 1fr));
+  gap: 12px;
+}
+.brain-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-decoration: none;
+  color: var(--tp-ink);
+}
+.brain-tile svg,
+.brain-tile b {
+  color: var(--tp-brand);
+}
+.brain-tile b {
+  margin-top: auto;
+}
+.brain-tile p,
+.brain-tile small {
+  font-size: 0.85rem;
+  color: var(--tp-muted);
+}
+.brain-tile[aria-current="page"] {
+  outline: 2px solid var(--tp-brand);
+}
+.puzzle-grid {
+  display: grid;
+  gap: 5px;
+  width: min(100%, 25rem);
+}
+.puzzle-grid :is(input, span) {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  min-width: 0;
+  padding: 10px 2px;
+  background: var(--tp-surface-2);
+  border-radius: 7px;
+  color: var(--tp-ink);
+  font-weight: 650;
+}
+.puzzle-grid input {
+  background: transparent;
+  border: 1px solid var(--tp-brand);
+}
+.puzzle-grid.sudoku {
+  gap: 2px;
+}
+.puzzle-grid.sudoku :nth-child(4n + 2) {
+  margin-inline-end: 4px;
+}
+.puzzle-grid.sudoku :nth-child(n + 5):nth-child(-n + 8) {
+  margin-bottom: 4px;
+}
+.puzzle-answers {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.puzzle-answers label {
+  max-width: 100%;
 }

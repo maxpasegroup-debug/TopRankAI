@@ -84,7 +84,7 @@ export function StudioSelect({
           }
         }}
       >
-        <span id={id + "-value"}>{selected?.label || "Choose an exam"}</span>
+        <span id={id + "-value"}>{selected?.label || "Choose an option"}</span>
         <Icon name="chevron-down" size={15} />
       </button>
       <div
@@ -143,8 +143,9 @@ export function StudioSelect({
         {searchable && (
           <input
             type="search"
-            aria-label="Find an exam"
-            placeholder="Find an exam…"
+            aria-label={"Search " + label.toLowerCase()}
+            placeholder="Type to filter…"
+            onKeyDown={event=>{if(event.key==="Enter"){event.preventDefault();box.current?.querySelector<HTMLButtonElement>('[role="option"]')?.click()}}}
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
           />
@@ -167,7 +168,7 @@ export function StudioSelect({
             </button>
           ))}
         </div>
-        {!shown.length && <p role="status">No matching exams.</p>}
+        {!shown.length && <p role="status">No matches. Try another search.</p>}
       </div>
     </div>
   );

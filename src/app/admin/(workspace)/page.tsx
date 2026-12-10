@@ -1,3 +1,4 @@
+import { Distribution, TrendLine } from "@/components/platform/ReportCharts";
 import Link from "next/link";
 import { requireRole } from "@/server/auth/session";
 import { prisma } from "@/server/db";
@@ -48,6 +49,9 @@ export default async function AdminOverview({
       .slice(0, 10);
     return { day, value: activity.find((row) => row.day === day)?.count ?? 0 };
   });
+  const signups = await prisma.$queryRaw<
+    { day: string; count: number }[]
+  >`SELECT to_char(("createdAt" AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Kolkata','YYYY-MM-DD') AS day,count(*)::int AS count FROM "User" WHERE role IN ('STUDENT','CANDIDATE') AND status <> 'DELETED' AND "createdAt">=${from} AND "createdAt"<${until} GROUP BY 1`;
   const max = Math.max(1, ...points.map((p) => p.value));
   return (
     <div className="ops">
@@ -116,6 +120,16 @@ export default async function AdminOverview({
           <p>No papers were submitted in this period.</p>
         )}
       </section>
+      <section className="ops-card">
+        <h2>Learner registrations</h2>
+        <TrendLine
+          label="Sign-ups per day"
+          points={points.map((p) => ({
+            label: p.day.slice(5),
+            value: signups.find((s) => s.day === p.day)?.count ?? 0,
+          }))}
+        />
+      </section>
       <div className="ops-columns">
         <section className="ops-card">
           <header>
@@ -138,15 +152,12 @@ export default async function AdminOverview({
             <h2>Memberships</h2>
             <Link href="/admin/subscriptions">View plans →</Link>
           </header>
-          {Object.entries({
-            ...members.byPlan,
-            "No subscription": members.free,
-          }).map(([label, value]) => (
-            <div className="ops-line" key={label}>
-              <span>{label}</span>
-              <b>{value}</b>
-            </div>
-          ))}
+          <Distribution
+            items={Object.entries({
+              ...members.byPlan,
+              "No subscription": members.free,
+            }).map(([label, value]) => ({ label, value }))}
+          />
         </section>
       </div>
     </div>

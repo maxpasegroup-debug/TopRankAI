@@ -1,3 +1,5 @@
+import { Distribution, TrendLine } from "@/components/platform/ReportCharts";
+import { getReadiness } from "@/server/platform/insights";
 import Link from "next/link";
 import { requireStudyUser } from "@/server/platform/study-access";
 import { getDreamBook } from "@/server/platform/studio-dreams";
@@ -37,6 +39,7 @@ export default async function Page({
         },
       })
     : [];
+  const readiness = target ? await getReadiness(user.id, target) : null;
   const latest = rows.at(-1);
   function format(d: Date | null) {
     return d?.toLocaleDateString("en-IN", {
@@ -108,6 +111,27 @@ export default async function Page({
           </Link>
         ))}
       </nav>
+      <div className="studio-columns">
+        <section className="studio-panel">
+          <h2>Preparation index</h2>
+          <strong className="report-number">
+            {readiness?.answered
+              ? readiness.score + "/100"
+              : "Awaiting evidence"}
+          </strong>
+          <p>
+            Based on attendance, accuracy, answered questions, syllabus coverage
+            and consistency.
+          </p>
+        </section>
+        <EvaInsight>
+          {!readiness || readiness.answered < 20
+            ? "I don’t have enough evidence to judge your readiness yet. Complete a timed paper and review your missed answers."
+            : readiness.score < 70
+              ? "You’re not ready yet on the evidence I have. Review missed questions, then take another comparable timed paper."
+              : "Your preparation is on track. Check that you can sustain your accuracy under the full exam timer."}
+        </EvaInsight>
+      </div>
       <section className="studio-panel">
         <h2>Practice accuracy</h2>
         <p>
@@ -115,25 +139,16 @@ export default async function Page({
           papers.
         </p>
         {trend.length >= 2 ? (
-          <div className="studio-graph" aria-label="Accuracy by paper">
-            {trend.map((r) => {
-              const n = r.correctCount + r.incorrectCount,
-                p = Math.round((100 * r.correctCount) / n);
-              return (
-                <Link
-                  key={r.dailyExamId}
-                  href={"/app/daily/" + r.dailyExamId + "/result"}
-                >
-                  <b>{p}%</b>
-                  <i style={{ height: Math.max(3, p) + "px" }} />
-                  <small>{format(r.submittedAt)}</small>
-                  <small>
-                    {r.correctCount}/{n}
-                  </small>
-                </Link>
-              );
-            })}
-          </div>
+          <TrendLine
+            label="Accuracy (%)"
+            ceiling={100}
+            points={trend.map((r) => ({
+              label: format(r.submittedAt) ?? "Paper",
+              value: Math.round(
+                (100 * r.correctCount) / (r.correctCount + r.incorrectCount),
+              ),
+            }))}
+          />
         ) : (
           <p>
             {latest
@@ -147,8 +162,13 @@ export default async function Page({
           <h2>Subject mastery</h2>
           {ordered.length ? (
             ordered.map(([name, s]) => (
-              <div className="studio-row" key={name}>
+              <div className="report-meter" key={name}>
                 <b>{name}</b>
+                <progress
+                  aria-label={name + " accuracy"}
+                  max={s.total}
+                  value={s.right}
+                />
                 <span>
                   {s.right}/{s.total} correct
                 </span>
@@ -164,6 +184,25 @@ export default async function Page({
             : "A first result will help me suggest what to practise next."}
         </EvaInsight>
       </div>
+      <section className="studio-panel">
+        <h2>Answer breakdown</h2>
+        <Distribution
+          items={[
+            {
+              label: "Correct",
+              value: rows.reduce((n, r) => n + r.correctCount, 0),
+            },
+            {
+              label: "Incorrect",
+              value: rows.reduce((n, r) => n + r.incorrectCount, 0),
+            },
+            {
+              label: "Unanswered",
+              value: rows.reduce((n, r) => n + r.unansweredCount, 0),
+            },
+          ]}
+        />
+      </section>
       <section className="studio-panel">
         <h2>Training milestones</h2>
         {rows.length ? (

@@ -1,4 +1,5 @@
 "use client";
+import {confirmAction} from "@/components/platform/AppToaster";
 import { useEffect, useState } from "react";
 import { StudentRequestError, studentRequest } from "@/components/journey/client";
 
@@ -6,7 +7,7 @@ type RequestRow = { id: string; requesterId?: string; subjectId: string; kind: s
   status: string; response: string | null; version: number; createdAt: string };
 type Page = { records: RequestRow[]; page: number; hasNext: boolean; processingEnabled?: boolean };
 type Pending = { requestKey: string; kind: string; message: string; subjectId?: string };
-export function PrivacyRequests({ operator = false, guardian = false }: { operator?: boolean; guardian?: boolean }) {
+export function PrivacyRequests({ operator = false, guardian = false, workspace = false }: { workspace?:boolean; operator?: boolean; guardian?: boolean }) {
   const endpoint = operator ? "/api/admin/privacy-requests" : "/api/account/privacy-requests";
   const [page, setPage] = useState(1); const [data, setData] = useState<Page | null>(null);
   const [busy, setBusy] = useState(true); const [error, setError] = useState("");
@@ -20,7 +21,7 @@ export function PrivacyRequests({ operator = false, guardian = false }: { operat
   }, [endpoint, page]);
   async function create(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); const form = event.currentTarget; const values = new FormData(form);
-    if (!pending && values.get("kind") === "DELETE" && !window.confirm("Request manual account deletion? Submission does not immediately erase records.")) return;
+    if (!pending && values.get("kind") === "DELETE" && !(await confirmAction({title:"Request account deletion?",description:"Support will review your request before erasing account records.",confirmLabel:"Request deletion",tone:"danger"}))) return;
     const subject = String(values.get("subjectId") ?? "").trim();
     const payload = pending ?? { requestKey: crypto.randomUUID(), kind: String(values.get("kind")), message: String(values.get("message")), ...(subject ? { subjectId: subject } : {}) };
     setPending(payload); setBusy(true); setError("");
@@ -46,8 +47,8 @@ export function PrivacyRequests({ operator = false, guardian = false }: { operat
       setError(e instanceof Error ? e.message : "Response unavailable");
     } finally { setBusy(false); }
   }
-  return <main className="journey-shell"><h1>{operator ? "Account privacy queue" : "Account support & privacy"}</h1>
-    <nav className="mock-links"><a href={operator ? "/admin/accounts" : "/account/consent"}>{operator ? "Account operations" : "Account consent"}</a><a href="/account/privacy">Privacy Notice</a><a href="/workspace">Workspace</a></nav>
+  return <main className={workspace ? "studio-panel studio-stack" : "journey-shell"}><h1>{operator ? "Account privacy queue" : workspace ? "Manage my data" : "Account support & privacy"}</h1>
+    {workspace ? <nav className="studio-tabs"><a href="/app/settings">Settings &amp; Help</a><a href="/app/settings/privacy">Privacy notice</a></nav> : <nav className="mock-links"><a href={operator ? "/admin/accounts" : "/account/consent"}>{operator ? "Account operations" : "Account consent"}</a><a href="/account/privacy">Privacy Notice</a><a href="/workspace">Workspace</a></nav>}
     <p>Deletion, access and correction requests are reviewed by an authorized operator. Submitting a request does not immediately erase or export account records.</p>
     {error && <p role="alert">{error}</p>}{busy && <p role="status">Please wait...</p>}
     {!operator && <section><h2>New request</h2><form className="commerce-form" onSubmit={create}>

@@ -1,4 +1,5 @@
 "use client";
+import { StudioSelect } from "./StudioSelect";
 
 import { latestEligibleBirthDate } from "@/shared/account-policy";
 import { useRouter } from "next/navigation";
@@ -93,61 +94,27 @@ export function ProfileForm({ defaults }: { defaults: ProfileDefaults }) {
           <input id="profile-dob" className="tp-input" type="date" max={latestEligibleBirthDate()} value={form.dateOfBirth} onChange={(event) => update("dateOfBirth", event.target.value)} required />
         </div>
         <div className="tp-field">
-          <label className="tp-label" htmlFor="profile-gender">Gender</label>
-          <select id="profile-gender" className="tp-select" value={form.gender} onChange={(event) => update("gender", event.target.value)}>
-            {genders.map((gender) => <option key={gender.value} value={gender.value}>{gender.label}</option>)}
-          </select>
+          <StudioSelect label="Gender" searchable value={form.gender} options={genders} onChange={v=>update("gender",v)}/>
         </div>
         <div className="tp-field">
-          <label className="tp-label" htmlFor="profile-state">State or UT <span>*</span></label>
-          <select
-            id="profile-state"
-            className="tp-select"
-            value={form.state}
-            onChange={(event) => {
-              const state = event.target.value;
-              setForm((current) => ({
-                ...current,
-                state,
-                city: districtsFor(state).includes(current.city) ? current.city : "",
-              }));
-            }}
-          >
-            {indianStates.map((state) => <option key={state} value={state}>{state}</option>)}
-          </select>
+          <StudioSelect label="State or union territory" searchable value={form.state} options={indianStates.map(value=>({value,label:value}))} onChange={state=>setForm(c=>({...c,state,city:districtsFor(state).includes(c.city)?c.city:""}))}/>
         </div>
         <div className="tp-field">
-          <label className="tp-label" htmlFor="profile-district">District <span>*</span></label>
-          <select
-            id="profile-district"
-            className="tp-select"
-            value={form.city}
-            onChange={(event) => update("city", event.target.value)}
-            required
-          >
-            <option value="">Choose a district</option>
-            {districts.map((district) => <option key={district} value={district}>{district}</option>)}
-          </select>
+          <StudioSelect label="District" searchable value={form.city} options={districts.map(value=>({value,label:value}))} onChange={v=>update("city",v)}/>
           <span className="tp-hint">{districts.length} districts in {form.state}.</span>
         </div>
         <div className="tp-field">
-          <label className="tp-label" htmlFor="profile-education">Current stage</label>
-          <select id="profile-education" className="tp-select" value={form.education} onChange={(event) => update("education", event.target.value)}>
-            {educationStages.map((stage) => <option key={stage} value={stage}>{stage}</option>)}
-          </select>
+          <StudioSelect label="Current stage" searchable value={form.education} options={educationStages.map(value=>({value,label:value}))} onChange={v=>update("education",v)}/>
         </div>
         <div className="tp-field">
-          <label className="tp-label" htmlFor="profile-language">Preferred language</label>
-          <select id="profile-language" className="tp-select" value={form.preferredLanguage} onChange={(event) => update("preferredLanguage", event.target.value)}>
-            {languages.map((language) => <option key={language} value={language}>{language}</option>)}
-          </select>
+          <StudioSelect label="Preferred language" searchable value={form.preferredLanguage} options={languages.map(value=>({value,label:value}))} onChange={v=>update("preferredLanguage",v)}/>
         </div>
         <div className="tp-field">
           <label className="tp-label" htmlFor="profile-phone">Phone</label>
           <input id="profile-phone" className="tp-input" value={form.phone} onChange={(event) => update("phone", event.target.value)} placeholder="+91 98765 43210" />
         </div>
         <div className="tp-field">
-          <label className="tp-label" htmlFor="profile-minutes">Daily study minutes</label>
+          <label className="tp-label" htmlFor="profile-minutes">Daily revision time (minutes)</label><small className="tp-hint">Time for reviewing mistakes outside timed papers.</small>
           <input
             id="profile-minutes"
             className="tp-input"

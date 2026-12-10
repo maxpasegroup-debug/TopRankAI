@@ -1,10 +1,10 @@
 import Image from "next/image";
 
 /** The original supplied artwork, with its white background removed. */
-export function Logo({sidebar = false}: {sidebar?:boolean} = {}) {
+export function Logo(_props: {sidebar?:boolean} = {}) {
   return (
     <span className="tp-logo-plate">
-      <Image src={sidebar ? "/brand/workspace/wordmark.webp" : "/brand/toprank-wordmark.webp"} alt="TopRank AI" width={1348} height={315} loading="eager" unoptimized className="tp-logo-image" />
+      <Image src="/brand/toprank-wordmark.webp" alt="TopRank AI" width={1348} height={315} loading="eager" unoptimized className="tp-logo-image" />
     </span>
   );
 }

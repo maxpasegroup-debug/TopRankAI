@@ -17,7 +17,7 @@ export const trainingPlans = {
     points: [
       "Everything in Standard",
       "10 custom tests a day",
-      "Four streak freezes a month",
+      "Four exam streak freezes a month",
       "Weekly report with a four-week trend",
     ],
   },

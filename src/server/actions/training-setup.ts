@@ -28,7 +28,7 @@ export async function finishTrainingSetup(raw: SetupAnswers) {
   const user = await requireAuth();
   assertStudent(user);
   const parsed = schema.safeParse(raw);
-  if (!parsed.success) return "Check your preparation level, study time and daily paper count.";
+  if (!parsed.success) return "Check your preparation level, revision time and daily paper count.";
   const { firstExam, routines, intensity, startingPoint } = parsed.data;
   const book = await getDreamBook(user.id);
   const options = new Map(book.options.map(exam => [canonicalExamCode(exam.code), exam]));

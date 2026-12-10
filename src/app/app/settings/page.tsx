@@ -38,14 +38,14 @@ const groups: {
         icon: "mail",
       },
       {
-        href: "/account/privacy",
+        href: "/app/settings/privacy",
         title: "Privacy notice",
         detail: "See how TopRank handles your information.",
         icon: "shield",
       },
       {
-        href: "/account/privacy-requests",
-        title: "Data requests",
+        href: "/app/settings/data",
+        title: "Manage my data",
         detail: "Request access to or deletion of your data.",
         icon: "lock",
       },

@@ -11,11 +11,12 @@ export default async function Page({
 }: {
   searchParams: Promise<{ q?: string; p?: string }>;
 }) {
-  const admin = await requireRole(["PLATFORM_ADMIN"]),
-    params = await searchParams,
+  await requireRole(["PLATFORM_ADMIN"]);
+  const params = await searchParams,
     q = (params.q ?? "").trim().slice(0, 160),
     page = pageNumber(params.p);
   const where = {
+    role: { in: ["CANDIDATE" as const, "STUDENT" as const] },
     status: { not: "DELETED" as const },
     ...(q
       ? {
@@ -85,7 +86,7 @@ export default async function Page({
           <table>
             <thead>
               <tr>
-                {["User", "Role", "Status", "Subscription", "Joined", ""].map(
+                {["Learner", "Status", "Subscription", "Joined", ""].map(
                   (x, i) => (
                     <th key={i}>{x}</th>
                   ),
@@ -99,60 +100,24 @@ export default async function Page({
                     <b>{u.name}</b>
                     <small>{u.email}</small>
                   </td>
-                  <td>
-                    {u.role === "PLATFORM_ADMIN"
-                      ? "Administrator"
-                      : u.role.toLowerCase()}
-                  </td>
                   <td>{u.status.toLowerCase()}</td>
                   <td>{planForSubscription(u.subscription).name}</td>
                   <td>{dayLabel(u.createdAt)}</td>
                   <td>
-                    <MemberDialog label="Manage" title={u.name}>
-                      <OpsAction action={saveMember}>
+                    <MemberDialog
+                      label="Remove"
+                      title={"Remove " + u.name + "?"}
+                    >
+                      <OpsAction action={removeMember}>
                         <input type="hidden" name="id" value={u.id} />
                         <label>
-                          Name
-                          <input name="name" defaultValue={u.name} required />
+                          Type {u.email} to remove access
+                          <input name="confirm" type="email" required />
                         </label>
-                        <label>
-                          Email
-                          <input
-                            type="email"
-                            name="email"
-                            defaultValue={u.email}
-                            readOnly={u.role === "PLATFORM_ADMIN"}
-                            required
-                          />
-                        </label>
-                        <label>
-                          Status
-                          <select name="status" defaultValue={u.status}>
-                            {(u.role === "PLATFORM_ADMIN"
-                              ? [u.status]
-                              : ["ACTIVE", "SUSPENDED", "INVITED"]
-                            ).map((s) => (
-                              <option key={s}>{s}</option>
-                            ))}
-                          </select>
-                        </label>
-                        <button className="tp-btn">Save changes</button>
+                        <button className="tp-btn tp-btn-ghost">
+                          Confirm deletion
+                        </button>
                       </OpsAction>
-                      {u.id !== admin.id && u.role !== "PLATFORM_ADMIN" && (
-                        <details>
-                          <summary>Delete account</summary>
-                          <OpsAction action={removeMember}>
-                            <input type="hidden" name="id" value={u.id} />
-                            <label>
-                              Type {u.email} to remove access
-                              <input name="confirm" type="email" required />
-                            </label>
-                            <button className="tp-btn tp-btn-ghost">
-                              Confirm deletion
-                            </button>
-                          </OpsAction>
-                        </details>
-                      )}
                     </MemberDialog>
                   </td>
                 </tr>

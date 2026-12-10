@@ -20,7 +20,7 @@ const loop: { icon: IconName; title: string; body: string; points: string[] }[] 
       "Beginner includes one paper a day, Intermediate two, Advanced three and Extreme four. You can schedule up to eight and choose an IST start time for each exam.",
       "Papers above your level allowance need a monthly plan from Subscriptions. Standard and Pro also add custom tests, advanced analytics, report cards, revision sheets, streak freezes and a larger AI allowance.",
       "Each level also sets a daily study target.",
-      "You can change exams, levels, start times and study minutes later from your workspace.",
+      "You can change exams, levels, start times and revision minutes later from your workspace.",
     ],
   },
   {

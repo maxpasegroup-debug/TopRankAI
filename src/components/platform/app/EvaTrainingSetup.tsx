@@ -50,7 +50,7 @@ export function EvaTrainingSetup({ saved, alternatives, currentCode, initialInte
       if (!first) { setError("Choose an exam with daily practice to continue."); return; }
       const invalid = practice.find(e => !Number.isInteger(e.minutes) || e.minutes < 15 || e.minutes > 1440 ||
         !Number.isInteger(e.start) || e.start < 0 || e.start > 1439 || e.papers < 1 || e.papers > cap);
-      if (invalid) { setEditing(invalid.code); setStep(2); setError("Check the daily study time, paper count and start time for " + invalid.name + "."); return; }
+      if (invalid) { setEditing(invalid.code); setStep(2); setError("Check the daily revision time, paper count and start time for " + invalid.name + "."); return; }
     }
     if (step < 3) { setStep(step + 1); return; }
     submit(async () => {
@@ -84,14 +84,14 @@ export function EvaTrainingSetup({ saved, alternatives, currentCode, initialInte
         {exam && <fieldset><legend>{exam.name}</legend><div className="eva-field-grid">
           <label>Preparation level<select value={exam.level} onChange={e => update({ level: e.target.value as SetupExam["level"] })}>{levels.map(l => <option value={l} key={l}>{l[0] + l.slice(1).toLowerCase()}</option>)}</select></label>
           {!exam.guideOnly && <><label>Papers every day<select value={exam.papers} onChange={e => update({ papers: Number(e.target.value) })}>{Array.from({ length: cap }, (_, i) => <option key={i} value={i+1}>{i+1}</option>)}</select></label>
-          <label>Daily study minutes<input type="number" min={15} max={1440} step={1} value={exam.minutes || ""} required onChange={e => update({ minutes: Number(e.target.value) })} /></label>
+          <label>Daily revision time (minutes)<small>Review mistakes outside timed papers.</small><input type="number" min={15} max={1440} step={1} value={exam.minutes || ""} required onChange={e => update({ minutes: Number(e.target.value) })} /></label>
           <label>First paper · IST<input type="time" required value={Number.isFinite(exam.start) ? formatTime(exam.start) : ""} onChange={e => { const [h, m] = e.target.value.split(":").map(Number); update({ start: h * 60 + m }); }} /></label></>}
         </div>{exam.guideOnly && <p>This goal has a study guide. Choose a practice exam above for your daily papers.</p>}</fieldset>}
         {!practice.length && !alternatives.length && <p>No daily practice exams are available yet. <a href="mailto:hello@toprankai.online">Contact TopRank support</a>.</p>}
       </>}
       {step === 3 && first && <><p>{startingPoint && startingAdvice[startingPoint]}</p>
         <label>First daily exam<select value={firstExam} onChange={e => setFirstExam(e.target.value)}>{practice.map(e => <option key={e.code} value={e.code}>{e.name}</option>)}</select></label>
-        <dl className="eva-routine-summary">{[["Difficulty",first.level.toLowerCase()],["Papers each day",first.papers],["First sitting",formatTime(first.start)+" IST"],["Daily study time",first.minutes+" minutes"]].map(([k,v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+        <dl className="eva-routine-summary">{[["Difficulty",first.level.toLowerCase()],["Papers each day",first.papers],["First sitting",formatTime(first.start)+" IST"],["Daily revision time",first.minutes+" minutes"]].map(([k,v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
         <p>You can adjust your routine later in Dream Book.</p></>}
     </div>
     {error && <p className="dream-error" role="alert">{error}</p>}

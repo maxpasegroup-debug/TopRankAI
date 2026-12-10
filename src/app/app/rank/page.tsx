@@ -1,6 +1,11 @@
+import { prisma } from "@/server/db";
+import { offsetDay } from "@/shared/brain-games";
 import { requireStudyUser } from "@/server/platform/study-access";
 import { StudioHero, EvaInsight } from "@/components/platform/app/StudioLayout";
-import { prepareSunday, weeklyBoard } from "@/server/platform/weekly-exam";
+import {
+  availableWeeklyPaper,
+  weeklyBoard,
+} from "@/server/platform/weekly-exam";
 import { sundayWindow, type MarkedWeeklyQuestion } from "@/shared/sunday-exam";
 import { SundayExam } from "@/components/platform/app/SundayExam";
 export const metadata = { title: "My Rank" };
@@ -8,10 +13,32 @@ export default async function Page() {
   const user = await requireStudyUser(),
     window = sundayWindow();
   const [paper, board] = await Promise.all([
-    prepareSunday(window.next),
+    availableWeeklyPaper(window.next),
     weeklyBoard(window.latest, user.id),
   ]);
-  const items = paper.questions as unknown as MarkedWeeklyQuestion[];
+  const previous = await prisma.weeklyRankEntry.findUnique({
+    where: {
+      day_userId: { day: offsetDay(window.latest, -7), userId: user.id },
+    },
+    select: { score: true },
+  });
+  const previousRank = previous
+    ? 1 +
+      (await prisma.weeklyRankEntry.count({
+        where: {
+          day: offsetDay(window.latest, -7),
+          score: { gt: previous.score },
+        },
+      }))
+    : null;
+  const below =
+    board.score !== undefined && board.participants > 1
+      ? await prisma.weeklyRankEntry.count({
+          where: { day: window.latest, score: { lt: board.score } },
+        })
+      : null;
+  const change = board.rank && previousRank ? previousRank - board.rank : null;
+  const items = (paper?.questions ?? []) as unknown as MarkedWeeklyQuestion[];
   const date = (day: string) =>
     new Date(day + "T12:00:00Z").toLocaleDateString("en-IN", {
       day: "numeric",
@@ -27,6 +54,34 @@ export default async function Page() {
         art="trophy"
         description="Your place in TopRank’s weekly platform exam."
       />
+      <div className="rank-summary">
+        {[
+          ["My rank", board.rank ? "#" + board.rank : "Unranked"],
+          ["Participants", board.participants],
+          [
+            "Scored above",
+            below === null
+              ? "—"
+              : Math.round((100 * below) / (board.participants - 1)) +
+                "% of peers",
+          ],
+          [
+            "Weekly change",
+            change === null
+              ? "—"
+              : change > 0
+                ? "↑ " + change
+                : change < 0
+                  ? "↓ " + Math.abs(change)
+                  : "No change",
+          ],
+        ].map(([label, value]) => (
+          <div className="studio-panel" key={label}>
+            <small>{label}</small>
+            <strong className="report-number">{value}</strong>
+          </div>
+        ))}
+      </div>
       <EvaInsight>
         Every Sunday I’ll have one shared paper ready for everyone. Each correct
         answer earns one point. Equal scores share a rank.
@@ -37,7 +92,12 @@ export default async function Page() {
           {items.length} questions · One submission · Open Sunday, midnight to
           midnight IST
         </p>
-        {window.open ? (
+        {!items.length ? (
+          <p>
+            The next reviewed paper is being prepared. Check back before the
+            Sunday sitting.
+          </p>
+        ) : window.open ? (
           board.rank ? (
             <strong>
               Submitted · {board.score} / {items.length}

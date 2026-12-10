@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   owned: vi.fn(),
   audit: vi.fn(),
   updateMany: vi.fn(),
+  subscription: vi.fn(),
   transaction: vi.fn(),
   fetch: vi.fn(),
 }));
@@ -41,6 +42,7 @@ beforeEach(() => {
   mocks.transaction.mockImplementation((work) =>
     work({
       $queryRaw: vi.fn(),
+      subscription:{findUnique:mocks.subscription},
       billingCheckout: {
         create: mocks.create,
         findUnique: mocks.findUnique,
@@ -115,6 +117,12 @@ describe("embedded checkout", () => {
     expect(mocks.fetch).toHaveBeenCalledTimes(1);
   });
 
+  it("blocks a repeat live purchase of an active plan before creating an order",async()=>{
+    mocks.subscription.mockResolvedValue({plan:"STANDARD_MONTHLY",status:"ACTIVE",endsAt:new Date(Date.now()+86400000),features:{}});
+    mocks.fetch.mockResolvedValueOnce(Response.json({period:"monthly",interval:1,item:{amount:164900,currency:"INR"}}));
+    const result=await openRazorpayCheckout({id,kind:"plan",plan:"STANDARD_MONTHLY",agreement});
+    expect(result.ok).toBe(false);expect(mocks.create).not.toHaveBeenCalled();
+  });
   it("compares the published provider price before creating a monthly mandate", async () => {
     mocks.fetch.mockResolvedValueOnce(
       Response.json({

@@ -4,6 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Icon, type IconName } from "../Icon";
+import { MemberDialog } from "./MemberDialog";
+import { PasswordSettings } from "../app/PasswordSettings";
 import { Logo } from "../Logo";
 import { ThemeCycle } from "../ThemeCycle";
 import { logoutUser } from "@/server/actions/auth";
@@ -14,7 +16,7 @@ const pages: { href: string; label: string; icon: IconName }[] = [
   { href: "/admin/subscriptions", label: "Subscriptions", icon: "layers" },
   { href: "/admin/finance", label: "Finance", icon: "wallet" },
   { href: "/admin/brain", label: "Brain Studio", icon: "play" },
-  { href: "/admin/rankings", label: "Sunday rankings", icon: "trophy" },
+  { href: "/admin/rankings", label: "Rankings", icon: "trophy" },
 ];
 
 export type AdminFrameProps = {
@@ -162,7 +164,7 @@ export function AdminFrame({ user, children }: AdminFrameProps) {
             <Icon name="menu" />
           </button>
           <span className="tp-topbar-title">{title}</span>
-          <div className="tp-topbar-actions">
+          <div className="tp-topbar-actions"><MemberDialog label="Account" title="Administrator account"><PasswordSettings email={user.email} /></MemberDialog>
             <span className="tp-pill" style={{ whiteSpace: "nowrap" }}>
               <Icon name="shield" size={13} /> Admin
             </span>

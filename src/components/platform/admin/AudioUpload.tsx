@@ -1,8 +1,52 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+function MediaDrop({ cover, version }: { cover?: boolean; version: number }) {
+  const [file, setFile] = useState<File | null>(null),
+    [src, setSrc] = useState("");
+  useEffect(() => {
+    setFile(null);
+  }, [version]);
+  useEffect(() => {
+    if (!file) {
+      setSrc("");
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    setSrc(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+  return (
+    <div className="ops-media">
+      <label className="ops-drop">
+        <strong>{cover ? "Cover image" : "Audio recording"}</strong>
+        <small>{file?.name || "Drop a file here or choose a file"}</small>
+        <span>
+          {cover
+            ? "JPEG, PNG or WebP · up to 2 MB"
+            : "MP3, WAV or OGG · up to 23 MB"}
+        </span>
+        <input
+          type="file"
+          name={cover ? "thumbnail" : "file"}
+          required
+          aria-label={cover ? "Choose cover image" : "Choose recording"}
+          accept={cover ? ".jpg,.jpeg,.png,.webp" : ".mp3,.wav,.ogg"}
+          onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+        />
+      </label>
+      {src &&
+        (cover ? (
+          <img alt="Selected recording cover" src={src} />
+        ) : (
+          <audio controls preload="metadata" src={src} />
+        ))}
+    </div>
+  );
+}
 export function AudioUpload() {
   const router = useRouter(),
+    [version, setVersion] = useState(0),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState("");
   return (
@@ -23,6 +67,7 @@ export function AudioUpload() {
           const result = await r.json();
           if (!r.ok) throw Error(result.message);
           form.reset();
+          setVersion((v) => v + 1);
           setMessage("Recording saved.");
           router.refresh();
         } catch (err) {
@@ -46,10 +91,10 @@ export function AudioUpload() {
           <input name="language" defaultValue="English" required />
         </label>
       </div>
-      <label>
-        Audio file · MP3, WAV or OGG
-        <input type="file" name="file" required accept=".mp3,.wav,.ogg" />
-      </label>
+      <div className="ops-pair">
+        <MediaDrop cover version={version} />
+        <MediaDrop version={version} />
+      </div>
       <label className="ops-inline">
         <input type="checkbox" name="published" />
         Publish to students now

@@ -1,6 +1,6 @@
 import { requireRole } from "@/server/auth/session";
 import { prisma } from "@/server/db";
-import { prepareSunday, weeklyBoard } from "@/server/platform/weekly-exam";
+import { availableWeeklyPaper, weeklyBoard } from "@/server/platform/weekly-exam";
 import { sundayWindow } from "@/shared/sunday-exam";
 import { Metric, Pager, pageNumber } from "@/components/platform/admin/Reports";
 export default async function Page({
@@ -10,7 +10,7 @@ export default async function Page({
 }) {
   await requireRole(["PLATFORM_ADMIN"]);
   const window = sundayWindow(),
-    paper = await prepareSunday(window.next);
+    paper = await availableWeeklyPaper(window.next);
   const dates = await prisma.weeklyRankPaper.findMany({
       orderBy: { day: "desc" },
       select: { day: true },
@@ -29,7 +29,7 @@ export default async function Page({
     <div className="ops">
       <header>
         <div>
-          <h1>Sunday rankings</h1>
+          <h1>Rankings</h1>
           <p>One shared weekly exam determines the platform leaderboard.</p>
         </div>
       </header>
@@ -41,7 +41,7 @@ export default async function Page({
         />
         <Metric
           label="Questions prepared"
-          value={Array.isArray(paper.questions) ? paper.questions.length : 0}
+          value={Array.isArray(paper?.questions) ? paper?.questions.length : 0}
         />
         <Metric
           label="Submissions for selected week"

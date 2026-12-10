@@ -1,4 +1,5 @@
 "use client";
+import { StudioSelect } from "../app/StudioSelect";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -503,12 +504,7 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
 
         {step === "phone" ? (
           <div className="signup-phone">
-            <label className="tp-field"><span className="tp-label">Country code</span>
-              <select className="tp-select" value={phoneCountry} autoComplete="tel-country-code"
-                onChange={event => setPhoneCountry(event.target.value as CountryCode)}>
-                {phoneCountries.map(({ code, dial, name }) => <option key={code} value={code}>{dial} · {name}</option>)}
-              </select>
-            </label>
+            <StudioSelect label="Country code" value={phoneCountry} searchable options={phoneCountries.map(({code, dial, name}) => ({value:code, label:dial+" · "+name}))} onChange={value => setPhoneCountry(value as CountryCode)} />
             <label className="tp-field"><span className="tp-label">Mobile number (optional)</span>
               <input className="tp-input" type="tel" value={account.phone} autoComplete="tel-national" placeholder={phoneCountry === "IN" ? "98765 43210" : "Phone number"}
                 onChange={event => {
@@ -554,41 +550,11 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
         ) : null}
 
         {step === "state" ? (
-          <label className="tp-field">
-            <span className="tp-label">State or union territory</span>
-            <select
-              className="tp-select"
-              value={profile.state}
-              onChange={(event) => {
-                const state = event.target.value;
-                setProfile((current) => ({ ...current, state, district: "" }));
-                // Keep the selection in place so arrow-key navigation does not advance the form.
-              }}
-              required
-            >
-              <option value="">Choose a state</option>
-              {indianStates.map((state) => <option key={state} value={state}>{state}</option>)}
-            </select>
-          </label>
+          <StudioSelect label="State or union territory" value={profile.state} searchable options={indianStates.map(value => ({value, label: value}))} onChange={state => setProfile(current => ({...current, state, district: ""}))} />
         ) : null}
 
         {step === "district" ? (
-          <label className="tp-field">
-            <span className="tp-label">District in {profile.state}</span>
-            <select
-              className="tp-select"
-              value={profile.district}
-              onChange={(event) => {
-                update("district", event.target.value);
-                // Continue explicitly after choosing a district.
-              }}
-              required
-            >
-              <option value="">Choose a district</option>
-              {districts.map((district) => <option key={district} value={district}>{district}</option>)}
-            </select>
-            <span className="tp-hint">{districts.length} districts in the list. Go back to change your state.</span>
-          </label>
+          <StudioSelect label="District" value={profile.district} searchable options={districts.map(value => ({value, label: value}))} onChange={value => update("district", value)} />
         ) : null}
 
         {step === "education" ? (
@@ -611,22 +577,7 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
         ) : null}
 
         {step === "language" ? (
-          <div className="grid gap-2 min-[420px]:grid-cols-2">
-            {languages.map((language) => (
-              <button
-                key={language}
-                type="button"
-                className="tp-choice"
-                data-active={profile.preferredLanguage === language}
-                onClick={() => {
-                  update("preferredLanguage", language);
-                  goTo(index + 1);
-                }}
-              >
-                {language}
-              </button>
-            ))}
-          </div>
+          <StudioSelect label="Preferred language" value={profile.preferredLanguage} searchable options={languages.map(value => ({value, label: value}))} onChange={value => update("preferredLanguage", value)} />
         ) : null}
 
         {step === "photo" ? (
@@ -686,7 +637,7 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
                 <div key={item.examId} className="rounded-sm border border-line p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <strong className="text-[13.5px] text-ink">{exam?.shortName ?? exam?.name ?? "Exam"}</strong>
-                    <span className="tp-xs tp-faint">{item.dailyMinutes} min study/day</span>
+                    <span className="tp-xs tp-faint">{item.dailyMinutes} min revision/day</span>
                   </div>
                   <div className="tp-level-select mt-2">
                     {levels.map((level) => (
