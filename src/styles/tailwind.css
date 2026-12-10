@@ -30,6 +30,45 @@
 @import "./study-motion.css" layer(components);
 @import "./responsive.css" layer(components);
 
+/* The surrounding card provides the surface. Keep native select arrows and
+   keyboard indicators while removing field fills from route-specific themes. */
+body :is(input:not([type]), input:is([type="text"], [type="search"], [type="email"], [type="password"], [type="tel"], [type="url"], [type="number"], [type="date"], [type="time"], [type="datetime-local"], [type="month"], [type="week"], [type="file"]), textarea, select) {
+  background-color: transparent !important;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  padding-block: .7rem;
+  padding-inline: .9rem;
+}
+body select {
+  padding-inline-end: 2.25rem;
+}
+body :is(.family-search, .ws-search) {
+  background: transparent !important;
+}
+body .family-search {
+  gap: .375rem;
+  padding: .35rem .4rem .35rem .95rem;
+}
+body .family-search input[type="search"],
+body .tp-app.tp-student-workspace .tp-topbar .ws-search input {
+  padding: .625rem .5rem;
+}
+@media (max-width: 650px) {
+  .tp-app.tp-student-workspace .tp-topbar:has(.ws-search:focus-within) > :is(.studio-location, .tp-topbar-actions) {
+    visibility: hidden;
+  }
+  body .tp-app.tp-student-workspace .tp-topbar .ws-search:focus-within {
+    grid-column: 2 / -1;
+    position: relative;
+    inset: auto;
+    width: 100%;
+    padding-inline: .65rem;
+  }
+  body .tp-app.tp-student-workspace .tp-topbar .ws-search:not(:focus-within) input {
+    padding: 0;
+  }
+}
+
 /* Draw the focus indicator on the edge of the control that owns the field. */
 body :is(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, select):focus-visible {
   outline: 2px solid var(--tp-brand);

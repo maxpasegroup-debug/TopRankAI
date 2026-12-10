@@ -355,6 +355,7 @@
   display: grid;
   gap: 5px;
 }
+.studio-select > button { background: transparent; }
 .studio-select > button,
 .studio-options [role="option"] {
   display: flex;
@@ -379,10 +380,19 @@
   scroll-padding-block: 5px;
 }
 .studio-options input {
-  position: sticky;
-  top: 0;
-  z-index: 1;
   margin-bottom: 4px;
+}
+.studio-options:popover-open:has(> input) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.studio-options > input { flex: none; }
+.studio-options:has(> input) > [role="listbox"] {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
 }
 .studio-options [role="option"] {
   width: 100%;
