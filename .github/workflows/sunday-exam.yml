@@ -1,0 +1,12 @@
+name: Prepare Sunday exam
+on:
+  schedule:
+    - cron: '15 17 * * 6'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Prepare the upcoming Sunday paper
+        run: curl --fail --silent --show-error --retry 3 https://toprankai.online/api/weekly-exam

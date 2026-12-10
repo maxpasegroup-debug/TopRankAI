@@ -51,6 +51,7 @@ export async function uploadToCloudinary(input: {
   bytes: Uint8Array;
   contentType: string;
   extension: string;
+  audio?: boolean;
 }): Promise<CloudinaryUpload> {
   const config = cloudinaryConfig();
   if (!config) throw new Error("Image uploads are temporarily unavailable.");
@@ -58,19 +59,19 @@ export async function uploadToCloudinary(input: {
   const timestamp = String(Math.floor(Date.now() / 1000));
   // Only `folder` and `timestamp` are sent besides the file, key and signature,
   // so only those two are signed. Cloudinary generates the public ID.
-  const params = { folder: FOLDER, timestamp };
+  const params = { folder: input.audio ? "toprank/brain-audio" : FOLDER, timestamp };
   const signature = signCloudinaryParams(params, config.apiSecret);
 
   const body = new FormData();
-  body.append("file", new Blob([new Uint8Array(input.bytes)], { type: input.contentType }), `avatar.${input.extension}`);
+  body.append("file", new Blob([new Uint8Array(input.bytes)], { type: input.contentType }), `media.${input.extension}`);
   body.append("api_key", config.apiKey);
   body.append("timestamp", timestamp);
-  body.append("folder", FOLDER);
+  body.append("folder", params.folder);
   body.append("signature", signature);
 
   let response: Response;
   try {
-    response = await fetch(`https://api.cloudinary.com/v1_1/${config.cloudName}/image/upload`, {
+    response = await fetch(`https://api.cloudinary.com/v1_1/${config.cloudName}/${input.audio ? "video" : "image"}/upload`, {
       method: "POST",
       body,
       signal: AbortSignal.timeout(20_000),

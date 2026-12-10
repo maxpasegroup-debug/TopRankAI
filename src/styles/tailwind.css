@@ -46,6 +46,12 @@ body .tp-app.tp-student-workspace .tp-topbar .ws-search:has(input:focus) {
   outline: 2px solid var(--tp-brand);
   outline-offset: -2px;
 }
+body .family-search input[type="search"] {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
 body .family-search input:focus-visible, body .ws-search input:focus-visible {
   outline: 0;
   box-shadow: none;

@@ -160,6 +160,7 @@ enum SubscriptionStatus {
 }
 
 model User {
+  weeklyEntries WeeklyRankEntry[]
   dreams StudyDream[]
   brainSessions BrainSession[]
   audioSessions AudioSession[]
@@ -1500,6 +1501,7 @@ model BrainSession {
   @@id([userId, day])
 }
 model StudioRecording {
+  createdAt DateTime @default(now())
   id String @id @default(cuid())
   title String
   language String
@@ -1508,6 +1510,33 @@ model StudioRecording {
   url String
   published Boolean @default(false)
   sessions AudioSession[]
+}
+
+model WeeklyRankPaper {
+  day String @id
+  questions Json
+  createdAt DateTime @default(now())
+  entries WeeklyRankEntry[]
+}
+
+model WeeklyRankEntry {
+  day String
+  userId String
+  score Int
+  submittedAt DateTime @default(now())
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  paper WeeklyRankPaper @relation(fields: [day], references: [day], onDelete: Restrict)
+  @@id([day, userId])
+  @@index([day, score])
+}
+
+model OperatingExpense {
+  id String @id @default(cuid())
+  label String
+  amountPaise Int
+  incurredOn DateTime @db.Date
+  createdAt DateTime @default(now())
+  @@index([incurredOn])
 }
 model AudioSession {
   userId String

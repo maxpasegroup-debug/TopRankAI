@@ -4,7 +4,7 @@ import { Icon, type IconName } from "../Icon";
 import { prisma } from "@/server/db";
 import { getReadiness } from "@/server/platform/insights";
 import { getSyllabusCompletion } from "@/server/platform/candidate";
-import { studioRank } from "@/server/platform/studio-rank";
+import { dashboardRank } from "@/server/platform/weekly-exam";
 import { getTrainingSessions } from "@/server/platform/studio-training";
 import { nextKind } from "@/server/platform/studio-brain";
 import { localDateKey } from "@/server/platform/utils";
@@ -80,13 +80,7 @@ export async function MyWorldDashboard({
           orderBy: { day: "desc" },
         })
       : null,
-    paid && exam
-      ? studioRank(
-          userId,
-          exam.examId,
-          new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)),
-        )
-      : [],
+    paid ? dashboardRank(userId) : [],
     Promise.all(
       list.map(async (goal) => ({
         goal,
@@ -350,7 +344,7 @@ export async function MyWorldDashboard({
               <p>
                 {rank
                   ? "Of " + rank.participants + " on " + rank.title
-                  : "Complete a ranked mock to see your position."}
+                  : "Take the Sunday exam to earn your platform rank."}
               </p>
             </div>
           </div>

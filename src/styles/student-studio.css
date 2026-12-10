@@ -626,7 +626,6 @@
       border-color 0.28s,
       box-shadow 0.28s;
   }
-  .studio-dream:focus-within,
   .studio-add:hover {
     border-color: var(--tp-brand);
   }

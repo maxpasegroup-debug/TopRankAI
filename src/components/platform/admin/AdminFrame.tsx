@@ -8,35 +8,14 @@ import { Logo } from "../Logo";
 import { ThemeCycle } from "../ThemeCycle";
 import { logoutUser } from "@/server/actions/auth";
 
-const navGroups: { label: string; items: { href: string; label: string; icon: IconName; exact?: boolean }[] }[] = [
-  {
-    label: "Operations",
-    items: [
-      { href: "/admin", label: "Overview", icon: "compass", exact: true },
-      { href: "/admin/exams", label: "Exams", icon: "target" },
-      { href: "/admin/questions", label: "Question bank", icon: "layers" },
-      { href: "/admin/syllabus", label: "Syllabus", icon: "book" },
-      { href: "/admin/calendar", label: "Exam calendar", icon: "calendar" },
-    ],
-  },
-  {
-    label: "People & AI",
-    items: [
-      { href: "/admin/candidates", label: "Candidates", icon: "user" },
-      { href: "/admin/ai", label: "AI operations", icon: "cpu" },
-    ],
-  },
+const pages: { href: string; label: string; icon: IconName }[] = [
+  { href: "/admin", label: "Overview", icon: "chart" },
+  { href: "/admin/users", label: "Users", icon: "user" },
+  { href: "/admin/subscriptions", label: "Subscriptions", icon: "layers" },
+  { href: "/admin/finance", label: "Finance", icon: "wallet" },
+  { href: "/admin/brain", label: "Brain Studio", icon: "play" },
+  { href: "/admin/rankings", label: "Sunday rankings", icon: "trophy" },
 ];
-
-const titles: Record<string, string> = {
-  "/admin": "Platform overview",
-  "/admin/exams": "Exam catalogue",
-  "/admin/questions": "Question bank",
-  "/admin/syllabus": "Syllabus library",
-  "/admin/calendar": "Exam calendar",
-  "/admin/candidates": "Candidates",
-  "/admin/ai": "AI operations",
-};
 
 export type AdminFrameProps = {
   user: { name: string; email: string; avatarUrl: string | null };
@@ -51,12 +30,20 @@ export function AdminFrame({ user, children }: AdminFrameProps) {
     setOpen(false);
   }, [pathname]);
 
-  function isActive(href: string, exact?: boolean) {
-    if (exact) return pathname === href;
-    return pathname === href || pathname.startsWith(`${href}/`);
-  }
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setOpen(false);
+        document.getElementById("admin-menu")?.focus();
+      }
+    };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [open]);
 
-  const title = titles[pathname] ?? "Administration";
+  const title =
+    pages.find((page) => page.href === pathname)?.label ?? "Administration";
   const initials = user.name
     .split(/\s+/)
     .filter(Boolean)
@@ -65,53 +52,95 @@ export function AdminFrame({ user, children }: AdminFrameProps) {
     .join("");
 
   return (
-    <div className="tp-app tp-admin-workspace" data-page={pathname.split("/")[2] ?? "overview"}>
-      {open ? <div className="tp-sidebar-scrim" onClick={() => setOpen(false)} aria-hidden="true" /> : null}
-      <aside className="tp-sidebar" data-open={open}>
-        <Link className="tp-brand" href="/admin" aria-label="TopRank AI administration">
+    <div
+      className="tp-app tp-admin-workspace"
+      data-page={pathname.split("/")[2] ?? "overview"}
+    >
+      {open ? (
+        <div
+          className="tp-sidebar-scrim"
+          onClick={() => setOpen(false)}
+          aria-hidden="true"
+        />
+      ) : null}
+      <aside id="admin-navigation" className="tp-sidebar" data-open={open}>
+        <Link
+          className="tp-brand"
+          href="/admin"
+          aria-label="TopRank AI administration"
+        >
           <Logo />
         </Link>
-        <div className="tp-pill tp-pill-brand" style={{ margin: "0 10px 14px", width: "fit-content" }}>
+        <div
+          className="tp-pill tp-pill-brand"
+          style={{ margin: "0 10px 14px", width: "fit-content" }}
+        >
           Administration
         </div>
 
         <nav className="tp-side-nav" aria-label="Administration">
-          {navGroups.map((group) => (
-            <div key={group.label}>
-              <div className="tp-side-label">{group.label}</div>
-              {group.items.map((item) => (
-                <Link key={item.href} className="tp-side-link" href={item.href} data-active={isActive(item.href, item.exact)} aria-current={isActive(item.href, item.exact) ? "page" : undefined}>
-                  <Icon name={item.icon} />
-                  <span>{item.label}</span>
-                </Link>
-              ))}
-            </div>
+          {pages.map((page) => (
+            <Link
+              key={page.href}
+              className="tp-side-link"
+              href={page.href}
+              data-active={pathname === page.href}
+              aria-current={pathname === page.href ? "page" : undefined}
+              onClick={() => setOpen(false)}
+            >
+              <Icon name={page.icon} />
+              <span>{page.label}</span>
+            </Link>
           ))}
-          <div>
-            <div className="tp-side-label">Platform</div>
-            <Link className="tp-side-link" href="/" target="_blank" rel="noopener noreferrer">
-              <Icon name="eye" />
-              <span>View public site</span>
-            </Link>
-            <Link className="tp-side-link" href="/app">
-              <Icon name="compass" />
-              <span>Candidate app</span>
-            </Link>
-          </div>
         </nav>
 
         <div className="tp-side-foot">
           <div className="tp-row tp-gap-8" style={{ padding: "0 8px 12px" }}>
-            <span className="tp-avatar" style={{ width: 36, height: 36, fontSize: 14 }}>
-              {user.avatarUrl ? <img src={user.avatarUrl} alt="" /> : initials || "A"}
+            <span
+              className="tp-avatar"
+              style={{ width: 36, height: 36, fontSize: 14 }}
+            >
+              {user.avatarUrl ? (
+                <img src={user.avatarUrl} alt="" />
+              ) : (
+                initials || "A"
+              )}
             </span>
             <div className="tp-grow" style={{ minWidth: 0 }}>
-              <div className="tp-small" style={{ fontWeight: 650, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{user.name}</div>
-              <div className="tp-xs tp-faint" style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{user.email}</div>
+              <div
+                className="tp-small"
+                style={{
+                  fontWeight: 650,
+                  whiteSpace: "nowrap",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                }}
+              >
+                {user.name}
+              </div>
+              <div
+                className="tp-xs tp-faint"
+                style={{
+                  whiteSpace: "nowrap",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                }}
+              >
+                {user.email}
+              </div>
             </div>
           </div>
           <form action={logoutUser}>
-            <button className="tp-side-link" type="submit" style={{ width: "100%", border: 0, background: "transparent", cursor: "pointer" }}>
+            <button
+              className="tp-side-link"
+              type="submit"
+              style={{
+                width: "100%",
+                border: 0,
+                background: "transparent",
+                cursor: "pointer",
+              }}
+            >
               <Icon name="logout" />
               <span>Sign out</span>
             </button>
@@ -121,16 +150,28 @@ export function AdminFrame({ user, children }: AdminFrameProps) {
 
       <div className="tp-main">
         <div className="tp-topbar">
-          <button type="button" className="tp-menu-btn tp-mobile-bar" aria-label="Open menu" onClick={() => setOpen(true)}>
+          <button
+            type="button"
+            className="tp-menu-btn tp-mobile-bar"
+            id="admin-menu"
+            aria-controls="admin-navigation"
+            aria-expanded={open}
+            aria-label="Open menu"
+            onClick={() => setOpen(true)}
+          >
             <Icon name="menu" />
           </button>
           <span className="tp-topbar-title">{title}</span>
           <div className="tp-topbar-actions">
-            <span className="tp-pill" style={{ whiteSpace: "nowrap" }}><Icon name="shield" size={13} /> Admin</span>
+            <span className="tp-pill" style={{ whiteSpace: "nowrap" }}>
+              <Icon name="shield" size={13} /> Admin
+            </span>
             <ThemeCycle className="tp-theme" />
           </div>
         </div>
-        <div className="tp-page" id="main">{children}</div>
+        <div className="tp-page" id="main">
+          {children}
+        </div>
       </div>
     </div>
   );

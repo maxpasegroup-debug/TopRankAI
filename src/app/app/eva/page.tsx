@@ -14,7 +14,7 @@ export default async function Page() {
         <p>What should I work on next?</p>
         <h2>Your next step</h2>
         <p>{advice.suggestion}</p>
-        <small>Rule-based guidance from your saved activity.</small>
+        <p>For your platform rank, take my shared exam on Sunday. Each correct answer earns one point and tied scores share a place. <Link href="/app/rank">View Sunday exam</Link></p>
         <div>
           <Link
             className="tp-btn"

@@ -1,0 +1,126 @@
+"use client";
+import { useEffect, useMemo, useState, useTransition } from "react";
+import { EVA } from "@/components/eva/eva-companion";
+import {
+  questionRevealFrame,
+  questionRevealPlan,
+} from "@/components/eva/assessment/question-reveal";
+import { submitSunday } from "@/server/actions/weekly-exam";
+import type { WeeklyQuestion } from "@/shared/sunday-exam";
+export function SundayExam({
+  day,
+  questions,
+}: {
+  day: string;
+  questions: WeeklyQuestion[];
+}) {
+  const [started, setStarted] = useState(false),
+    [index, setIndex] = useState(0),
+    [answers, setAnswers] = useState<Record<string, string>>({}),
+    [elapsed, tick] = useState(0);
+  const [message, setMessage] = useState(""),
+    [busy, submit] = useTransition();
+  const q = questions[index],
+    plan = useMemo(
+      () =>
+        questionRevealPlan(
+          q.text,
+          q.choices.map((c) => c.text),
+        ),
+      [q],
+    );
+  useEffect(() => {
+    if (!started) return;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      tick(plan.total);
+      return;
+    }
+    const start = performance.now();
+    let frame = 0;
+    function advance() {
+      const dt = performance.now() - start;
+      tick(dt);
+      if (dt < plan.total) frame = requestAnimationFrame(advance);
+    }
+    frame = requestAnimationFrame(advance);
+    return () => cancelAnimationFrame(frame);
+  }, [started, plan]);
+  const reveal = questionRevealFrame(plan, elapsed);
+  function move(i: number) {
+    tick(0);
+    setIndex(i);
+    setMessage("");
+  }
+  if (!started)
+    return (
+      <button className="tp-btn" onClick={() => setStarted(true)}>
+        Start Sunday exam
+      </button>
+    );
+  return (
+    <div className="studio-stack">
+      <div className="tp-row tp-gap-12">
+        <EVA
+          compact
+          state={busy ? "working" : reveal.complete ? "listening" : "speaking"}
+        />
+        <b>
+          Question {index + 1} of {questions.length}
+        </b>
+      </div>
+      <h3 aria-label={q.text}>{reveal.question}</h3>
+      <div className="eva-choice-list">
+        {q.choices.map(
+          (c, i) =>
+            reveal.choices[i] && (
+              <button
+                type="button"
+                key={c.id}
+                aria-pressed={answers[q.id] === c.id}
+                disabled={!reveal.complete || busy}
+                onClick={() => setAnswers({ ...answers, [q.id]: c.id })}
+              >
+                {reveal.choices[i]}
+              </button>
+            ),
+        )}
+      </div>
+      {message && <p role="status">{message}</p>}
+      <div className="tp-row tp-gap-8">
+        {index > 0 && (
+          <button
+            className="tp-btn tp-btn-ghost"
+            disabled={busy}
+            onClick={() => move(index - 1)}
+          >
+            Back
+          </button>
+        )}
+        <button
+          className="tp-btn"
+          disabled={busy || !answers[q.id] || !reveal.complete}
+          onClick={() => {
+            if (index < questions.length - 1) move(index + 1);
+            else
+              submit(async () => {
+                try {
+                  const r = await submitSunday(day, answers);
+                  setMessage(r.message);
+                } catch {
+                  setMessage(
+                    "Couldn’t submit. Your answers are still here. Try again.",
+                  );
+                }
+              });
+          }}
+        >
+          {index < questions.length - 1
+            ? "Next question"
+            : busy
+              ? "Submitting…"
+              : "Submit Sunday exam"}
+        </button>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,103 @@
+import { getCurrentUser } from "@/server/auth/session";
+import { requireAuthOrigin } from "@/server/auth/request-security";
+import { activeProvider } from "@/server/storage";
+import { uploadToR2 } from "@/server/storage/r2";
+import { uploadToCloudinary } from "@/server/storage/cloudinary";
+import { prisma } from "@/server/db";
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+const limit = 24 * 1024 * 1024;
+export async function POST(req: Request) {
+  try {
+    requireAuthOrigin(req);
+  } catch {
+    return Response.json({ message: "Invalid origin." }, { status: 403 });
+  }
+  const actor = await getCurrentUser();
+  if (actor?.role !== "PLATFORM_ADMIN")
+    return Response.json(
+      { message: "Administrator access required." },
+      { status: 403 },
+    );
+  const size = Number(req.headers.get("content-length"));
+  if (
+    !size ||
+    size > limit ||
+    !req.headers.get("content-type")?.startsWith("multipart/form-data")
+  )
+    return Response.json(
+      { message: "Choose an audio file smaller than 23 MB." },
+      { status: 413 },
+    );
+  const data = await req.formData();
+  const input = z
+    .object({
+      title: z.string().trim().min(2).max(140),
+      topic: z.string().trim().min(2).max(100),
+      language: z.string().trim().min(2).max(60),
+      seconds: z.coerce.number().int().min(0).max(86400).default(0),
+    })
+    .safeParse(Object.fromEntries(data));
+  const file = data.get("file");
+  if (
+    !input.success ||
+    !(file instanceof File) ||
+    !file.size ||
+    file.size > 23 * 1024 * 1024
+  )
+    return Response.json(
+      {
+        message: "Enter a title, topic, language and a recording under 23 MB.",
+      },
+      { status: 400 },
+    );
+  const bytes = Buffer.from(await file.arrayBuffer());
+  const tag = (a: number, b: number) => bytes.toString("ascii", a, b);
+  const media =
+    tag(0, 3) === "ID3" || (bytes[0] === 255 && (bytes[1] & 224) === 224)
+      ? ["mp3", "audio/mpeg"]
+      : tag(0, 4) === "RIFF" && tag(8, 12) === "WAVE"
+        ? ["wav", "audio/wav"]
+        : tag(0, 4) === "OggS"
+          ? ["ogg", "audio/ogg"]
+          : null;
+  if (!media)
+    return Response.json(
+      { message: "Choose a valid MP3, WAV or OGG recording." },
+      { status: 400 },
+    );
+  const provider = activeProvider();
+  if (!provider)
+    return Response.json(
+      {
+        message:
+          "Media storage is unavailable. Check the configured storage provider.",
+      },
+      { status: 503 },
+    );
+  try {
+    const object = { bytes, extension: media[0], contentType: media[1] };
+    const stored =
+      provider === "r2"
+        ? await uploadToR2({ ...object, folder: "brain-audio" })
+        : await uploadToCloudinary({ ...object, audio: true });
+    await prisma.studioRecording.create({
+      data: {
+        ...input.data,
+        url: stored.url,
+        published: data.get("published") === "on",
+      },
+    });
+    revalidatePath("/admin/brain");
+    revalidatePath("/app/brain");
+    return Response.json({ ok: true });
+  } catch {
+    return Response.json(
+      {
+        message:
+          "Couldn’t save this recording. Check the library before retrying.",
+      },
+      { status: 503 },
+    );
+  }
+}

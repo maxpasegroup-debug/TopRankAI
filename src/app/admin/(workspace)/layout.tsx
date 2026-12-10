@@ -1,3 +1,4 @@
+import "@/styles/admin-ops.css";
 import { AdminShell } from "@/components/platform/admin/AdminShell";
 
 export const dynamic = "force-dynamic";

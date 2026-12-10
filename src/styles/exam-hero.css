@@ -170,10 +170,6 @@
 .portrait-caption strong {
   font: 670 clamp(12px, 1.05vw, 20px) / 1.2 var(--tp-display);
 }
-.portrait-pill:focus-within {
-  outline: 2px solid var(--tp-brand);
-  outline-offset: 3px;
-}
 .portrait-trigger:focus-visible {
   outline-offset: -4px;
 }

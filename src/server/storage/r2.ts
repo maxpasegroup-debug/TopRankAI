@@ -72,7 +72,7 @@ function s3Client(config: R2Config) {
 export type R2Upload = { key: string; url: string };
 
 export async function uploadToR2(input: {
-  folder: "avatars";
+  folder: "avatars" | "brain-audio";
   bytes: Uint8Array;
   contentType: string;
   extension: string;

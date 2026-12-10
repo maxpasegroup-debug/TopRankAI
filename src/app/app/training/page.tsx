@@ -1,3 +1,4 @@
+import { sundayWindow } from "@/shared/sunday-exam";
 import Link from "next/link";
 import { IntroTraining } from "@/components/platform/app/IntroTraining";
 import { requireAuth } from "@/server/auth/session";
@@ -70,6 +71,7 @@ export default async function Page({
           History
         </Link>
       </nav>
+      {!history && sundayWindow().open && <section className="studio-panel"><h2>EVA’s Sunday exam</h2><p>Take today’s shared paper to earn your platform rank. Entries close at midnight IST.</p><Link href="/app/rank" className="studio-action">Open Sunday exam →</Link></section>}
       {history ? (
         <section className="studio-panel">
           <h2>Training history</h2>

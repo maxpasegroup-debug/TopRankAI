@@ -16,6 +16,7 @@ export default async function Page({
 }) {
   const user = await requireStudyUser(),
     audio = (await searchParams).view === "audio";
+  const recordings=audio?await prisma.studioRecording.findMany({where:{published:true},orderBy:{createdAt:"desc"},select:{id:true,title:true,language:true,topic:true,url:true}}):[];
   return (
     <div className="studio-stack">
       {audio ? (
@@ -36,7 +37,7 @@ export default async function Page({
           Audio Library
         </Link>
       </nav>
-      {audio ? <AudioLibrary /> : <Challenge userId={user.id} />}
+      {audio ? <AudioLibrary tracks={recordings} /> : <Challenge userId={user.id} />}
     </div>
   );
 }
