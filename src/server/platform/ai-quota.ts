@@ -67,13 +67,15 @@ export type AiUsageRow = {
 
 /** Usage for the three AI tools that are live today, for the plan page. */
 export async function aiUsageSummary(userId: string): Promise<AiUsageRow[]> {
-  const { plan } = await getActivePlan(userId);
   const features: AiFeature[] = ["notes", "feedback", "plans"];
-  const used = await Promise.all(features.map((feature) => aiUsedThisMonth(userId, feature)));
-  return features.map((feature, index) => ({
+  const [{ plan }, grouped] = await Promise.all([
+    getActivePlan(userId),
+    prisma.aIUsageLog.groupBy({by:["operation"], where:{userId,success:true,createdAt:{gte:monthStart(new Date())},operation:{in:Object.values(OPERATIONS).flat()}},_count:{_all:true}}),
+  ]);
+  return features.map(feature => ({
     feature,
     label: LABELS[feature],
-    used: used[index],
+    used: grouped.reduce((sum, row) => sum + (OPERATIONS[feature].includes(row.operation) ? row._count._all : 0), 0),
     allowance: allowanceFor(plan, feature),
   }));
 }

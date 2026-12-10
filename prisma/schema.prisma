@@ -1357,6 +1357,12 @@ model StreakFreeze {
   @@index([userId, monthKey])
 }
 
+/// One-time complimentary Pro access, issued privately and redeemed only at verified signup.
+model SignupProPass {
+  emailDigest String   @id
+  expiresAt   DateTime
+}
+
 model Subscription {
   id          String   @id @default(cuid())
   userId      String   @unique

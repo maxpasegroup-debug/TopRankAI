@@ -76,3 +76,13 @@
 
   --container-page: var(--tp-max);
 }
+
+/* Keep scrolling available for touch, keyboard and zoom without visible tracks. */
+:where(dialog, [role="dialog"], [role="alertdialog"], [aria-modal="true"]),
+:where(dialog, [role="dialog"], [role="alertdialog"], [aria-modal="true"]) * {
+  scrollbar-width: none !important;
+}
+:where(dialog, [role="dialog"], [role="alertdialog"], [aria-modal="true"])::-webkit-scrollbar,
+:where(dialog, [role="dialog"], [role="alertdialog"], [aria-modal="true"]) *::-webkit-scrollbar {
+  display: none !important;
+}

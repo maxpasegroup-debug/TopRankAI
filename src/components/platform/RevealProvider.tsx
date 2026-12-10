@@ -53,6 +53,8 @@ const entries = [
 export function RevealProvider() {
   const pathname = usePathname();
   useEffect(() => {
+    // WorkspaceFlow owns student route motion and persists across workspace navigation.
+    if (pathname === "/app" || pathname.startsWith("/app/")) return;
     const reduce = matchMedia("(prefers-reduced-motion: reduce)");
     const mouse = matchMedia("(hover: hover) and (pointer: fine)");
     let version = 0;

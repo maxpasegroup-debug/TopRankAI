@@ -8,7 +8,7 @@ import { canonicalExamCode } from "@/shared/exam-directory";
 import { defaultPlan, goalTitle, type StudioPlan } from "@/shared/studio-plan";
 
 export const getDreamBook = cache(async (userId: string) => {
-  const [groups, targets, profile, stored, jar] = await Promise.all([
+  const [groups, targets, profile, stored, jar, preferences] = await Promise.all([
     getRegistrationOptions(),
     getCandidateExams(userId),
     prisma.studentProfile.findUnique({
@@ -17,6 +17,7 @@ export const getDreamBook = cache(async (userId: string) => {
     }),
     prisma.studyDream.findMany({ where: { userId } }),
     cookies(),
+    prisma.user.findUnique({where:{id:userId},select:{timezone:true}}),
   ]);
   const options = groups.flatMap((group) =>
     group.exams.map((exam) => ({
@@ -60,10 +61,6 @@ export const getDreamBook = cache(async (userId: string) => {
     dreams.find((d) => d.exam.id === profile?.targetExamId) ??
     dreams[0] ??
     null;
-  const preferences = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { timezone: true },
-  });
   return {
     dreams,
     active,

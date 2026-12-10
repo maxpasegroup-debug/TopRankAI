@@ -1,7 +1,7 @@
-import Link from "next/link";
+import { WorkspaceLink as Link } from "./WorkspaceLink";
 import { Icon } from "../Icon";
 import { EVA } from "@/components/eva/eva-companion";
-import { chooseDream } from "@/server/actions/studio-dreams";
+import { DreamSwitcher } from "./DreamSwitcher";
 import type { getDreamBook } from "@/server/platform/studio-dreams";
 export type Book = Awaited<ReturnType<typeof getDreamBook>>;
 export function StudioHero({
@@ -21,7 +21,7 @@ export function StudioHero({
     <header className="studio-hero">
       {art && (
         <img
-          src={"/brand/workspace/" + art + ".webp"}
+          src={"/brand/studio-art/" + art + ".svg"}
           alt=""
           draggable={false}
         />
@@ -36,24 +36,9 @@ export function StudioHero({
     </header>
   );
 }
-export function GoalPicker({ book, to }: { book: Book; to: string }) {
+export function GoalPicker({ book }: { book: Book; to?: string }) {
   if (book.dreams.length < 2) return null;
-  return (
-    <form action={chooseDream} className="studio-switch">
-      <input type="hidden" name="to" value={to} />
-      <label>
-        Current dream{" "}
-        <select name="code" defaultValue={book.active?.code}>
-          {book.dreams.map((d) => (
-            <option key={d.code} value={d.code}>
-              {d.exam.shortName || d.exam.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <button>Switch</button>
-    </form>
-  );
+  return <DreamSwitcher value={book.active?.code || ""} options={book.dreams.map(d=>({value:d.code,label:d.exam.shortName || d.exam.name}))}/>;
 }
 export function StudioLink({
   href,

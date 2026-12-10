@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+import { rewardsWallet } from "./studio-rewards";
 import { TrainingAllowanceError } from "./ai-quota";
 import { prisma } from "@/server/db";
 import type { Prisma } from "@/generated/prisma/client";
@@ -47,11 +49,30 @@ export async function reserveCredit(userId: string) {
     const sub = await tx.subscription.findUnique({ where: { userId } });
     const wallet = balance(sub);
     if (!sub || (!wallet.current && !wallet.extra)) return null;
+    if (!wallet.monthly) {
+      const earned = await rewardsWallet(userId, tx);
+      if (earned.available > 0) {
+        const award = earned.rows
+          .filter((row) => row.available > 0)
+          .sort((a, b) => +a.end - +b.end)[0];
+        const use = await tx.rewardUse.create({
+          data: {
+            chargeId: award.id,
+            operation: randomUUID(),
+            userId,
+            amount: 1,
+          },
+        });
+        return { bucket: "earnedCredits" as const, useId: use.id };
+      }
+    }
     if (!wallet.monthly && !wallet.extra)
       throw new TrainingAllowanceError(
         "Your training credits are spent. Open Wallet to add a pack.",
       );
-    const bucket = wallet.monthly ? "monthlyCredits" : "extraCredits";
+    const bucket: "monthlyCredits" | "extraCredits" = wallet.monthly
+      ? "monthlyCredits"
+      : "extraCredits";
     await tx.subscription.update({
       where: { userId },
       data: {
@@ -61,7 +82,7 @@ export async function reserveCredit(userId: string) {
         },
       },
     });
-    return { bucket, cycle: sub.endsAt?.getTime() };
+    return { bucket, cycle: sub.endsAt?.getTime() } as const;
   });
 }
 export async function refundCredit(
@@ -72,6 +93,10 @@ export async function refundCredit(
   await prisma.$transaction(async (tx) => {
     await lockAccount(tx, userId);
     const sub = await tx.subscription.findUnique({ where: { userId } });
+    if (debit.bucket === "earnedCredits") {
+      await tx.rewardUse.deleteMany({ where: { id: debit.useId, userId } });
+      return;
+    }
     if (
       !sub ||
       (debit.bucket === "monthlyCredits" &&
@@ -80,7 +105,8 @@ export async function refundCredit(
       return;
     const data = featureObject(sub.features);
     const stored = data[debit.bucket];
-    const remaining = typeof stored === "number" && Number.isSafeInteger(stored) ? stored : 0;
+    const remaining =
+      typeof stored === "number" && Number.isSafeInteger(stored) ? stored : 0;
     await tx.subscription.update({
       where: { userId },
       data: {

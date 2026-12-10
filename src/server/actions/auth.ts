@@ -1,5 +1,8 @@
 "use server";
 
+import { createHash } from "node:crypto";
+import { monthsAfter } from "@/shared/studio-policy";
+import { trainingPlans } from "@/shared/training-wallet";
 import { z } from "zod";
 import { checkRegistrationCode, consumeRegistrationCode, sendRegistrationCode } from "@/server/auth/registration-email";
 import { requiresVerifiedSignup } from "@/server/auth/recovery";
@@ -140,7 +143,14 @@ export async function registerCandidate(raw: unknown, verification?: unknown, cr
         select: { id: true },
       });
       const invitation=inviteCode?await tx.memberInvite.findUnique({where:{code:inviteCode}}):null;
-      if(invitation && invitation.userId!==user.id) await tx.inviteAttribution.create({data:{userId:user.id,code:invitation.code}});
+      if (invitation && invitation.userId !== user.id) {
+        await tx.inviteAttribution.create({data:{userId:user.id,code:invitation.code}});
+        await tx.notification.createMany({data:[{
+          userId:invitation.userId, type:"SYSTEM", title:"A friend joined TopRank",
+          body:"Someone registered with your invitation. See your referral activity in Refer & Earn.",
+          href:"/app/referrals",
+        }]});
+      }
       await tx.accountConsent.create({
         data: {
           userId: user.id,
@@ -175,8 +185,15 @@ export async function registerCandidate(raw: unknown, verification?: unknown, cr
           active: true,
         })),
       });
+      const startsAt = new Date();
+      const grant = verificationId && await tx.signupProPass.deleteMany({ where: {
+        emailDigest: createHash("sha256").update(input.email.trim().toLowerCase()).digest("hex"), expiresAt: { gt: startsAt },
+      } });
       await tx.subscription.create({
-        data: { userId: user.id, plan: "FREE", status: "ACTIVE", startsAt: new Date(), features: { dailyExams: true, learningCentre: true, analytics: true, aiTutor: "limited" } },
+        data: grant && grant.count === 1 ? {
+          userId: user.id, plan: "PRO_MONTHLY", status: "ACTIVE", startsAt, endsAt: monthsAfter(startsAt, 1),
+          features: { monthlyCredits: trainingPlans.PRO_MONTHLY.credits, extraCredits: 0, complimentary: true },
+        } : { userId: user.id, plan: "FREE", status: "ACTIVE", startsAt, features: { dailyExams: true, learningCentre: true, analytics: true, aiTutor: "limited" } },
       });
       await tx.auditEvent.create({
         data: { actorId: user.id, action: "ACCOUNT_REGISTERED", entity: "User", entityId: user.id, detail: JSON.stringify({ exams: input.exams.map((exam) => exam.examId) }) },

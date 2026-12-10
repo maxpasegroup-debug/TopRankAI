@@ -1,13 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  limitSignup: vi.fn(), exams: vi.fn(), existing: vi.fn(), hash: vi.fn(), cookie: vi.fn(), session: vi.fn(),
+  readCookie: vi.fn(), limitSignup: vi.fn(), exams: vi.fn(), existing: vi.fn(), hash: vi.fn(), cookie: vi.fn(), session: vi.fn(),
   transaction: vi.fn(), verification:vi.fn(), consume:vi.fn(), credential:vi.fn(), deleteCookie:vi.fn(),
   tx: {
     user: { create: vi.fn() },
     accountConsent: { create: vi.fn() },
     studentProfile: { create: vi.fn() },
     candidateExamTarget: { createMany: vi.fn() },
+    memberInvite: { findUnique: vi.fn() }, inviteAttribution:{create:vi.fn()},
+    signupProPass: { deleteMany: vi.fn() },
     subscription: { create: vi.fn() },
     auditEvent: { create: vi.fn() },
     notification: { createMany: vi.fn() },
@@ -25,7 +27,7 @@ vi.mock("@/server/auth/session", () => ({
   createSession: mocks.session, revokeSession: vi.fn(), SESSION_COOKIE: "toprank_session",
   sessionCookieOptions: () => ({ httpOnly: true }),
 }));
-vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined, set: mocks.cookie, delete: mocks.deleteCookie }) }));
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: mocks.readCookie, set: mocks.cookie, delete: mocks.deleteCookie }) }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
@@ -40,6 +42,7 @@ const input = {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  mocks.tx.signupProPass.deleteMany.mockResolvedValue({count:0});
   mocks.verification.mockResolvedValue("signup-challenge-id");
   mocks.exams.mockResolvedValue([{ id: "exam", name: "NEET", configuration: null }]);
   mocks.existing.mockResolvedValue(null);
@@ -83,6 +86,21 @@ describe("registration transaction", () => {
     expect(mocks.cookie).toHaveBeenCalledTimes(1);
   });
 
+  it("attributes an invited signup and notifies the inviter only when registration completes", async () => {
+    mocks.readCookie.mockImplementation(name => name === "toprank_invite" ? {value:"friend-code"} : undefined);
+    mocks.tx.memberInvite.findUnique.mockResolvedValue({code:"friend-code",userId:"inviter"});
+    expect((await registerCandidate(input)).ok).toBe(true);
+    expect(mocks.tx.inviteAttribution.create).toHaveBeenCalledWith({data:{userId:"candidate",code:"friend-code"}});
+    expect(mocks.tx.notification.createMany).toHaveBeenCalledWith({data:[expect.objectContaining({userId:"inviter",href:"/app/referrals"})]});
+    expect(mocks.deleteCookie).toHaveBeenCalledWith("toprank_invite");
+  });
+  it("grants a reserved verified signup one month of Pro with 500 credits", async () => {
+    mocks.tx.signupProPass.deleteMany.mockResolvedValue({count:1});
+    expect((await registerCandidate(input)).ok).toBe(true);
+    expect(mocks.tx.signupProPass.deleteMany).toHaveBeenCalledWith({where:{emailDigest:expect.stringMatching(/^[0-9a-f]{64}$/),expiresAt:{gt:expect.any(Date)}}});
+    expect(mocks.tx.subscription.create).toHaveBeenCalledWith({data:expect.objectContaining({plan:"PRO_MONTHLY",endsAt:expect.any(Date),features:{monthlyCredits:500,extraCredits:0,complimentary:true}})});
+  });
+
   it("accepts a learner on their 15th birthday in India and rejects one still aged 14", async () => {
     vi.useFakeTimers();
     try {
@@ -122,6 +140,7 @@ describe("registration transaction", () => {
       expect(await registerCandidate(input)).toEqual({ok:true,redirectTo:"/app?plans=welcome"});
       expect(mocks.limitSignup).toHaveBeenCalledWith("signup", input.email);
       expect(mocks.consume).not.toHaveBeenCalled();
+      expect(mocks.tx.signupProPass.deleteMany).not.toHaveBeenCalled();
       expect(mocks.tx.user.create).toHaveBeenCalledWith(expect.objectContaining({data:expect.objectContaining({emailVerifiedAt:null})}));
     } finally { vi.unstubAllEnvs(); }
   });

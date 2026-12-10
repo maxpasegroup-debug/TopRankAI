@@ -1,6 +1,8 @@
 import { isTrainingPlan } from "@/shared/training-wallet";
 import { liveCheckoutEnabled } from "@/server/platform/razorpay";
 import Link from "next/link";
+import { Suspense } from "react";
+import { Icon } from "@/components/platform/Icon";
 import { aiUsageSummary } from "@/server/platform/ai-quota";
 import { TrainingWallet } from "@/components/platform/app/TrainingWallet";
 import { requireAuth } from "@/server/auth/session";
@@ -11,7 +13,7 @@ import { getCandidateExams } from "@/server/platform/candidate";
 import { formatPrice, planLabel } from "@/shared/subscriptions";
 import { planForSubscription } from "@/shared/plans";
 
-import {rewardsWallet} from "@/server/platform/studio-rewards";
+import { rewardsWallet } from "@/server/platform/studio-rewards";
 export const metadata = { title: "AI Wallet" };
 const date = (value: Date) =>
   value.toLocaleDateString("en-IN", {
@@ -25,30 +27,10 @@ export default async function WalletPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const user = await requireAuth();
-  const [subscription, history, exams, usage, params] = await Promise.all([
+  const [user, params] = await Promise.all([requireAuth(), searchParams]);
+  const [subscription, exams, mandates, rewards] = await Promise.all([
     getSubscription(user.id),
-    prisma.mockPayment.findMany({
-      where: { userId: user.id },
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      take: 50,
-    }),
-    getCandidateExams(user.id),
-    aiUsageSummary(user.id),
-    searchParams,
-  ]);
-  const mode = liveCheckoutEnabled()
-    ? "live"
-    : process.env.NODE_ENV === "production"
-      ? "closed"
-      : "demo";
-  const [charges, mandates] = await Promise.all([
-    prisma.billingCharge.findMany({
-      where: { checkout: { userId: user.id } },
-      include: { checkout: { select: { product: true, credits: true } } },
-      orderBy: { paidAt: "desc" },
-      take: 50,
-    }),
+    typeof params.target === "string" ? getCandidateExams(user.id) : [],
     prisma.billingCheckout.findMany({
       where: {
         userId: user.id,
@@ -72,9 +54,14 @@ export default async function WalletPage({
       },
       orderBy: { createdAt: "desc" },
     }),
+    rewardsWallet(user.id),
   ]);
+  const mode = liveCheckoutEnabled()
+    ? "live"
+    : process.env.NODE_ENV === "production"
+      ? "closed"
+      : "demo";
   const wallet = balance(subscription);
-  const [rewards,passes]=await Promise.all([rewardsWallet(user.id),prisma.audioPass.findMany({where:{userId:user.id},orderBy:{start:'desc'},take:30})]);
   const returnedLink = params.razorpay_payment_link_id;
   const checkoutId = params.checkout;
   const lookup =
@@ -124,15 +111,42 @@ export default async function WalletPage({
         </div>
         <div className="wallet-balance">
           <span>{current.name} balance</span>
-          <strong>{wallet.monthly + wallet.extra + rewards.available} credits</strong>
+          <strong>
+            {wallet.monthly + wallet.extra + rewards.available} credits
+          </strong>
           <small>
-            {wallet.monthly} monthly · {wallet.extra} top-up · {rewards.available} earned
+            {wallet.monthly} monthly · {wallet.extra} top-up ·{" "}
+            {rewards.available} earned
+            {wallet.current && subscription?.endsAt && (
+              <span>Plan ends {date(subscription.endsAt)}</span>
+            )}
           </small>
         </div>
       </header>
-      <nav className="studio-tabs" aria-label="Wallet actions"><a href="#manage-subscription">Manage subscription</a><a href="#top-up">Top up credits</a><Link href="/app/referrals">Rewards wallet</Link></nav>
-      <div id="manage-subscription"/>
-      <TrainingWallet initialPlan={typeof params.plan === "string" && isTrainingPlan(params.plan) ? params.plan : undefined}
+      <nav className="wallet-actions" aria-label="Wallet actions">
+        <a href="#manage-subscription">
+          <Icon name="layers" />
+          <span>Manage subscription</span>
+          <Icon name="chevron-right" size={16} />
+        </a>
+        <a href="#top-up">
+          <Icon name="plus" />
+          <span>Top up credits</span>
+          <Icon name="chevron-right" size={16} />
+        </a>
+        <Link href="/app/referrals">
+          <Icon name="star" />
+          <span>Rewards wallet</span>
+          <Icon name="chevron-right" size={16} />
+        </Link>
+      </nav>
+      <div id="manage-subscription" />
+      <TrainingWallet
+        initialPlan={
+          typeof params.plan === "string" && isTrainingPlan(params.plan)
+            ? params.plan
+            : undefined
+        }
         paymentReturn={
           returnedCheckout
             ? {
@@ -155,13 +169,56 @@ export default async function WalletPage({
         }))}
         schedule={schedule}
       />
-      <p>
-        One credit covers one AI topic note or generated study plan. Monthly
-        credits expire at the end of the plan and are used first.
-        {wallet.current && subscription?.endsAt
-          ? " Your plan ends on " + date(subscription.endsAt) + "."
-          : ""}
+      <p className="wallet-credit-note">
+        Each AI note or study plan costs 1 credit. Monthly credits are spent
+        first and expire at plan end.
       </p>
+      <Suspense
+        fallback={
+          <div
+            className="tp-skeleton"
+            aria-label="Loading wallet history"
+            style={{ height: 90 }}
+          />
+        }
+      >
+        <WalletActivity
+          userId={user.id}
+          showAllowance={!wallet.current && !wallet.extra}
+        />
+      </Suspense>
+    </div>
+  );
+}
+
+async function WalletActivity({
+  userId,
+  showAllowance,
+}: {
+  userId: string;
+  showAllowance: boolean;
+}) {
+  const [history, usage, charges, passes] = await Promise.all([
+    prisma.mockPayment.findMany({
+      where: { userId: userId },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take: 50,
+    }),
+    aiUsageSummary(userId),
+    prisma.billingCharge.findMany({
+      where: { checkout: { userId: userId } },
+      include: { checkout: { select: { product: true, credits: true } } },
+      orderBy: { paidAt: "desc" },
+      take: 50,
+    }),
+    prisma.audioPass.findMany({
+      where: { userId: userId },
+      orderBy: { start: "desc" },
+      take: 30,
+    }),
+  ]);
+  return (
+    <>
       <details className="wallet-history wallet-usage">
         <summary>This month's AI activity</summary>
         {usage.map((row) => (
@@ -169,8 +226,7 @@ export default async function WalletPage({
             <span>{row.label}</span>
             <strong>
               {row.used} used
-              {(row.feature === "feedback" ||
-                (!wallet.current && !wallet.extra)) &&
+              {(row.feature === "feedback" || showAllowance) &&
                 " / " + row.allowance}
             </strong>
           </article>
@@ -180,7 +236,16 @@ export default async function WalletPage({
         </Link>
       </details>
       <section className="wallet-history">
-        <h2>Wallet history</h2>{passes.map(p=><article key={p.id}><strong>Audio pass</strong><span>{date(p.start)} · {p.monthly+p.purchased+p.earned} credits spent · Confirmed</span></article>)}
+        <h2>Wallet history</h2>
+        {passes.map((p) => (
+          <article key={p.id}>
+            <strong>Audio pass</strong>
+            <span>
+              {date(p.start)} · {p.monthly + p.purchased + p.earned} credits
+              spent · Confirmed
+            </span>
+          </article>
+        ))}
         {charges.map((row) => (
           <article key={row.id}>
             <div>
@@ -220,6 +285,6 @@ export default async function WalletPage({
           <p>Your plan and top-up receipts will appear here.</p>
         )}
       </section>
-    </div>
+    </>
   );
 }

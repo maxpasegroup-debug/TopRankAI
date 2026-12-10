@@ -1,11 +1,12 @@
 "use client";
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 
 import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { Icon, type IconName } from "../Icon";
+import { EVA } from "@/components/eva/eva-companion";
 import { Logo } from "../Logo";
 import { ThemeCycle } from "../ThemeCycle";
 import { logoutUser } from "@/server/actions/auth";
@@ -14,6 +15,11 @@ import { WorkspaceSearch } from "./WorkspaceSearch";
 import { WorkspaceFlow } from "./WorkspaceFlow";
 
 export type ShellExam = { code: string; label: string; level: string };
+
+function NavigationHint() {
+  const {pending} = useLinkStatus();
+  return pending ? <span className="rail-loading" role="status" aria-label="Opening page" /> : null;
+}
 
 function SignOutButton() {
   const { pending } = useFormStatus();
@@ -163,7 +169,7 @@ export function AppShell({
             href="/app"
             aria-label="TopRank AI workspace"
           >
-            <Logo sidebar />
+            <Logo />
           </Link>
 
           <div className="studio-rail-scroll">
@@ -180,12 +186,12 @@ export function AppShell({
                   }
                 >
                   <Icon name={item.icon} />
-                  <span>{item.label}</span>
+                  <span>{item.label}</span><NavigationHint />
                 </Link>
               ))}
             </nav>
             <nav className="tp-side-account" aria-label="Workspace help">
-              {studentTools.map((item) => (
+              {studentTools.filter(item => item.href !== "/app/eva").map((item) => (
                 <Link
                   key={item.href}
                   className="tp-side-link"
@@ -194,10 +200,15 @@ export function AppShell({
                   data-active={item.href === destination?.href}
                 >
                   <Icon name={item.icon} />
-                  <span>{item.label}</span>
+                  <span>{item.label}</span><NavigationHint />
                 </Link>
               ))}
             </nav>
+            <div className="rail-eva-cta">
+              <span inert aria-hidden="true"><EVA compact state="encouraging" /></span>
+              <Link href="/app/eva" onClick={() => setOpen(false)} aria-current={pathname === "/app/eva" ? "page" : undefined}><strong>Talk to EVA</strong><small>Your training companion</small></Link>
+              <Icon name="chevron-right" size={15} />
+            </div>
           </div>
         </div>
       </aside>
@@ -348,7 +359,7 @@ export function AppShell({
         </div>
 
         <main className="tp-page" id="main">
-          <WorkspaceFlow key={pathname}>{children}</WorkspaceFlow>
+          <WorkspaceFlow>{children}</WorkspaceFlow>
         </main>
       </div>
     </div>

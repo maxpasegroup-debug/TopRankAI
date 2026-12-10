@@ -1,0 +1,28 @@
+Illustrations by Katerina Limpitsouni, unDraw. Used under https://undraw.co/license for the TopRank student workspace. Primary accent recoloured.
+
+journey.svg  https://cdn.undraw.co/illustrations/outdoor-adventure_0xrb.svg
+summit.svg  https://cdn.undraw.co/illustrations/step-to-the-sun_wp49.svg
+training-view.svg  https://cdn.undraw.co/illustration/continuous-learning_a1ld.svg
+evolution.svg  https://cdn.undraw.co/illustration/growth-chart_4iho.svg
+trophy.svg  https://cdn.undraw.co/illustrations/winners_fre4.svg
+brain.svg  https://cdn.undraw.co/illustration/thought-process_ze2r.svg
+audio.svg  https://cdn.undraw.co/illustrations/listening_fz9g.svg
+civil-services-psc.svg  https://cdn.undraw.co/illustrations/voting_3ygx.svg
+central-recruitment.svg  https://cdn.undraw.co/illustration/reviewed-docs_tng3.svg
+defence.svg  https://cdn.undraw.co/illustrations/aircraft_usu4.svg
+banking-insurance.svg  https://cdn.undraw.co/illustrations/vault_tyfh.svg
+railways.svg  https://cdn.undraw.co/illustrations/stranded-traveler_y2cf.svg
+engineering-technology.svg  https://cdn.undraw.co/illustrations/engineering-team_13ax.svg
+medical-health.svg  https://cdn.undraw.co/illustrations/doctors_djoj.svg
+management.svg  https://cdn.undraw.co/illustration/hr-presentation_uunk.svg
+law.svg  https://cdn.undraw.co/illustrations/judge_hyqv.svg
+design-architecture.svg  https://cdn.undraw.co/illustrations/urban-design_tz8n.svg
+teaching-research.svg  https://cdn.undraw.co/illustrations/teaching_58yg.svg
+university-admissions.svg  https://cdn.undraw.co/illustrations/education_3vwh.svg
+state-entrance.svg  https://cdn.undraw.co/illustrations/map_cuix.svg
+agriculture.svg  https://cdn.undraw.co/illustrations/farming_u62j.svg
+hospitality.svg  https://cdn.undraw.co/illustrations/cooking_j2pu.svg
+professional.svg  https://cdn.undraw.co/illustration/certificate_cqps.svg
+school-entrance.svg  https://cdn.undraw.co/illustrations/studying_n5uj.svg
+state-recruitment.svg  https://cdn.undraw.co/illustrations/city-life_l74x.svg
+general.svg  https://cdn.undraw.co/illustration/road-to-knowledge_ufma.svg

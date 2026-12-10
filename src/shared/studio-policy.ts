@@ -1,5 +1,5 @@
 export const studioPolicy = {
-  referrals: { percentage: 10, months: 12, validDays: 90, refundDays: 14 },
+  referrals: { firstSubscription: 50, renewal: 10 },
 };
 export function monthsAfter(date: Date, count: number) {
   const next = new Date(date),

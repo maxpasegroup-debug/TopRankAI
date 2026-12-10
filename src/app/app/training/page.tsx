@@ -12,10 +12,9 @@ export default async function Page({
 }: {
   searchParams: Promise<{ view?: string }>;
 }) {
-  const user = await requireAuth(),
-    book = await getDreamBook(user.id),
-    { view } = await searchParams;
-  if (!(await getProSubscription(user.id)))
+  const user = await requireAuth();
+  const [book, subscription, {view}] = await Promise.all([getDreamBook(user.id), getProSubscription(user.id), searchParams]);
+  if (!subscription)
     return (
       <div className="studio-stack">
         <StudioHero

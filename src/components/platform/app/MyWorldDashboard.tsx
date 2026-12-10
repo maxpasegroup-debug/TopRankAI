@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { WorkspaceLink as Link } from "./WorkspaceLink";
 import { EVA } from "@/components/eva/eva-companion";
 import { Icon, type IconName } from "../Icon";
 import { prisma } from "@/server/db";

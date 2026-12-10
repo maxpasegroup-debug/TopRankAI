@@ -1,4 +1,4 @@
-import { beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { buyTrainingDemo } from "@/server/actions/training-wallet";
 import {
   balance,
@@ -10,6 +10,8 @@ import { packQuote } from "@/shared/training-wallet";
 const m = vi.hoisted(() => ({
   tx: {
     $queryRaw: vi.fn(),
+    rewardUse: { findMany: vi.fn(), create: vi.fn(), deleteMany: vi.fn() },
+    billingCharge: {findMany:vi.fn()},
     subscription: { findUnique: vi.fn(), upsert: vi.fn(), update: vi.fn() },
     mockPayment: { findUnique: vi.fn(), create: vi.fn() },
   },
@@ -29,6 +31,7 @@ const plan = {
   features: { monthlyCredits: 2, extraCredits: 10 },
 };
 const order = { kind: "pack", id, counts: [1, 2, 1] };
+afterEach(() => vi.unstubAllEnvs());
 beforeEach(() => {
   vi.resetAllMocks();
   m.transaction.mockImplementation(async (fn) => fn(m.tx));
@@ -118,4 +121,20 @@ it("spends an extra credit when the monthly balance is empty", async () => {
     where: { userId: "owner" },
     data: { features: { monthlyCredits: 0, extraCredits: 9 } },
   });
+});
+
+it("uses a released referral credit before a top-up and restores it if generation fails", async () => {
+  vi.stubEnv("STUDIO_REWARDS_ENABLED","true");
+  vi.stubEnv("STUDIO_REWARDS_START_AT","2020-01-01Z");
+  m.tx.subscription.findUnique.mockResolvedValue({...plan,features:{monthlyCredits:0,extraCredits:10}});
+  m.tx.billingCharge.findMany.mockResolvedValue([{id:"friend-payment",paidAt:new Date(),cycleEnd:new Date(Date.now()+86400000),
+    amountPaise:164900,refundedPaise:0,checkout:{userId:"friend"}}]);
+  m.tx.rewardUse.findMany.mockResolvedValue([]);
+  m.tx.rewardUse.create.mockResolvedValue({id:"reservation"});
+  const debit = await reserveCredit("owner");
+  expect(debit).toEqual({bucket:"earnedCredits",useId:"reservation"});
+  expect(m.tx.rewardUse.create).toHaveBeenCalledWith({data:expect.objectContaining({userId:"owner",chargeId:"friend-payment",amount:1})});
+  await refundCredit("owner",debit);
+  expect(m.tx.rewardUse.deleteMany).toHaveBeenCalledWith({where:{id:"reservation",userId:"owner"}});
+  expect(m.tx.subscription.update).not.toHaveBeenCalled();
 });

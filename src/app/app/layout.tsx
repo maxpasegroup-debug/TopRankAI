@@ -1,4 +1,5 @@
 import "@/styles/student-studio.css";
+import "@/styles/workspace-finish.css";
 import { balance } from "@/server/platform/training-wallet";
 import { rewardsWallet } from "@/server/platform/studio-rewards";
 import { getSubscription } from "@/server/platform/subscriptions";

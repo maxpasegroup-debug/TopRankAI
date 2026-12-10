@@ -20,6 +20,10 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        source: "/brand/studio-art/:asset*",
+        headers: [{ key: "cache-control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
+      },
+      {
         source: "/shared/achievements/:path*",
         headers: [
           { key: "referrer-policy", value: "no-referrer" },

@@ -5,7 +5,7 @@ import { defaultPlan, planWeek, sessionMinutes } from "@/shared/studio-plan";
 import { studentPages, studentDestination } from "@/shared/student-navigation";
 import { monthsAfter } from "@/shared/studio-policy";
 import { nextKind, challengeItems } from "@/server/platform/studio-brain";
-import { rewardEntry, rewardPolicy } from "@/server/platform/studio-rewards";
+import { rewardEntry } from "@/server/platform/studio-rewards";
 import { focusCandidates } from "@/server/platform/studio-training";
 import { EVA, evaStates, activityState } from "@/components/eva/eva-companion";
 import { AudioLibrary } from "@/components/platform/app/AudioLibrary";
@@ -96,36 +96,14 @@ describe("student studio", () => {
       expect(challengeItems(s)).toHaveLength(3);
     }
   });
-  it("uses one verified charge to calculate held, released, refunded, spent and expired rewards", () => {
-    const first = new Date("2027-01-01Z"),
-      policy = {
-        ...rewardPolicy(),
-        start: first,
-        months: 12,
-        percentage: 10,
-        validDays: 90,
-        refundDays: 14,
-      };
-    const entry = (day: string, refunded = 0, used = 0) =>
-      rewardEntry(
-        first,
-        first,
-        500,
-        500000,
-        refunded,
-        used,
-        new Date(day),
-        policy,
-      );
-    expect(entry("2027-01-02")?.pending).toBe(50);
-    expect(entry("2027-01-16", 0, 10)?.available).toBe(40);
-    expect(entry("2027-01-16", 250000)?.available).toBe(25);
-    expect(entry("2027-01-16", 500000, 10)).toMatchObject({
-      debt: 10,
-      available: 0,
-      status: "Reversed",
-    });
-    expect(entry("2027-06-01")?.available).toBe(0);
+  it("releases a confirmed subscription bonus for its cycle and accounts for use and refunds", () => {
+    const end = new Date("2027-02-01Z");
+    const entry = (day:string, refunded=0, used=0) => rewardEntry(50,end,500000,refunded,used,new Date(day));
+    expect(entry("2027-01-02").available).toBe(50);
+    expect(entry("2027-01-16",0,10).available).toBe(40);
+    expect(entry("2027-01-16",250000).available).toBe(25);
+    expect(entry("2027-01-16",500000,10)).toMatchObject({debt:10,available:0,status:"Reversed"});
+    expect(entry("2027-02-01").available).toBe(0);
     expect(
       monthsAfter(new Date("2028-01-31Z"), 1).toISOString().slice(0, 10),
     ).toBe("2028-02-29");

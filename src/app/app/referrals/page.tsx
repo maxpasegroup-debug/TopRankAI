@@ -1,3 +1,4 @@
+import { prisma } from "@/server/db";
 import { requireAuth } from "@/server/auth/session";
 import {
   memberInvite,
@@ -9,9 +10,12 @@ import { InviteLink } from "@/components/platform/app/InviteLink";
 export const metadata = { title: "Refer & Earn" };
 export default async function Page() {
   const user = await requireAuth(),
-    [invite, wallet] = await Promise.all([
+    [invite, wallet, joined] = await Promise.all([
       memberInvite(user.id),
       rewardsWallet(user.id),
+      prisma.inviteAttribution.count({
+        where: { invite: { userId: user.id } },
+      }),
     ]);
   const policy = rewardPolicy(),
     origin =
@@ -27,7 +31,11 @@ export default async function Page() {
       <div className="studio-columns">
         <section className="studio-panel">
           <h2>Your invitation</h2>
-          <p>Referral ID · {invite.code}</p>
+          <p>
+            {joined} {joined === 1 ? "friend has" : "friends have"} registered
+            with your link.
+          </p>
+          <small>Referral ID · {invite.code}</small>
           {origin ? (
             <InviteLink url={new URL("/invite/" + invite.code, origin).href} />
           ) : (
@@ -39,26 +47,21 @@ export default async function Page() {
         <section className="studio-panel">
           <h2>Rewards wallet</h2>
           <strong className="studio-number">{wallet.available} credits</strong>
-          <p>{wallet.pending} pending</p>
           <p>
-            {wallet.enabled
-              ? "Rewards are active."
-              : "Earning is currently disabled."}{" "}
-            {wallet.enabled ? "Policy" : "Proposed policy"} ·{" "}
-            {policy.percentage}% of eligible purchased credits for{" "}
-            {policy.months} months from a friend’s first purchase. Credits
-            release after {policy.refundDays} days and expire {policy.validDays}{" "}
-            days later.
+            {wallet.enabled ? "Earn " : "When rewards open, earn "}
+            {policy.firstSubscription} credits when a friend starts a paid
+            subscription and {policy.renewal} more on each paid renewal. Each
+            bonus lasts until the end of that friend’s billing cycle.
           </p>
         </section>
       </div>
       <section className="studio-panel">
         <h2>Reward history</h2>
         {wallet.rows.length ? (
-          wallet.rows.map((r) => (
+          wallet.rows.slice().reverse().map((r) => (
             <div className="studio-row" key={r.id}>
               <span>
-                {r.paid.toLocaleDateString("en-IN")} · Referral credit
+                {r.paid.toLocaleDateString("en-IN")} · {r.kind}
               </span>
               <b>
                 {r.earned} · {r.status}

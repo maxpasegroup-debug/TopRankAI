@@ -10,6 +10,8 @@ import { getDreamBook } from "@/server/platform/studio-dreams";
 import { lockAccount } from "@/server/platform/training-wallet";
 import { ACTIVE_EXAM_COOKIE } from "@/server/platform/cookies";
 import { canonicalExamCode } from "@/shared/exam-directory";
+import { isPaid, planForSubscription } from "@/shared/plans";
+import { includedPapers, MAX_DAILY_PAPERS } from "@/shared/daily-workload";
 import { levels, sessionMinutes } from "@/shared/studio-plan";
 import { selectedPapers, validPaperCodes } from "@/shared/paper-choices";
 
@@ -26,17 +28,26 @@ async function focus(code: string) {
   });
   revalidatePath("/app", "layout");
 }
-export async function chooseDream(form: FormData) {
+export async function setCurrentDream(code: string) {
   const user = await learner(),
     book = await getDreamBook(user.id);
-  const dream = book.dreams.find((d) => d.code === form.get("code"));
-  if (!dream) redirect("/app/dream-book");
+  const dream = book.dreams.find((d) => d.code === code);
+  if (!dream)
+    return { ok: false, message: "This dream is no longer in your book." };
   if (dream.target)
     await prisma.studentProfile.updateMany({
       where: { userId: user.id },
       data: { targetExamId: dream.target.examId },
     });
   await focus(dream.exam.code);
+  return {
+    ok: true,
+    message: "Switched to " + (dream.exam.shortName || dream.exam.name),
+  };
+}
+export async function chooseDream(form: FormData) {
+  const result = await setCurrentDream(String(form.get("code")));
+  if (!result.ok) redirect("/app/dream-book");
   redirect(
     ["/app", "/app/training", "/app/evolution", "/app/rank"].includes(
       String(form.get("to")),
@@ -90,15 +101,44 @@ export async function saveDream(_: string, form: FormData) {
       plan.subjects.some((s) => !exam.subjectNames.includes(s)))
   )
     return "Adjust the practice frequency, subjects or daily time to fit this plan.";
-  const selectedParts = editingPlan
+  const editingParts =
+    !exam.guideOnly && (editingPlan || form.get("paperChoices") === "yes");
+  const selectedParts = editingParts
     ? validPaperCodes(exam.code, exam.parts, {
         partCodes: form.getAll("part").map(String),
       })
     : null;
-  if (editingPlan && !selectedParts)
+  if (editingParts && !selectedParts)
     return "Choose valid papers for this exam.";
-  await prisma.$transaction(async (tx) => {
+  const count = Number(form.get("papers"));
+  const start = Number(form.get("start"));
+  if (
+    !exam.guideOnly &&
+    (!Number.isInteger(count) ||
+      count < 1 ||
+      count > MAX_DAILY_PAPERS ||
+      !Number.isInteger(start) ||
+      start < 0 ||
+      start > 1439)
+  )
+    return "Choose a valid daily paper count and start time.";
+  const problem = await prisma.$transaction(async (tx) => {
     await lockAccount(tx, user.id);
+    if (!exam.guideOnly) {
+      const subscription = await tx.subscription.findUnique({
+        where: { userId: user.id },
+      });
+      const tier = planForSubscription(subscription);
+      const limit = isPaid(tier)
+        ? tier.limits.dailyPapers
+        : Math.min(tier.limits.dailyPapers, includedPapers(level.data));
+      if (count > limit)
+        return (
+          "Your current plan and level allow up to " +
+          limit +
+          " papers per day."
+        );
+    }
     const fields = {
       aspiration: title,
       level: level.data,
@@ -106,12 +146,12 @@ export async function saveDream(_: string, form: FormData) {
       archived: false,
       ...(plan ? { plan } : {}),
     };
-    const stored = await tx.studyDream.upsert({
+    await tx.studyDream.upsert({
       where: { userId_code: { userId: user.id, code } },
       create: { userId: user.id, code, ...fields },
       update: fields,
     });
-    if (!exam.guideOnly && (stored.plan || dream?.target)) {
+    if (!exam.guideOnly) {
       const year =
         targetDate?.getUTCFullYear() ??
         dream?.year ??
@@ -130,12 +170,8 @@ export async function saveDream(_: string, form: FormData) {
         preparationLevel: level.data,
         targetExamDate: targetDate,
         dailyMinutes: plan?.minutes ?? current?.dailyMinutes ?? 45,
-        ...(current
-          ? {
-              dailyStartMinutes: current.dailyStartMinutes,
-              dailyPaperCount: current.dailyPaperCount,
-            }
-          : {}),
+        dailyStartMinutes: start,
+        dailyPaperCount: count,
         examParts: parts,
         examPart: parts[0] ?? null,
       };
@@ -160,40 +196,56 @@ export async function saveDream(_: string, form: FormData) {
         update: data,
       });
     }
+    return null;
   });
-  await focus(exam.code);
-  redirect(
-    plan ? "/app/training" : "/app/dream-book?goal=" + encodeURIComponent(code),
-  );
+  if (problem) return problem;
+  if (!book.active) await focus(exam.code);
+  else revalidatePath("/app", "layout");
+  return "";
 }
-export async function archiveDream(form: FormData) {
-  const user = await learner(),
-    book = await getDreamBook(user.id),
-    dream = book.dreams.find((d) => d.code === form.get("code"));
-  if (!dream) return;
+
+export async function removeDream(code: string) {
+  const user = await learner();
+  const book = await getDreamBook(user.id);
+  const dream = book.dreams.find((d) => d.code === code);
+  if (!dream)
+    return { ok: false, message: "This dream has already been removed." };
   await prisma.$transaction(async (tx) => {
     await lockAccount(tx, user.id);
-    await tx.studyDream.upsert({
-      where: { userId_code: { userId: user.id, code: dream.code } },
-      create: {
-        userId: user.id,
-        code: dream.code,
-        aspiration: dream.title,
-        archived: true,
-        level: dream.level,
-      },
-      update: { archived: true },
-    });
-    if (!dream.exam.guideOnly)
+    await tx.studyDream.deleteMany({ where: { userId: user.id, code } });
+    if (!dream.exam.guideOnly) {
       await tx.candidateExamTarget.updateMany({
-        where: { userId: user.id, examId: dream.exam.id },
+        where: { userId: user.id, examId: dream.exam.id, active: true },
         data: { active: false },
       });
+    }
+    const profile = await tx.studentProfile.findUnique({
+      where: { userId: user.id },
+      select: { examGoalCodes: true, targetExamId: true },
+    });
+    if (profile) {
+      const next = await tx.candidateExamTarget.findFirst({
+        where: { userId: user.id, active: true },
+        orderBy: { createdAt: "asc" },
+        select: { examId: true },
+      });
+      await tx.studentProfile.update({
+        where: { userId: user.id },
+        data: {
+          examGoalCodes: profile.examGoalCodes.filter(
+            (id) => canonicalExamCode(id) !== code,
+          ),
+          ...(profile.targetExamId === dream.exam.id
+            ? { targetExamId: next?.examId ?? null }
+            : {}),
+        },
+      });
+    }
   });
-  const next = book.dreams.find((d) => d.code !== dream.code);
-  if (book.active?.code === dream.code) await focus(next?.exam.code ?? "");
+  if (book.active?.code === code)
+    await focus(book.dreams.find((d) => d.code !== code)?.exam.code ?? "");
   revalidatePath("/app", "layout");
-  redirect("/app/dream-book");
+  return { ok: true, message: "Dream removed." };
 }
 
 export async function enterRankChallenge(form: FormData) {
@@ -218,4 +270,14 @@ export async function enterRankChallenge(form: FormData) {
     data: { targetExamId: exam.examId },
   });
   redirect("/practice/mock-tests?mockId=" + encodeURIComponent(mock.id));
+}
+
+export async function dreamEditorData() {
+  const user = await learner();
+  const [book, subscription] = await Promise.all([
+    getDreamBook(user.id),
+    prisma.subscription.findUnique({ where: { userId: user.id } }),
+  ]);
+  const tier = planForSubscription(subscription);
+  return { book, cap: tier.limits.dailyPapers, paid: isPaid(tier) };
 }

@@ -5,7 +5,7 @@ export async function GET(
   { params }: { params: Promise<{ code: string }> },
 ) {
   const { code } = await params,
-    res = NextResponse.redirect(new URL("/register", req.url));
+    res = new NextResponse(null, { status: 303, headers: { Location: "/register", "Cache-Control": "private, no-store" } });
   if (
     /^[A-Za-z0-9_-]{20}$/.test(code) &&
     !req.cookies.has("toprank_invite") &&
@@ -17,7 +17,7 @@ export async function GET(
     res.cookies.set("toprank_invite", code, {
       httpOnly: true,
       sameSite: "lax",
-      secure: req.nextUrl.protocol === "https:",
+      secure: process.env.APP_URL?.startsWith("https://") || req.nextUrl.protocol === "https:",
       path: "/",
       maxAge: 30 * 86400,
     });

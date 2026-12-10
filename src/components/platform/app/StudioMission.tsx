@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { WorkspaceLink as Link } from "./WorkspaceLink";
 import { startFocusedSession } from "@/server/actions/studio-training";
 import {
   getTrainingSessions,

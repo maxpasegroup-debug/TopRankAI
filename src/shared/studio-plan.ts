@@ -1,3 +1,4 @@
+import { directoryCategories } from "@/data/exam-directory";
 export const levels = [
   "BEGINNER",
   "INTERMEDIATE",
@@ -64,17 +65,4 @@ export const goalTitles: Record<string, string> = {
 export const goalTitle = (category: string, name: string) =>
   goalTitles[category] ?? "Prepare for " + name;
 export const dreamImage = (category: string) =>
-  ({
-    "civil-services-psc": "/brand/workspace/public-service.webp",
-    "central-recruitment": "/brand/exams/civic.webp",
-    "banking-insurance": "/brand/workspace/banking.webp",
-    defence: "/brand/exams/defence.webp",
-    railways: "/brand/exams/railways.webp",
-    "medical-health": "/brand/exams/medical.webp",
-    "engineering-technology": "/brand/exams/engineering.webp",
-    "design-architecture": "/brand/exams/design.webp",
-    law: "/brand/exams/law.webp",
-    "agriculture-veterinary": "/brand/exams/agriculture.webp",
-    management: "/brand/exams/finance.webp",
-    "hospitality-travel": "/brand/exams/hospitality.webp",
-  })[category] ?? "/brand/future-campus.webp";
+  "/brand/studio-art/" + (directoryCategories.some(c => c.slug === category) ? category : "general") + ".svg";

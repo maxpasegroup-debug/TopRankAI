@@ -93,7 +93,7 @@ export default async function Page({
         description={
           book.active?.title ?? "Your practice history and progress."
         }
-        art="summit"
+        art="evolution"
       >
         <GoalPicker book={book} to="/app/evolution" />
       </StudioHero>

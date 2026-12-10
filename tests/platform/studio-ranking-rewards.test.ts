@@ -54,7 +54,7 @@ it("recalculates one referral award per verified charge across repeated reads, r
     now = new Date("2020-02-20Z");
   const charge = {
     id: "same-provider-payment",
-    paidAt,
+    paidAt, cycleEnd:new Date("2020-03-01Z"),
     amountPaise: 120000,
     refundedPaise: 0,
     checkout: { userId: "friend", credits: 100 },
@@ -62,16 +62,22 @@ it("recalculates one referral award per verified charge across repeated reads, r
   db.billingCharge.findMany.mockResolvedValue([charge]);
   db.rewardUse.findMany.mockResolvedValue([{ chargeId: charge.id, amount: 2 }]);
   const first = await rewardsWallet("inviter", undefined, now);
-  expect(first.available).toBe(8);
+  expect(first.available).toBe(48);
   expect(await rewardsWallet("inviter", undefined, now)).toEqual(first);
   db.billingCharge.findMany.mockResolvedValue([
     { ...charge, refundedPaise: 60000 },
   ]);
-  expect((await rewardsWallet("inviter", undefined, now)).available).toBe(3);
+  expect((await rewardsWallet("inviter", undefined, now)).available).toBe(23);
   db.billingCharge.findMany.mockResolvedValue([
     { ...charge, refundedPaise: 120000 },
   ]);
   const reversal = await rewardsWallet("inviter", undefined, now);
   expect(reversal.available).toBe(0);
   expect(reversal.rows[0]).toMatchObject({ status: "Reversed", debt: 2 });
+  db.rewardUse.findMany.mockResolvedValue([]);
+  db.billingCharge.findMany.mockResolvedValue([charge, {...charge,id:"renewal",paidAt:new Date("2020-03-01Z"),cycleEnd:new Date("2020-04-01Z")}]);
+  const renewed = await rewardsWallet("inviter",undefined,new Date("2020-03-02Z"));
+  expect(renewed.available).toBe(10);
+  expect(renewed.rows.map(r=>[r.kind,r.earned,r.status])).toEqual([["First subscription",50,"Expired"],["Renewal",10,"Available"]]);
+  expect(db.billingCharge.findMany).toHaveBeenCalledWith(expect.objectContaining({where:expect.objectContaining({checkout:expect.objectContaining({product:{in:["STANDARD_MONTHLY","PRO_MONTHLY"]},planId:{not:null}})})}));
 });
