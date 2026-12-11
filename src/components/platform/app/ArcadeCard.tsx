@@ -1,6 +1,12 @@
-import { Icon } from "../Icon";
+"use client";
+
 import Link from "next/link";
+import { useActionState, useEffect, useId, useRef, useState } from "react";
+import { activityPrices } from "@/shared/activity-prices";
 import { brainGames, type GameId } from "@/shared/brain-games";
+import { startGame } from "@/server/actions/brain-games";
+import { startChallenge } from "@/server/actions/studio-brain";
+import { Icon } from "../Icon";
 
 const exhibits: Record<GameId, string[]> = {
   sudoku: [..."1·3434·22·4343·1"],
@@ -19,35 +25,133 @@ const exhibits: Record<GameId, string[]> = {
   hunt: [..."WLKOMAIPHFVSTBQE"],
   mosaic: ["◢", "◣", "◥", "◤"],
 };
-export function ArcadeCard({
-  game,
-  done,
-}: {
-  game: (typeof brainGames)[number];
-  done: boolean;
-}) {
+const challenge = { id: "challenge", title: "Daily challenge", category: "Brain Studio",
+  instructions: "Answer three short prompts. In a memory round, study the words for eight seconds, then choose the words you remember.",
+} as const;
+type Game = (typeof brainGames)[number] | typeof challenge;
+type PlayState = "new" | "started" | "finished";
+
+function BoardArt({ game }: { game: GameId }) {
   return (
-    <Link
-      href={"/app/brain/games/" + game.id}
-      className={"arcade-card room-" + game.id}
-      aria-label={(done ? "View result for " : "Play ") + game.title}
-    >
-      <div className={"arcade-art art-" + game.id} aria-hidden="true">
-        <div>
-          {exhibits[game.id].map((v, i) => (
-            <i key={i}>{v}</i>
-          ))}
-        </div>
-      </div>
-      <div className="arcade-caption">
+    <span className={"arcade-art art-" + game} aria-hidden="true">
+      <span className="arcade-pieces">{exhibits[game].map((tile, i) => <i key={i}>{tile}</i>)}</span>
+    </span>
+  );
+}
+
+function LaunchDialog({ game, day, credits, close }: {
+  game: Game;
+  day: string;
+  credits: number;
+  close: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const heading = useId();
+  const [error, action, busy] = useActionState(game.id === "challenge" ? startChallenge : startGame, "");
+  const theme = game.id === "challenge" ? "memory" : game.id;
+  const cost = activityPrices.game;
+
+  useEffect(() => {
+    const dialog = ref.current!;
+    dialog.showModal();
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("play") === game.id) {
+      url.searchParams.delete("play");
+      window.history.replaceState(window.history.state, "", url);
+    }
+    const overflow = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    return () => {
+      dialog.close();
+      document.documentElement.style.overflow = overflow;
+    };
+  }, [game.id]);
+
+  function dismiss() {
+    if (busy) return;
+    ref.current?.close();
+    close();
+  }
+
+  return (
+    <dialog ref={ref} className={"game-launch room-" + theme} aria-labelledby={heading}
+      onCancel={event => { event.preventDefault(); dismiss(); }}
+      onClick={event => {
+        if (busy || event.target !== ref.current) return;
+        const rect = event.currentTarget.getBoundingClientRect();
+        if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dismiss();
+      }}>
+      <header className="game-launch-cover">
+        <BoardArt game={theme} />
+        <button autoFocus type="button" className="game-launch-close" aria-label="Close game instructions" disabled={busy} onClick={dismiss}><Icon name="x" /></button>
+      </header>
+      <div className="game-launch-body">
         <small>{game.category}</small>
-        <strong>{game.title}</strong>
-        <p>{game.detail}</p>
+        <h2 id={heading}>{game.title}</h2>
+        <h3>How to play</h3>
+        <p>{game.instructions}</p>
+        <div className="game-launch-price">
+          <Icon name="wallet" size={20} />
+          <strong>{cost} credit</strong><span>{credits} available</span>
+        </div>
+        <p className="game-launch-timing"><Icon name="clock" size={16} />{game.id === "sudoku" ? "The timer starts when you play. The grid finishes automatically." : "The timer starts when you play. Your first submission is final."}</p>
+        <form action={action}>
+          <input type="hidden" name="game" value={game.id} />
+          <input type="hidden" name="day" value={day} />
+          {error && <p role="alert">{error}</p>}
+          {credits < cost ? (
+            <Link href="/app/subscriptions#top-up" className="arcade-primary">Top up credits</Link>
+          ) : (
+            <button className="arcade-primary" disabled={busy}>
+              <Icon name="play" size={17} />{busy ? "Opening…" : "Spend " + cost + " credit and play"}
+            </button>
+          )}
+        </form>
       </div>
-      <span className="arcade-open" data-completed={done}>
-        <Icon name={done ? "check" : "play"} size={15} />
-        {done ? "View result" : "Play"}
+    </dialog>
+  );
+}
+
+export function ArcadeCard({ game = challenge, state, day, credits, initiallyOpen = false }: {
+  game?: Game;
+  state: PlayState;
+  day: string;
+  credits: number;
+  initiallyOpen?: boolean;
+}) {
+  const [open, setOpen] = useState(initiallyOpen);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const extra = game.id === "challenge";
+  const stateLabel = state === "finished" ? "View result" : state === "started" ? "Resume" : "Play";
+  const title = extra ? "today’s extra challenge" : game.title;
+  const label = (state === "finished" ? "View result for" : stateLabel) + " " + title;
+  const theme = game.id === "challenge" ? "memory" : game.id;
+  const classes = extra ? "arcade-challenge arcade-primary room-memory" : "arcade-card room-" + theme;
+  const contents = game.id === "challenge" ? (
+    <><Icon name={state === "finished" ? "check" : "play"} size={16} />{label}</>
+  ) : (
+    <>
+      <BoardArt game={game.id} />
+      <span className="arcade-caption">
+        <small>{game.category}</small><strong>{game.title}</strong>
+        <span className="arcade-detail">{game.detail}</span>
       </span>
-    </Link>
+      <span className="arcade-open" data-completed={state === "finished"}>
+        <Icon name={state === "finished" ? "check" : "play"} size={15} />{stateLabel}
+      </span>
+    </>
+  );
+  if (state !== "new") {
+    return <Link href={extra ? "/app/brain?view=challenge" : "/app/brain/games/" + game.id} className={classes} aria-label={label}>{contents}</Link>;
+  }
+  function close() {
+    setOpen(false);
+    trigger.current?.focus({ preventScroll: true });
+  }
+  return (
+    <>
+      <button type="button" ref={trigger} className={classes} aria-label={label} aria-haspopup="dialog" onClick={() => setOpen(true)}>{contents}</button>
+      {open && <LaunchDialog game={game} day={day} credits={credits} close={close} />}
+    </>
   );
 }

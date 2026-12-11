@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { type GameId, type Puzzle } from "@/shared/brain-games";
+import { type GameAnswer, type GameId, type Puzzle } from "@/shared/brain-games";
 export function dailyGame(
   day: string,
   game: GameId,
@@ -337,4 +337,43 @@ export function dailyGame(
     },
     answers,
   };
+}
+
+// Convert the board's internal tile IDs into the moves a learner actually saw.
+function boardAnswer(game: GameId, puzzle: Puzzle, value: string) {
+  const square = (index: number) => "R" + (Math.floor(index / puzzle.columns) + 1) + "C" + (index % puzzle.columns + 1);
+  if (game === "focus") return value.split("-").map(Number).map(square).join(", ");
+  if (game === "route" || game === "hunt") {
+    return value.split("-").map(Number).map(i => puzzle.cells[i] + " (" + square(i) + ")").join(" → ");
+  }
+  if (game === "lanterns") return Array.from(value, c => square(puzzle.cells.indexOf(c))).join(", ");
+  if (game === "knight") return value.split("").join(", ");
+  if (game === "mosaic") return value.split("-").join(" · ");
+  return value;
+}
+
+export function reviewDailyGame(day: string, game: GameId, form: FormData): GameAnswer[] | null {
+  const { puzzle, answers } = dailyGame(day, game);
+  const review: GameAnswer[] = [];
+  for (const [i, expected] of answers.entries()) {
+    const field = form.get("answer" + i);
+    if (typeof field !== "string" || !field.trim() || field.length > 512) return null;
+    const chosen = field.trim();
+    if (puzzle.choices && !puzzle.choices[i].includes(chosen)) return null;
+    if (puzzle.rack && chosen.length !== expected.length) return null;
+    if (game === "route" || game === "hunt" || game === "focus") {
+      const indices = chosen.split("-");
+      if (indices.some(v => !/^\d+$/.test(v) || Number(v) >= puzzle.cells.length)) return null;
+      if (game !== "focus" && indices.length !== expected.split("-").length) return null;
+    }
+    const correct = chosen === expected;
+    if (game === "sudoku" && !correct) return null;
+    review.push({
+      label: game === "sprint" ? puzzle.cells[i] : puzzle.labels[i],
+      chosen: boardAnswer(game, puzzle, chosen),
+      expected: boardAnswer(game, puzzle, expected),
+      correct,
+    });
+  }
+  return review;
 }

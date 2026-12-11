@@ -1,7 +1,7 @@
 import { requireRole } from "@/server/auth/session";
 import { prisma } from "@/server/db";
 import { availableWeeklyPaper, weeklyBoard } from "@/server/platform/weekly-exam";
-import { rankingPractice, sundayWindow } from "@/shared/sunday-exam";
+import { sundayWindow } from "@/shared/sunday-exam";
 import { Metric, Pager, pageNumber } from "@/components/platform/admin/Reports";
 export default async function Page({
   searchParams,
@@ -10,8 +10,9 @@ export default async function Page({
 }) {
   await requireRole(["PLATFORM_ADMIN"]);
   const window = sundayWindow(),
-    paper = await availableWeeklyPaper(window.next);
+    paper = await availableWeeklyPaper(window.latest);
   const dates = await prisma.weeklyRankPaper.findMany({
+      where: { day: { not: "general-practice-1" } },
       orderBy: { day: "desc" },
       select: { day: true },
     }),
@@ -21,9 +22,7 @@ export default async function Page({
   const day =
     selected && dates.some((d) => d.day === selected)
       ? selected
-      : dates.some((d) => d.day === window.latest)
-        ? window.latest
-        : window.next;
+      : window.latest;
   const board = await weeklyBoard(day, "", page);
   return (
     <div className="ops">
@@ -35,9 +34,9 @@ export default async function Page({
       </header>
       <div className="ops-metrics">
         <Metric
-          label="Scheduled paper"
-          value={window.next}
-          note="Sunday · India Standard Time"
+          label="Current Ranking Test"
+          value={window.latest}
+          note="Week starting · India Standard Time"
         />
         <Metric
           label="Questions prepared"
@@ -54,7 +53,7 @@ export default async function Page({
           <form className="ops-search">
             <select aria-label="Competition date" name="day" defaultValue={day}>
               {dates.map((d) => (
-                <option key={d.day} value={d.day}>{d.day === rankingPractice ? "General practice" : d.day}</option>
+                <option key={d.day} value={d.day}>{d.day}</option>
               ))}
             </select>
             <button className="tp-btn tp-btn-soft">View</button>

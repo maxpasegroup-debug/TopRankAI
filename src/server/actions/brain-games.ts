@@ -3,11 +3,12 @@ import {activityPrices} from "@/shared/activity-prices";
 import {chargeActivity} from "@/server/platform/training-wallet";
 
 import { randomUUID } from "node:crypto";
+import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/server/db";
 import { isGame, offsetDay } from "@/shared/brain-games";
 import { brainDay } from "@/server/platform/studio-brain";
-import { dailyGame } from "@/server/platform/daily-games";
+import { reviewDailyGame } from "@/server/platform/daily-games";
 import { requireStudyUser } from "@/server/platform/study-access";
 import {
   balance,
@@ -23,7 +24,8 @@ export async function startGame(_:string,form:FormData) {
     if (!await tx.brainGameResult.count({where:{userId:user.id, day, game}}))
       await chargeActivity(tx,user.id,"game/"+day+"/"+game,activityPrices.game);
   }); } catch(error) {return error instanceof Error?error.message:"The game could not be opened."}
-  revalidatePath("/app","layout");return "";
+  revalidatePath("/app","layout");
+  redirect("/app/brain/games/" + game);
 }
 export async function finishGame(_: string, form: FormData) {
   const user = await requireStudyUser(),
@@ -32,27 +34,18 @@ export async function finishGame(_: string, form: FormData) {
   if (day !== form.get("day") || !isGame(game))
     return "A new day has started. Reload your games.";
   if (!await prisma.activityCharge.count({where:{userId:user.id,operation:"game/"+day+"/"+game}})) return "Start today’s game first.";
-  const { answers } = dailyGame(day, game);
-  if (
-    !answers.every(
-      (a, i) =>
-        a.toLowerCase() ===
-        String(form.get("answer" + i) ?? "")
-          .trim()
-          .toLowerCase(),
-    )
-  )
-    return "Some answers still need another look. Try again.";
+  const answerReview = reviewDailyGame(day, game, form);
+  if (!answerReview) return "Complete your selections before submitting the board.";
   await prisma.$transaction(async (tx) => {
     await lockAccount(tx, user.id);
     await tx.brainGameResult.upsert({
       where: { userId_day_game: { userId: user.id, day, game } },
       update: {},
-      create: { userId: user.id, day, game },
+      create: { userId: user.id, day, game, answerReview },
     });
   });
   revalidatePath("/app/brain","layout");
-  return "Solved. Your daily result is saved.";
+  return "Your first submission is saved.";
 }
 export async function freezeBrainDay(_: string, form: FormData) {
   const user = await requireStudyUser(),

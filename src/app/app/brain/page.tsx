@@ -6,12 +6,15 @@ import { rewardsWallet } from "@/server/platform/studio-rewards";
 import { StudioHero } from "@/components/platform/app/StudioLayout";
 import { requireStudyUser } from "@/server/platform/study-access";
 import { dailyChallenge, challengeItems } from "@/server/platform/studio-brain";
+import { GameAnswerReview } from "@/components/platform/app/GameAnswerReview";
+import type { GameAnswer } from "@/shared/brain-games";
 import { BrainPractice } from "@/components/platform/app/BrainPractice";
 import { prisma } from "@/server/db";
 import {
   AudioLibrary,
-  AudioLibraryHeader,
+  AudioLibraryBanner,
 } from "@/components/platform/app/AudioLibrary";
+import { getAudioPass } from "@/server/platform/audio-pass";
 import { FreezeButton } from "@/components/platform/app/DailyGame";
 import {
   brainGames,
@@ -26,14 +29,19 @@ export const metadata = { title: "Brain Studio" };
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ view?: string; game?: string }>;
+  searchParams: Promise<{ view?: string; game?: string; play?: string }>;
 }) {
   const user = await requireStudyUser(),
     params = await searchParams,
     audio = params.view === "audio";
   if (isGame(params.game)) redirect("/app/brain/games/" + params.game);
   if (params.view === "challenge") return <main className="game-room room-memory"><header className="game-toolbar"><Link href="/app/brain">← Brain Studio</Link></header><div className="game-stage"><Challenge userId={user.id}/></div></main>;
-  const recordings = audio
+  const [pass, recordingCount] = await Promise.all([
+    getAudioPass(user.id),
+    prisma.studioRecording.count({ where: { published: true } }),
+  ]);
+  const banner = <AudioLibraryBanner expires={pass?.end} empty={recordingCount === 0} inside={audio} />;
+  const recordings = audio && pass
     ? await prisma.studioRecording.findMany({
         where: { published: true },
         orderBy: { createdAt: "desc" },
@@ -42,7 +50,6 @@ export default async function Page({
           title: true,
           language: true,
           topic: true,
-          url: true,
           thumbnailUrl: true,
         },
       })
@@ -50,7 +57,7 @@ export default async function Page({
   return (
     <div className="studio-stack">
       {audio ? (
-        <AudioLibraryHeader />
+        banner
       ) : (
         <StudioHero
           title="Brain"
@@ -61,17 +68,18 @@ export default async function Page({
       )}
       {audio && <Link href="/app/brain">← Brain Studio</Link>}
       {audio ? (
-        <AudioLibrary tracks={recordings} />
+        pass && <AudioLibrary tracks={recordings} />
       ) : (
-        <GameHub userId={user.id} />
+        <GameHub userId={user.id} launch={params.play} audioBanner={banner} />
       )}
     </div>
   );
 }
 async function Challenge({ userId }: { userId: string }) {
-  const s = await dailyChallenge(userId),
-    items = challengeItems(s),
-    previous = await prisma.brainSession.findMany({
+  const s = await dailyChallenge(userId);
+  if (!s.startedAt && !s.finishedAt) redirect("/app/brain?play=challenge");
+  const items = challengeItems(s);
+  const previous = await prisma.brainSession.findMany({
       where: {
         userId,
         kind: s.kind,
@@ -95,24 +103,27 @@ async function Challenge({ userId }: { userId: string }) {
           : "Work at your own pace."}
       </p>
       {s.finishedAt ? (
+        <div>
         <p>
           <strong>{s.correct}/3 correct</strong> ·{" "}
           {Math.round((+s.finishedAt - Number(s.startedAt)) / 1000)} seconds. A
           fresh activity opens on your next study day.
         </p>
-      ) : (
+        {Array.isArray(s.answerReview) && <GameAnswerReview answers={s.answerReview as unknown as GameAnswer[]} />}
+        </div>
+      ) : s.startedAt ? (
         <BrainPractice
           day={s.day}
           serverNow={Date.now()}
-          started={s.startedAt?.getTime() ?? null}
-          items={s.startedAt ? items.map(({prompt, choices}) => ({prompt, choices})) : []}
+          started={s.startedAt.getTime()}
+          items={items.map(({prompt, choices}) => ({prompt, choices}))}
           study={
             s.startedAt && Date.now() < +s.startedAt + 8000
               ? items[0].study
               : undefined
           }
         />
-      )}
+      ) : null}
       <h3>Previous results at this level</h3>
       {previous.length ? (
         previous.map((p) => (
@@ -132,12 +143,17 @@ async function Challenge({ userId }: { userId: string }) {
 
 async function GameHub({
   userId,
+  launch,
+  audioBanner,
 }: {
   userId: string;
+  launch?: string;
+  audioBanner: React.ReactNode;
 }) {
   const today = await brainDay(userId),
     yesterday = offsetDay(today, -1);
-  const [played, games, sessions, freezes, sub, rewards] = await Promise.all([
+  const operationPrefix = "game/" + today + "/";
+  const [played, games, sessions, freezes, sub, rewards, purchases, challenge] = await Promise.all([
     prisma.brainGameResult.groupBy({ by: ["day"], where: { userId } }),
     prisma.brainGameResult.findMany({
       where: { userId, day: today },
@@ -153,28 +169,40 @@ async function GameHub({
     }),
     getSubscription(userId),
     rewardsWallet(userId),
+    prisma.activityCharge.findMany({
+      where: { userId, operation: { startsWith: operationPrefix } },
+      select: { operation: true },
+    }),
+    prisma.brainSession.findUnique({
+      where: { userId_day: { userId, day: today } },
+      select: { startedAt: true, finishedAt: true },
+    }),
   ]);
   const days = new Set([...played, ...sessions, ...freezes].map((x) => x.day)),
     done = new Set(games.map((g) => g.game)),
     free = Math.max(0, 2 - freezes.filter((f) => !f.cost).length);
   const wallet = balance(sub);
+  const credits = wallet.monthly + wallet.extra + rewards.available;
+  const unlocked = new Set(purchases.map(p => p.operation.slice(operationPrefix.length)));
+  const challengeState = challenge?.finishedAt ? "finished" : challenge?.startedAt ? "started" : "new";
+  if (isGame(launch) && (done.has(launch) || unlocked.has(launch))) redirect("/app/brain/games/" + launch);
+  if (launch === "challenge" && challengeState !== "new") redirect("/app/brain?view=challenge");
+
+  function gameCard(game: (typeof brainGames)[number]) {
+    const state = done.has(game.id) ? "finished" : unlocked.has(game.id) ? "started" : "new";
+    return <ArcadeCard key={game.id} game={game} day={today} credits={credits}
+      state={state} initiallyOpen={launch === game.id}
+    />;
+  }
   return (
     <>
       <section
         className="brain-tiles brain-arcade-menu"
         aria-label="Daily games"
       >
-        {brainGames.slice(0, 6).map((g) => (
-          <ArcadeCard key={g.id} game={g} done={done.has(g.id)}/>
-        ))}
+        {brainGames.slice(0, 6).map(gameCard)}
       </section>
-      <Link className="studio-audio-cover arcade-audio" href="?view=audio">
-        <div>
-          <h2>Brain audio library</h2>
-          <p>Guided recordings for recall, focus and exam preparation.</p>
-          <strong className="workspace-cta">Open audio library</strong>
-        </div>
-      </Link>
+      {audioBanner}
       <div className="studio-columns">
         <section className="studio-panel">
           <h2>Today’s games</h2>
@@ -187,7 +215,7 @@ async function GameHub({
         <section className="studio-panel">
           <h2>Your credits</h2>
           <strong>
-            {wallet.monthly + wallet.extra + rewards.available} credits
+            {credits} credits
           </strong>{" "}
           <Link className="workspace-cta" href="/app/subscriptions#top-up">Top up credits</Link>
           <p>
@@ -202,14 +230,10 @@ async function GameHub({
       <section className="studio-panel">
         <h2>More games &amp; reasoning tests</h2>
         <div className="extra-arcade">
-          {brainGames.slice(6).map((g) => (
-            <ArcadeCard key={g.id} game={g} done={done.has(g.id)}/>
-          ))}
+          {brainGames.slice(6).map(gameCard)}
         </div>
       </section>
-      <Link className="studio-action" href="?view=challenge">
-          Open today’s extra challenge
-        </Link>
+      <ArcadeCard state={challengeState} day={today} credits={credits} initiallyOpen={launch === "challenge"} />
     </>
   );
 }

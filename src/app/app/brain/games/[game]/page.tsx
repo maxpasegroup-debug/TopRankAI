@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
-import { brainGames, isGame } from "@/shared/brain-games";
+import { notFound, redirect } from "next/navigation";
+import { GameAnswerReview } from "@/components/platform/app/GameAnswerReview";
+import { brainGames, isGame, type GameAnswer } from "@/shared/brain-games";
 import { brainDay } from "@/server/platform/studio-brain";
 import { dailyGame } from "@/server/platform/daily-games";
 import { requireStudyUser } from "@/server/platform/study-access";
 import {
   DailyGame,
-  StartGame,
   GameClock,
 } from "@/components/platform/app/DailyGame";
 import { Icon, type IconName } from "@/components/platform/Icon";
@@ -35,12 +35,13 @@ export default async function Page({
       where: { userId_day_game: { userId: user.id, day, game } },
     }),
   ]);
+  if (!purchase && !result) redirect("/app/brain?play=" + game);
   const { puzzle } = dailyGame(day, game);
   return (
     <main className={"game-room room-" + game} id="daily-board">
       <header className="game-toolbar">
-        <Link href="/app/brain">← Brain Studio</Link>
-        <span>{day}</span>
+        <Link className="game-back" href="/app/brain"><Icon name="arrow-left" size={16} />Brain Studio</Link>
+        <time dateTime={day} className="game-date">{new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(day + "T12:00:00Z"))}</time>
         {purchase && (
           <GameClock
             serverNow={Date.now()}
@@ -54,30 +55,24 @@ export default async function Page({
           <Icon name={item.icon as IconName} size={34} />
           <small>{item.category}</small>
           <h1>{item.title}</h1>
-          <h2>How to play</h2>
-          <p>{puzzle.prompt}</p>
+          {!result && <p>{puzzle.prompt}</p>}
         </div>
         {result ? (
           <div role="status" className="game-finished">
-            <h2>Daily puzzle complete</h2>
+            <span className="game-award" aria-hidden="true"><Icon name="trophy" size={30} /></span>
+            <h2>Game result</h2>
+            {Array.isArray(result.answerReview) && game === "sequence" && <p className="result-sequence">{puzzle.cells.join(" · ")}</p>}
+            {Array.isArray(result.answerReview) && <GameAnswerReview answers={result.answerReview as unknown as GameAnswer[]} />}
             <p>
               Your result counts towards your streak. Tomorrow brings a new
               board.
             </p>
-            <Link className="tp-btn" href="/app/brain">
+            <Link className="arcade-primary" href="/app/brain">
               Choose another game
             </Link>
           </div>
-        ) : purchase ? (
-          <DailyGame key={day + game} game={game} day={day} puzzle={puzzle} />
         ) : (
-          <div className="game-ticket">
-            <p>
-              One credit unlocks today’s board and all retries. The timer starts
-              when you play.
-            </p>
-            <StartGame game={game} day={day} />
-          </div>
+          <DailyGame key={day + game} game={game} day={day} puzzle={puzzle} />
         )}
       </section>
     </main>

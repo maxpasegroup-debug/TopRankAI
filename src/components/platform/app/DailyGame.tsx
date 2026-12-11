@@ -8,7 +8,6 @@ import {
   useState,
 } from "react";
 import {
-  startGame,
   finishGame,
   freezeBrainDay,
 } from "@/server/actions/brain-games";
@@ -173,7 +172,7 @@ export function DailyGame({
         ) {
           e.preventDefault();
           setNotice(
-            "Finish marking the board or choosing tiles before checking your solution.",
+            "Complete your selections before submitting.",
           );
         }
       }}
@@ -307,7 +306,7 @@ export function DailyGame({
         )}
         {game !== "sudoku" && (!puzzle.recall || covered) && (
           <button className="tp-btn" disabled={pending}>
-            {pending ? "Checking…" : "Check solution"}
+            {pending ? "Submitting…" : "Submit answers"}
           </button>
         )}
       </div>
@@ -331,20 +330,6 @@ export function FreezeButton({ day, cost }: { day: string; cost: number }) {
         Protect yesterday · {cost ? cost + " credits" : "Free"}
       </button>
       {message && <p role="status">{message}</p>}
-    </form>
-  );
-}
-
-export function StartGame({ day, game }: { day: string; game: GameId }) {
-  const [message, action, pending] = useActionState(startGame, "");
-  return (
-    <form action={action}>
-      <input name="day" type="hidden" value={day} />
-      <input name="game" type="hidden" value={game} />
-      <button className="tp-btn" disabled={pending}>
-        {pending ? "Opening…" : "Play · 1 credit"}
-      </button>
-      {message && <p role="alert">{message}</p>}
     </form>
   );
 }

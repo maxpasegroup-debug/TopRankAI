@@ -11,7 +11,7 @@ export function BrainPractice({
 }: {
   day: string;
   serverNow: number;
-  started: number | null;
+  started: number;
   study?: string;
   items: { prompt: string; choices: string[] }[];
 }) {
@@ -19,7 +19,7 @@ export function BrainPractice({
     [covered, setCovered] = useState(false);
   const [answers, pick] = useState<string[]>([]);
   useEffect(() => {
-    if (!started || !study) return;
+    if (!study) return;
     setCovered(false);
     const timer = setTimeout(
       () => setCovered(true),
@@ -29,10 +29,9 @@ export function BrainPractice({
   }, [started, study, serverNow]);
   return (
     <form action={action} className="studio-form">
-      {started && <GameClock start={started} serverNow={serverNow} />}
+      <GameClock start={started} serverNow={serverNow} />
       <input type="hidden" name="day" value={day} />
-      {started &&
-        (study && !covered ? (
+      {study && !covered ? (
           <p className="studio-memory">
             Remember this order
             <br />
@@ -61,18 +60,14 @@ export function BrainPractice({
               />
             </fieldset>
           ))
-        ))}
+        )}
       {error && <p role="alert">{error}</p>}
-      {(!study || !started || covered) && (
+      {(!study || covered) && (
         <button
           className="tp-btn"
-          disabled={busy || (!!started && items.some((_, i) => !answers[i]))}
+          disabled={busy || items.some((_, i) => !answers[i])}
         >
-          {busy
-            ? "Saving…"
-            : started
-              ? "Finish challenge"
-              : "Start challenge · 1 credit"}
+          {busy ? "Saving…" : "Finish challenge"}
         </button>
       )}
     </form>

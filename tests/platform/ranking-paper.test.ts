@@ -5,7 +5,7 @@ import { pageWindow } from "@/shared/page-window";
 
 describe("general ranking papers", () => {
   it("freezes fifty distinct, scorable questions even with an empty exam bank", () => {
-    for (const day of ["general-practice-1", "2026-12-13", "2026-12-20"]) {
+    for (const day of ["2026-12-06", "2026-12-13", "2026-12-20"]) {
       const paper = generalRankingPaper(day);
       expect(paper).toHaveLength(50);
       expect(new Set(paper.map((q) => q.text)).size).toBe(50);

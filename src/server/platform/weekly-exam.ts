@@ -16,7 +16,7 @@ export const prepareSunday = cache(async (day: string) => {
       prisma.activityCharge.count({ where: { operation: "sunday/" + day } }),
       prisma.weeklyRankEntry.count({ where: { day } }),
     ]);
-    if (started || submitted || day < sundayWindow().next) return existing;
+    if (started || submitted || day < sundayWindow().latest) return existing;
   }
   // Every learner sits the same frozen set. Prefer broadly applicable aptitude topics.
   const ids = await prisma.$queryRaw<{ id: string }[]>`
@@ -114,7 +114,7 @@ export const weeklyBoard = cache(async (day: string, userId = "", page = 1) => {
 export async function dashboardRank(userId: string) {
   const day = sundayWindow().latest;
   const { rank, participants } = await weeklyBoard(day, userId);
-  return rank ? [{ rank, participants, title: "the Sunday exam" }] : [];
+  return rank ? [{ rank, participants, title: "the Ranking Test" }] : [];
 }
 
 export async function availableWeeklyPaper(day: string) {
@@ -124,4 +124,16 @@ export async function availableWeeklyPaper(day: string) {
     if (error instanceof WeeklyPaperUnavailable) return null;
     throw error;
   }
+}
+
+// Honour a purchase of the retired preview during its original competition week.
+export function rankingAdmission(userId: string, day: string) {
+  const from = new Date(day + "T00:00:00+05:30");
+  return {
+    userId,
+    OR: [
+      { operation: "sunday/" + day },
+      { operation: "sunday/general-practice-1", createdAt: { gte: from, lt: new Date(+from + 7 * 86400000) } },
+    ],
+  };
 }

@@ -133,4 +133,5 @@ export async function chargeActivity(tx: Prisma.TransactionClient, userId:string
   }
   await tx.subscription.update({where:{userId},data:{features:{...featureObject(sub.features),monthlyCredits:wallet.monthly-monthly,extraCredits:wallet.extra-needed}}});
   await tx.activityCharge.create({data:{userId,operation,cost,...chat}});
+  return { monthly, purchased: needed, earned: remainder - needed };
 }

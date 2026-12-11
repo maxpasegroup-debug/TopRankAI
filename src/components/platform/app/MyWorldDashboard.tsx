@@ -344,7 +344,7 @@ export async function MyWorldDashboard({
               <p>
                 {rank
                   ? "Of " + rank.participants + " on " + rank.title
-                  : "Take the Sunday exam to earn your platform rank."}
+                  : "Take the Ranking Test to earn your platform rank."}
               </p>
             </div>
           </div>

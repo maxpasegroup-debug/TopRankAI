@@ -8,14 +8,23 @@ import { nextKind, challengeItems } from "@/server/platform/studio-brain";
 import { rewardEntry } from "@/server/platform/studio-rewards";
 import { focusQuestionIds } from "@/server/platform/studio-training";
 import { EVA, evaStates, activityState } from "@/components/eva/eva-companion";
+import { audioPassEnd } from "@/server/platform/audio-pass";
 import { AudioLibrary } from "@/components/platform/app/AudioLibrary";
 vi.mock("@/server/db", () => ({ prisma: {} }));
 describe("student studio", () => {
-  it("shows upcoming audio collections without offering playback or credit purchases", () => {
-    const html = renderToStaticMarkup(createElement(AudioLibrary));
-    expect(html).toContain("Upcoming collections");
-    expect(html).toContain("Study focus");
-    expect(html).not.toMatch(/<(audio|form|button)\b/);
+  it("shows the illustrated empty library to a pass holder", () => {
+    const html = renderToStaticMarkup(createElement(AudioLibrary, { tracks: [] }));
+    expect(html).toContain("No recordings yet");
+    expect(html).toContain("Your pass is active");
+    expect(html).not.toContain("<audio");
+  });
+  it("plays published recordings through the pass-protected route", () => {
+    const tracks = [{ id: "focus-one", title: "Focus", topic: "Attention", language: "English", thumbnailUrl: null }];
+    const html = renderToStaticMarkup(createElement(AudioLibrary, { tracks }));
+    expect(html).toContain('src="/api/brain/audio/focus-one"');
+  });
+  it("gives a month of access across a shorter renewal month", () => {
+    expect(audioPassEnd(new Date("2027-01-31T08:00:00Z")).toISOString()).toBe("2027-02-28T08:00:00.000Z");
   });
   it("keeps all workspace destinations and resolves earlier workspace links", () => {
     expect(studentPages.map((p) => p.label)).toEqual([

@@ -1,38 +1,56 @@
-import { Icon, type IconName } from "../Icon";
+import Link from "next/link";
+import { Icon } from "../Icon";
+import { activityPrices } from "@/shared/activity-prices";
+import { AudioUnlock } from "./AudioUnlock";
 
-const collections: { title: string; description: string; icon: IconName }[] = [
-  { title: "Study focus", description: "Settle into one topic at the start of a study block.", icon: "target" },
-  { title: "Memory & recall", description: "Practise retrieving what you learned with a guided prompt.", icon: "layers" },
-  { title: "Before the exam", description: "Take a quiet moment to reset before a timed paper.", icon: "clock" },
-];
-
-export function AudioLibraryHeader() {
-  return (
-    <header className="studio-audio-cover">
-      <div>
-        <h1>Brain audio library</h1>
-        <p>Guided listening for study sessions and exam day.</p>
+export function AudioLibraryBanner({ expires, empty, inside = false }: { expires?: Date; empty: boolean; inside?: boolean }) {
+  const Title = inside ? "h1" : "h2";
+  return <div className="audio-banner-wrap">
+    <section className="audio-pass-banner" aria-label="Brain Audio Library">
+      <div className="audio-banner-intro">
+        <span className="audio-emblem" aria-hidden="true"><Icon name="headphones" size={38}/></span>
+        <div><Title>Brain Audio Library</Title><p>Guided audio training to build focus, memory, speed and exam mindset.</p></div>
       </div>
-    </header>
-  );
+      <div className="audio-banner-art" aria-hidden="true">
+        <div className="audio-waveform">
+          {[4, 10, 7, 23, 42, 16, 6, 32, 54, 24, 11, 6, 27, 44, 14, 6, 18, 36, 12, 4].map((height, i) =>
+            <i key={i} style={{ height: height + "%" }} />
+          )}
+        </div>
+        <div className="headphone-drawing">
+          <span className="headphone-plinth"/>
+          <span className="headphone-band"/>
+          <span className="headphone-cup headphone-cup-left"/>
+          <span className="headphone-cup headphone-cup-right"/>
+        </div>
+      </div>
+      <div className="audio-banner-offer">
+        <strong><Icon name="crown" size={20} />Premium Access</strong>
+        <p><b>{activityPrices.audioMonth}</b> Credits / Month</p>
+        {expires ? (inside
+          ? <span className="audio-valid">Access until {expires.toLocaleDateString("en-IN", {day:"numeric", month:"short", year:"numeric", timeZone:"Asia/Kolkata"})}</span>
+          : <Link className="audio-cta" href="/app/brain?view=audio">Open Audio Library <Icon name="arrow-right" size={16}/></Link>)
+          : <AudioUnlock empty={empty} />}
+      </div>
+    </section>
+  </div>;
 }
 
-type Track = { id: string; title: string; topic:string; language:string; url:string; thumbnailUrl?:string|null };
-export function AudioLibrary({ tracks = [] }: { tracks?: Track[] } = {}) {
-  if(tracks.length) return <section className="studio-audio-library"><h2>Audio library</h2><ul>{tracks.map(track=><li key={track.id} className="studio-panel"><div>{track.thumbnailUrl && <img src={track.thumbnailUrl} alt="" loading="lazy" style={{width:"100%",aspectRatio:"16 / 9",objectFit:"cover",borderRadius:12}}/>}<h3>{track.title}</h3><p>{track.topic} · {track.language}</p><audio aria-label={track.title} controls preload="none" src={track.url} style={{width:"100%"}} /></div></li>)}</ul></section>;
-  return (
-    <section className="studio-audio-library" aria-labelledby="audio-collections">
-      <h2 id="audio-collections">Upcoming collections</h2>
-      <p>The first recordings will appear here when they’re ready.</p>
-      <ul>
-        {collections.map(({ title, description, icon }) => (
-          <li className="studio-panel" key={title}>
-            <Icon name={icon} size={24} aria-hidden="true" />
-            <h3>{title}</h3>
-            <p>{description}</p>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
+type Track = { id: string; title: string; topic: string; language: string; thumbnailUrl: string | null };
+export function AudioLibrary({ tracks }: { tracks: Track[] }) {
+  if (!tracks.length) return <section className="audio-empty studio-panel" aria-labelledby="audio-empty-title">
+    <div className="audio-empty-art" aria-hidden="true">
+      <Icon name="headphones" size={55}/>
+      <span>{[0,1,2,3,4,5,6].map(bar => <i key={bar} />)}</span>
+    </div>
+    <h2 id="audio-empty-title">No recordings yet</h2>
+    <p>Your pass is active. New guided audio sessions will appear here when they’re published.</p>
+  </section>;
+  return <section className="studio-audio-library"><h2>Recordings</h2><ul>
+    {tracks.map(track => <li key={track.id} className="studio-panel">
+      {track.thumbnailUrl && <img src={track.thumbnailUrl} alt="" loading="lazy" className="audio-track-cover" />}
+      <h3>{track.title}</h3><p>{track.topic} · {track.language}</p>
+      <audio aria-label={track.title} controls preload="none" src={"/api/brain/audio/" + encodeURIComponent(track.id)} />
+    </li>)}
+  </ul></section>;
 }

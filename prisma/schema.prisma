@@ -1499,6 +1499,7 @@ model StudyDream {
   @@id([userId, code])
 }
 model BrainSession {
+  answerReview Json?
   userId String
   day String
   kind String
@@ -1511,6 +1512,7 @@ model BrainSession {
   @@id([userId, day])
 }
 model BrainGameResult {
+  answerReview Json?
   userId String
   day String
   game String

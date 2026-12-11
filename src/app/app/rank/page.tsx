@@ -1,13 +1,14 @@
 import Link from "next/link";
-import { rankingPractice } from "@/shared/sunday-exam";
+import { redirect } from "next/navigation";
 import { pageWindow } from "@/shared/page-window";
 import { SundayStart } from "@/components/platform/app/SundayStart";
 import { prisma } from "@/server/db";
 import { offsetDay } from "@/shared/brain-games";
 import { requireStudyUser } from "@/server/platform/study-access";
-import { StudioHero, EvaInsight } from "@/components/platform/app/StudioLayout";
+import { StudioHero } from "@/components/platform/app/StudioLayout";
 import {
   availableWeeklyPaper,
+  rankingAdmission,
   weeklyBoard,
 } from "@/server/platform/weekly-exam";
 import { sundayWindow, type MarkedWeeklyQuestion } from "@/shared/sunday-exam";
@@ -16,21 +17,19 @@ export const metadata = { title: "My Rank" };
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ sitting?: string; p?: string }>;
+  searchParams: Promise<{ view?: string; sitting?: string; p?: string }>;
 }) {
   const user = await requireStudyUser(),
     window = sundayWindow();
   const params = await searchParams;
-  const preview = params.sitting === "practice",
-    day = preview ? rankingPractice : window.next;
-  const boardDay = preview ? day : window.latest;
+  if (params.sitting) redirect("/app/rank");
+  const day = window.latest;
   const page = Math.min(10000, Math.max(1, parseInt(params.p || "1") || 1));
   const [paper, board] = await Promise.all([
     availableWeeklyPaper(day),
-    weeklyBoard(boardDay, user.id, page),
+    weeklyBoard(day, user.id, page),
   ]);
   const previous =
-    !preview &&
     (await prisma.weeklyRankEntry.findUnique({
       where: {
         day_userId: { day: offsetDay(window.latest, -7), userId: user.id },
@@ -49,15 +48,11 @@ export default async function Page({
   const below =
     board.score !== undefined && board.participants > 1
       ? await prisma.weeklyRankEntry.count({
-          where: { day: boardDay, score: { lt: board.score } },
+          where: { day: day, score: { lt: board.score } },
         })
       : null;
   const change = board.rank && previousRank ? previousRank - board.rank : null;
-  const unlocked =
-    (preview || window.open) &&
-    (await prisma.activityCharge.count({
-      where: { userId: user.id, operation: "sunday/" + day },
-    }));
+  const unlocked = await prisma.activityCharge.count({ where: rankingAdmission(user.id, day) });
   const items = (paper?.questions ?? []) as unknown as MarkedWeeklyQuestion[];
   const date = (day: string) =>
     new Date(day + "T12:00:00Z").toLocaleDateString("en-IN", {
@@ -66,6 +61,14 @@ export default async function Page({
       year: "numeric",
       timeZone: "Asia/Kolkata",
     });
+  if (params.view === "test") {
+    if (board.rank) redirect("/app/rank#leaderboard");
+    if (!unlocked || !items.length) redirect("/app/rank#ranking-test");
+    return <section id="ranking-test" className="studio-panel ranking-player">
+      <header><Link className="game-back" href="/app/rank">Back to My Rank</Link><h1>Ranking Test</h1></header>
+      <SundayExam key={day} learnerId={user.id} day={day} questions={items.map(({ id, text, choices }) => ({ id, text, choices }))} />
+    </section>;
+  }
   return (
     <div className="studio-stack">
       <StudioHero
@@ -74,17 +77,6 @@ export default async function Page({
         art="trophy"
         description="Your place in TopRank’s weekly platform exam."
       />
-      <nav className="rank-switch" aria-label="Ranking competition">
-        <Link aria-current={!preview ? "page" : undefined} href="/app/rank">
-          Sunday competition
-        </Link>
-        <Link
-          aria-current={preview ? "page" : undefined}
-          href="/app/rank?sitting=practice"
-        >
-          Practice leaderboard
-        </Link>
-      </nav>
       <div className="rank-summary">
         {[
           ["My rank", board.rank ? "#" + board.rank : "Unranked"],
@@ -97,10 +89,8 @@ export default async function Page({
                 "% of peers",
           ],
           [
-            preview ? "Paper length" : "Weekly change",
-            preview
-              ? items.length + " questions"
-              : change === null
+            "Weekly change",
+            change === null
                 ? "—"
                 : change > 0
                   ? "↑ " + change
@@ -115,59 +105,23 @@ export default async function Page({
           </div>
         ))}
       </div>
-      <EvaInsight>
-        {preview
-          ? "This general practice sitting is open now and has its own leaderboard."
-          : "Every Sunday I’ll have one shared general paper ready for everyone."}{" "}
-        Each correct answer earns one point. Equal scores share a rank.
-      </EvaInsight>
-      <section className="studio-panel studio-stack">
-        <h2>
-          {preview
-            ? "General practice exam"
-            : "Sunday exam · " + date(window.next)}
-        </h2>
-        <p>
-          {items.length} questions · One submission ·{" "}
-          {preview ? "Open now" : "Open Sunday, midnight to midnight IST"}
-        </p>
-        {!items.length ? (
-          <p>
-            The next reviewed paper is being prepared. Check back before the
-            Sunday sitting.
-          </p>
-        ) : preview || window.open ? (
-          board.rank ? (
-            <strong>
-              Submitted · {board.score} / {items.length}
-            </strong>
-          ) : !unlocked ? (
-            <SundayStart day={day} />
-          ) : (
-            <SundayExam
-              key={day}
-              learnerId={user.id}
-              day={day}
-              questions={items.map(({ id, text, choices }) => ({
-                id,
-                text,
-                choices,
-              }))}
-            />
-          )
-        ) : (
-          <p>
-            Your next paper opens on {date(window.next)}.{" "}
-            <Link className="workspace-cta" href="/app/rank?sitting=practice">
-              Try the practice exam
-            </Link>
-          </p>
-        )}
+      <section id="ranking-test" className="studio-panel ranking-ticket">
+        <h2>Ranking Test</h2>
+        <p>{items.length} general questions · One submission per week</p>
+        <ul>
+          <li>Each correct answer earns 1 point. Wrong and unanswered questions earn 0. There is no negative marking.</li>
+          <li>Choose Next to leave a question unanswered. You can go back and change answers before submitting.</li>
+          <li>Your submitted score sets your place on the weekly leaderboard. Equal scores share a rank.</li>
+        </ul>
+        {board.rank ? <p><strong>Submitted · {board.score} / {items.length}</strong></p>
+          : !items.length ? <p>The next paper is being prepared.</p>
+          : unlocked ? <Link className="tp-btn" href="/app/rank?view=test">Resume Ranking Test</Link>
+          : <SundayStart day={day} />}
       </section>
-      <section className="studio-panel rank-ladder">
+      <section id="leaderboard" className="studio-panel rank-ladder">
         <header>
           <div>
-            <small>{preview ? "General practice" : date(boardDay)}</small>
+            <small>{"Week of " + date(day)}</small>
             <h2>Leaderboard</h2>
           </div>
           <span>
@@ -226,12 +180,7 @@ export default async function Page({
                 ) : (
                   <Link
                     key={n}
-                    href={
-                      "/app/rank?sitting=" +
-                      (preview ? "practice" : "weekly") +
-                      "&p=" +
-                      n
-                    }
+                    href={"/app/rank?p=" + n + "#leaderboard"}
                     aria-current={n === page ? "page" : undefined}
                   >
                     {n}

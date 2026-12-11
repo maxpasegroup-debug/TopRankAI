@@ -1,6 +1,7 @@
 export const brainGames = [
   {
     id: "sudoku",
+    instructions: "Tap an empty square, then choose a number. Use 1–4 once in each row, column and outlined 2×2 box. The completed grid submits automatically.",
     category: "Brain puzzles",
     title: "Pocket Sudoku",
     detail: "Complete a four-by-four number grid.",
@@ -8,6 +9,7 @@ export const brainGames = [
   },
   {
     id: "sequence",
+    instructions: "Follow the changing gaps between the numbers. Choose a tile for each of the two missing numbers, then check your solution.",
     category: "Brain drills",
     title: "Number rhythm",
     detail: "Find two missing beats in a sequence.",
@@ -15,6 +17,7 @@ export const brainGames = [
   },
   {
     id: "route",
+    instructions: "Tap the starting letter, then follow the directions one square at a time. Your trail records each tap in order.",
     category: "Brain diagrams",
     title: "Coordinate trail",
     detail: "Trace a route across a letter grid.",
@@ -22,6 +25,7 @@ export const brainGames = [
   },
   {
     id: "memory",
+    instructions: "Study the five tiles in order, then hide them. Choose the remembered tile for each position and check your answers.",
     category: "Memory lab",
     title: "Recall tiles",
     detail: "Remember the order after the tiles disappear.",
@@ -29,6 +33,7 @@ export const brainGames = [
   },
   {
     id: "focus",
+    instructions: "Look for the two target symbols. Tap every matching tile to mark it. Tap again to remove a mark before checking the board.",
     category: "Focus training",
     title: "Symbol scan",
     detail: "Count targets among lookalike symbols.",
@@ -36,6 +41,7 @@ export const brainGames = [
   },
   {
     id: "logic",
+    instructions: "Use the two equations to work out each symbol’s value. Choose one number for the sun and one for the moon.",
     category: "IQ & aptitude",
     title: "Balance point",
     detail: "Deduce two weights from the clues.",
@@ -43,6 +49,7 @@ export const brainGames = [
   },
   {
     id: "knight",
+    instructions: "Move two squares in one direction and one sideways, like a chess knight. Mark every square the knight can reach in one move.",
     category: "Spatial logic",
     title: "Knight’s reach",
     detail: "Find the squares a knight can reach in one move.",
@@ -50,6 +57,7 @@ export const brainGames = [
   },
   {
     id: "outlier",
+    instructions: "Three words share a category. Tap the word that does not belong, then check your choice.",
     category: "Verbal reasoning",
     title: "Odd word out",
     detail: "Choose the word outside the group.",
@@ -57,6 +65,7 @@ export const brainGames = [
   },
   {
     id: "mirror",
+    instructions: "Imagine folding the board along the marked line. Tap the square where the starting tile would land.",
     category: "Spatial reasoning",
     title: "Mirror map",
     detail: "Find the matching tile across a fold.",
@@ -64,6 +73,7 @@ export const brainGames = [
   },
   {
     id: "cipher",
+    instructions: "Reverse the alphabet shift shown on the board. Tap letters in order to build the decoded word.",
     category: "Word puzzles",
     title: "Cipher desk",
     detail: "Decode a word using a rotating alphabet.",
@@ -71,6 +81,7 @@ export const brainGames = [
   },
   {
     id: "sprint",
+    instructions: "Solve each of the three short problems. Choose an answer tile for each, then check the set.",
     category: "Aptitude test",
     title: "Reasoning sprint",
     detail: "Work through three short quantitative problems.",
@@ -78,6 +89,7 @@ export const brainGames = [
   },
   {
     id: "lanterns",
+    instructions: "Tap squares to light or extinguish them. Match the number of lights in every row and column to the totals along the edges.",
     category: "Grid deduction",
     title: "Lantern grid",
     detail: "Light the squares using the totals on both edges.",
@@ -85,6 +97,7 @@ export const brainGames = [
   },
   {
     id: "bridge",
+    instructions: "Build the missing middle word using the clue and the letter tiles. Each step must change exactly one letter in place.",
     category: "Word ladders",
     title: "Word bridge",
     detail: "Join two words by changing one letter at a time.",
@@ -92,6 +105,7 @@ export const brainGames = [
   },
   {
     id: "hunt",
+    instructions: "Find the target word along one straight line, including diagonals. Tap its letters in order to trace it.",
     category: "Word search",
     title: "Compass words",
     detail: "Trace a hidden word across the compass grid.",
@@ -99,6 +113,7 @@ export const brainGames = [
   },
   {
     id: "mosaic",
+    instructions: "Tap a piece and a slot to place it. Match the symbols on touching edges and turn the blank edges toward the outside.",
     category: "Tile puzzles",
     title: "Mosaic seams",
     detail: "Fit four pieces together by matching their inner edges.",
@@ -141,3 +156,5 @@ export function brainStreak(days: Set<string>, today: string) {
   }
   return n;
 }
+
+export type GameAnswer = { label: string; chosen: string; expected: string; correct: boolean };

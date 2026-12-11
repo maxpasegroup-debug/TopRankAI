@@ -20,7 +20,7 @@ describe("Sunday competition", () => {
       latest: "2026-12-13",
     });
   });
-  it("requires one valid choice per question, then scores the saved key", () => {
+  it("scores correct answers and accepts unanswered questions without a penalty", () => {
     const choices = [
       { id: "a", text: "First" },
       { id: "b", text: "Second" },
@@ -31,8 +31,10 @@ describe("Sunday competition", () => {
     ];
     expect(weeklyScore(questions, { one: "a", two: "b" })).toBe(2);
     expect(weeklyScore(questions, { one: "b", two: "a" })).toBe(0);
+    expect(weeklyScore(questions, { one: "a" })).toBe(1);
+    expect(weeklyScore(questions, {})).toBe(0);
+    expect(weeklyScore(questions, { one: "", two: "b" })).toBe(1);
     for (const answers of [
-      { one: "a" },
       { one: "a", two: "x" },
       { one: "a", two: "b", three: "c" },
     ])

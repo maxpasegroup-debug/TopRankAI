@@ -1,5 +1,5 @@
 "use client";
-import { rankingPractice } from "@/shared/sunday-exam";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { EVA } from "@/components/eva/eva-companion";
 import {
@@ -17,6 +17,8 @@ export function SundayExam({
   day: string;
   questions: WeeklyQuestion[];
 }) {
+  const router = useRouter();
+  const [reviewing, setReviewing] = useState(false);
   const [index, setIndex] = useState(0),
     [answers, setAnswers] = useState<Record<string, string>>({}),
     [elapsed, tick] = useState(0);
@@ -84,6 +86,37 @@ export function SundayExam({
     setIndex(i);
     setMessage("");
   }
+  const unanswered = questions.filter(question => !answers[question.id]);
+  function finish() {
+    submit(async () => {
+      try {
+        const result = await submitSunday(day, answers);
+        if (!result.ok) {
+          setMessage(result.message);
+          return;
+        }
+        try { sessionStorage.removeItem(draftKey); } catch { /* optional storage */ }
+        router.replace("/app/rank#leaderboard");
+      } catch {
+        setMessage("Couldn’t submit. Your answers are saved in this tab. Try again.");
+      }
+    });
+  }
+  if (reviewing) return (
+    <div className="studio-stack ranking-review">
+      <h2>Submit your Ranking Test?</h2>
+      <p>{questions.length - unanswered.length} answered · {unanswered.length} unanswered</p>
+      <p>Correct answers earn 1 point. Wrong and unanswered questions earn 0. Your submission is final.</p>
+      {message && <p role="alert">{message}</p>}
+      <div className="ranking-controls">
+        <button className="tp-btn tp-btn-ghost" disabled={busy} onClick={() => {
+          setReviewing(false);
+          if (unanswered.length) move(questions.indexOf(unanswered[0]));
+        }}>{unanswered.length ? "Review unanswered" : "Back to questions"}</button>
+        <button className="tp-btn" disabled={busy} onClick={finish}>{busy ? "Submitting…" : "Submit Ranking Test"}</button>
+      </div>
+    </div>
+  );
   return (
     <div className="studio-stack">
       <div className="tp-row tp-gap-12">
@@ -113,7 +146,14 @@ export function SundayExam({
         )}
       </div>
       {message && <p role="status">{message}</p>}
-      <div className="tp-row tp-gap-8">
+      {answers[q.id] && <button type="button" className="ranking-clear" disabled={busy} onClick={() => {
+        setAnswers(current => {
+          const next = { ...current };
+          delete next[q.id];
+          return next;
+        });
+      }}>Clear answer</button>}
+      <div className="ranking-controls">
         {index > 0 && (
           <button
             className="tp-btn tp-btn-ghost"
@@ -125,36 +165,10 @@ export function SundayExam({
         )}
         <button
           className="tp-btn"
-          disabled={busy || !answers[q.id] || !reveal.complete}
-          onClick={() => {
-            if (index < questions.length - 1) move(index + 1);
-            else
-              submit(async () => {
-                try {
-                  const r = await submitSunday(day, answers);
-                  setMessage(r.message);
-                  if (r.ok) {
-                    try {
-                      sessionStorage.removeItem(draftKey);
-                    } catch {
-                      /* optional storage */
-                    }
-                  }
-                } catch {
-                  setMessage(
-                    "Couldn’t submit. Your answers are still here. Try again.",
-                  );
-                }
-              });
-          }}
+          disabled={busy || loadedKey !== draftKey}
+          onClick={() => index < questions.length - 1 ? move(index + 1) : setReviewing(true)}
         >
-          {index < questions.length - 1
-            ? "Next question"
-            : busy
-              ? "Submitting…"
-              : day === rankingPractice
-                ? "Submit practice exam"
-                : "Submit Sunday exam"}
+          {index < questions.length - 1 ? "Next question" : "Review submission"}
         </button>
       </div>
     </div>

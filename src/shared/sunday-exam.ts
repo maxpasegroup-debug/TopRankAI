@@ -24,16 +24,10 @@ export function weeklyScore(
   items: MarkedWeeklyQuestion[],
   answers: Record<string, string>,
 ) {
-  if (
-    Object.keys(answers).length !== items.length ||
-    items.some((q) => !q.choices.some((c) => c.id === answers[q.id]))
-  )
-    return null;
-  return items.reduce(
-    (total, q) => total + Number(q.correctId === answers[q.id]),
-    0,
-  );
+  const questions = new Map(items.map(q => [q.id, q]));
+  for (const [id, answer] of Object.entries(answers)) {
+    const question = questions.get(id);
+    if (!question || (answer !== "" && !question.choices.some(choice => choice.id === answer))) return null;
+  }
+  return items.reduce((points, question) => points + Number(question.correctId === answers[question.id]), 0);
 }
-
-// A separate leaderboard lets learners try the competition between Sundays.
-export const rankingPractice = "general-practice-1";
