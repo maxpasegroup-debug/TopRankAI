@@ -1548,6 +1548,7 @@ model WeeklyRankPaper {
 }
 
 model WeeklyRankEntry {
+  elapsedSeconds Int?
   day String
   userId String
   score Int
@@ -1617,6 +1618,8 @@ model PasswordChangeNotice {
 }
 
 model ActivityCharge {
+  rankingStartedAt DateTime?
+  gameDifficulty String?
   userId String
   operation String
   cost Int

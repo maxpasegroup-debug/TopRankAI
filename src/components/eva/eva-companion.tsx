@@ -38,6 +38,35 @@ export function activityState(
   if (context.phase === "section" || context.selectionKey) return "listening";
   return "idle";
 }
+function EvaFace() {
+  return (
+    <>
+      <span className="eva-shadow" />
+      <span className="eva-body">
+        <span className="eva-eyes">
+          {[0, 1].map((i) => (
+            <i key={i}>
+              <b />
+            </i>
+          ))}
+        </span>
+      </span>
+      <span className="eva-glints" aria-hidden="true">
+        ✦
+      </span>
+    </>
+  );
+}
+
+export function EvaPortrait({ decorative = false }: { decorative?: boolean }) {
+  return (
+    <span className="eva-clay eva-portrait" data-state="idle" data-visible="false"
+      role={decorative ? undefined : "img"} aria-label={decorative ? undefined : "EVA"} aria-hidden={decorative || undefined}>
+      <EvaFace />
+    </span>
+  );
+}
+
 export function EVA({
   state = "idle",
   compact = false,
@@ -154,19 +183,7 @@ export function EVA({
         event.currentTarget.style.removeProperty("--look-y");
       }}
     >
-      <span className="eva-shadow" />
-      <span className="eva-body">
-        <span className="eva-eyes">
-          {[0, 1].map((i) => (
-            <i key={i}>
-              <b />
-            </i>
-          ))}
-        </span>
-      </span>
-      <span className="eva-glints" aria-hidden="true">
-        ✦
-      </span>
+      <EvaFace />
     </button>
   );
 }

@@ -229,19 +229,19 @@ export async function requestTopicNotes(topicId: string): Promise<PlatformAction
       ].join("\n");
 
       const existing = await prisma.studyMaterial.findFirst({
-        where: { topicId, title: "AI-generated detailed notes", active: true },
+        where: { topicId, title: { in: ["AI-generated detailed notes", "EVA-generated detailed notes"] }, active: true },
         select: { id: true },
       });
       if (existing) {
         await prisma.studyMaterial.update({
           where: { id: existing.id },
-          data: { content: notesContent, active: true },
+          data: { title: "EVA-generated detailed notes", content: notesContent, active: true },
         });
       } else {
         await prisma.studyMaterial.create({
           data: {
             topicId,
-            title: "AI-generated detailed notes",
+            title: "EVA-generated detailed notes",
             type: "NOTES",
             content: notesContent,
             order: -1,

@@ -1,14 +1,8 @@
 "use client";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { EVA } from "@/components/eva/eva-companion";
+import { EVA, EvaPortrait } from "@/components/eva/eva-companion";
 import { askEva } from "@/server/actions/eva-chat";
 type Turn = { id: string; prompt: string; reply: string };
-const prompts = [
-  "Where do I currently stand?",
-  "Am I ready to pass?",
-  "What should I revise next?",
-  "How did my last exam go?",
-];
 export function EvaChat({
   examId,
   threadId,
@@ -78,10 +72,10 @@ export function EvaChat({
         {turns.map((t) => (
           <div key={t.id}>
             <p className="chat-question">{t.prompt}</p>
-            <p className="chat-reply">
-              <strong>EVA</strong>
-              {t.reply}
-            </p>
+            <div className="chat-reply">
+              <EvaPortrait />
+              <p>{t.reply}</p>
+            </div>
           </div>
         ))}
         {sending && <p className="chat-question">{input}</p>}
@@ -91,13 +85,6 @@ export function EvaChat({
             <p>EVA is reviewing your question…</p>
           </div>
         )}
-      </div>
-      <div className="chat-prompts">
-        {prompts.map((p) => (
-          <button disabled={sending} key={p} onClick={() => send(p)}>
-            {p}
-          </button>
-        ))}
       </div>
       <form
         className="chat-composer"

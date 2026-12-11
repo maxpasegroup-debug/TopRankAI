@@ -1,7 +1,7 @@
 import { requireRole } from "@/server/auth/session";
 import { prisma } from "@/server/db";
 import { availableWeeklyPaper, weeklyBoard } from "@/server/platform/weekly-exam";
-import { sundayWindow } from "@/shared/sunday-exam";
+import { sundayWindow, rankTime } from "@/shared/sunday-exam";
 import { Metric, Pager, pageNumber } from "@/components/platform/admin/Reports";
 export default async function Page({
   searchParams,
@@ -66,7 +66,7 @@ export default async function Page({
                 <tr>
                   <th>Rank</th>
                   <th>Learner</th>
-                  <th>Points</th>
+                  <th>Points</th><th>Time</th>
                 </tr>
               </thead>
               <tbody>
@@ -74,7 +74,7 @@ export default async function Page({
                   <tr key={r.id}>
                     <td>#{r.rank}</td>
                     <td>{r.name}</td>
-                    <td>{r.score}</td>
+                    <td>{r.score}</td><td>{rankTime(r.elapsedSeconds)}</td>
                   </tr>
                 ))}
               </tbody>

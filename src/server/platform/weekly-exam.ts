@@ -85,31 +85,34 @@ export const prepareSunday = cache(async (day: string) => {
   }
   return prisma.weeklyRankPaper.findUniqueOrThrow({ where: { day } });
 });
+export async function personalWeeklyRank(day: string, userId: string) {
+  const mine = await prisma.weeklyRankEntry.findUnique({
+    where: { day_userId: { day, userId } },
+    select: { score: true, elapsedSeconds: true },
+  });
+  if (!mine) return null;
+  const faster = mine.elapsedSeconds === null
+    ? { not: null }
+    : { lt: mine.elapsedSeconds };
+  const ahead = await prisma.weeklyRankEntry.count({
+    where: { day, OR: [{ score: { gt: mine.score } }, { score: mine.score, elapsedSeconds: faster }] },
+  });
+  return { ...mine, rank: 1 + ahead };
+}
 export const weeklyBoard = cache(async (day: string, userId = "", page = 1) => {
   const offset = (page - 1) * 100;
   const [rows, mine, participants] = await Promise.all([
     prisma.$queryRaw<
-      { id: string; name: string; score: number; rank: number }[]
+      { id: string; name: string; score: number; rank: number; elapsedSeconds: number | null }[]
     >`
-      SELECT e."userId" AS id, u.name, e.score, (rank() OVER (ORDER BY e.score DESC))::int AS rank
+      SELECT e."userId" AS id, u.name, e.score, e."elapsedSeconds", (rank() OVER (ORDER BY e.score DESC, e."elapsedSeconds" ASC NULLS LAST))::int AS rank
       FROM "WeeklyRankEntry" e JOIN "User" u ON u.id = e."userId"
       WHERE e.day = ${day}
-      ORDER BY e.score DESC, e."submittedAt", e."userId" LIMIT 100 OFFSET ${offset}`,
-    userId
-      ? prisma.weeklyRankEntry.findUnique({
-          where: { day_userId: { day, userId } },
-          select: { score: true },
-        })
-      : null,
+      ORDER BY e.score DESC, e."elapsedSeconds" ASC NULLS LAST, e."submittedAt", e."userId" LIMIT 100 OFFSET ${offset}`,
+    userId ? personalWeeklyRank(day, userId) : null,
     prisma.weeklyRankEntry.count({ where: { day } }),
   ]);
-  const rank = mine
-    ? 1 +
-      (await prisma.weeklyRankEntry.count({
-        where: { day, score: { gt: mine.score } },
-      }))
-    : null;
-  return { participants, rank, score: mine?.score, rows };
+  return { participants, rank: mine?.rank ?? null, score: mine?.score, elapsedSeconds: mine?.elapsedSeconds, rows };
 });
 export async function dashboardRank(userId: string) {
   const day = sundayWindow().latest;
@@ -136,4 +139,8 @@ export function rankingAdmission(userId: string, day: string) {
       { operation: "sunday/general-practice-1", createdAt: { gte: from, lt: new Date(+from + 7 * 86400000) } },
     ],
   };
+}
+
+export function rankingStartTime(charge: { operation: string; createdAt: Date; rankingStartedAt: Date | null } | null, day: string) {
+  return charge?.rankingStartedAt ?? (charge?.operation === "sunday/" + day ? charge.createdAt : null);
 }

@@ -56,8 +56,18 @@ export function TopicActions({
     });
   }
 
+  const noteAction = hasAiNotes ? "Regenerate notes" : "Generate notes";
+  const notePrice = "1 credit";
+
   async function generateNotes() {
-    if(!await confirmAction({title:'Generate topic notes?',description:'A completed AI generation uses 1 training credit. Failed generation is refunded.',confirmLabel:'Confirm generation'}))return;
+    const confirmed = await confirmAction({
+      title: `${noteAction} with EVA?`,
+      description: hasAiNotes
+        ? "EVA will replace your saved notes for this topic. If generation fails, your credit is returned."
+        : "EVA will save new notes for this topic. If generation fails, your credit is returned.",
+      confirmLabel: `Spend ${notePrice}`,
+    });
+    if (!confirmed) return;
     const toastId = toast.loading("Generating detailed notes…");
     startNotes(async () => {
       const result = await requestTopicNotes(topicId);
@@ -65,7 +75,7 @@ export function TopicActions({
         toast.error(result.message, { id: toastId });
         return;
       }
-      toast.success("AI study notes added below. Review them critically.", { id: toastId });
+      toast.success("Your EVA-generated notes are ready.", { id: toastId });
       router.refresh();
     });
   }
@@ -96,14 +106,14 @@ export function TopicActions({
 
       <div className="tp-divider" style={{ margin: "18px 0" }} />
 
-      <h3 style={{ fontSize: 16, marginBottom: 6 }}>AI study notes</h3>
+      <h3 style={{ fontSize: 16, marginBottom: 6 }}>EVA study notes</h3>
       <p className="tp-xs tp-faint" style={{ lineHeight: 1.5, marginBottom: 10 }}>
         {hasAiNotes
-          ? "Regenerates the detailed notes for this topic and updates the same saved note instead of creating a duplicate."
-          : "Writes detailed, syllabus-grounded notes for this topic. Labelled AI-generated and saved for later."}
+          ? "Ask EVA to refresh your saved notes for this topic."
+          : "Ask EVA to write and save notes based on this topic’s syllabus."}
       </p>
       <button type="button" className="tp-btn tp-btn-soft tp-btn-sm tp-btn-block" onClick={generateNotes} disabled={notesPending}>
-        {notesPending ? "Generating…" : hasAiNotes ? "Regenerate notes" : "Generate notes"} {notesPending ? null : <Icon name="spark" size={14} />}
+        {notesPending ? "Generating…" : `${noteAction} · ${notePrice}`} {notesPending ? null : <Icon name="spark" size={14} />}
       </button>
     </div>
   );

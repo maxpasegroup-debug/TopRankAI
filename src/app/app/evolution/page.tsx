@@ -9,7 +9,8 @@ import { requireStudyUser } from "@/server/platform/study-access";
 import { getDreamBook } from "@/server/platform/studio-dreams";
 import { getReadiness } from "@/server/platform/insights";
 import { localDateKey, addDays } from "@/server/platform/utils";
-import { evolutionSeries } from "@/shared/evolution";
+import { EvolutionPeriod } from "@/components/platform/app/EvolutionPeriod";
+import { evolutionPeriods, evolutionSeries } from "@/shared/evolution";
 import { prisma } from "@/server/db";
 export const metadata = { title: "My Evolution" };
 
@@ -22,7 +23,7 @@ export default async function Page({
     book = await getDreamBook(user.id),
     dream = book.active;
   const period = (await searchParams).period,
-    days = period === "60" ? 60 : period === "30" ? 30 : 1;
+    days = Number(evolutionPeriods.find(option => option.value === period)?.value ?? 1);
   const today = localDateKey(new Date(), book.timezone),
     first = addDays(new Date(today + "T00:00Z"), 1 - days)
       .toISOString()
@@ -135,21 +136,7 @@ export default async function Page({
           />
         </div>
       </header>
-      <nav className="studio-tabs" aria-label="Evolution period">
-        {[
-          [1, "Today"],
-          [30, "Last 30 days"],
-          [60, "Last 60 days"],
-        ].map(([v, l]) => (
-          <Link
-            href={"?period=" + v}
-            aria-current={v === days ? "page" : undefined}
-            key={v}
-          >
-            {l}
-          </Link>
-        ))}
-      </nav>
+      <EvolutionPeriod days={days} />
       <div className="evo-grid">
         <section className="evo-profile">
           <div className="evo-avatar">

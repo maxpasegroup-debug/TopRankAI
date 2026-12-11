@@ -1,3 +1,9 @@
+export const evolutionPeriods = [
+  { value: "1", label: "Today" }, { value: "2", label: "Last 2 days" },
+  { value: "7", label: "Last week" }, { value: "14", label: "Last 2 weeks" },
+  { value: "30", label: "Last month" }, { value: "60", label: "Last 2 months" },
+  { value: "180", label: "Last 6 months" }, { value: "365", label: "Last year" },
+];
 type Result = {
   submittedAt: Date | null;
   correctCount: number;

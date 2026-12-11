@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { brainGames, offsetDay, brainStreak } from "@/shared/brain-games";
+import { brainGames, gameLevels, offsetDay, brainStreak, sudokuSize } from "@/shared/brain-games";
 import { dailyGame, reviewDailyGame } from "@/server/platform/daily-games";
+import { sudokuSolutions } from "@/server/platform/sudoku";
+
 describe("daily Brain Studio games", () => {
   it("shares the same daily boards and generates valid solutions", () => {
     for (let n = 0; n < 31; n++) {
@@ -46,5 +48,34 @@ describe("first game submission", () => {
       { label: puzzle.labels[0], chosen: form.get("answer0"), expected: answers[0], correct: false },
       { label: puzzle.labels[1], chosen: answers[1], expected: answers[1], correct: true },
     ]);
+  });
+});
+
+describe("selected game difficulty", () => {
+  it.each(gameLevels)("generates uniquely solvable Sudoku boards on %s", level => {
+    const size = sudokuSize(level);
+    for (let day = 0; day < 12; day++) {
+      const { puzzle, answers } = dailyGame(offsetDay("2026-12-01", day), "sudoku", level);
+      expect(puzzle.columns).toBe(size);
+      expect(puzzle.cells).toHaveLength(size * size);
+      expect(sudokuSolutions(puzzle.cells.map(Number), size)).toBe(1);
+      const missing = [...answers];
+      expect(sudokuSolutions(puzzle.cells.map(value => Number(value || missing.shift())), size)).toBe(1);
+    }
+  });
+  it.each(brainGames)("grades the selected board for $title on every level", game => {
+    const date = "2026-12-14";
+    const shapes = new Set<string>();
+    for (const level of gameLevels) {
+      const { puzzle, answers } = dailyGame(date, game.id, level);
+      expect(dailyGame(date, game.id, level).puzzle).toEqual(puzzle);
+      const input = new FormData();
+      answers.forEach((a, i) => input.set("answer" + i, a));
+      const result = reviewDailyGame(date, game.id, input, level);
+      expect(result?.length).toBe(answers.length);
+      expect(result?.every(row => row.correct)).toBe(true);
+      shapes.add(JSON.stringify(puzzle));
+    }
+    expect(shapes.size).toBe(3);
   });
 });

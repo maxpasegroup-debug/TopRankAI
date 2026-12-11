@@ -177,7 +177,7 @@ export async function askEva(input: {
     if (!result.ok)
       return {
         error:
-          "EVA couldn’t answer right now. No credits were used. Try a suggested question or try again shortly.",
+          "EVA couldn’t answer right now. No credits were used. Please try again shortly.",
       };
     reply = result.data.reply;
   }

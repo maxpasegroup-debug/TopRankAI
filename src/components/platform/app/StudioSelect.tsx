@@ -35,14 +35,10 @@ export function StudioSelect({
     window.addEventListener("resize", dismiss);
     return () => window.removeEventListener("resize", dismiss);
   }, [open]);
-  function show() {
+  function prepareMenu() {
     const menu = box.current,
       button = trigger.current;
     if (!menu || !button) return;
-    if (menu.matches(":popover-open")) {
-      menu.hidePopover();
-      return;
-    }
     setFilter("");
     const rect = button.getBoundingClientRect(),
       below = window.innerHeight - rect.bottom - 12;
@@ -56,7 +52,6 @@ export function StudioSelect({
       maxHeight:
         Math.max(80, Math.min(305, above ? rect.top - 12 : below)) + "px",
     });
-    menu.showPopover();
     requestAnimationFrame(() =>
       (
         menu.querySelector<HTMLElement>(
@@ -76,11 +71,12 @@ export function StudioSelect({
         aria-controls={id + "-list"}
         aria-labelledby={id + "-label " + id + "-value"}
         disabled={disabled}
-        onClick={show}
+        popoverTarget={id + "-popover"}
+        popoverTargetAction="toggle"
         onKeyDown={(e) => {
           if (e.key === "ArrowDown") {
             e.preventDefault();
-            show();
+            if (!box.current?.matches(":popover-open")) trigger.current?.click();
           }
         }}
       >
@@ -89,6 +85,8 @@ export function StudioSelect({
       </button>
       <div
         popover="auto"
+        id={id + "-popover"}
+        onBeforeToggle={event => { if (event.newState === "open") prepareMenu(); }}
         ref={box}
         className="studio-options"
         onToggle={(e) => setOpen(e.newState === "open")}

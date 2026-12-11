@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { GameAnswerReview } from "@/components/platform/app/GameAnswerReview";
-import { brainGames, isGame, type GameAnswer } from "@/shared/brain-games";
+import { brainGames, isGame, isGameLevel, type GameAnswer } from "@/shared/brain-games";
 import { brainDay } from "@/server/platform/studio-brain";
 import { dailyGame } from "@/server/platform/daily-games";
 import { requireStudyUser } from "@/server/platform/study-access";
@@ -29,14 +29,15 @@ export default async function Page({
           operation: "game/" + day + "/" + game,
         },
       },
-      select: { createdAt: true },
+      select: { createdAt: true, gameDifficulty: true },
     }),
     prisma.brainGameResult.findUnique({
       where: { userId_day_game: { userId: user.id, day, game } },
     }),
   ]);
   if (!purchase && !result) redirect("/app/brain?play=" + game);
-  const { puzzle } = dailyGame(day, game);
+  const difficulty = isGameLevel(purchase?.gameDifficulty) ? purchase.gameDifficulty : "Easy";
+  const { puzzle } = dailyGame(day, game, difficulty);
   return (
     <main className={"game-room room-" + game} id="daily-board">
       <header className="game-toolbar">
@@ -53,7 +54,7 @@ export default async function Page({
       <section className="game-stage">
         <div className="game-intro">
           <Icon name={item.icon as IconName} size={34} />
-          <small>{item.category}</small>
+          <small>{item.category} · {difficulty}</small>
           <h1>{item.title}</h1>
           {!result && <p>{puzzle.prompt}</p>}
         </div>

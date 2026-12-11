@@ -1,4 +1,4 @@
-import { EvaCompanion } from "@/components/eva/eva-companion";
+import { EvaCompanion, EvaPortrait } from "@/components/eva/eva-companion";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Icon } from "@/components/platform/Icon";
@@ -56,7 +56,7 @@ export default async function TopicPage({ params, searchParams }: { params: Prom
   );
   const resources = getOfficialStudyResources(topic.chapter.unit.subject.code);
   const aiNotes = topic.materials.filter(
-    (material) => material.type === "NOTES" && /^AI[-\s]/i.test(material.title),
+    (material) => material.type === "NOTES" && /^(?:AI|EVA)[-\s]/i.test(material.title),
   );
   const otherMaterials = topic.materials.filter(
     (material) => !aiNotes.some((note) => note.id === material.id),
@@ -160,7 +160,7 @@ export default async function TopicPage({ params, searchParams }: { params: Prom
           <section className="tp-card tp-card-pad">
             <div className="tp-row-between tp-wrap tp-gap-8" style={{ marginBottom: 12 }}>
               <h2 style={{ fontSize: 19 }}>Study notes</h2>
-              {aiNotes.length ? <span className="tp-pill tp-pill-brand"><Icon name="spark" size={13} /> AI-generated</span> : null}
+              {aiNotes.length ? <span className="tp-pill tp-pill-brand"><EvaPortrait decorative /> EVA-generated</span> : null}
             </div>
             {topic.content ? <StudyNotes content={topic.content} /> : null}
             {aiNotes.map((material) => (
@@ -168,7 +168,7 @@ export default async function TopicPage({ params, searchParams }: { params: Prom
                 <div className="tp-row-between tp-gap-8 tp-wrap" style={{ marginBottom: 8 }}>
                   <h3 style={{ fontSize: 15 }}>{
                     (() => {
-                      const label = material.title.replace(/^AI-generated\s*/i, "").trim() || "Detailed notes";
+                      const label = material.title.replace(/^(?:AI|EVA)-generated\s*/i, "").trim() || "Detailed notes";
                       return label.charAt(0).toUpperCase() + label.slice(1);
                     })()
                   }</h3>
@@ -180,9 +180,7 @@ export default async function TopicPage({ params, searchParams }: { params: Prom
             {!topic.content && !aiNotes.length ? (
               <div className="tp-stack tp-gap-10">
                 <p className="tp-small tp-muted" style={{ margin: 0 }}>
-                  Detailed notes for this topic have not been added yet. Use the official syllabus passage above and
-                  the official resources below, or generate AI notes from the panel. AI notes are labelled and are
-                  not an official publication.
+                  Start with the official syllabus and resources below, or ask EVA to prepare notes for this topic.
                 </p>
                 <div className="tp-note">
                   <strong>Start here.</strong>

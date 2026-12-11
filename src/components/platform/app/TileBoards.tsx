@@ -7,7 +7,7 @@ export function LanternBoard({ puzzle }: { puzzle: Puzzle }) {
     columns = puzzle.columnTotals!;
   function total(index: number, column: boolean) {
     const count = lit.filter(
-      (i) => (column ? i % 4 : Math.floor(i / 4)) === index,
+      (i) => (column ? i % columns.length : Math.floor(i / columns.length)) === index,
     ).length;
     const target = (column ? columns : rows)[index];
     return (
@@ -30,6 +30,7 @@ export function LanternBoard({ puzzle }: { puzzle: Puzzle }) {
     <>
       <div
         className="lantern-grid"
+        style={{ gridTemplateColumns: "repeat(" + (columns.length + 1) + ",minmax(0,1fr))" }}
         role="group"
         aria-label="Lantern grid with row and column targets"
       >
@@ -41,7 +42,7 @@ export function LanternBoard({ puzzle }: { puzzle: Puzzle }) {
           <Fragment key={r}>
             {total(r, false)}
             {columns.map((_, c) => {
-              const index = r * 4 + c,
+              const index = r * columns.length + c,
                 active = lit.includes(index);
               return (
                 <button
@@ -82,10 +83,10 @@ function Tile({ piece }: { piece: Piece }) {
     </span>
   );
 }
-export function MosaicBoard({ pieces }: { pieces: Piece[] }) {
+export function MosaicBoard({ pieces, columns }: { pieces: Piece[]; columns: number }) {
   const [active, setActive] = useState(pieces[0].name);
-  const [slots, setSlots] = useState(["", "", "", ""]);
-  const positions = ["Top left", "Top right", "Bottom left", "Bottom right"];
+  const [slots, setSlots] = useState(pieces.map(() => ""));
+  const positions = pieces.length === 4 ? ["Top left", "Top right", "Bottom left", "Bottom right"] : pieces.map((_, i) => "R" + (Math.floor(i / columns) + 1) + " C" + (i % columns + 1));
   function place(index: number) {
     const next = slots.map((v, i) =>
       i === index ? active : v === active ? "" : v,
@@ -114,7 +115,7 @@ export function MosaicBoard({ pieces }: { pieces: Piece[] }) {
           </button>
         ))}
       </div>
-      <div className="mosaic-slots" role="group" aria-label="Mosaic board">
+      <div className="mosaic-slots" style={{ gridTemplateColumns: "repeat(" + columns + ",minmax(0,1fr))" }} role="group" aria-label="Mosaic board">
         {slots.map((name, i) => {
           const piece = pieces.find((p) => p.name === name);
           return (

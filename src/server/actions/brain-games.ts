@@ -6,7 +6,7 @@ import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/server/db";
-import { isGame, offsetDay } from "@/shared/brain-games";
+import { isGame, isGameLevel, offsetDay } from "@/shared/brain-games";
 import { brainDay } from "@/server/platform/studio-brain";
 import { reviewDailyGame } from "@/server/platform/daily-games";
 import { requireStudyUser } from "@/server/platform/study-access";
@@ -18,11 +18,13 @@ import {
 import { rewardsWallet } from "@/server/platform/studio-rewards";
 export async function startGame(_:string,form:FormData) {
   const user=await requireStudyUser(),day=await brainDay(user.id), game=form.get("game");
+  const difficulty = form.get("difficulty") ?? "Easy";
+  if (!isGameLevel(difficulty)) return "Choose an available difficulty.";
   if(day!==form.get("day")||!isGame(game))return "Reload to see today’s game.";
   try { await prisma.$transaction(async tx=>{
     await lockAccount(tx,user.id);
     if (!await tx.brainGameResult.count({where:{userId:user.id, day, game}}))
-      await chargeActivity(tx,user.id,"game/"+day+"/"+game,activityPrices.game);
+      await chargeActivity(tx,user.id,"game/"+day+"/"+game,activityPrices.game, { gameDifficulty: difficulty });
   }); } catch(error) {return error instanceof Error?error.message:"The game could not be opened."}
   revalidatePath("/app","layout");
   redirect("/app/brain/games/" + game);
@@ -33,8 +35,13 @@ export async function finishGame(_: string, form: FormData) {
     game = form.get("game");
   if (day !== form.get("day") || !isGame(game))
     return "A new day has started. Reload your games.";
-  if (!await prisma.activityCharge.count({where:{userId:user.id,operation:"game/"+day+"/"+game}})) return "Start today’s game first.";
-  const answerReview = reviewDailyGame(day, game, form);
+  const purchase = await prisma.activityCharge.findUnique({
+    where: { userId_operation: { userId: user.id, operation: "game/" + day + "/" + game } },
+    select: { gameDifficulty: true },
+  });
+  if (!purchase) return "Start today’s game first.";
+  const difficulty = isGameLevel(purchase.gameDifficulty) ? purchase.gameDifficulty : "Easy";
+  const answerReview = reviewDailyGame(day, game, form, difficulty);
   if (!answerReview) return "Complete your selections before submitting the board.";
   await prisma.$transaction(async (tx) => {
     await lockAccount(tx, user.id);

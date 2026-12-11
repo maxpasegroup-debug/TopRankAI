@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useActionState, useEffect, useId, useRef, useState } from "react";
 import { activityPrices } from "@/shared/activity-prices";
-import { brainGames, type GameId } from "@/shared/brain-games";
+import { brainGames, gameLevels, sudokuSize, type GameLevel, type GameId } from "@/shared/brain-games";
 import { startGame } from "@/server/actions/brain-games";
 import { startChallenge } from "@/server/actions/studio-brain";
 import { Icon } from "../Icon";
@@ -47,6 +47,7 @@ function LaunchDialog({ game, day, credits, close }: {
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const heading = useId();
+  const [level, setLevel] = useState<GameLevel>("Easy");
   const [error, action, busy] = useActionState(game.id === "challenge" ? startChallenge : startGame, "");
   const theme = game.id === "challenge" ? "memory" : game.id;
   const cost = activityPrices.game;
@@ -96,6 +97,13 @@ function LaunchDialog({ game, day, credits, close }: {
         </div>
         <p className="game-launch-timing"><Icon name="clock" size={16} />{game.id === "sudoku" ? "The timer starts when you play. The grid finishes automatically." : "The timer starts when you play. Your first submission is final."}</p>
         <form action={action}>
+          <fieldset className="game-levels" disabled={busy}>
+            <legend>Difficulty</legend>
+            <div>{gameLevels.map(option => <label key={option}>
+              <input type="radio" name="difficulty" value={option} checked={level === option} onChange={() => setLevel(option)} />
+              <span>{option}{game.id === "sudoku" && <small>{sudokuSize(option)} × {sudokuSize(option)}</small>}</span>
+            </label>)}</div>
+          </fieldset>
           <input type="hidden" name="game" value={game.id} />
           <input type="hidden" name="day" value={day} />
           {error && <p role="alert">{error}</p>}

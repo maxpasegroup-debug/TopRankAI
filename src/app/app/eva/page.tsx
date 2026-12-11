@@ -49,13 +49,21 @@ export default async function Page({
   const href = (id: string, p = historyPage) =>
     "/app/eva?chat=" + encodeURIComponent(id) + "&history=" + p;
   return (
-    <section className="eva-desk">
-      <aside className="studio-panel eva-library">
+    <section className="studio-panel eva-chat-page eva-desk">
+      <header className="eva-chat-header">
+        <div>
+          <h1>Talk to EVA</h1>
+          <p>{book.active?.exam.name || "Your preparation"} · 1 credit per reply</p>
+        </div>
+        <GoalPicker book={book} />
+      </header>
+      <div className="eva-chat-tools">
         <Link className="tp-btn" href={href(fresh, 1)}>
           ＋ New chat
         </Link>
-        <details className="eva-history" open>
+        <details key={active + historyPage} className="eva-history">
           <summary>Chat history</summary>
+          <div className="eva-history-menu">
           <nav aria-label="Chat history">
             {threads.slice(0, 20).map((t) => (
               <Link
@@ -74,16 +82,9 @@ export default async function Page({
           {threads.length > 20 && (
             <Link href={href(active, historyPage + 1)}>Older chats</Link>
           )}
+          </div>
         </details>
-      </aside>
-      <div className="studio-panel eva-chat-page">
-        <header>
-          <h1>Talk to EVA</h1>
-          <p>
-            {book.active?.exam.name || "Your preparation"} · 1 credit per reply
-          </p>
-          <GoalPicker book={book} />
-        </header>
+      </div>
         {rows.length > limit && limit < 4000 && (
           <Link href={href(active) + "&messages=" + (limit + 40)}>
             Load earlier messages
@@ -102,7 +103,6 @@ export default async function Page({
               reply: r.reply!,
             }))}
         />
-      </div>
     </section>
   );
 }

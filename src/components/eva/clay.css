@@ -160,6 +160,9 @@
       scale(var(--width), var(--stretch));
   }
 }
+
+.eva-clay.eva-portrait { width: 2.25rem; cursor: inherit; }
+.tp-pill .eva-portrait { width: 1.5rem; }
 @keyframes eva-blink {
   0%,
   39%,

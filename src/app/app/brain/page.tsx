@@ -18,6 +18,7 @@ import { getAudioPass } from "@/server/platform/audio-pass";
 import { FreezeButton } from "@/components/platform/app/DailyGame";
 import {
   brainGames,
+  gameLevels,
   brainStreak,
   isGame,
   offsetDay,
@@ -93,7 +94,7 @@ async function Challenge({ userId }: { userId: string }) {
   return (
     <section className="studio-panel">
       <span className="studio-status">
-        {s.day} · Level {s.difficulty}
+        {s.day} · {gameLevels[s.difficulty - 1]}
       </span>
       <h2>{s.kind} challenge</h2>
       <p>

@@ -1,10 +1,10 @@
 export const brainGames = [
   {
     id: "sudoku",
-    instructions: "Tap an empty square, then choose a number. Use 1–4 once in each row, column and outlined 2×2 box. The completed grid submits automatically.",
+    instructions: "Tap an empty square, then choose a number. Use each digit once per row, column and outlined box. The completed grid submits automatically.",
     category: "Brain puzzles",
     title: "Pocket Sudoku",
-    detail: "Complete a four-by-four number grid.",
+    detail: "Complete a number grid without repeating a digit.",
     icon: "layers",
   },
   {
@@ -25,7 +25,7 @@ export const brainGames = [
   },
   {
     id: "memory",
-    instructions: "Study the five tiles in order, then hide them. Choose the remembered tile for each position and check your answers.",
+    instructions: "Study the tiles in order, then hide them. Choose the remembered tile for each position and check your answers.",
     category: "Memory lab",
     title: "Recall tiles",
     detail: "Remember the order after the tiles disappear.",
@@ -49,7 +49,7 @@ export const brainGames = [
   },
   {
     id: "knight",
-    instructions: "Move two squares in one direction and one sideways, like a chess knight. Mark every square the knight can reach in one move.",
+    instructions: "Move two squares in one direction and one sideways. Mark the squares the knight can first reach in the requested number of moves.",
     category: "Spatial logic",
     title: "Knight’s reach",
     detail: "Find the squares a knight can reach in one move.",
@@ -57,7 +57,7 @@ export const brainGames = [
   },
   {
     id: "outlier",
-    instructions: "Three words share a category. Tap the word that does not belong, then check your choice.",
+    instructions: "All but one word share a category. Tap the word that does not belong, then check your choice.",
     category: "Verbal reasoning",
     title: "Odd word out",
     detail: "Choose the word outside the group.",
@@ -116,10 +116,18 @@ export const brainGames = [
     instructions: "Tap a piece and a slot to place it. Match the symbols on touching edges and turn the blank edges toward the outside.",
     category: "Tile puzzles",
     title: "Mosaic seams",
-    detail: "Fit four pieces together by matching their inner edges.",
+    detail: "Fit the pieces together by matching their inner edges.",
     icon: "layers",
   },
 ] as const;
+export const gameLevels = ["Easy", "Medium", "Hard"] as const;
+export type GameLevel = (typeof gameLevels)[number];
+export function isGameLevel(value: unknown): value is GameLevel {
+  return gameLevels.some(level => level === value);
+}
+export function sudokuSize(level: GameLevel) {
+  return level === "Hard" ? 9 : level === "Medium" ? 6 : 4;
+}
 export type GameId = (typeof brainGames)[number]["id"];
 export function isGame(id: unknown): id is GameId {
   return brainGames.some((g) => g.id === id);

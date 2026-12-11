@@ -3,7 +3,6 @@ import { HintButton } from "./HintButton";
 import {
   useActionState,
   useCallback,
-  useEffect,
   useRef,
   useState,
 } from "react";
@@ -16,16 +15,16 @@ import { MosaicBoard, LanternBoard } from "./TileBoards";
 import { SudokuBoard } from "./SudokuBoard";
 const tips: Record<GameId, string> = {
   lanterns:
-    "Start with a line that needs four lamps. Use its intersection with the other lines to narrow your choices.",
+    "Start with a line that needs every square lit. Use its intersection with the other lines to narrow your choices.",
   bridge:
     "Compare the first and last words. Change one of the two letters that differ, then check the clue.",
   hunt: "Locate the first letter. Check its eight neighbours for the second letter before tracing a straight line.",
   mosaic:
     "Match an outer corner first. Look at the positions of the two blank sides before checking the symbols.",
   knight:
-    "Start with the four directions two squares away. For each, look one square to either side.",
+    "Trace one jump at a time. A square first reached on an earlier jump does not belong to a later step.",
   outlier:
-    "Name the category shared by three words before selecting the exception.",
+    "Name the category shared by the other words before selecting the exception.",
   mirror:
     "Count how far the starting tile is from the fold. Move that same distance on the opposite side.",
   cipher:
@@ -40,35 +39,9 @@ const tips: Record<GameId, string> = {
   memory: "Make a short story linking the words in their original order.",
   focus:
     "Tap each matching tile to mark it. Mark both target shapes and leave every other shape clear.",
-  logic: "Subtract the second equation from the first to isolate the sun.",
+  logic: "Scale the equations until a symbol has matching coefficients, then subtract.",
 };
-export function GameClock({
-  start,
-  end,
-  serverNow,
-}: {
-  start: number;
-  end?: number;
-  serverNow: number;
-}) {
-  const [now, setNow] = useState(serverNow);
-  useEffect(() => {
-    if (end) return;
-    const entered = performance.now();
-    setNow(serverNow);
-    const id = setInterval(
-      () => setNow(serverNow + performance.now() - entered),
-      1000,
-    );
-    return () => clearInterval(id);
-  }, [serverNow, end]);
-  const s = Math.max(0, Math.floor(((end ?? now) - start) / 1000));
-  return (
-    <time className="game-clock" aria-label="Elapsed time">
-      ◷ {Math.floor(s / 60)}:{String(s % 60).padStart(2, "0")}
-    </time>
-  );
-}
+export { GameClock } from "./GameClock";
 export function DailyGame({
   game,
   day,
@@ -86,7 +59,7 @@ export function DailyGame({
     [notice, setNotice] = useState("");
   const form = useRef<HTMLFormElement>(null);
   const submitSolved = useCallback(() => form.current?.requestSubmit(), []);
-  const wordLength = game === "bridge" ? 4 : puzzle.columns;
+  const wordLength = game === "bridge" ? puzzle.cells[0].length : puzzle.columns;
   function buildWord(next: number[]) {
     setMarked(next);
     setAnswer(0, next.map((index) => puzzle.rack![index]).join(""));
@@ -119,20 +92,20 @@ export function DailyGame({
     if (game === "route" || game === "hunt") {
       const last = marked.at(-1);
       if (game === "hunt" && last !== undefined) {
-        const dx = (i % 4) - (last % 4),
-          dy = Math.floor(i / 4) - Math.floor(last / 4),
+        const dx = (i % puzzle.columns) - (last % puzzle.columns),
+          dy = Math.floor(i / puzzle.columns) - Math.floor(last / puzzle.columns),
           first = marked[0],
           second = marked[1];
         if (
-          marked.length >= 4 ||
+          marked.length >= puzzle.columns ||
           marked.includes(i) ||
           Math.max(Math.abs(dx), Math.abs(dy)) !== 1 ||
           (second !== undefined &&
-            (dx !== (second % 4) - (first % 4) ||
-              dy !== Math.floor(second / 4) - Math.floor(first / 4)))
+            (dx !== (second % puzzle.columns) - (first % puzzle.columns) ||
+              dy !== Math.floor(second / puzzle.columns) - Math.floor(first / puzzle.columns)))
         ) {
           setNotice(
-            "Trace four adjacent letters in one straight line. Clear the path to try again.",
+            "Trace adjacent letters in one straight line. Clear the path to try again.",
           );
           return;
         }
@@ -140,8 +113,8 @@ export function DailyGame({
       if (
         game === "route" &&
         last !== undefined &&
-        Math.abs((i % 4) - (last % 4)) +
-          Math.abs(Math.floor(i / 4) - Math.floor(last / 4)) !==
+        Math.abs((i % puzzle.columns) - (last % puzzle.columns)) +
+          Math.abs(Math.floor(i / puzzle.columns) - Math.floor(last / puzzle.columns)) !==
           1
       ) {
         setNotice("Move one square horizontally or vertically.");
@@ -180,11 +153,11 @@ export function DailyGame({
       <input type="hidden" name="day" value={day} />
       <input type="hidden" name="game" value={game} />
       {game === "sudoku" ? (
-        <SudokuBoard cells={puzzle.cells} onSolved={submitSolved} />
+        <SudokuBoard size={puzzle.columns} cells={puzzle.cells} onSolved={submitSolved} />
       ) : game === "lanterns" ? (
         <LanternBoard puzzle={puzzle} />
       ) : game === "mosaic" ? (
-        <MosaicBoard pieces={puzzle.pieces!} />
+        <MosaicBoard columns={puzzle.columns} pieces={puzzle.pieces!} />
       ) : (
         <>
           {(!puzzle.recall || !covered) && (

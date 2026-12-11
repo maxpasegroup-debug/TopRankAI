@@ -1,11 +1,14 @@
 import { createHash } from "node:crypto";
-import { type GameAnswer, type GameId, type Puzzle } from "@/shared/brain-games";
+import { largerSudoku } from "./sudoku";
+import { sudokuSize, gameLevels, type GameLevel, type GameAnswer, type GameId, type Puzzle } from "@/shared/brain-games";
 export function dailyGame(
   day: string,
   game: GameId,
+  difficulty: GameLevel = "Easy",
 ): { puzzle: Puzzle; answers: string[] } {
+  const tier = gameLevels.indexOf(difficulty);
   let seed = createHash("sha256")
-    .update(day + "/" + game)
+    .update(day + "/" + game + (tier ? "/" + difficulty : ""))
     .digest()
     .readUInt32LE();
   function roll(max: number) {
@@ -26,10 +29,11 @@ export function dailyGame(
     columns = 4;
   const details: Partial<Puzzle> = {};
   if (game === "lanterns") {
-    const rows = shuffle([1, 2, 3, 4]),
-      order = shuffle([0, 1, 2, 3]);
-    cells = Array.from("ABCDEFGHIJKLMNOP");
-    const lamps = cells.map((_, i) => order[i % 4] < rows[Math.floor(i / 4)]);
+    columns = 4 + tier;
+    const indices = Array.from({ length: columns }, (_, i) => i);
+    const rows = shuffle(indices.map(i => i + 1)), order = shuffle([...indices]);
+    cells = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghij"].slice(0, columns * columns);
+    const lamps = cells.map((_, i) => order[i % columns] < rows[Math.floor(i / columns)]);
     details.rowTotals = rows;
     details.columnTotals = order.map(
       (column) => rows.filter((length) => column < length).length,
@@ -39,7 +43,15 @@ export function dailyGame(
     prompt =
       "Tap squares to light them. Match the lamp totals beside every row and above every column. Tap a lit square again to turn it off.";
   } else if (game === "bridge") {
-    const chains = [
+    const chains = tier === 2 ? [
+      ["SINGER", "FINGER", "FINDER", "A digit on a hand"],
+      ["BITTER", "BETTER", "LETTER", "Improved in quality"],
+      ["WANDER", "WONDER", "PONDER", "A feeling of amazement"],
+    ] : tier === 1 ? [
+      ["SLATE", "PLATE", "PLACE", "A dish used to serve food"],
+      ["HEART", "HEARD", "BEARD", "Perceived a sound"],
+      ["BRICK", "TRICK", "TRACK", "A clever deception"],
+    ] : [
       ["COLD", "CORD", "CARD", "A thick string"],
       ["FALL", "FILL", "FILE", "Make a container full"],
       ["BAKE", "BIKE", "BITE", "A two-wheeled pedal vehicle"],
@@ -61,7 +73,7 @@ export function dailyGame(
       clue +
       "”.";
   } else if (game === "hunt") {
-    const words = [
+    const words = tier === 2 ? ["STREAM", "GARDEN", "BRONZE", "PLANET"] : tier === 1 ? ["CLOUD", "RAVEN", "TORCH", "FLAME"] : [
       "PEAR",
       "DOVE",
       "SILK",
@@ -76,15 +88,15 @@ export function dailyGame(
       "FORK",
     ];
     const word = words[roll(words.length)];
-    const step = shuffle([1, 4, 5, -3])[0];
-    const first =
-      step === 1 ? roll(4) * 4 : step === 4 ? roll(4) : step === 5 ? 0 : 12;
-    const path = Array.from({ length: 4 }, (_, i) => first + i * step);
+    columns = word.length;
+    const step = shuffle([1, columns, columns + 1, 1 - columns])[0];
+    const first = step === 1 ? roll(columns) * columns : step === columns ? roll(columns) : step > 0 ? 0 : columns * (columns - 1);
+    const path = Array.from({ length: columns }, (_, i) => first + i * step);
     if (roll(2)) path.reverse();
     const filler = Array.from("ABCDEFGHIJKLMNOPQRSTUVWXYZ").filter(
       (letter) => !word.includes(letter),
     );
-    cells = Array.from({ length: 16 }, () => filler[roll(filler.length)]);
+    cells = Array.from({ length: columns * columns }, () => filler[roll(filler.length)]);
     path.forEach((index, i) => {
       cells[index] = word[i];
     });
@@ -93,7 +105,21 @@ export function dailyGame(
     prompt =
       "Find " +
       word +
-      " in one straight line, horizontally, vertically or diagonally. Tap its four letters in order.";
+      " in one straight line, horizontally, vertically or diagonally. Tap its letters in order.";
+  } else if (game === "mosaic" && tier > 0) {
+    columns = 3;
+    const rows = tier + 1;
+    const names = shuffle(["Ruby", "Sage", "Reed", "Dune", "Fern", "Cove", "Mist", "Ash", "Rose"]).slice(0, rows * columns);
+    const seams = shuffle([..."●★◆▲✚☾☀♠♣♥✦⬟"]);
+    const pieces: NonNullable<Puzzle["pieces"]> = names.map(name => ({ name }));
+    for (let i = 0; i < pieces.length; i++) {
+      if (i % columns < columns - 1) pieces[i].right = pieces[i + 1].left = seams.pop();
+      if (i + columns < pieces.length) pieces[i].bottom = pieces[i + columns].top = seams.pop();
+    }
+    details.pieces = shuffle(pieces);
+    cells = names.map(() => "");
+    answers = [names.join("-")]; labels = ["Tile order"];
+    prompt = "Fit the pieces into the " + rows + " × " + columns + " board. Match each inner edge and keep blank edges on the outside.";
   } else if (game === "mosaic") {
     const [x, y, z, w] = shuffle(["●", "★", "◆", "▲", "✚", "☾"]).slice(0, 4);
     const names = shuffle([
@@ -116,6 +142,10 @@ export function dailyGame(
     answers = [names.join("-")];
     prompt =
       "Rebuild the square. Place a piece by tapping it, then a board slot. Inner symbols must touch their match and blank edges face outwards.";
+  } else if (game === "sudoku" && tier > 0) {
+    columns = sudokuSize(difficulty);
+    ({ cells, labels, answers } = largerSudoku(columns, shuffle));
+    prompt = "Use 1 to " + columns + " once in each row, column and outlined " + columns / 3 + " × 3 box.";
   } else if (game === "sudoku") {
     const digits = shuffle(["1", "2", "3", "4"]),
       hidden = [1, 3, 4, 7, 8, 10, 13];
@@ -137,24 +167,25 @@ export function dailyGame(
       b = roll(7) + 2,
       c = roll(4) + 1;
     let n = a;
+    const acceleration = tier === 2 ? 1 + roll(3) : 0;
     columns = 3;
     cells = Array.from({ length: 6 }, (_, i) => {
       const v = n;
-      n += b + i * c;
+      n += b + i * (c + tier * 2) + acceleration * i * (i - 1) / 2;
       return String(v);
     });
     answers = cells.slice(-2);
     cells.splice(-2, 2, "?", "?");
     labels = ["Fifth number", "Sixth number"];
     prompt =
-      "The gaps grow by the same amount each time. Complete the sequence.";
+      tier === 2 ? "Compare successive gaps, then their differences. Complete the sequence." : "The gaps grow by the same amount each time. Complete the sequence.";
   } else if (game === "route") {
     cells = shuffle("ABCDEFGHIJKLMNOP".split(""));
     let pos = roll(16);
     const start = pos,
       moves = [];
     const trail = [start];
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 5 + tier * 3; i++) {
       const choices = [
         [pos % 4 < 3, 1, "right"],
         [pos % 4 > 0, -1, "left"],
@@ -186,19 +217,20 @@ export function dailyGame(
       "Moon",
       "Pear",
       "Bell",
-    ]).slice(0, 5);
-    columns = 5;
-    labels = ["Second tile", "Fourth tile"];
-    answers = [cells[1], cells[3]];
-    prompt = "Read the five tiles, then cover them and recall two positions.";
+    ]).slice(0, 5 + tier * 2);
+    columns = tier === 0 ? 5 : 3;
+    const positions = [1, 3, 5, 7].slice(0, 2 + tier);
+    labels = positions.map(i => ["Second tile", "Fourth tile", "Sixth tile", "Eighth tile"][(i - 1) / 2]);
+    answers = positions.map(i => cells[i]);
+    prompt = "Read the " + cells.length + " tiles, then cover them and recall " + positions.length + " positions.";
   } else if (game === "focus") {
     const marks = shuffle(["◈", "◇", "◆", "○"]);
     columns = 5;
     cells = shuffle([
       ...Array(roll(5) + 3).fill(marks[0]),
       ...Array(roll(6) + 3).fill(marks[1]),
-      ...Array(8).fill(marks[2]),
-      ...Array(4).fill(marks[3]),
+      ...Array(8 + tier * 4).fill(marks[2]),
+      ...Array(4 + tier * 3).fill(marks[3]),
     ]);
     labels = ["Marked squares"];
     answers = [cells.flatMap((symbol, i) => marks.slice(0, 2).includes(symbol) ? [i] : []).join("-")];
@@ -209,13 +241,20 @@ export function dailyGame(
     cells = Array.from({ length: 25 }, (_, i) =>
       i === start ? "♞" : String.fromCharCode(65 + i),
     );
-    const reachable = cells.flatMap((_, i) =>
-      Math.abs(Math.floor(i / 5) - Math.floor(start / 5)) *
-        Math.abs((i % 5) - (start % 5)) ===
-      2
-        ? [i]
-        : [],
-    );
+    const distances = Array<number>(cells.length).fill(-1);
+    distances[start] = 0;
+    let frontier = [start];
+    for (let depth = 1; depth <= tier + 1; depth++) {
+      const next: number[] = [];
+      for (const from of frontier) {
+        for (let to = 0; to < cells.length; to++) {
+          const dx = Math.abs(to % 5 - from % 5), dy = Math.abs(Math.floor(to / 5) - Math.floor(from / 5));
+          if (dx * dy === 2 && distances[to] < 0) { distances[to] = depth; next.push(to); }
+        }
+      }
+      frontier = next;
+    }
+    const reachable = cells.flatMap((_, i) => distances[i] === tier + 1 ? [i] : []);
     answers = [
       reachable
         .map((i) => cells[i])
@@ -224,9 +263,12 @@ export function dailyGame(
     ];
     labels = ["Reachable squares"];
     prompt =
-      "Tap every square the knight could reach in one move. Move two rows and one column, or two columns and one row.";
+      `Mark every square whose shortest route from the knight takes ${tier + 1} ${tier ? "moves" : "move"}. Each move is two squares along one axis and one along the other.`;
   } else if (game === "outlier") {
-    const groups = [
+    const groups = tier ? [
+      ["Viola", "Cello", "Violin", "Harp", "Lute"], ["Oboe", "Flute", "Bassoon", "Piccolo", "Clarinet"],
+      ["Basalt", "Granite", "Pumice", "Obsidian", "Gabbro"], ["Slate", "Marble", "Quartzite", "Gneiss", "Schist"],
+    ] : [
       ["Tulip", "Daisy", "Iris", "Lily"],
       ["Silver", "Gold", "Copper", "Iron"],
       ["Flute", "Organ", "Banjo", "Cello"],
@@ -235,30 +277,35 @@ export function dailyGame(
     ];
     const [base, odd] = shuffle(groups);
     const outsider = shuffle([...odd])[0];
-    cells = shuffle([...shuffle([...base]).slice(0, 3), outsider]);
+    cells = shuffle([...shuffle([...base]).slice(0, 3 + tier), outsider]);
     columns = 2;
     answers = [outsider];
     labels = ["Odd word"];
     prompt =
-      "Three cards belong to one family. Tap the word from a different family.";
+      "All but one belong to the same group. Tap the word outside it.";
   } else if (game === "mirror") {
     columns = 4;
     cells = shuffle("ABCDEFGHIJKLMNOP".split(""));
     const start = roll(16),
       horizontal = roll(2);
-    const end = horizontal
+    let end = horizontal
       ? (3 - Math.floor(start / 4)) * 4 + (start % 4)
       : Math.floor(start / 4) * 4 + 3 - (start % 4);
+    if (tier) {
+      const diagonal = (start % 4) * 4 + Math.floor(start / 4);
+      end = tier === 1 ? diagonal : Math.floor(diagonal / 4) * 4 + 3 - diagonal % 4;
+    }
     labels = ["Reflected tile"];
     answers = [cells[end]];
-    prompt =
+    prompt = tier ? "Start at " + cells[start] + ". Reflect across the diagonal from top left to bottom right" +
+      (tier === 2 ? ", then reflect that result across the vertical centre line." : ".") + " Tap the final tile." :
       "Start at " +
       cells[start] +
       ". Fold the board across its " +
       (horizontal ? "horizontal" : "vertical") +
       " centre line. Tap the tile that meets your start.";
   } else if (game === "cipher") {
-    const word = shuffle([
+    const word = shuffle(tier === 2 ? ["JOURNEY", "COMPASS", "LANTERN", "QUARTET"] : tier === 1 ? ["BRIDGE", "POCKET", "VIOLET", "FOREST"] : [
         "ORBIT",
         "RIVER",
         "MANGO",
@@ -270,11 +317,11 @@ export function dailyGame(
         "METAL",
         "GRAPE",
       ])[0],
-      shift = roll(8) + 1;
+      shift = roll(8) + 1 + tier * 7;
     cells = [...word].map((c) =>
       String.fromCharCode(65 + ((c.charCodeAt(0) - 65 + shift) % 26)),
     );
-    columns = 5;
+    columns = word.length;
     prompt =
       "Each letter was moved forward " +
       shift +
@@ -297,8 +344,13 @@ export function dailyGame(
         (2 * x + 1) +
         ". What is the larger?",
     ];
+    if (tier) {
+      const discard = tier * 2, batches = tier + 1;
+      cells[0] += " Discard " + discard + " damaged parts. How many usable parts remain?";
+      cells[1] += " Combine " + batches + " such remaining piles. How many cards altogether?";
+    }
     labels = ["1 · Parts", "2 · Cards", "3 · Larger integer"];
-    answers = [String(step * factor), String(3 * x), String(x + 1)];
+    answers = [String(step * factor - tier * 2), String(3 * x * (tier + 1)), String(x + 1)];
     prompt =
       "Read each problem and tap its answer tile.";
   } else {
@@ -309,6 +361,10 @@ export function dailyGame(
       "2 suns + 1 moon = " + (2 * sun + moon),
       "1 sun + 1 moon = " + (sun + moon),
     ];
+    if (tier) cells = [
+      (tier + 2) + " suns + 2 moons = " + ((tier + 2) * sun + 2 * moon),
+      "1 sun + " + (tier + 1) + " moons = " + (sun + (tier + 1) * moon),
+    ];
     labels = ["Value of one sun", "Value of one moon"];
     answers = [String(sun), String(moon)];
     prompt = "Each symbol keeps the same value in both equations.";
@@ -317,14 +373,14 @@ export function dailyGame(
     details.choices = answers.map(value => {
       const n = Number(value);
       const offsets = shuffle([-5,-4,-3,-2,-1,1,2,3,4,5].filter(offset => n + offset >= 0));
-      return shuffle([value, ...offsets.slice(0,3).map(offset => String(n + offset))]);
+      return shuffle([value, ...offsets.slice(0,3 + tier).map(offset => String(n + offset))]);
     });
   } else if (game === "memory") {
     details.choices = labels.map(() => shuffle([...cells]));
   } else if (game === "cipher" || game === "bridge") {
     const letters = [...answers[0]];
     const extra = shuffle([..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"].filter(letter => !letters.includes(letter)));
-    details.rack = shuffle([...letters, ...extra.slice(0, 3)]);
+    details.rack = shuffle([...letters, ...extra.slice(0, 3 + tier * 2)]);
   }
   return {
     puzzle: {
@@ -352,8 +408,8 @@ function boardAnswer(game: GameId, puzzle: Puzzle, value: string) {
   return value;
 }
 
-export function reviewDailyGame(day: string, game: GameId, form: FormData): GameAnswer[] | null {
-  const { puzzle, answers } = dailyGame(day, game);
+export function reviewDailyGame(day: string, game: GameId, form: FormData, difficulty: GameLevel = "Easy"): GameAnswer[] | null {
+  const { puzzle, answers } = dailyGame(day, game, difficulty);
   const review: GameAnswer[] = [];
   for (const [i, expected] of answers.entries()) {
     const field = form.get("answer" + i);
