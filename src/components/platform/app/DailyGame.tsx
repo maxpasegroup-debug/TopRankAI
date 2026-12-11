@@ -43,14 +43,26 @@ const tips: Record<GameId, string> = {
     "Tap each matching tile to mark it. Mark both target shapes and leave every other shape clear.",
   logic: "Subtract the second equation from the first to isolate the sun.",
 };
-export function GameClock({ start, end }: { start: number; end?: number }) {
-  const [now, setNow] = useState(start);
+export function GameClock({
+  start,
+  end,
+  serverNow,
+}: {
+  start: number;
+  end?: number;
+  serverNow: number;
+}) {
+  const [now, setNow] = useState(serverNow);
   useEffect(() => {
     if (end) return;
-    setNow(Date.now());
-    const id = setInterval(() => setNow(Date.now()), 1000);
+    const entered = performance.now();
+    setNow(serverNow);
+    const id = setInterval(
+      () => setNow(serverNow + performance.now() - entered),
+      1000,
+    );
     return () => clearInterval(id);
-  }, [start, end]);
+  }, [serverNow, end]);
   const s = Math.max(0, Math.floor(((end ?? now) - start) / 1000));
   return (
     <time className="game-clock" aria-label="Elapsed time">

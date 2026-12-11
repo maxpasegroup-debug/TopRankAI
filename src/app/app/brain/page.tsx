@@ -103,6 +103,7 @@ async function Challenge({ userId }: { userId: string }) {
       ) : (
         <BrainPractice
           day={s.day}
+          serverNow={Date.now()}
           started={s.startedAt?.getTime() ?? null}
           items={s.startedAt ? items.map(({prompt, choices}) => ({prompt, choices})) : []}
           study={

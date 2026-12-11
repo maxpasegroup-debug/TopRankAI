@@ -43,6 +43,7 @@ export default async function Page({
         <span>{day}</span>
         {purchase && (
           <GameClock
+            serverNow={Date.now()}
             start={+purchase.createdAt}
             end={result ? +result.solvedAt : undefined}
           />

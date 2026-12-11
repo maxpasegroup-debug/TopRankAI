@@ -177,7 +177,10 @@ export default async function Page({
         </header>
         {board.rank && (
           <p className="rank-personal">
-            Your position <strong>#{board.rank}</strong> · {board.score} points
+            <span>
+              Your position <strong>#{board.rank}</strong>
+            </span>
+            <span>{board.score} points</span>
           </p>
         )}
         <table>

@@ -4,33 +4,35 @@ import { GameClock } from "./DailyGame";
 import { playChallenge } from "@/server/actions/studio-brain";
 export function BrainPractice({
   day,
+  serverNow,
   started,
   study,
   items,
 }: {
   day: string;
+  serverNow: number;
   started: number | null;
   study?: string;
   items: { prompt: string; choices: string[] }[];
 }) {
   const [error, action, busy] = useActionState(playChallenge, ""),
-    [now, set] = useState(() => Date.now());
+    [covered, setCovered] = useState(false);
   const [answers, pick] = useState<string[]>([]);
   useEffect(() => {
     if (!started || !study) return;
-    set(Date.now());
+    setCovered(false);
     const timer = setTimeout(
-      () => set(Date.now()),
-      Math.max(0, started + 8000 - Date.now()) + 50,
+      () => setCovered(true),
+      Math.min(8000, Math.max(0, started + 8000 - serverNow)),
     );
     return () => clearTimeout(timer);
-  }, [started, study]);
+  }, [started, study, serverNow]);
   return (
     <form action={action} className="studio-form">
-      {started && <GameClock start={started} />}
+      {started && <GameClock start={started} serverNow={serverNow} />}
       <input type="hidden" name="day" value={day} />
       {started &&
-        (study && now < started + 8000 ? (
+        (study && !covered ? (
           <p className="studio-memory">
             Remember this order
             <br />
@@ -61,7 +63,7 @@ export function BrainPractice({
           ))
         ))}
       {error && <p role="alert">{error}</p>}
-      {(!study || !started || now >= started + 8000) && (
+      {(!study || !started || covered) && (
         <button
           className="tp-btn"
           disabled={busy || (!!started && items.some((_, i) => !answers[i]))}

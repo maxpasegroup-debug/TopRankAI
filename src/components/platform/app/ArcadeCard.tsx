@@ -2,20 +2,20 @@ import Link from "next/link";
 import { brainGames, type GameId } from "@/shared/brain-games";
 
 const exhibits: Record<GameId, string[]> = {
-  sudoku: ["2", "·", "3", "4"],
+  sudoku: [..."1·3434·22·4343·1"],
   sequence: ["3", "7", "13", "?"],
-  route: ["A", "→", "↓", "D"],
+  route: ["A", "→", "↓", "·", "·", "↓", "·", "·", "D"],
   memory: ["☾", "✧", "♢", "?"],
-  focus: ["◆", "◇", "◈", "◇"],
-  logic: ["☀", "+", "☾", "="],
-  knight: ["·", "♞", "·", "✦"],
-  outlier: ["♧", "♤", "♧", "♧"],
+  focus: [..."◇◆◇◈◇◆◇◆◇"],
+  logic: ["☀", "☾"],
+  knight: [..."··✧·♞·····✧··✧··"],
+  outlier: ["Mint", "Sage", "Flute", "Dill"],
   mirror: ["◢", "◣", "◥", "◤"],
   cipher: ["M", "→", "P", "?"],
   sprint: ["×", "÷", "+", "−"],
-  lanterns: ["☀", "·", "·", "☀"],
-  bridge: ["C", "O", "?", "D"],
-  hunt: ["W", "A", "V", "E"],
+  lanterns: [..."☀··☀☀·☀☀☀"],
+  bridge: ["COLD", "C?RD", "CARD"],
+  hunt: [..."WLKOMAIPHFVSTBQE"],
   mosaic: ["◢", "◣", "◥", "◤"],
 };
 export function ArcadeCard({
