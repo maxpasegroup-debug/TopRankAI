@@ -64,20 +64,20 @@ export function DreamBoard({
                   className="studio-action"
                   href={"/app/guides/" + d.exam.code}
                 >
-                  Read exam guide →
+                  Read exam guide
                 </Link>
               ) : d.plan ? (
                 <form action={chooseDream}>
                   <input type="hidden" name="code" value={d.code} />
                   <input type="hidden" name="to" value="/app/training" />
-                  <button className="studio-action">Start training →</button>
+                  <button className="studio-action">Start training</button>
                 </form>
               ) : (
                 <button
                   className="studio-action"
                   onClick={() => setAction({ mode: "plan", code: d.code })}
                 >
-                  Create my Top Rank Plan →
+                  Create my Top Rank Plan
                 </button>
               )}
               {book.active?.code === d.code && (

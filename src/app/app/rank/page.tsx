@@ -158,8 +158,8 @@ export default async function Page({
         ) : (
           <p>
             Your next paper opens on {date(window.next)}.{" "}
-            <Link className="tp-text-link" href="/app/rank?sitting=practice">
-              Try the 50-question practice exam now →
+            <Link className="workspace-cta" href="/app/rank?sitting=practice">
+              Try the practice exam
             </Link>
           </p>
         )}

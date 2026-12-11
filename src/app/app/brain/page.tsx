@@ -172,7 +172,7 @@ async function GameHub({
         <div>
           <h2>Brain audio library</h2>
           <p>Guided recordings for recall, focus and exam preparation.</p>
-          <strong>Open audio library →</strong>
+          <strong className="workspace-cta">Open audio library</strong>
         </div>
       </Link>
       <div className="studio-columns">
@@ -189,7 +189,7 @@ async function GameHub({
           <strong>
             {wallet.monthly + wallet.extra + rewards.available} credits
           </strong>{" "}
-          · <Link href="/app/subscriptions#top-up">Top up →</Link>
+          <Link className="workspace-cta" href="/app/subscriptions#top-up">Top up credits</Link>
           <p>
             {free} of 2 free freezes left. Each additional freeze costs 50
             credits and covers one missed day.
@@ -208,7 +208,7 @@ async function GameHub({
         </div>
       </section>
       <Link className="studio-action" href="?view=challenge">
-          Open today’s extra challenge →
+          Open today’s extra challenge
         </Link>
     </>
   );

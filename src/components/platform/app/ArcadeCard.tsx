@@ -1,3 +1,4 @@
+import { Icon } from "../Icon";
 import Link from "next/link";
 import { brainGames, type GameId } from "@/shared/brain-games";
 
@@ -29,6 +30,7 @@ export function ArcadeCard({
     <Link
       href={"/app/brain/games/" + game.id}
       className={"arcade-card room-" + game.id}
+      aria-label={(done ? "View result for " : "Play ") + game.title}
     >
       <div className={"arcade-art art-" + game.id} aria-hidden="true">
         <div>
@@ -42,7 +44,10 @@ export function ArcadeCard({
         <strong>{game.title}</strong>
         <p>{game.detail}</p>
       </div>
-      <span className="arcade-open">{done ? "Completed ✓" : "Play →"}</span>
+      <span className="arcade-open" data-completed={done}>
+        <Icon name={done ? "check" : "play"} size={15} />
+        {done ? "View result" : "Play"}
+      </span>
     </Link>
   );
 }

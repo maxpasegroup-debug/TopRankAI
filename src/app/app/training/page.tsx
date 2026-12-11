@@ -37,7 +37,7 @@ export default async function Page({
             <span>Repeat the full paper in a new question order</span>
           </div>
           <Link className="studio-action" href="/app/subscriptions">
-            Explore plans →
+            Explore plans
           </Link>
         </section>
       </div>
@@ -71,7 +71,7 @@ export default async function Page({
           History
         </Link>
       </nav>
-      {!history && sundayWindow().open && <section className="studio-panel"><h2>EVA’s Sunday exam</h2><p>Take today’s shared paper to earn your platform rank. Entries close at midnight IST.</p><Link href="/app/rank" className="studio-action">Open Sunday exam →</Link></section>}
+      {!history && sundayWindow().open && <section className="studio-panel"><h2>EVA’s Sunday exam</h2><p>Take today’s shared paper to earn your platform rank. Entries close at midnight IST.</p><Link href="/app/rank" className="studio-action">Open Sunday exam</Link></section>}
       {history ? (
         <section className="studio-panel">
           <h2>Training history</h2>

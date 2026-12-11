@@ -195,7 +195,7 @@ export default async function Page({
                 ? "You’re not ready yet on the evidence I have. Retry the questions you missed and check your progress on a fresh paper."
                 : "Your preparation is on track. Aim to sustain your accuracy across full timed papers."}
           </p>
-          <Link href="/app/training">Open Training Arena →</Link>
+          <Link className="workspace-cta" href="/app/training">Open Training Arena</Link>
         </aside>
         <section className="evo-kpis" aria-label="Training measures">
           {[
@@ -258,8 +258,8 @@ export default async function Page({
             ]}
           />
           {latest && (
-            <Link href={"/app/daily/" + latest.dailyExamId + "/result"}>
-              Review latest exam →
+            <Link className="workspace-cta" href={"/app/daily/" + latest.dailyExamId + "/result"}>
+              Review latest exam
             </Link>
           )}
         </section>
