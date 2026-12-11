@@ -168,7 +168,7 @@ export async function getRegistrationOptions() {
     const exam = entry.preparation;
     const option: StudyExam = {
       id: exam?.id ?? guideId(entry.code), code: exam?.code ?? entry.code,
-      name: entry.name, shortName: exam?.shortName ?? null, guideOnly: !exam,
+      officialUrl: entry.officialUrl, name: entry.name, shortName: exam?.shortName ?? null, guideOnly: !exam,
       subjectNames: exam?.subjectNames ?? [], dailyTestQuestions: exam?.dailyTestQuestions ?? 0,
       dailyTestMinutes: exam?.dailyTestMinutes ?? 0,
       parts: exam?.parts.map(part => ({

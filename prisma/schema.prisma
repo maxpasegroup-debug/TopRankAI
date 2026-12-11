@@ -160,6 +160,7 @@ enum SubscriptionStatus {
 }
 
 model User {
+  examNotes LearnerExamNote[]
   activityCharges ActivityCharge[]
   weeklyEntries WeeklyRankEntry[]
   dreams StudyDream[]
@@ -1139,6 +1140,7 @@ model ExamPaperSnapshot {
 }
 
 model ExamAttempt {
+  examNotes LearnerExamNote[]
   id              String   @id @default(cuid())
   dailyExamId     String   @unique
   userId          String
@@ -1548,6 +1550,7 @@ model WeeklyRankPaper {
 }
 
 model WeeklyRankEntry {
+  examNotes LearnerExamNote[]
   elapsedSeconds Int?
   day String
   userId String
@@ -1632,4 +1635,26 @@ model ActivityCharge {
   @@id([userId, operation])
   @@index([userId, examId, createdAt])
   @@index([userId, examId, threadId, createdAt])
+}
+
+model LearnerExamNote {
+  id         String   @id @default(uuid())
+  userId     String
+  source     String
+  questionId String
+  attemptId  String?
+  rankingDay String?
+  examId     String
+  examName   String
+  paperTitle String
+  topic      String
+  stem       String
+  content    String
+  version    Int      @default(1)
+  updatedAt  DateTime @updatedAt
+  user       User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  attempt    ExamAttempt? @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  rankEntry  WeeklyRankEntry? @relation(fields: [rankingDay, userId], references: [day, userId], onDelete: Cascade)
+  @@unique([userId, source, questionId])
+  @@index([userId, updatedAt])
 }

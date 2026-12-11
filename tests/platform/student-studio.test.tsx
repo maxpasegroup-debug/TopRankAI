@@ -31,7 +31,7 @@ describe("student studio", () => {
       "My World",
       "Dream Book",
       "Training Arena",
-      "Syllabus",
+      "Notes",
       "Brain Studio",
       "My Rank",
       "My Evolution",

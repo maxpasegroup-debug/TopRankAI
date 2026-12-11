@@ -1,0 +1,66 @@
+"use server";
+import { randomUUID } from "node:crypto";
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { prisma } from "@/server/db";
+import { generateStudyNotes } from "@/server/ai/tasks";
+import { noteText, questionForNote } from "@/server/platform/question-notes";
+import { requireStudyUser } from "@/server/platform/study-access";
+import { balance, chargeActivity, lockAccount } from "@/server/platform/training-wallet";
+import { rewardsWallet } from "@/server/platform/studio-rewards";
+import { activityPrices } from "@/shared/activity-prices";
+
+const request = z.object({
+  source: z.string().min(1).max(180), questionId: z.string().min(1).max(180),
+  previous: z.object({ id: z.uuid(), version: z.number().int().positive() }).optional(),
+});
+export async function writeQuestionNote(input: z.infer<typeof request>) {
+  const user = await requireStudyUser();
+  const parsed = request.safeParse(input);
+  if (!parsed.success) return { error: "Open a question from your submitted exam." };
+  const { source, questionId, previous } = parsed.data;
+  const where = { userId_source_questionId: { userId: user.id, source, questionId } };
+  const existing = await prisma.learnerExamNote.findUnique({ where });
+  if (existing && !previous) return { id: existing.id };
+  if (previous && (existing?.id !== previous.id || existing.version !== previous.version))
+    return { error: "This note changed. Reopen it to see the latest version." };
+  const q = await questionForNote(user.id, source, questionId);
+  if (!q) return { error: "This question is unavailable in your submitted exams." };
+  const [sub, earned] = await Promise.all([prisma.subscription.findUnique({ where: { userId: user.id } }), rewardsWallet(user.id)]);
+  const wallet = balance(sub);
+  if (wallet.monthly + wallet.extra + earned.available < activityPrices.note)
+    return { error: "You need 1 credit to generate notes." };
+  const generated = await generateStudyNotes({
+    userId: user.id, examId: q.attemptId ? q.examId : undefined, examName: q.examName, subjectName: q.topic, topicTitle: q.topic,
+    topicDescription: "Explain the concept tested in this question and how to solve it. Use the supplied marking evidence. Address any recorded mistake.",
+    questionContext: JSON.stringify({ question: q.stem, ...q.evidence }),
+  });
+  if (!generated.ok) return { error: "EVA couldn’t generate these notes. No credit was spent. Please try again." };
+  const content = noteText(generated.data);
+  const result = await prisma.$transaction(async tx => {
+    await lockAccount(tx, user.id);
+    const current = await tx.learnerExamNote.findUnique({ where });
+    if (!previous && current) return { id: current.id };
+    if (previous && (current?.id !== previous.id || current.version !== previous.version))
+      return { error: "This note changed while EVA was writing. Open the latest version." };
+    const { evidence: _evidence, ...details } = q;
+    const saved = current
+      ? await tx.learnerExamNote.update({ where: { id: current.id }, data: { content, version: { increment: 1 } } })
+      : await tx.learnerExamNote.create({ data: { id: randomUUID(), userId: user.id, source, questionId, ...details, content } });
+    await chargeActivity(tx, user.id, "note/" + saved.id + "/" + saved.version, activityPrices.note);
+    return { id: saved.id };
+  });
+  revalidatePath("/app", "layout");
+  return result;
+}
+
+export async function deleteQuestionNote(id: string) {
+  const user = await requireStudyUser();
+  if (!z.uuid().safeParse(id).success) return { error: "Choose a saved note." };
+  await prisma.$transaction(async tx => {
+    await lockAccount(tx, user.id);
+    await tx.learnerExamNote.deleteMany({ where: { id, userId: user.id } });
+  });
+  revalidatePath("/app", "layout");
+  return { ok: true };
+}

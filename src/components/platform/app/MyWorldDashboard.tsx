@@ -1,3 +1,4 @@
+import { paperStanding } from "@/shared/exam-standing";
 import { WorkspaceLink as Link } from "./WorkspaceLink";
 import { EVA } from "@/components/eva/eva-companion";
 import { Icon, type IconName } from "../Icon";
@@ -104,7 +105,9 @@ export async function MyWorldDashboard({
   const weakness = sessions.find(
     (s) => s.kind === "weakness" && s.status === "Ready",
   );
-  const insight = weakness
+  const insight = readiness?.sampledPapers === 1 && readiness.latestPaper
+    ? paperStanding(readiness.latestPaper, true)
+    : weakness
     ? weakness.detail + " Start there, then revisit the questions you missed."
     : readiness?.answered
       ? "Your recent papers put your accuracy at " +

@@ -1027,7 +1027,6 @@ export async function getAttemptResult(userId: string, attemptId: string) {
             title: topic.title,
             chapter: topic.chapter.title,
             unit: topic.chapter.unit.title,
-            href: `/app/syllabus/${topic.id}`,
             inferred: !question.topic,
           }
         : null,
@@ -1090,6 +1089,7 @@ export async function getAttemptResult(userId: string, attemptId: string) {
       id: attempt.id,
       examName: attempt.exam.name,
       examCode: attempt.exam.code,
+      examId: attempt.examId,
       officialUrl: attempt.exam.officialUrl,
       title: attempt.dailyExam.title,
       scheduledDate: attempt.dailyExam.scheduledDate,

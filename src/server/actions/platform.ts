@@ -4,18 +4,16 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { prisma } from "@/server/db";
 import { requireAuth } from "@/server/auth/session";
-import { generateStudyNotes, suggestStudyPlan, type StudyNotes, type StudyPlanSuggestion } from "@/server/ai/tasks";
+import { suggestStudyPlan, type StudyPlanSuggestion } from "@/server/ai/tasks";
 import { TrainingAllowanceError } from "@/server/platform/ai-quota";
 import { withTrainingCredit } from "@/server/platform/credit-usage";
-import { evaluateAchievements } from "@/server/platform/achievements";
 import { getCandidateExams, getSelectedExam } from "@/server/platform/candidate";
 import { ensureDailyExam, startDailyExam, submitDailyExam } from "@/server/platform/daily-exam";
-import { getPlannerData, getTopicView } from "@/server/platform/insights";
+import { getPlannerData } from "@/server/platform/insights";
 import { markAllNotificationsRead, markNotificationRead } from "@/server/platform/notifications";
 import { todayDate } from "@/server/platform/utils";
 import { readExamPattern } from "@/server/platform/patterns";
-import { getOfficialSyllabusExcerpt } from "@/server/platform/syllabus-sources";
-import { profileUpdateSchema, syllabusProgressSchema, attemptAnswerSchema, examSelectionSchema } from "@/server/platform/validation";
+import { profileUpdateSchema, attemptAnswerSchema, examSelectionSchema } from "@/server/platform/validation";
 import { ACTIVE_EXAM_COOKIE } from "@/server/platform/cookies";
 import { includedPapers, MAX_DAILY_PAPERS } from "@/shared/daily-workload";
 import { isPaid, planForSubscription } from "@/shared/plans";
@@ -120,140 +118,6 @@ export async function getExamFeedbackStatus(attemptId: string) {
     select: { aiFeedback: true, submittedAt: true },
   });
   return { pending: attempt ? isExamFeedbackPending(attempt.aiFeedback, attempt.submittedAt) : false };
-}
-
-export async function updateTopicProgress(raw: unknown) {
-  const user = await requireStudyUser();
-  const parsed = syllabusProgressSchema.safeParse(raw);
-  if (!parsed.success) return { ok: false as const, message: "Choose a valid topic status." };
-  const { topicId, status, bookmarked, notes } = parsed.data;
-  const topic = await prisma.syllabusTopic.findUnique({
-    where: { id: topicId },
-    select: { id: true, chapter: { select: { unit: { select: { examId: true } } } } },
-  });
-  if (!topic) return { ok: false as const, message: "Topic not found." };
-  const target = await prisma.candidateExamTarget.findFirst({ where: { userId: user.id, examId: topic.chapter.unit.examId, active: true } });
-  if (!target) return { ok: false as const, message: "This topic belongs to an exam outside your plan." };
-  await prisma.topicProgress.upsert({
-    where: { userId_topicId: { userId: user.id, topicId } },
-    update: {
-      status,
-      completion: status === "COMPLETED" ? 100 : status === "NEEDS_REVISION" || status === "LEARNING" ? 50 : 0,
-      lastStudiedAt: status === "NOT_STARTED" ? undefined : new Date(),
-      ...(bookmarked === undefined ? {} : { bookmarked }),
-      ...(notes === undefined ? {} : { notes }),
-    },
-    create: {
-      userId: user.id,
-      topicId,
-      status,
-      completion: status === "COMPLETED" ? 100 : status === "LEARNING" || status === "NEEDS_REVISION" ? 50 : 0,
-      lastStudiedAt: status === "NOT_STARTED" ? null : new Date(),
-      bookmarked: bookmarked ?? false,
-      notes: notes ?? null,
-    },
-  });
-  await evaluateAchievements(user.id);
-  return { ok: true as const, data: { status } };
-}
-
-/**
- * Records that the candidate opened a topic. It powers "Continue studying"
- * without changing a topic the candidate has already completed or flagged.
- */
-export async function recordTopicVisit(topicId: string): Promise<PlatformActionResult<null>> {
-  const user = await requireStudyUser();
-  const topic = await prisma.syllabusTopic.findUnique({
-    where: { id: topicId },
-    select: { chapter: { select: { unit: { select: { examId: true } } } } },
-  });
-  if (!topic) return { ok: false, message: "Topic not found." };
-  const target = await prisma.candidateExamTarget.findFirst({
-    where: { userId: user.id, examId: topic.chapter.unit.examId, active: true },
-    select: { id: true },
-  });
-  if (!target) return { ok: false, message: "This topic is outside your preparation plan." };
-  const existing = await prisma.topicProgress.findUnique({
-    where: { userId_topicId: { userId: user.id, topicId } },
-    select: { id: true },
-  });
-  if (existing) {
-    await prisma.topicProgress.update({ where: { id: existing.id }, data: { lastStudiedAt: new Date() } });
-  } else {
-    await prisma.topicProgress.create({
-      data: { userId: user.id, topicId, status: "LEARNING", lastStudiedAt: new Date() },
-    });
-  }
-  return { ok: true, data: null };
-}
-
-export async function requestTopicNotes(topicId: string): Promise<PlatformActionResult<StudyNotes>> {
-  const user = await requireStudyUser();
-  const view = await getTopicView(user.id, topicId);
-  if (!view) return { ok: false, message: "Topic not found." };
-  if (!view.exam) return { ok: false, message: "This topic is not attached to an exam." };
-  const target = await prisma.candidateExamTarget.findFirst({ where: { userId: user.id, examId: view.topic.chapter.unit.examId, active: true } });
-  if (!target) return { ok: false, message: "This topic is outside your preparation plan." };
-
-  const excerpt = await getOfficialSyllabusExcerpt(
-    view.topic.chapter.unit.examId,
-    view.topic.chapter.unit.subjectId,
-    view.topic.title,
-    view.topic.description, view.topic.chapter.title, view.topic.chapter.unit.subject.name, view.exam.code,
-  );
-  const examName = view.exam.name;
-  try {
-    return await withTrainingCredit(user.id, "notes", async () => {
-      const result = await generateStudyNotes({
-        examName,
-        subjectName: view.topic.chapter.unit.subject.name,
-        topicTitle: view.topic.title,
-        topicDescription: view.topic.description ?? "",
-        userId: user.id,
-        examId: view.topic.chapter.unit.examId,
-        syllabusText: excerpt?.text ?? view.topic.content,
-      });
-      if (!result.ok) return { ok: false as const, message: result.message };
-
-      const notesContent = [
-        "## Overview",
-        result.data.overview,
-        "",
-        "## Key points",
-        ...result.data.keyPoints.map((point) => `- ${point}`),
-        ...(result.data.formulas.length ? ["", "## Formulas", ...result.data.formulas.map((formula) => `- ${formula}`)] : []),
-        ...(result.data.workedExample
-          ? ["", "## Worked example", `**Question:** ${result.data.workedExample.question}`, "", `**Solution:** ${result.data.workedExample.solution}`]
-          : []),
-        ...(result.data.commonMistakes.length ? ["", "## Common mistakes", ...result.data.commonMistakes.map((item) => `- ${item}`)] : []),
-      ].join("\n");
-
-      const existing = await prisma.studyMaterial.findFirst({
-        where: { topicId, title: { in: ["AI-generated detailed notes", "EVA-generated detailed notes"] }, active: true },
-        select: { id: true },
-      });
-      if (existing) {
-        await prisma.studyMaterial.update({
-          where: { id: existing.id },
-          data: { title: "EVA-generated detailed notes", content: notesContent, active: true },
-        });
-      } else {
-        await prisma.studyMaterial.create({
-          data: {
-            topicId,
-            title: "EVA-generated detailed notes",
-            type: "NOTES",
-            content: notesContent,
-            order: -1,
-            active: true,
-          },
-        });
-      }
-      return { ok: true as const, data: result.data };
-    }, result => result.ok);
-  } catch (error) {
-    return {ok:false, message:error instanceof TrainingAllowanceError ? error.message : "Could not prepare notes."};
-  }
 }
 
 export async function completeRevisionItem(id: string) {

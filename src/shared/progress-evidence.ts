@@ -38,7 +38,7 @@ export function summarizeEvidence(rows: EvidenceRows, timezone: string, now: Dat
   const subjects = [...subjectMap.values()].map(s => ({ id: s.id, name: s.name, attempts: s.attempts, uniqueQuestions: s.questions.size, accuracy: accuracy(s.correct, s.attempts) })).sort((a, b) => b.attempts - a.attempts || a.id.localeCompare(b.id));
   const events = [
     ...missions.map(r => ({ id: `mission:${r.id}`, kind: "Mission completed", title: r.title, at: r.completedAt!.toISOString(), href: "/home" })),
-    ...lessons.map(r => ({ id: `lesson:${r.lessonId}`, kind: "Lesson marked complete", title: r.lesson.title, at: r.completedAt!.toISOString(), href: "/learn/catalogue" })),
+    ...lessons.map(r => ({ id: `lesson:${r.lessonId}`, kind: "Lesson marked complete", title: r.lesson.title, at: r.completedAt!.toISOString(), href: "/app/notes" })),
     ...sessions.map(r => ({ id: `session:${r.id}`, kind: "Study session recorded", title: r.topic, at: r.endedAt!.toISOString(), href: "/home" })),
     ...practice.map(r => ({ id: `practice:${r.id}`, kind: "Practice submitted", title: r.question.subject.name, at: r.submittedAt.toISOString(), href: "/practice/review" })),
     ...mocks.map(r => ({ id: `mock:${r.id}`, kind: r.status === "EXPIRED" ? "Mock expired" : "Mock submitted", title: r.title, at: r.finalizedAt, href: `/practice/mock-attempts?attemptId=${encodeURIComponent(r.id)}` })),

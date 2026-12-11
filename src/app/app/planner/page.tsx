@@ -104,7 +104,6 @@ export default async function PlannerPage() {
             {plan.revision.length ? (
               <div>
                 {plan.revision.slice(0, 12).map((item) => {
-                  const topicId = item.resolvedTopic?.id;
                   const due = item.dueDate.getTime() <= Date.now();
                   return (
                     <div className="tp-list-item" key={item.id} style={{ alignItems: "flex-start" }}>
@@ -123,9 +122,7 @@ export default async function PlannerPage() {
                         </div>
                       </div>
                       <div className="tp-row tp-gap-8 tp-wrap max-[640px]:ml-11 max-[640px]:basis-full">
-                        {topicId ? (
-                          <Link className="tp-btn tp-btn-soft tp-btn-sm" href={`/app/syllabus/${topicId}`}>Revise topic</Link>
-                        ) : null}
+                        <Link className="tp-btn tp-btn-soft tp-btn-sm" href="/app/training?view=history">Open exam history</Link>
                         <RevisionActions id={item.id} />
                       </div>
                     </div>

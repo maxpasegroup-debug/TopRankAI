@@ -3,7 +3,7 @@ export type StudyPaper = {
   durationMinutes: number; totalQuestions: number; totalMarks: number; verified: boolean;
 };
 export type StudyExam = {
-  id: string; code: string; name: string; shortName: string | null; guideOnly: boolean;
+  id: string; code: string; name: string; shortName: string | null; guideOnly: boolean; officialUrl?: string;
   subjectNames: string[]; dailyTestQuestions: number; dailyTestMinutes: number; parts: StudyPaper[];
 };
 export type StudyGroup = { name: string; slug: string; exams: StudyExam[] };

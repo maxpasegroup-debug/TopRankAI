@@ -15,8 +15,14 @@ export default async function Page({
 }) {
   const user = await requireStudyUser();
   const book = await getDreamBook(user.id);
-  const exam = book.active?.exam.id ?? "general";
   const params = await searchParams;
+  // A note owns its conversation, even when the learner changes their current dream.
+  const requestedChat = z.uuid().safeParse(params.chat);
+  const noteForThread = (id: string) => prisma.learnerExamNote.findFirst({
+    where: { id, userId: user.id }, select: { id: true, topic: true, examId: true, examName: true },
+  });
+  const requestedNote = requestedChat.success ? await noteForThread(requestedChat.data) : null;
+  const exam = requestedNote?.examId ?? book.active?.exam.id ?? "general";
   const historyPage = Math.max(
     1,
     Math.min(10000, Number.parseInt(params.history || "1") || 1),
@@ -34,6 +40,7 @@ export default async function Page({
     params.chat === "history" || z.uuid().safeParse(params.chat).success
       ? params.chat!
       : (threads[0]?.id ?? fresh);
+  const note = requestedNote || (!params.chat && z.uuid().safeParse(active).success ? await noteForThread(active) : null);
   const rows = await prisma.activityCharge.findMany({
     where: {
       userId: user.id,
@@ -53,9 +60,9 @@ export default async function Page({
       <header className="eva-chat-header">
         <div>
           <h1>Talk to EVA</h1>
-          <p>{book.active?.exam.name || "Your preparation"} · 1 credit per reply</p>
+          <p>{note?.examName || book.active?.exam.name || "Your preparation"} · 1 credit per reply</p>
         </div>
-        <GoalPicker book={book} />
+        {note ? <Link className="tp-btn tp-btn-soft tp-btn-sm" href={"/app/notes?note=" + note.id}>Note · {note.topic}</Link> : <GoalPicker book={book} />}
       </header>
       <div className="eva-chat-tools">
         <Link className="tp-btn" href={href(fresh, 1)}>
@@ -94,6 +101,7 @@ export default async function Page({
           key={exam + "/" + active + "/" + limit}
           examId={exam}
           threadId={active}
+          noteTopic={note?.topic}
           initial={rows
             .slice(0, limit)
             .reverse()

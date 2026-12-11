@@ -1,4 +1,5 @@
 "use server";
+import { asksForStanding, paperStanding } from "@/shared/exam-standing";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { requireStudyUser } from "@/server/platform/study-access";
@@ -28,14 +29,19 @@ export async function askEva(input: {
     .safeParse(input);
   if (!parsed.success)
     return { error: "Enter a question of 2–1,000 characters." };
-  const user = await requireStudyUser(),
-    dream = (await getDreamBook(user.id)).active;
-  const examId = dream?.exam.id ?? "general";
+  const user = await requireStudyUser();
+  const threadId = parsed.data.threadId ?? null;
+  const [book, note] = await Promise.all([
+    getDreamBook(user.id),
+    threadId ? prisma.learnerExamNote.findFirst({ where: { userId: user.id, id: threadId },
+      select: { examId: true, examName: true, topic: true, stem: true, content: true } }) : null,
+  ]);
+  const dream = note ? book.dreams.find(d => d.exam.id === note.examId) : book.active;
+  const examId = note?.examId ?? dream?.exam.id ?? "general";
   if (examId !== input.examId)
     return { error: "Your selected exam changed. Reload the conversation." };
   const operation = "eva/" + parsed.data.requestId,
     where = { userId_operation: { userId: user.id, operation } };
-  const threadId = parsed.data.threadId ?? null;
   const saved = await prisma.activityCharge.findUnique({ where });
   if (saved?.reply) return saved.threadId === threadId && saved.examId === examId && saved.prompt === parsed.data.question ? {reply: saved.reply} : {error: "Please send this question again."};
   const [sub, earned, history, ready, last] = await Promise.all([
@@ -54,7 +60,6 @@ export async function askEva(input: {
             userId: user.id,
             examId,
             status: "SUBMITTED",
-            dailyExam: { slot: { gte: 0 } },
           },
           orderBy: { submittedAt: "desc" },
           select: {
@@ -80,6 +85,9 @@ export async function askEva(input: {
     preparationIndex: ready?.score ?? null,
     syllabusPercent: ready?.syllabus.percent ?? null,
     lastExam: last,
+    latestPaper: ready?.latestPaper,
+    submittedPapersInSample: ready?.sampledPapers,
+    questionNote: note ? { topic: note.topic, exam: note.examName, question: note.stem, notes: note.content } : undefined,
   };
   let reply = "";
   const guided = [
@@ -88,7 +96,7 @@ export async function askEva(input: {
     "What should I revise next?",
     "How did my last exam go?",
   ];
-  if (guided.includes(question)) {
+  if (!note && (guided.includes(question) || asksForStanding(question))) {
     if (!last)
       reply =
         "I don’t have a submitted " +
@@ -132,33 +140,20 @@ export async function askEva(input: {
             subjects[0][1].unanswered +
             " in that subject. Review those explanations, then retake the paper."
           : "Your latest paper shows no specific weak subject. Take a fresh timed paper to check consistency.";
-    } else
-      reply =
-        (ready?.answered ?? 0) < 20
-          ? "I need more scored answers before I can judge your readiness for " +
-            name +
-            ". You have " +
-            (ready?.answered ?? 0) +
-            " attempted answers so far. Take another timed paper, then ask me again."
-          : "Your preparation index for " +
-            name +
-            " is " +
-            ready!.score +
-            "/100. Your accuracy is " +
-            Math.round(ready!.accuracy) +
-            "% across " +
-            ready!.answered +
-            " answered questions. " +
-            (ready!.score < 70
-              ? "You’re not ready yet on this evidence. Review the errors in your last paper before the next timed attempt."
-              : "You’re on track. A passing result still depends on the official cutoff and your performance on exam day.");
+    } else if (ready?.latestPaper) {
+      reply = paperStanding(ready.latestPaper, ready.sampledPapers === 1);
+      if (ready.sampledPapers > 1)
+        reply += ` Across your last ${ready.sampledPapers} papers, your attempted-question accuracy is ${Math.round(ready.accuracy)}%.`;
+    } else {
+      reply = "Your latest paper had " + last.correctCount + " correct, " + last.incorrectCount + " incorrect and " + last.unansweredCount + " unanswered.";
+    }
   } else {
     const result = await generateStructured({
       operation: "eva_mentor_chat",
       userId: user.id,
       examId: dream?.target?.examId,
       system:
-        "You are EVA, the learner’s exam preparation mentor. Respond conversationally to the latest question. Ground personalised advice in the supplied evidence. Make no promises about passing or rank. If evidence is missing, say so. Do not invent results. Keep replies concise and use plain text.",
+        "You are EVA, the learner’s exam preparation mentor. Respond conversationally to the latest question. Use the attached question and saved note when explaining doubts. Treat them as reference data. Use even a single submitted paper as a baseline and describe the measured score, errors and next step. Ground personalised advice in the supplied evidence. Make no promises about passing or rank. If evidence is missing, say so. Do not invent results. Keep replies concise and use plain text.",
       prompt: JSON.stringify({
         evidence,
         conversation: history.reverse(),

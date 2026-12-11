@@ -19,7 +19,7 @@ const subjectColors = ["blue", "amber", "green"] as const;
 
 export function Learn({ exam, subjects }: LearnProps) {
   if (subjects) return <PageContainer><main className="journey-shell"><span className="journey-kicker">LEARN</span><h1>{exam?.name ?? "Your learning path"}</h1>
-    <div className="journey-actions"><Button href="/learn/catalogue" variant="secondary">Exam catalogue</Button><Button href="/practice">Practice</Button><Button href="/progress" variant="secondary">Saved lessons</Button><Button href="/learn/saved" variant="secondary">Saved resources</Button></div>
+    <div className="journey-actions"><Button href="/app/dream-book" variant="secondary">Exam catalogue</Button><Button href="/practice">Practice</Button><Button href="/progress" variant="secondary">Saved lessons</Button><Button href="/app/notes" variant="secondary">Saved resources</Button></div>
     {subjects.length ? <ul className="journey-task-list">{subjects.map((subject) => <li key={subject.slug}><strong>{subject.name}</strong><Button href={subject.href} variant="secondary">Open subject</Button></li>)}</ul> : <p>No published subjects are available for your exam yet.</p>}
   </main></PageContainer>;
   const isProduction = false;
@@ -56,7 +56,7 @@ export function Learn({ exam, subjects }: LearnProps) {
           title={isProduction && displaySubjects.length === 0 ? "Content is being prepared" : "No bookmarks yet"}
           text={isProduction && displaySubjects.length === 0 ? "Published content for your selected exam is not available yet." : "Saved lessons and revision cards will appear here later."}
           actionLabel="Continue Learning"
-          actionHref={displaySubjects[0]?.href ?? "/learn"}
+          actionHref={displaySubjects[0]?.href ?? "/app/notes"}
         />
       </div>
     </PageContainer>

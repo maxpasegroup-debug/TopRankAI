@@ -1,3 +1,4 @@
+import { paperStanding } from "@/shared/exam-standing";
 import Link from "next/link";
 import {
   PerformanceChart,
@@ -78,7 +79,7 @@ export default async function Page({
       if (s.total) subjects.set(name, s);
     }
   }
-  const score = readiness?.answered ? readiness.score : null,
+  const score = readiness?.latestPaper ? readiness.score : null,
     total = summary.selected.length;
   const accuracy = summary.answered
     ? Math.round((100 * summary.right) / summary.answered)
@@ -176,11 +177,7 @@ export default async function Page({
           <EVA compact state="encouraging" />
           <h2>EVA Insight</h2>
           <p>
-            {!readiness || readiness.answered < 20
-              ? "I need more scored answers before I can judge your exam readiness."
-              : readiness.score < 70
-                ? "You’re not ready yet on the evidence I have. Retry the questions you missed and check your progress on a fresh paper."
-                : "Your preparation is on track. Aim to sustain your accuracy across full timed papers."}
+            {readiness?.latestPaper ? paperStanding(readiness.latestPaper, readiness.sampledPapers === 1) : "Take your first exam and I’ll show your starting point here."}
           </p>
           <Link className="workspace-cta" href="/app/training">Open Training Arena</Link>
         </aside>

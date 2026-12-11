@@ -9,8 +9,8 @@ export type RouteConfig = {
 
 export const navigationRoutes: RouteConfig[] = [
   { path: "/home", label: "Today", screen: "home", isAppRoute: true },
-  { path: "/learn/catalogue", label: "My exams", screen: "learn", isAppRoute: true },
-  { path: "/learn", label: "Learn", screen: "learn", isAppRoute: true },
+  { path: "/app/dream-book", label: "My exams", screen: "learn", isAppRoute: true },
+  { path: "/app/notes", label: "Notes", screen: "learn", isAppRoute: true },
   { path: "/practice", label: "Practice", screen: "practice", isAppRoute: true },
   { path: "/progress", label: "Progress", screen: "progress", isAppRoute: true },
   { path: "/me", label: "Account", screen: "me", isAppRoute: true },

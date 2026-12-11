@@ -1,3 +1,5 @@
+import { paperStanding } from "@/shared/exam-standing";
+import { QuestionNoteActions } from "@/components/platform/app/QuestionNoteActions";
 import { EvaCompanion } from "@/components/eva/eva-companion";
 import Link from "next/link";
 import { chooseDream } from "@/server/actions/studio-dreams";
@@ -46,7 +48,6 @@ export default async function DailyExamResultPage({
 
   const { attempt: info, review, subjectBreakdown, topicBreakdown, scorePercent, paperMeta } = result;
   const feedback = info.aiFeedback;
-  const topicByName = new Map(review.flatMap((item) => (item.topic ? [[item.topic.title, item.topic] as const] : [])));
 
   const pageSize = 10;
   const questionIndex = review.findIndex((item) => item.id === query.question);
@@ -55,6 +56,14 @@ export default async function DailyExamResultPage({
   const page = Math.min(Math.max(1, Number.isFinite(requestedPage) ? Math.floor(requestedPage) : 1), totalPages);
   const pageStart = (page - 1) * pageSize;
   const pageItems = review.slice(pageStart, pageStart + pageSize);
+  const [savedNotes, firstAttempt] = await Promise.all([prisma.learnerExamNote.findMany({
+    where: { userId: user.id, attemptId: attempt.id, questionId: { in: pageItems.map(item => item.id) } },
+    select: { id: true, questionId: true, version: true },
+  }), prisma.examAttempt.findFirst({
+    where: { userId: user.id, examId: info.examId, status: "SUBMITTED" },
+    orderBy: [{ submittedAt: "asc" }, { id: "asc" }], select: { id: true },
+  })]);
+  const noteByQuestion = new Map(savedNotes.map(note => [note.questionId, note]));
   const baseHref = `/app/daily/${id}/result`;
 
   return (
@@ -83,9 +92,8 @@ export default async function DailyExamResultPage({
           ) : null}
         </div>
         <div className="tp-row tp-gap-8 tp-wrap">
-          <Link className="tp-btn tp-btn-ghost" href={paperMeta?.mode === "CUSTOM_TEST" && !paperMeta.trainingLabel ? "/app/practice" : "/app/training?view=history"}>
-            {paperMeta?.mode === "CUSTOM_TEST" && !paperMeta.trainingLabel ? "Custom tests" : "Training history"}
-          </Link>
+          <Link className="tp-btn tp-btn-ghost" href="/app/training?view=history">Training history</Link>
+          <a className="tp-btn tp-btn-soft" href="#review">Choose a question for notes</a>
           <form action={chooseDream}>{!paperMeta?.trainingLabel && <input type="hidden" name="source" value={id} />}<input type="hidden" name="code" value={canonicalExamCode(info.examCode)}/><input type="hidden" name="to" value="/app/training"/><button className="tp-btn">{!paperMeta?.trainingLabel ? "Open follow-up training" : "Return to Training Arena"} <Icon name="arrow-right" size={15}/></button></form>
         </div>
       </div>
@@ -109,7 +117,7 @@ export default async function DailyExamResultPage({
             {info.obtainedMarks} of {info.totalMarks} marks
           </h2>
           <p className="tp-small tp-muted" style={{ maxWidth: 560 }}>
-            {feedback?.summary ?? `You answered ${info.correctCount} correctly and ${info.incorrectCount} incorrectly, with ${info.unansweredCount} left blank.`}
+            {firstAttempt?.id === attempt.id ? paperStanding({ ...info, scorePercent }, true) : feedback?.summary ?? `You answered ${info.correctCount} correctly and ${info.incorrectCount} incorrectly, with ${info.unansweredCount} left blank.`}
           </p>
           <div className="tp-result-facts">
             <span className="tp-result-fact">Accuracy <b>{info.accuracy.toFixed(1)}%</b></span>
@@ -151,7 +159,7 @@ export default async function DailyExamResultPage({
       <section className="tp-card tp-card-pad tp-mt-20">
         <div className="tp-row-between" style={{ marginBottom: 14 }}>
           <h3 style={{ fontSize: 17 }}>Topic focus</h3>
-          <Link className="tp-link tp-small" href="/app/analytics">Full report</Link>
+          <Link className="tp-link tp-small" href="/app/evolution">Full report</Link>
         </div>
         {topicBreakdown.length ? (
           <div className="tp-grid tp-grid-3">
@@ -166,11 +174,6 @@ export default async function DailyExamResultPage({
                   </div>
                   <div className="tp-row-between tp-gap-8 tp-wrap" style={{ marginTop: 4 }}>
                     <span className="tp-xs tp-faint">{topic.correct} correct · {topic.incorrect} incorrect · {topic.unanswered} skipped</span>
-                    {topicByName.get(topic.title) ? (
-                      <Link className="tp-link tp-xs tp-nowrap" href={topicByName.get(topic.title)!.href}>
-                        Revise <Icon name="arrow-right" size={12} />
-                      </Link>
-                    ) : null}
                   </div>
                 </div>
               );
@@ -245,6 +248,7 @@ export default async function DailyExamResultPage({
         <div className="tp-row-between tp-gap-12 tp-wrap" style={{ marginBottom: 14 }}>
           <div>
             <h2 style={{ fontSize: 20 }}>Question review</h2>
+            <p>Want notes on a question? Ask EVA to explain it and save the explanation in Notes.</p>
             <p className="tp-xs tp-faint" style={{ marginTop: 4 }}>
               Showing {pageStart + 1}–{Math.min(review.length, pageStart + pageSize)} of {review.length} questions
             </p>
@@ -296,21 +300,7 @@ export default async function DailyExamResultPage({
                     </div>
                   ) : null}
 
-                  {item.topic ? (
-                    <div className="tp-note tp-mt-16">
-                      <div className="tp-row-between tp-gap-12 tp-wrap">
-                        <div>
-                          <strong>{item.topic.inferred ? "Closest syllabus topic for this question" : "Revise the syllabus behind this question"}</strong>
-                          <div className="tp-xs tp-muted" style={{ marginTop: 3 }}>
-                            {item.topic.unit} › {item.topic.chapter} › {item.topic.title}
-                          </div>
-                        </div>
-                        <Link className="tp-btn tp-btn-soft tp-btn-sm" href={item.topic.href}>
-                          Revise this topic <Icon name="arrow-right" size={14} />
-                        </Link>
-                      </div>
-                    </div>
-                  ) : null}
+                  <QuestionNoteActions source={attempt.id} questionId={item.id} note={noteByQuestion.get(item.id)} />
                 </div>
               </div>
             </article>
@@ -325,8 +315,7 @@ export default async function DailyExamResultPage({
       </section>
 
       <div className="tp-note tp-mt-24">
-        <strong>Every wrong answer enters revision.</strong> Incorrect questions are scheduled in your revision
-        queue with a due date. <Link className="tp-link" href="/app/planner">Open the planner</Link> to clear them.
+        <Link className="tp-link" href="/app/notes">Open Notes</Link> to read your saved explanations or discuss them with EVA.
       </div>
     </>
   );

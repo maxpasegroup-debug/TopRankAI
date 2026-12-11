@@ -1,3 +1,4 @@
+import { QuestionNoteActions } from "@/components/platform/app/QuestionNoteActions";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { pageWindow } from "@/shared/page-window";
@@ -42,6 +43,10 @@ export default async function Page({
   const admission = await prisma.activityCharge.findFirst({ where: rankingAdmission(user.id, day), orderBy: { operation: "asc" }, select: { createdAt: true, operation: true, rankingStartedAt: true } });
   const started = rankingStartTime(admission, day);
   const items = (paper?.questions ?? []) as unknown as MarkedWeeklyQuestion[];
+  const rankNotes = board.rank ? await prisma.learnerExamNote.findMany({
+    where: { userId: user.id, rankingDay: day }, select: { id: true, version: true, questionId: true },
+  }) : [];
+  const noteByQuestion = new Map(rankNotes.map(n => [n.questionId, n]));
   const date = (day: string) =>
     new Date(day + "T12:00:00Z").toLocaleDateString("en-IN", {
       day: "numeric",
@@ -106,6 +111,11 @@ export default async function Page({
           : started ? <Link className="tp-btn" href="/app/rank?view=test">Resume Ranking Test</Link>
           : <SundayStart day={day} paid={Boolean(admission)} />}
       </section>
+      {board.rank && <details className="studio-panel"><summary>Generate notes from your Ranking Test</summary>
+        <div className="studio-stack">{items.map((q,i) => <div className="tp-note" key={q.id}>
+          <p><strong>{i + 1}.</strong> {q.text}</p>
+          <QuestionNoteActions source={"ranking/" + day} questionId={q.id} note={noteByQuestion.get(q.id)} />
+        </div>)}</div></details>}
       <section id="leaderboard" className="studio-panel rank-ladder">
         <header>
           <div>

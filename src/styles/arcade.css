@@ -1030,3 +1030,13 @@
   .room-sudoku .game-play { padding-inline: clamp(6px, 2vw, 12px); }
   .game-launch-cover .arcade-art { min-height: min(92px, 15dvh); }
 }
+
+.exam-note-reader { max-width: 56rem; margin-inline: auto; }
+.exam-note-reader > a { justify-self: start; align-self: start; }
+.exam-note-reader h1 { margin-block: .55rem .2rem; }
+.exam-note-reader blockquote { margin: 0; padding: .9rem 1.2rem; border-radius: 16px; background: var(--tp-brand-soft); overflow-wrap: anywhere; }
+.exam-note-card { display: block; text-decoration: none; color: var(--tp-ink); overflow-wrap: anywhere; }
+.exam-note-card small,.exam-note-card p { color: var(--tp-muted); }
+.exam-note-card p { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.exam-note-empty { display: grid; gap: .65rem; justify-items: start; }
+.exam-note-empty h2,.exam-note-empty p { margin: 0; }

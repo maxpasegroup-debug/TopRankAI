@@ -7,10 +7,12 @@ export function EvaChat({
   examId,
   threadId,
   initial,
+  noteTopic,
 }: {
   examId: string;
   threadId: string;
   initial: Turn[];
+  noteTopic?: string;
 }) {
   const [turns, setTurns] = useState(initial),
     [input, setInput] = useState(""),
@@ -66,7 +68,7 @@ export function EvaChat({
         {!turns.length && (
           <div className="eva-chat-welcome">
             <EVA compact state="listening" />
-            <p>What would you like to know about your preparation?</p>
+            <p>{noteTopic ? "What would you like to clarify about " + noteTopic + "?" : "What would you like to know about your preparation?"}</p>
           </div>
         )}
         {turns.map((t) => (
@@ -98,7 +100,7 @@ export function EvaChat({
         </label>
         <input
           id="eva-message"
-          placeholder="Ask about your exam…"
+          placeholder={noteTopic ? "Ask about this note…" : "Ask about your exam…"}
           value={input}
           maxLength={1000}
           disabled={sending}

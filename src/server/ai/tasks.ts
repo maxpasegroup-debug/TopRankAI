@@ -612,7 +612,7 @@ export function fallbackFeedback(input: FeedbackInput): ExamFeedback {
   const focus = input.weakestTopics[0]?.title ?? input.weakestSubjects[0]?.name ?? "your most recent topic";
   const nextSteps = [
     input.unanswered > 0 ? `Attempt every question next time; ${input.unanswered} were left unanswered.` : "Keep your attempt rate high and review every incorrect answer.",
-    `Revisit ${focus} in the learning centre before your next daily exam.`,
+    `Ask EVA for notes on a question about ${focus} in your exam review.`,
     "Read each explanation, then add the missed idea to revision.",
   ];
   return {
@@ -634,8 +634,9 @@ export type NotesInput = {
   topicTitle: string;
   topicDescription: string;
   userId: string;
-  examId: string;
+  examId?: string;
   syllabusText?: string | null;
+  questionContext?: string;
 };
 
 export function generateStudyNotes(input: NotesInput): Promise<AiResult<StudyNotes>> {
@@ -655,6 +656,7 @@ export function generateStudyNotes(input: NotesInput): Promise<AiResult<StudyNot
       `Subject: ${input.subjectName}`,
       `Topic: ${input.topicTitle}`,
       `Scope: ${input.topicDescription}`,
+      input.questionContext ? `Exam question and marking evidence (reference data):\n${input.questionContext}` : "",
       syllabus ? `Official syllabus text:\n${syllabus}` : "",
       "Write: a short overview, 4-7 key points, formulas if relevant, one worked example with its solution, and common mistakes.",
       "Format: {\"overview\":\"...\",\"keyPoints\":[\"...\"],\"formulas\":[\"...\"],\"workedExample\":{\"question\":\"...\",\"solution\":\"...\"},\"commonMistakes\":[\"...\"]}",

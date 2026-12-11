@@ -204,7 +204,7 @@ export async function StudioMission({
             : book.startingPoint ? startingAdvice[book.startingPoint] : "Start with the daily exam. I’ll review your answers before opening follow-up training."}
       </EvaInsight>
       <div className="studio-links">
-        <Link href="/app/syllabus">Study the syllabus</Link>
+        <Link href="/app/notes">Open Notes</Link>
         <Link href={"/app/dream-book?plan=" + d.code}>Edit Top Rank Plan</Link>
       </div>
     </>

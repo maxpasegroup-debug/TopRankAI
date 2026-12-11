@@ -12,10 +12,10 @@ export async function getReadiness(userId: string, exam: CandidateExam) {
   const today = todayDate();
   const [attempts, streak, syllabus] = await Promise.all([
     prisma.examAttempt.findMany({
-      where: { userId, examId: exam.examId, status: "SUBMITTED", dailyExam: { slot: { gte: 0 } } },
+      where: { userId, examId: exam.examId, status: "SUBMITTED" },
       orderBy: { submittedAt: "desc" },
       take: 60,
-      select: { submittedAt: true, correctCount: true, incorrectCount: true, unansweredCount: true, accuracy: true },
+      select: { submittedAt: true, correctCount: true, incorrectCount: true, unansweredCount: true, accuracy: true, scorePercent: true },
     }),
     computeStreak(userId, exam.examId),
     getSyllabusCompletion(userId, exam.examId),
@@ -38,11 +38,17 @@ export async function getReadiness(userId: string, exam: CandidateExam) {
     { key: "attendance", label: "Daily attendance", value: Math.round(attendance), detail: `${daysAttended} of the last 14 days have a completed paper.` },
     { key: "accuracy", label: "Answer accuracy", value: Math.round(accuracyScore), detail: `${accuracy.toFixed(1)}% accuracy across ${attempts.length} submitted papers.` },
     { key: "volume", label: "Question volume", value: Math.round(volume), detail: `${answered} questions answered so far.` },
-    { key: "syllabus", label: "Syllabus coverage", value: Math.round(syllabusScore), detail: `${syllabus.completed} of ${syllabus.total} topics marked complete.` },
+    { key: "syllabus", label: "Syllabus coverage", value: Math.round(syllabusScore), detail: `${syllabus.completed} of ${syllabus.total} topics covered.` },
     { key: "consistency", label: "Study streak", value: Math.round(consistency), detail: `${streak}-day current streak.` },
   ];
 
-  return { score: Math.min(100, total), components, accuracy, answered, streak, syllabus };
+  const latest = attempts[0];
+  return { score: Math.min(100, total), components, accuracy, answered, streak, syllabus,
+    sampledPapers: attempts.length, latestPaper: latest ? {
+      correctCount: latest.correctCount, incorrectCount: latest.incorrectCount,
+      unansweredCount: latest.unansweredCount, scorePercent: Number(latest.scorePercent),
+    } : null,
+  };
 }
 
 export async function getAnalytics(userId: string, exam: CandidateExam) {

@@ -8,6 +8,9 @@ const nextConfig: NextConfig = {
   // middleware entry as an unbundled Node module on Vercel, which fails on the
   // extensionless `next/server` import. Static headers keep the same policy
   // without a request-time proxy.
+  async redirects() {
+    return [{ source: "/learn/:path*", destination: "/app/notes", permanent: false }];
+  },
   async headers() {
     return [
       {

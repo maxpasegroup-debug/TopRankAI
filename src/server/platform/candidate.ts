@@ -148,11 +148,13 @@ export const computeStreak = cache(async (userId: string, examId?: string): Prom
 });
 
 export const getSyllabusCompletion = cache(async (userId: string, examId: string) => {
+  const scope = { active: true, chapter: { active: true, unit: { examId, active: true } } };
   const [total, completed] = await Promise.all([
-    prisma.syllabusTopic.count({ where: { active: true, chapter: { active: true, unit: { examId, active: true } } } }),
-    prisma.topicProgress.count({
-      where: { userId, status: "COMPLETED", topic: { chapter: { unit: { examId } } } },
-    }),
+    prisma.syllabusTopic.count({ where: scope }),
+    prisma.syllabusTopic.count({ where: { ...scope, OR: [
+      { progress: { some: { userId, status: "COMPLETED" } } },
+      { questions: { some: { userAnswers: { some: { status: "CORRECT", attempt: { userId, examId, status: "SUBMITTED" } } } } } },
+    ] } }),
   ]);
   return { total, completed, percent: percent(completed, total) };
 });

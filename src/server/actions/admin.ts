@@ -167,7 +167,7 @@ export async function importSyllabusAction(raw: unknown): Promise<AdminActionRes
     const result = await importSyllabusBundle(parsed.data);
     invalidatePublicContent();
     revalidatePath("/admin/syllabus");
-    revalidatePath("/app/syllabus");
+    revalidatePath("/app/notes");
     return { ok: true, message: `Imported ${result.units} units, ${result.chapters} chapters and ${result.topics} topics.` };
   } catch (error) {
     return failure(error, "Could not import the syllabus payload.");
