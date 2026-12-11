@@ -59,7 +59,7 @@ export const brainGames = [
     id: "mirror",
     category: "Spatial reasoning",
     title: "Mirror map",
-    detail: "Reflect a coordinate across two axes.",
+    detail: "Find the matching tile across a fold.",
     icon: "layers",
   },
   {
@@ -115,6 +115,8 @@ export type Puzzle = {
   columns: number;
   labels: string[];
   recall?: boolean;
+  choices?: string[][];
+  rack?: string[];
   rowTotals?: number[];
   columnTotals?: number[];
   pieces?: {

@@ -1,5 +1,12 @@
 "use client";
-import { useActionState, useEffect, useState } from "react";
+import { HintButton } from "./HintButton";
+import {
+  useActionState,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   startGame,
   finishGame,
@@ -28,12 +35,12 @@ const tips: Record<GameId, string> = {
     "For the last card, take one away from the total, halve it, then add one.",
   sudoku: "Select a square to see which numbers fit.",
   sequence:
-    "Write down the gaps between neighbouring numbers. Compare how those gaps change.",
+    "Look at the gaps between neighbouring numbers. Compare how those gaps change.",
   route:
     "Tap the starting letter, then tap a neighbouring square for each direction.",
   memory: "Make a short story linking the words in their original order.",
   focus:
-    "Tap each matching tile to mark it. Count the two target shapes separately.",
+    "Tap each matching tile to mark it. Mark both target shapes and leave every other shape clear.",
   logic: "Subtract the second equation from the first to isolate the sun.",
 };
 export function GameClock({ start, end }: { start: number; end?: number }) {
@@ -66,6 +73,13 @@ export function DailyGame({
     [marked, setMarked] = useState<number[]>([]),
     [answers, setAnswers] = useState<string[]>(puzzle.labels.map(() => "")),
     [notice, setNotice] = useState("");
+  const form = useRef<HTMLFormElement>(null);
+  const submitSolved = useCallback(() => form.current?.requestSubmit(), []);
+  const wordLength = game === "bridge" ? 4 : puzzle.columns;
+  function buildWord(next: number[]) {
+    setMarked(next);
+    setAnswer(0, next.map((index) => puzzle.rack![index]).join(""));
+  }
   const setAnswer = (index: number, value: string) => {
     setAnswers((a) => a.map((v, i) => (index === i ? value : v)));
     setNotice("");
@@ -124,13 +138,17 @@ export function DailyGame({
       }
       setAnswer(0, [...marked, i].join("-"));
       setMarked([...marked, i]);
-    } else
-      setMarked(
-        marked.includes(i) ? marked.filter((n) => n !== i) : [...marked, i],
-      );
+    } else if (game === "focus") {
+      const next = marked.includes(i)
+        ? marked.filter((n) => n !== i)
+        : [...marked, i];
+      setMarked(next);
+      setAnswer(0, [...next].sort((a, b) => a - b).join("-"));
+    }
   };
   return (
     <form
+      ref={form}
       action={action}
       className="game-play"
       noValidate
@@ -143,7 +161,7 @@ export function DailyGame({
         ) {
           e.preventDefault();
           setNotice(
-            "Finish the board and enter each answer, then check your solution.",
+            "Finish marking the board or choosing tiles before checking your solution.",
           );
         }
       }}
@@ -151,7 +169,7 @@ export function DailyGame({
       <input type="hidden" name="day" value={day} />
       <input type="hidden" name="game" value={game} />
       {game === "sudoku" ? (
-        <SudokuBoard cells={puzzle.cells} />
+        <SudokuBoard cells={puzzle.cells} onSolved={submitSolved} />
       ) : game === "lanterns" ? (
         <LanternBoard puzzle={puzzle} />
       ) : game === "mosaic" ? (
@@ -214,48 +232,80 @@ export function DailyGame({
             >
               I’m ready · Hide tiles
             </button>
-          ) : game === "route" || game === "hunt" ? (
-            <input type="hidden" name="answer0" value={answers[0]} />
-          ) : (
-            <div className="game-responses">
-              {puzzle.labels.map((l, i) => (
-                <label key={l}>
-                  {l}
-                  <input
-                    autoComplete="off"
-                    readOnly={["mirror", "outlier", "knight"].includes(game)}
-                    inputMode={
-                      ["sequence", "logic", "sprint", "focus"].includes(game)
-                        ? "numeric"
-                        : "text"
+          ) : puzzle.rack ? (
+            <div className="arcade-letters">
+              <div className="letter-slots" aria-label="Your word">
+                {Array.from({ length: wordLength }, (_, i) => (
+                  <span key={i}>{puzzle.rack![marked[i]] || "·"}</span>
+                ))}
+              </div>
+              <div
+                className="letter-rack"
+                role="group"
+                aria-label="Letter tiles"
+              >
+                {puzzle.rack.map((letter, i) => (
+                  <button
+                    type="button"
+                    key={i}
+                    disabled={
+                      marked.includes(i) || marked.length === wordLength
                     }
-                    name={"answer" + i}
-                    value={answers[i]}
-                    onChange={(e) => setAnswer(i, e.target.value)}
-                    maxLength={20}
-                  />
-                </label>
-              ))}
+                    onClick={() => buildWord([...marked, i])}
+                  >
+                    {letter}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                disabled={!marked.length}
+                onClick={() => buildWord(marked.slice(0, -1))}
+              >
+                Undo letter
+              </button>
             </div>
-          )}
+          ) : puzzle.choices ? (
+            puzzle.labels.map((label, i) => (
+              <fieldset key={label} className="arcade-picks">
+                <legend>{label}</legend>
+                {puzzle.choices![i].map((value) => (
+                  <button
+                    type="button"
+                    key={value}
+                    aria-pressed={answers[i] === value}
+                    onClick={() => setAnswer(i, value)}
+                  >
+                    {value}
+                  </button>
+                ))}
+              </fieldset>
+            ))
+          ) : null}
+          {answers.map((value, i) => (
+            <input key={i} type="hidden" name={"answer" + i} value={value} />
+          ))}
         </>
       )}
       <div className="game-controls">
-        <button
-          type="button"
-          aria-expanded={hint}
-          onClick={() => setHint((v) => !v)}
-        >
-          Hint
-        </button>
-        {(!puzzle.recall || covered) && (
+        {game !== "sudoku" && (
+          <HintButton aria-expanded={hint} onClick={() => setHint((v) => !v)}>
+            Hint
+          </HintButton>
+        )}
+        {game !== "sudoku" && (!puzzle.recall || covered) && (
           <button className="tp-btn" disabled={pending}>
             {pending ? "Checking…" : "Check solution"}
           </button>
         )}
       </div>
       {hint && <p className="game-tip">{tips[game]}</p>}
-      <p role="status">{notice || message}</p>
+      <p role="status">
+        {notice ||
+          (pending && game === "sudoku"
+            ? "Board complete. Saving your result…"
+            : message)}
+      </p>
     </form>
   );
 }

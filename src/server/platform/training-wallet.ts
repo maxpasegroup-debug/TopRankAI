@@ -118,7 +118,7 @@ export async function refundCredit(
 
 /** The caller holds the user row lock and commits the activity in this same transaction. */
 export async function chargeActivity(tx: Prisma.TransactionClient, userId:string, operation:string, cost:number,
-  chat?:{prompt:string;reply:string;examId:string}) {
+  chat?:{prompt:string;reply:string;examId:string;threadId?:string|null}) {
   const key = {userId_operation:{userId,operation}};
   if (await tx.activityCharge.findUnique({where:key})) return;
   const sub=await tx.subscription.findUnique({where:{userId}}), wallet=balance(sub);

@@ -11,9 +11,11 @@ const prompts = [
 ];
 export function EvaChat({
   examId,
+  threadId,
   initial,
 }: {
   examId: string;
+  threadId: string;
   initial: Turn[];
 }) {
   const [turns, setTurns] = useState(initial),
@@ -34,10 +36,11 @@ export function EvaChat({
     const id = request.current.id;
     busy.current = true;
     setError("");
+    if (!new URLSearchParams(location.search).has("chat")) window.history.replaceState(null, "", "/app/eva?chat=" + encodeURIComponent(threadId));
     setInput(q);
     start(async () => {
       try {
-        const result = await askEva({ examId, requestId: id, question: q });
+        const result = await askEva({ examId, threadId: threadId === "history" ? null : threadId, requestId: id, question: q });
         if (!result.reply) {
           setError(result.error || "Try again.");
           return;
@@ -81,6 +84,7 @@ export function EvaChat({
             </p>
           </div>
         ))}
+        {sending && <p className="chat-question">{input}</p>}
         {sending && (
           <div className="eva-chat-welcome">
             <EVA compact state="thinking" />

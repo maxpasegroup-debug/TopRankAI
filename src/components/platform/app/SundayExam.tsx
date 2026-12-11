@@ -1,4 +1,5 @@
 "use client";
+import { rankingPractice } from "@/shared/sunday-exam";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { EVA } from "@/components/eva/eva-companion";
 import {
@@ -10,7 +11,9 @@ import type { WeeklyQuestion } from "@/shared/sunday-exam";
 export function SundayExam({
   day,
   questions,
+  learnerId,
 }: {
+  learnerId: string;
   day: string;
   questions: WeeklyQuestion[];
 }) {
@@ -19,6 +22,38 @@ export function SundayExam({
     [elapsed, tick] = useState(0);
   const [message, setMessage] = useState(""),
     [busy, submit] = useTransition();
+  const draftKey =
+    "toprank:rank:" + learnerId + ":" + day + ":" + questions[0].id;
+  const [loadedKey, setLoadedKey] = useState("");
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem(draftKey);
+      if (raw) {
+        const draft = JSON.parse(raw);
+        const restored = Object.fromEntries(
+          questions.flatMap((q) =>
+            q.choices.some((c) => c.id === draft.answers?.[q.id])
+              ? [[q.id, draft.answers[q.id]]]
+              : [],
+          ),
+        );
+        setAnswers(restored);
+        if (Number.isInteger(draft.index))
+          setIndex(Math.max(0, Math.min(questions.length - 1, draft.index)));
+      }
+    } catch {
+      /* The sitting can continue when browser storage is unavailable. */
+    }
+    setLoadedKey(draftKey);
+  }, [draftKey]); // The frozen paper is immutable for this key.
+  useEffect(() => {
+    if (loadedKey !== draftKey) return;
+    try {
+      sessionStorage.setItem(draftKey, JSON.stringify({ index, answers }));
+    } catch {
+      /* Storage is optional. */
+    }
+  }, [draftKey, loadedKey, index, answers]);
   const q = questions[index],
     plan = useMemo(
       () =>
@@ -98,6 +133,13 @@ export function SundayExam({
                 try {
                   const r = await submitSunday(day, answers);
                   setMessage(r.message);
+                  if (r.ok) {
+                    try {
+                      sessionStorage.removeItem(draftKey);
+                    } catch {
+                      /* optional storage */
+                    }
+                  }
                 } catch {
                   setMessage(
                     "Couldn’t submit. Your answers are still here. Try again.",
@@ -110,7 +152,9 @@ export function SundayExam({
             ? "Next question"
             : busy
               ? "Submitting…"
-              : "Submit Sunday exam"}
+              : day === rankingPractice
+                ? "Submit practice exam"
+                : "Submit Sunday exam"}
         </button>
       </div>
     </div>

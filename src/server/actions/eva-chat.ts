@@ -16,12 +16,14 @@ export async function askEva(input: {
   question: string;
   examId: string;
   requestId: string;
+  threadId?: string | null;
 }) {
   const parsed = z
     .object({
       question: z.string().trim().min(2).max(1000),
       examId: z.string().max(160),
       requestId: z.uuid(),
+      threadId: z.uuid().nullish(),
     })
     .safeParse(input);
   if (!parsed.success)
@@ -33,13 +35,14 @@ export async function askEva(input: {
     return { error: "Your selected exam changed. Reload the conversation." };
   const operation = "eva/" + parsed.data.requestId,
     where = { userId_operation: { userId: user.id, operation } };
+  const threadId = parsed.data.threadId ?? null;
   const saved = await prisma.activityCharge.findUnique({ where });
-  if (saved?.reply) return { reply: saved.reply };
+  if (saved?.reply) return saved.threadId === threadId && saved.examId === examId && saved.prompt === parsed.data.question ? {reply: saved.reply} : {error: "Please send this question again."};
   const [sub, earned, history, ready, last] = await Promise.all([
     prisma.subscription.findUnique({ where: { userId: user.id } }),
     rewardsWallet(user.id),
     prisma.activityCharge.findMany({
-      where: { userId: user.id, examId, prompt: { not: null } },
+      where: { userId: user.id, examId, threadId, prompt: { not: null } },
       orderBy: { createdAt: "desc" },
       take: 4,
       select: { prompt: true, reply: true },
@@ -105,7 +108,7 @@ export async function askEva(input: {
         " and left " +
         last.unansweredCount +
         " unanswered. " +
-        (last.incorrectCount
+        (last.incorrectCount || last.unansweredCount
           ? "Start Weakness Training to retry the missed questions."
           : "Open Revision Exam to practise the entire paper again.");
     else if (question === guided[2]) {
@@ -182,11 +185,15 @@ export async function askEva(input: {
     const final = await prisma.$transaction(async (tx) => {
       await lockAccount(tx, user.id);
       const previous = await tx.activityCharge.findUnique({ where });
-      if (previous?.reply) return previous.reply;
+      if (previous?.reply) {
+        if (previous.threadId !== threadId || previous.examId !== examId || previous.prompt !== question) throw new Error("Please send this question again.");
+        return previous.reply;
+      }
       await chargeActivity(tx, user.id, operation, 1, {
         prompt: question,
         reply,
         examId,
+        threadId,
       });
       return reply;
     });

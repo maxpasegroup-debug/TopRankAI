@@ -239,3 +239,6 @@
   color: var(--tp-brand);
   margin: 6px 0;
 }
+
+.exam-target-year { width: min(11rem, 100%); }
+.exam-target-year .studio-select > button { width: 100%; padding-inline: 14px; border-radius: 14px; }

@@ -200,11 +200,9 @@ export function dailyGame(
       ...Array(8).fill(marks[2]),
       ...Array(4).fill(marks[3]),
     ]);
-    labels = marks.slice(0, 2).map((m) => "Count " + m);
-    answers = marks
-      .slice(0, 2)
-      .map((m) => String(cells.filter((v) => v === m).length));
-    prompt = "Count each target symbol. Scan one row at a time.";
+    labels = ["Marked squares"];
+    answers = [cells.flatMap((symbol, i) => marks.slice(0, 2).includes(symbol) ? [i] : []).join("-")];
+    prompt = "Mark every " + marks[0] + " and " + marks[1] + ". Tap a marked tile again to clear it.";
   } else if (game === "knight") {
     columns = 5;
     const start = roll(25);
@@ -302,7 +300,7 @@ export function dailyGame(
     labels = ["1 · Parts", "2 · Cards", "3 · Larger integer"];
     answers = [String(step * factor), String(3 * x), String(x + 1)];
     prompt =
-      "Solve all three reasoning problems. Enter one number for each card, then check the set.";
+      "Read each problem and tap its answer tile.";
   } else {
     const sun = roll(10) + 2,
       moon = roll(9) + 1;
@@ -314,6 +312,19 @@ export function dailyGame(
     labels = ["Value of one sun", "Value of one moon"];
     answers = [String(sun), String(moon)];
     prompt = "Each symbol keeps the same value in both equations.";
+  }
+  if (["sequence", "logic", "sprint"].includes(game)) {
+    details.choices = answers.map(value => {
+      const n = Number(value);
+      const offsets = shuffle([-5,-4,-3,-2,-1,1,2,3,4,5].filter(offset => n + offset >= 0));
+      return shuffle([value, ...offsets.slice(0,3).map(offset => String(n + offset))]);
+    });
+  } else if (game === "memory") {
+    details.choices = labels.map(() => shuffle([...cells]));
+  } else if (game === "cipher" || game === "bridge") {
+    const letters = [...answers[0]];
+    const extra = shuffle([..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"].filter(letter => !letters.includes(letter)));
+    details.rack = shuffle([...letters, ...extra.slice(0, 3)]);
   }
   return {
     puzzle: {

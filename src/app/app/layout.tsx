@@ -1,5 +1,6 @@
 import "@/styles/student-studio.css";
 import "@/styles/workspace-finish.css";
+import "@/styles/arcade.css";
 import { prisma } from "@/server/db";
 import { getSetupExams } from "@/server/platform/training-setup";
 import { EvaTrainingSetup } from "@/components/platform/app/EvaTrainingSetup";

@@ -441,16 +441,10 @@ iframe.razorpay-checkout-frame {
 
 /* Light passes through an inset highlight and tinted, blurred surfaces. */
 :root {
-  --glass-panel: color-mix(in srgb, var(--tp-surface) 71%, transparent);
-  --glass-shine: color-mix(in srgb, var(--tp-surface) 63%, transparent);
-  --glass-edge: color-mix(
-    in srgb,
-    var(--tp-line-strong) 64%,
-    var(--tp-surface)
-  );
-  --glass-depth:
-    inset 0 1px 0 var(--glass-shine),
-    0 14px 42px -28px color-mix(in srgb, var(--tp-brand) 50%, transparent);
+  --glass-panel: color-mix(in srgb, var(--tp-surface) 70%, transparent);
+  --glass-shine: color-mix(in srgb, var(--tp-surface) 32%, transparent);
+  --glass-edge: color-mix(in srgb, var(--tp-line-strong) 59%, transparent);
+  --glass-depth: inset 0 1px 0 var(--glass-shine), 0 9px 27px -19px color-mix(in srgb,var(--tp-ink) 36%,transparent);
 }
 .tp-public-site .tp-site-header,
 .tp-register-stage .tp-site-header,
@@ -771,3 +765,14 @@ iframe.razorpay-checkout-frame {
 .tp-mentor-tip { display:flex;align-items:center;gap:.9rem;margin-block:0 1.2rem;padding:.7rem 1rem;border-inline-start:3px solid var(--tp-brand);border-radius:.8rem;background:var(--tp-surface); }
 .tp-mentor-tip strong { color:var(--tp-ink);font-size:.9rem; }
 .tp-mentor-tip p { color:var(--tp-muted);margin:.18rem 0 0;line-height:1.5;font-size:.94rem; }
+
+:where(.tp-app,.tp-public-site,.tp-register-stage,.ops) :where(button, input:not([type=radio]), textarea, select) { border-radius: 12px; }
+:where(.tp-app,.tp-public-site,.tp-register-stage,.ops) :where(dialog, article[class*="card"],section[class*="card"]) { border-radius: 18px; }
+.tp-student-workspace .studio-panel:not(.studio-insight),.ops .ops-card {
+  background:linear-gradient(125deg,var(--glass-shine),transparent 60%),var(--glass-panel);
+  border-color:var(--glass-edge); box-shadow:var(--glass-depth); border-radius:20px;
+  backdrop-filter:blur(14px) saturate(1.12);
+}
+@media(prefers-reduced-transparency:reduce){
+  .tp-student-workspace .studio-panel,.ops .ops-card {background:var(--tp-surface);backdrop-filter:none}
+}

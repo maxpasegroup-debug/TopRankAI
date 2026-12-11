@@ -1,43 +1,108 @@
+import Link from "next/link";
+import { randomUUID } from "node:crypto";
 import { requireStudyUser } from "@/server/platform/study-access";
 import { getDreamBook } from "@/server/platform/studio-dreams";
 import { EvaChat } from "@/components/platform/app/EvaChat";
 import { GoalPicker } from "@/components/platform/app/StudioLayout";
 import { prisma } from "@/server/db";
+import { z } from "zod";
 export const metadata = { title: "Talk to EVA" };
-export default async function Page() {
-  const user = await requireStudyUser(),
-    book = await getDreamBook(user.id),
-    dream = book.active;
-  const exam = dream?.exam.id ?? "general",
-    rows = await prisma.activityCharge.findMany({
-      where: {
-        userId: user.id,
-        examId: exam,
-        prompt: { not: null },
-        reply: { not: null },
-      },
-      orderBy: { createdAt: "desc" },
-      take: 40,
-      select: { operation: true, prompt: true, reply: true },
-    });
+
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ chat?: string; history?: string; messages?: string }>;
+}) {
+  const user = await requireStudyUser();
+  const book = await getDreamBook(user.id);
+  const exam = book.active?.exam.id ?? "general";
+  const params = await searchParams;
+  const historyPage = Math.max(
+    1,
+    Math.min(10000, Number.parseInt(params.history || "1") || 1),
+  );
+  const limit = Math.max(
+    40,
+    Math.min(4000, Number.parseInt(params.messages || "40") || 40),
+  );
+  const threads = await prisma.$queryRaw<{ id: string; title: string }[]>`
+    SELECT COALESCE("threadId",'history') AS id, (array_agg(prompt ORDER BY "createdAt",operation))[1] AS title
+    FROM "ActivityCharge" WHERE "userId"=${user.id} AND "examId"=${exam} AND reply IS NOT NULL AND prompt IS NOT NULL
+    GROUP BY "threadId" ORDER BY max("createdAt") DESC, COALESCE("threadId",'history') LIMIT 21 OFFSET ${(historyPage - 1) * 20}`;
+  const fresh = randomUUID();
+  const active =
+    params.chat === "history" || z.uuid().safeParse(params.chat).success
+      ? params.chat!
+      : (threads[0]?.id ?? fresh);
+  const rows = await prisma.activityCharge.findMany({
+    where: {
+      userId: user.id,
+      examId: exam,
+      threadId: active === "history" ? null : active,
+      prompt: { not: null },
+      reply: { not: null },
+    },
+    orderBy: [{ createdAt: "desc" }, { operation: "desc" }],
+    take: limit + 1,
+    select: { operation: true, prompt: true, reply: true },
+  });
+  const href = (id: string, p = historyPage) =>
+    "/app/eva?chat=" + encodeURIComponent(id) + "&history=" + p;
   return (
-    <section className="studio-panel eva-chat-page">
-      <header>
-        <h1>Talk to EVA</h1>
-        <p>{dream?.exam.name || "Your preparation"} · 1 credit per reply</p>
-        <GoalPicker book={book} />
-      </header>
-      <EvaChat
-        key={exam}
-        examId={exam}
-        initial={rows
-          .reverse()
-          .map((r) => ({
-            id: r.operation,
-            prompt: r.prompt!,
-            reply: r.reply!,
-          }))}
-      />
+    <section className="eva-desk">
+      <aside className="studio-panel eva-library">
+        <Link className="tp-btn" href={href(fresh, 1)}>
+          ＋ New chat
+        </Link>
+        <details className="eva-history" open>
+          <summary>Chat history</summary>
+          <nav aria-label="Chat history">
+            {threads.slice(0, 20).map((t) => (
+              <Link
+                key={t.id}
+                aria-current={t.id === active ? "page" : undefined}
+                href={href(t.id)}
+              >
+                {t.title}
+              </Link>
+            ))}
+          </nav>
+          {!threads.length && <p>Your conversations will appear here.</p>}
+          {historyPage > 1 && (
+            <Link href={href(active, historyPage - 1)}>Newer chats</Link>
+          )}
+          {threads.length > 20 && (
+            <Link href={href(active, historyPage + 1)}>Older chats</Link>
+          )}
+        </details>
+      </aside>
+      <div className="studio-panel eva-chat-page">
+        <header>
+          <h1>Talk to EVA</h1>
+          <p>
+            {book.active?.exam.name || "Your preparation"} · 1 credit per reply
+          </p>
+          <GoalPicker book={book} />
+        </header>
+        {rows.length > limit && limit < 4000 && (
+          <Link href={href(active) + "&messages=" + (limit + 40)}>
+            Load earlier messages
+          </Link>
+        )}
+        <EvaChat
+          key={exam + "/" + active + "/" + limit}
+          examId={exam}
+          threadId={active}
+          initial={rows
+            .slice(0, limit)
+            .reverse()
+            .map((r) => ({
+              id: r.operation,
+              prompt: r.prompt!,
+              reply: r.reply!,
+            }))}
+        />
+      </div>
     </section>
   );
 }

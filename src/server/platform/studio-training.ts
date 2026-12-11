@@ -63,7 +63,7 @@ function submittedSource(
     },
     orderBy: [{ submittedAt: "desc" }, { id: "desc" }],
     select: {
-      incorrectCount: true,
+      correctCount: true,
       dailyExam: {
         select: {
           id: true,
@@ -169,13 +169,14 @@ export async function getTrainingSessions(
       })
     : [];
   const focused = (["weakness", "revision"] as const).map((kind): Session => {
+    const missed = previous && source ? previous.questionIds.length - source.correctCount : 0;
     const found = saved.find(
-      (row) => featureObject(row.configSnapshot).trainingKind === kind,
+      (row) => featureObject(row.configSnapshot).trainingKind === kind && (kind === "revision" || row.questionIds.length === missed || row.status === "IN_PROGRESS"),
     );
     if (found) return existing(kind, found);
     const count =
       kind === "weakness"
-        ? source?.incorrectCount
+        ? missed
         : previous?.questionIds.length;
     return {
       kind,
@@ -195,8 +196,8 @@ export async function getTrainingSessions(
         ? "Submit a practice exam to unlock this session."
         : kind === "weakness"
           ? count
-            ? "Retry every incorrect answer from " + previous.title + "."
-            : "No incorrect answers in " + previous.title + "."
+            ? "Retry every incorrect or unanswered question from " + previous.title + "."
+            : "You answered every question correctly in " + previous.title + "."
           : "Repeat " +
             previous.title +
             (count === 1 ? "." : " in a new question order."),
@@ -228,14 +229,16 @@ export async function prepareFocusExam(
       return null;
     const source = await submittedSource(tx, userId, exam.examId, sourceId);
     if (!source) return null;
-    const saved = await tx.dailyExam.findFirst({
+    const candidates = await tx.dailyExam.findMany({
       where: {
         ...base,
         ...sourceFilter(sourceId),
         AND: [{ configSnapshot: { path: ["trainingKind"], equals: kind } }],
       },
-      select: { id: true },
+      select: { id: true, status: true, questionIds: true },
     });
+    const missed = source.dailyExam.questionIds.length - source.correctCount;
+    const saved = candidates.find(p => kind === "revision" || p.questionIds.length === missed || p.status === "IN_PROGRESS");
     if (saved) return saved.id;
     const original = await tx.dailyExam.findUniqueOrThrow({
       where: { id: sourceId },
@@ -243,14 +246,15 @@ export async function prepareFocusExam(
         attempt: {
           select: {
             answers: {
-              where: { status: "INCORRECT" },
+              where: { status: "CORRECT" },
               select: { questionId: true },
             },
           },
         },
       },
     });
-    const wrong = new Set(original.attempt?.answers.map((a) => a.questionId));
+    const correct = new Set(original.attempt?.answers.map((a) => a.questionId));
+    const wrong = new Set(original.questionIds.filter(id => !correct.has(id)));
     const ids = focusQuestionIds(kind, original.questionIds, wrong);
     if (!ids.length) return null;
     const contents = await frozenQuestions(original, tx);

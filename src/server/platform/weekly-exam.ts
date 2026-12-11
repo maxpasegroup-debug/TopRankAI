@@ -1,23 +1,35 @@
+import { generalRankingPaper } from "./general-ranking-paper";
 import { cache } from "react";
 import { prisma } from "@/server/db";
 import { sundayWindow, type MarkedWeeklyQuestion } from "@/shared/sunday-exam";
 export class WeeklyPaperUnavailable extends Error {}
 export const prepareSunday = cache(async (day: string) => {
   const existing = await prisma.weeklyRankPaper.findUnique({ where: { day } });
-  if (existing) return existing;
+  if (
+    existing &&
+    Array.isArray(existing.questions) &&
+    existing.questions.length === 50
+  )
+    return existing;
+  if (existing) {
+    const [started, submitted] = await Promise.all([
+      prisma.activityCharge.count({ where: { operation: "sunday/" + day } }),
+      prisma.weeklyRankEntry.count({ where: { day } }),
+    ]);
+    if (started || submitted || day < sundayWindow().next) return existing;
+  }
   // Every learner sits the same frozen set. Prefer broadly applicable aptitude topics.
   const ids = await prisma.$queryRaw<{ id: string }[]>`
     WITH pool AS (
       SELECT DISTINCT ON (lower(trim(q.text))) q.id,q.text,s.name AS subject FROM "Question" q
       JOIN "Subject" s ON s.id=q."subjectId"
       WHERE q.active AND q.status='PUBLISHED' AND q."reviewStatus"='REVIEWED' AND q.type='SINGLE_CHOICE'
+        AND s.name ~* 'aptitude|reasoning|general knowledge|general awareness|english|numerical|quantitative'
         AND EXISTS (SELECT 1 FROM "QuestionExam" link JOIN "Exam" e ON e.id=link."examId"
           WHERE link."questionId"=q.id AND link.active AND link.status='PUBLISHED' AND e.active AND e.status='PUBLISHED')
         AND (SELECT count(*)>=2 AND count(*) FILTER (WHERE o."isCorrect")=1 FROM "QuestionOption" o WHERE o."questionId"=q.id AND o.active)
       ORDER BY lower(trim(q.text)),q.id
-    ) SELECT id FROM pool ORDER BY (subject ~* 'aptitude|reasoning|general knowledge|english|numerical|quantitative') DESC, md5(id || ${day}) LIMIT 15`;
-  if (!ids.length)
-    throw new WeeklyPaperUnavailable("No reviewed questions available for the Sunday exam.");
+    ) SELECT id FROM pool ORDER BY md5(id || ${day}) LIMIT 30`;
   const bank = await prisma.question.findMany({
     where: {
       id: { in: ids.map((q) => q.id) },
@@ -48,12 +60,29 @@ export const prepareSunday = cache(async (day: string) => {
       },
     ];
   });
-  if (!questions.length)
-    throw new WeeklyPaperUnavailable("The reviewed question bank changed. Try again.");
-  await prisma.weeklyRankPaper.createMany({
-    data: [{ day, questions }],
-    skipDuplicates: true,
-  });
+  const frozen = generalRankingPaper(day, questions);
+  if (existing) {
+    await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT day FROM "WeeklyRankPaper" WHERE day=${day} FOR UPDATE`;
+      if (
+        await tx.activityCharge.count({ where: { operation: "sunday/" + day } })
+      )
+        return;
+      await tx.weeklyRankPaper.updateMany({
+        where: {
+          day,
+          entries: { none: {} },
+          questions: { equals: existing.questions! },
+        },
+        data: { questions: frozen },
+      });
+    });
+  } else {
+    await prisma.weeklyRankPaper.createMany({
+      data: [{ day, questions: frozen }],
+      skipDuplicates: true,
+    });
+  }
   return prisma.weeklyRankPaper.findUniqueOrThrow({ where: { day } });
 });
 export const weeklyBoard = cache(async (day: string, userId = "", page = 1) => {
@@ -88,4 +117,11 @@ export async function dashboardRank(userId: string) {
   return rank ? [{ rank, participants, title: "the Sunday exam" }] : [];
 }
 
-export async function availableWeeklyPaper(day:string){try{return await prepareSunday(day)}catch(error){if(error instanceof WeeklyPaperUnavailable)return null;throw error}}
+export async function availableWeeklyPaper(day: string) {
+  try {
+    return await prepareSunday(day);
+  } catch (error) {
+    if (error instanceof WeeklyPaperUnavailable) return null;
+    throw error;
+  }
+}

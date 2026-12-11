@@ -1,4 +1,5 @@
 "use client";
+import { pageWindow } from "@/shared/page-window";
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
@@ -11,7 +12,6 @@ import "@/components/eva/assessment/assessment.css";
 import { savePaperDraft, submitExamAttempt } from "@/server/actions/platform";
 
 const PALETTE_PAGE_SIZE = 25;
-const STRIP_PAGE_SIZE = 8;
 
 type AnswerState = { selected: string[]; flagged: boolean; timeSpentSeconds: number };
 
@@ -63,7 +63,6 @@ export function DailyPlayer({
   });
   const [hydrated, setHydrated] = useState(false);
   const [palettePage, setPalettePage] = useState(0);
-  const [stripPage, setStripPage] = useState(0);
   const [timeNotice, setTimeNotice] = useState<TimerNoticeData | null>(null);
   const noticeSeq = useRef(0);
   const previousRemaining = useRef(remainingSeconds);
@@ -114,9 +113,6 @@ export function DailyPlayer({
     }
   }, [answers, index, hydrated, storageKey]);
 
-  useEffect(() => {
-    setStripPage(Math.floor(index / STRIP_PAGE_SIZE));
-  }, [index]);
 
   const current = paper[index];
 
@@ -132,10 +128,6 @@ export function DailyPlayer({
   const paletteStart = palettePage * PALETTE_PAGE_SIZE;
   const paletteEnd = Math.min(paper.length, paletteStart + PALETTE_PAGE_SIZE);
   const paletteQuestions = paper.slice(paletteStart, paletteEnd);
-  const stripPageCount = Math.max(1, Math.ceil(paper.length / STRIP_PAGE_SIZE));
-  const stripStart = stripPage * STRIP_PAGE_SIZE;
-  const stripEnd = Math.min(paper.length, stripStart + STRIP_PAGE_SIZE);
-  const stripQuestions = paper.slice(stripStart, stripEnd);
 
   const submit = useCallback(
     (auto: boolean) => {
@@ -261,7 +253,7 @@ export function DailyPlayer({
     return () => window.clearTimeout(timer);
   }, [answers, index, hydrated]);
 
-  async function advance(target: number, leave = false) {
+  async function advance(target: number) {
     if (navigating.current || submittedRef.current || remaining === 0) return;
     navigating.current = true;
     setSaving(true);
@@ -276,7 +268,6 @@ export function DailyPlayer({
       setIndex(target);
       setSectionTarget(null);
       setPalettePage(Math.floor(target / PALETTE_PAGE_SIZE));
-      if (leave) router.push("/app");
     }
     setSaving(false);
     navigating.current = false;
@@ -356,20 +347,22 @@ export function DailyPlayer({
             <span className="tp-question-strip-count">{answeredCount}/{paper.length} answered</span>
           </div>
           <div className="tp-question-strip-row">
-            {stripPageCount > 1 ? (
+            {paper.length > 1 ? (
               <button
                 type="button"
                 className="tp-strip-arrow"
-                onClick={() => setStripPage((pageNo) => Math.max(0, pageNo - 1))}
-                disabled={stripPage === 0}
-                aria-label="Previous questions"
+                onClick={() => goTo(index - 1)}
+                disabled={index === 0 || locked || saving}
+                aria-label="Previous question"
               >
                 <Icon name="arrow-left" size={13} />
               </button>
             ) : null}
             <div className="tp-question-strip-chips">
-              {stripQuestions.map((question, offset) => {
-                const questionIndex = stripStart + offset;
+              {pageWindow(index + 1, paper.length).map((value, offset) => {
+                if (value === "gap") return <span className="tp-pager-gap" key={"gap-" + offset} aria-hidden="true">…</span>;
+                const questionIndex = value - 1;
+                const question = paper[questionIndex];
                 const state = answers[question.id];
                 const chipState = questionIndex === index
                   ? "current"
@@ -393,21 +386,20 @@ export function DailyPlayer({
                 );
               })}
             </div>
-            {stripPageCount > 1 ? (
+            {paper.length > 1 ? (
               <button
                 type="button"
                 className="tp-strip-arrow"
-                onClick={() => setStripPage((pageNo) => Math.min(stripPageCount - 1, pageNo + 1))}
-                disabled={stripPage === stripPageCount - 1}
-                aria-label="Next questions"
+                onClick={() => goTo(index + 1)}
+                disabled={index === paper.length - 1 || locked || saving}
+                aria-label="Next question"
               >
                 <Icon name="arrow-right" size={13} />
               </button>
             ) : null}
           </div>
           <p className="tp-question-strip-meta">
-            Questions {stripStart + 1}–{stripEnd} of {paper.length}
-            {stripPageCount > 1 ? ` · set ${stripPage + 1} of ${stripPageCount}` : ""}
+            Question {index + 1} of {paper.length}
           </p>
         </div>
 
@@ -429,8 +421,7 @@ export function DailyPlayer({
                 selected={answers[current.id]?.selected ?? []} flagged={answers[current.id]?.flagged ?? false}
                 saving={saving} locked={locked || saving || pending} onRevealChange={onReveal}
                 onSelect={id => choose(current, id)} onNumber={value => setNumerical(current, value)}
-                onFlag={toggleFlag} onBack={() => goTo(index - 1)} onNext={() => index === paper.length - 1 ? void confirmSubmit() : goTo(index + 1)}
-                onBreak={() => void advance(index, true)} />}
+                onFlag={toggleFlag} onBack={() => goTo(index - 1)} onNext={() => index === paper.length - 1 ? void confirmSubmit() : goTo(index + 1)} />}
             </div>
           </div></div>
         </section>
@@ -480,17 +471,17 @@ export function DailyPlayer({
               >
                 <Icon name="arrow-left" size={13} />
               </button>
-              {Array.from({ length: palettePageCount }, (_, page) => (
+              {pageWindow(palettePage + 1, palettePageCount).map((number, offset) => number === "gap" ? <span aria-hidden="true" className="tp-pager-gap" key={"gap-" + offset}>…</span> : (
                 <button
                   type="button"
-                  key={page}
+                  key={number}
                   className="tp-pager-link"
-                  data-active={page === palettePage}
-                  onClick={() => setPalettePage(page)}
-                  aria-label={`Palette page ${page + 1}`}
-                  aria-current={page === palettePage ? "page" : undefined}
+                  data-active={number === palettePage + 1}
+                  onClick={() => setPalettePage(number - 1)}
+                  aria-label={`Palette page ${number}`}
+                  aria-current={number === palettePage + 1 ? "page" : undefined}
                 >
-                  {page + 1}
+                  {number}
                 </button>
               ))}
               <button

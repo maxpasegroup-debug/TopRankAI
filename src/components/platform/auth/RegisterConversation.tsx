@@ -656,17 +656,9 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
                   <div className="mt-2 flex flex-wrap items-center gap-3">
                     <div className="w-full"><PaperChoices exam={exam} codes={selectedPapers(exam.code, exam.parts, item).map(paper => paper.code)}
                       onChange={codes => selectPapers(exam.id, codes)}/></div>
-                    <label className="flex items-center gap-1.5 text-xs text-muted">
-                      Target year
-                      <select
-                        className="tp-select"
-                        style={{ minHeight: 44, padding: "2px 28px 2px 8px", fontSize: 12, width: "auto" }}
-                        value={item.targetYear}
-                        onChange={(event) => setSelected((current) => current.map((entry) => entry.examId === item.examId ? { ...entry, targetYear: Number(event.target.value) } : entry))}
-                      >
-                        {Array.from({ length: 7 }, (_, offset) => currentYear + offset + 1).map((year) => <option key={year} value={year}>{year}</option>)}
-                      </select>
-                    </label>
+                    <div className="exam-target-year"><StudioSelect label="Target year" value={String(item.targetYear)}
+                      options={Array.from({length: 7}, (_, index) => { const year = String(currentYear + index + 1); return { value: year, label: year }; })}
+                      onChange={value => setSelected(current => current.map(entry => entry.examId === item.examId ? {...entry, targetYear: Number(value)} : entry))} /></div>
                   </div>
                 </div>
               );

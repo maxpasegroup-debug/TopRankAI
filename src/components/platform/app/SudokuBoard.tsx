@@ -1,12 +1,19 @@
 "use client";
-import { useState } from "react";
+import { HintButton } from "./HintButton";
+import { useEffect, useRef, useState } from "react";
 
 const row = (i: number) => Math.floor(i / 4);
 const column = (i: number) => i % 4;
 const box = (i: number) =>
   Math.floor(row(i) / 2) * 2 + Math.floor(column(i) / 2);
 const regions = [row, column, box];
-export function SudokuBoard({ cells }: { cells: string[] }) {
+export function SudokuBoard({
+  cells,
+  onSolved,
+}: {
+  cells: string[];
+  onSolved: () => void;
+}) {
   const [values, setValues] = useState([...cells]),
     [active, select] = useState(cells.findIndex((v) => !v)),
     [history, setHistory] = useState<string[][]>([]);
@@ -29,6 +36,15 @@ export function SudokuBoard({ cells }: { cells: string[] }) {
         } else seen.set(value, i);
       }
     }
+  const complete = values.every(Boolean) && conflicts.size === 0;
+  const reported = useRef(false);
+  useEffect(() => {
+    if (complete && !reported.current) {
+      reported.current = true;
+      onSolved();
+    }
+    if (!complete) reported.current = false;
+  }, [complete, onSolved]);
   const related = (i: number) => regions.some((fn) => fn(i) === fn(active));
   function place(v: string) {
     if (cells[active] || values[active] === v) return;
@@ -51,7 +67,7 @@ export function SudokuBoard({ cells }: { cells: string[] }) {
     <div className="sudoku-play">
       <p>
         Choose an empty square, then tap a digit or type 1–4. Each two-by-two
-        box has a heavy border.
+        box has a heavy border. Your final correct move finishes the game.
       </p>
       <div
         className="sudoku-board"
@@ -157,9 +173,13 @@ export function SudokuBoard({ cells }: { cells: string[] }) {
         >
           Erase
         </button>
-        <button type="button" disabled={!!cells[active]} onClick={suggest}>
+        <HintButton
+          disabled={!!cells[active]}
+          aria-expanded={!!tip}
+          onClick={() => (tip ? setTip("") : suggest())}
+        >
           Cell hint
-        </button>
+        </HintButton>
       </div>
       <p role="status">
         {conflicts.size

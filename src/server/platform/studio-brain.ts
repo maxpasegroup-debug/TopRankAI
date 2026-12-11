@@ -109,5 +109,15 @@ export function challengeItems(s: {
         " individual books are borrowed. How many books remain?",
       answer: String(2 * n - step),
     };
+  }).map((item, index) => {
+    const choices = s.kind === "Memory" ? [...order] : Array.from({length: 4}, (_, offset) =>
+      String(Math.max(0, Number(item.answer) - ((s.seed + index) % 4)) + offset));
+    let seed = (s.seed + index + 1) >>> 0;
+    for (let i = choices.length - 1; i > 0; i--) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      const j = Math.floor((seed / 4294967296) * (i + 1));
+      [choices[i], choices[j]] = [choices[j], choices[i]];
+    }
+    return {...item, choices};
   });
 }

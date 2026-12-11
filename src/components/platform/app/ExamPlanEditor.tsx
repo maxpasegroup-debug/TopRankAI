@@ -1,4 +1,5 @@
 "use client";
+import { StudioSelect } from "./StudioSelect";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -168,17 +169,9 @@ export function ExamPlanEditor({ groups, initial, currentYear, initialSearch }: 
                     {exam && <PaperChoices exam={exam} codes={item.partCodes} onChange={partCodes =>
                       setSelected(current => current.map(entry => entry.examId === exam.id ? { ...entry, partCodes } : entry))}/>}
                     <div className="tp-row tp-gap-12 tp-wrap tp-mt-8">
-                      <label className="tp-xs tp-muted tp-row tp-gap-4">
-                        Target year
-                        <select
-                          className="tp-select"
-                          style={{ minHeight: 32, padding: "2px 28px 2px 8px", fontSize: 12, width: "auto" }}
-                          value={item.targetYear}
-                          onChange={(event) => setField(item.examId, "targetYear", Number(event.target.value))}
-                        >
-                          {Array.from({ length: 8 }, (_, index) => currentYear + index).map((year) => <option key={year} value={year}>{year}</option>)}
-                        </select>
-                      </label>
+                      <div className="exam-target-year"><StudioSelect label="Target year" value={String(item.targetYear)}
+                      options={Array.from({length: 8}, (_, index) => { const year = String(currentYear + index); return { value: year, label: year }; })}
+                      onChange={value => setField(item.examId, "targetYear", Number(value))} /></div>
                       <label className="tp-xs tp-muted tp-row tp-gap-4">
                         Daily minutes
                         <input

@@ -4,10 +4,10 @@
   --pane: color-mix(in srgb,var(--tp-surface) 68%, transparent);
   --pane-dense: color-mix(in srgb,var(--tp-surface) 69%, transparent);
   --pane-rim: color-mix(in srgb,var(--tp-brand) 21%,var(--tp-line));
-  --pane-glint: linear-gradient(122deg,#ffffff88 0%,#ffffff11 32%,transparent 57%,#ecc2d02b 100%);
+  --pane-glint: linear-gradient(122deg,#ffffff68 0%,#ffffff12 32%,transparent 57%,#eee1ea2b 100%);
   --pane-depth: inset 0 1px 0 #ffffffaf, inset 1px 0 0 #ffffff33, 0 12px 32px -24px #50092770;
-  --refracted-bg: radial-gradient(ellipse at 91% 8%,#ca779d42, transparent 50%),
-    radial-gradient(ellipse at 10% 92%,#dca66e3d,transparent 50%), var(--tp-bg);
+  --refracted-bg: radial-gradient(ellipse at 91% 8%,#ba809e40, transparent 55%),
+    radial-gradient(ellipse at 10% 92%,#c6ad9038,transparent 55%), var(--tp-bg);
 }
 :root[data-theme="dark"] {
   --pane: color-mix(in srgb,var(--tp-surface) 72%, transparent);
@@ -194,3 +194,7 @@ img[data-illustration] { pointer-events:none; }
   .tp-site-header .tp-header-inner { border-radius:15px; }
   .tp-directory-entry .tp-result-symbol { margin:0; }
 }
+
+.tp-app.tp-student-workspace .tp-card:not(.tp-question):not(.tp-plan-card), .tp-app :is(.tp-stat,.tp-admin-stat,.tp-daily-feature,.tp-pro-upsell,.tp-table-wrap,.tp-unit,.tp-empty,.tp-result-hero), .tp-exam-detail-page :is(.tp-calendar-summary,.tp-unit), .body-platform .auth-panel, .rank-workspace :is(.rank-target-card,.rank-dashboard-actions a,.journey-shell,.card) {border-radius:18px}
+
+@media(prefers-color-scheme:dark){:root[data-theme="system"]{--pane-glint:linear-gradient(122deg,#ffe9ef19,#ffe9ef04 34%,transparent 58%,#ee94b71a);--pane-depth:inset 0 1px 0 #ffeaf038,0 14px 34px -24px #090208d9;--refracted-bg:radial-gradient(ellipse at 91% 8%,#9c355946,transparent 50%),radial-gradient(ellipse at 10% 92%,#b0865c2b,transparent 50%),var(--tp-bg)}}

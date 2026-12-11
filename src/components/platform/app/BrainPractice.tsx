@@ -11,10 +11,11 @@ export function BrainPractice({
   day: string;
   started: number | null;
   study?: string;
-  items: string[];
+  items: { prompt: string; choices: string[] }[];
 }) {
   const [error, action, busy] = useActionState(playChallenge, ""),
     [now, set] = useState(() => Date.now());
+  const [answers, pick] = useState<string[]>([]);
   useEffect(() => {
     if (!started || !study) return;
     set(Date.now());
@@ -26,7 +27,7 @@ export function BrainPractice({
   }, [started, study]);
   return (
     <form action={action} className="studio-form">
-      {started && <GameClock start={started}/>}
+      {started && <GameClock start={started} />}
       <input type="hidden" name="day" value={day} />
       {started &&
         (study && now < started + 8000 ? (
@@ -37,21 +38,39 @@ export function BrainPractice({
           </p>
         ) : (
           items.map((q, i) => (
-            <label key={q}>
-              {q}
+            <fieldset className="arcade-picks" key={q.prompt}>
+              <legend>{q.prompt}</legend>
+              {q.choices.map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={answers[i] === value}
+                  onClick={() =>
+                    pick((prev) => Object.assign([...prev], { [i]: value }))
+                  }
+                >
+                  {value}
+                </button>
+              ))}
               <input
-                required
+                type="hidden"
                 name={"answer" + i}
-                autoComplete="off"
-                maxLength={60}
+                value={answers[i] || ""}
               />
-            </label>
+            </fieldset>
           ))
         ))}
       {error && <p role="alert">{error}</p>}
       {(!study || !started || now >= started + 8000) && (
-        <button className="tp-btn" disabled={busy}>
-          {busy ? "Saving…" : started ? "Finish challenge" : "Start challenge · 1 credit"}
+        <button
+          className="tp-btn"
+          disabled={busy || (!!started && items.some((_, i) => !answers[i]))}
+        >
+          {busy
+            ? "Saving…"
+            : started
+              ? "Finish challenge"
+              : "Start challenge · 1 credit"}
         </button>
       )}
     </form>

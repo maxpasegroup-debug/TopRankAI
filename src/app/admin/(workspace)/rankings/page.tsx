@@ -1,7 +1,7 @@
 import { requireRole } from "@/server/auth/session";
 import { prisma } from "@/server/db";
 import { availableWeeklyPaper, weeklyBoard } from "@/server/platform/weekly-exam";
-import { sundayWindow } from "@/shared/sunday-exam";
+import { rankingPractice, sundayWindow } from "@/shared/sunday-exam";
 import { Metric, Pager, pageNumber } from "@/components/platform/admin/Reports";
 export default async function Page({
   searchParams,
@@ -54,7 +54,7 @@ export default async function Page({
           <form className="ops-search">
             <select aria-label="Competition date" name="day" defaultValue={day}>
               {dates.map((d) => (
-                <option key={d.day}>{d.day}</option>
+                <option key={d.day} value={d.day}>{d.day === rankingPractice ? "General practice" : d.day}</option>
               ))}
             </select>
             <button className="tp-btn tp-btn-soft">View</button>

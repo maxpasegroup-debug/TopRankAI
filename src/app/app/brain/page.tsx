@@ -21,7 +21,7 @@ import {
 } from "@/shared/brain-games";
 
 import { brainDay } from "@/server/platform/studio-brain";
-import { Icon, type IconName } from "@/components/platform/Icon";
+import { ArcadeCard } from "@/components/platform/app/ArcadeCard";
 export const metadata = { title: "Brain Studio" };
 export default async function Page({
   searchParams,
@@ -32,6 +32,7 @@ export default async function Page({
     params = await searchParams,
     audio = params.view === "audio";
   if (isGame(params.game)) redirect("/app/brain/games/" + params.game);
+  if (params.view === "challenge") return <main className="game-room room-memory"><header className="game-toolbar"><Link href="/app/brain">← Brain Studio</Link></header><div className="game-stage"><Challenge userId={user.id}/></div></main>;
   const recordings = audio
     ? await prisma.studioRecording.findMany({
         where: { published: true },
@@ -62,7 +63,7 @@ export default async function Page({
       {audio ? (
         <AudioLibrary tracks={recordings} />
       ) : (
-        <GameHub userId={user.id} showChallenge={params.view === "challenge"} />
+        <GameHub userId={user.id} />
       )}
     </div>
   );
@@ -103,7 +104,7 @@ async function Challenge({ userId }: { userId: string }) {
         <BrainPractice
           day={s.day}
           started={s.startedAt?.getTime() ?? null}
-          items={s.startedAt ? items.map((i) => i.prompt) : []}
+          items={s.startedAt ? items.map(({prompt, choices}) => ({prompt, choices})) : []}
           study={
             s.startedAt && Date.now() < +s.startedAt + 8000
               ? items[0].study
@@ -130,10 +131,8 @@ async function Challenge({ userId }: { userId: string }) {
 
 async function GameHub({
   userId,
-  showChallenge,
 }: {
   userId: string;
-  showChallenge: boolean;
 }) {
   const today = await brainDay(userId),
     yesterday = offsetDay(today, -1);
@@ -165,17 +164,7 @@ async function GameHub({
         aria-label="Daily games"
       >
         {brainGames.slice(0, 6).map((g) => (
-          <Link
-            key={g.id}
-            className="studio-panel brain-tile"
-            href={"/app/brain/games/" + g.id}
-          >
-            <Icon name={g.icon as IconName} size={26} />
-            <strong>{g.category}</strong>
-            <small>{g.title}</small>
-            <p>{g.detail}</p>
-            <b>{done.has(g.id) ? "Completed ✓" : "Open →"}</b>
-          </Link>
+          <ArcadeCard key={g.id} game={g} done={done.has(g.id)}/>
         ))}
       </section>
       <Link className="studio-audio-cover arcade-audio" href="?view=audio">
@@ -211,24 +200,15 @@ async function GameHub({
       </div>
       <section className="studio-panel">
         <h2>More games &amp; reasoning tests</h2>
-        <div className="extra-games">
+        <div className="extra-arcade">
           {brainGames.slice(6).map((g) => (
-            <Link key={g.id} href={"/app/brain/games/" + g.id}>
-              <Icon name={g.icon as IconName} />
-              <strong>{g.title}</strong>
-              <small>{g.detail}</small>
-              <b>{done.has(g.id) ? "Completed ✓" : "Open →"}</b>
-            </Link>
+            <ArcadeCard key={g.id} game={g} done={done.has(g.id)}/>
           ))}
         </div>
       </section>
-      {showChallenge ? (
-        <Challenge userId={userId} />
-      ) : (
-        <Link className="studio-action" href="?view=challenge">
+      <Link className="studio-action" href="?view=challenge">
           Open today’s extra challenge →
         </Link>
-      )}
     </>
   );
 }

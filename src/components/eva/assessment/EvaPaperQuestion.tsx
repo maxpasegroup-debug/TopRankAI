@@ -13,7 +13,7 @@ type Props = {
   index: number; total: number; flagged: boolean; saving: boolean;
   onRevealChange: (id: string, active: boolean) => void;
   onSelect: (id: string) => void; onNumber: (value: string) => void; onFlag: () => void;
-  onBack: () => void; onNext: () => void; onBreak: () => void;
+  onBack: () => void; onNext: () => void;
 };
 
 function RevealCopy({ full, visible, cursor = false }: { full: string; visible: string; cursor?: boolean }) {
@@ -23,7 +23,7 @@ function RevealCopy({ full, visible, cursor = false }: { full: string; visible: 
 }
 
 export function EvaPaperQuestion({ question, selected, locked, index, total, flagged, saving,
-  onRevealChange, onSelect, onNumber, onFlag, onBack, onNext, onBreak }: Props) {
+  onRevealChange, onSelect, onNumber, onFlag, onBack, onNext }: Props) {
   const choiceKey=JSON.stringify(question.options.map(option => option.text));
   const plan=useMemo(()=>questionRevealPlan(question.text,JSON.parse(choiceKey) as string[]),[question.text,choiceKey]);
   const [elapsed,setElapsed]=useState(()=>selected.length > 0?Infinity:0),heading=useRef<HTMLHeadingElement>(null);
@@ -66,10 +66,9 @@ export function EvaPaperQuestion({ question, selected, locked, index, total, fla
       </fieldset>
       <div className="c10-question-controls">
         <button type="button" className="c10-back-button" disabled={index === 0 || locked} onClick={onBack}>Back</button>
-        <button type="submit" className="c10-button c10-next-button" disabled={!done || locked}>{saving ? "Saving…" : index === total - 1 ? "Review and submit" : selected.length ? "Save and continue" : "Skip question"}</button>
+        <button type="button" className="c10-flag-button" aria-pressed={flagged} onClick={onFlag} disabled={locked}><span aria-hidden="true">⚑</span> {flagged ? "Flagged for review" : "Flag for review"}</button>
+        <button type="submit" className="c10-button c10-next-button" disabled={!done || locked}>{saving ? "Saving…" : index === total - 1 ? "Review and submit" : "Next"}</button>
       </div>
-      <button type="button" className="c10-save-break" onClick={onFlag} disabled={locked}>{flagged ? "Remove review flag" : "Flag for review"}</button>
-      <button type="button" className="c10-save-break" disabled={locked} onClick={onBreak}>Save and leave paper</button>
     </div>
   </form>;
 }

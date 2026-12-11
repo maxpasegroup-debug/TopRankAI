@@ -34,3 +34,6 @@ export function weeklyScore(
     0,
   );
 }
+
+// A separate leaderboard lets learners try the competition between Sundays.
+export const rankingPractice = "general-practice-1";

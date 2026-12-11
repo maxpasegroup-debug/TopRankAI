@@ -1,4 +1,5 @@
 "use client";
+import { rankingPractice } from "@/shared/sunday-exam";
 import { useActionState } from "react";
 import { openSunday } from "@/server/actions/weekly-exam";
 export function SundayStart({ day }: { day: string }) {
@@ -7,7 +8,7 @@ export function SundayStart({ day }: { day: string }) {
     <form action={action}>
       <input type="hidden" name="day" value={day} />
       <button disabled={busy} className="tp-btn">
-        Start Sunday exam · 5 credits
+        Start {day === rankingPractice ? "practice" : "Sunday"} exam · 5 credits
       </button>
       {message && <p role="alert">{message}</p>}
     </form>

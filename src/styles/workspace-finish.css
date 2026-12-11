@@ -1,9 +1,9 @@
 .tp-app.tp-student-workspace {
-  --rail-glass: color-mix(in srgb, var(--tp-surface) 92%, transparent);
+  --rail-glass: color-mix(in srgb, var(--tp-surface) 78%, transparent);
   --card-glass: linear-gradient(
     145deg,
-    color-mix(in srgb, var(--tp-surface) 96%, transparent),
-    color-mix(in srgb, var(--tp-surface-2) 84%, transparent)
+    color-mix(in srgb, var(--tp-surface) 76%, transparent),
+    color-mix(in srgb, var(--tp-surface-2) 60%, transparent)
   );
   background:
     radial-gradient(

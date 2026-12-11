@@ -1621,8 +1621,10 @@ model ActivityCharge {
   createdAt DateTime @default(now())
   prompt String?
   reply String?
+  threadId String?
   examId String?
   user User @relation(fields:[userId],references:[id],onDelete:Cascade)
   @@id([userId, operation])
   @@index([userId, examId, createdAt])
+  @@index([userId, examId, threadId, createdAt])
 }

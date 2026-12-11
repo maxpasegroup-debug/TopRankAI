@@ -7,18 +7,7 @@ import type { MouseEvent, ReactNode } from "react";
 
 type LoadingControl = { page: number; kind: "prev" | "next" | "page" };
 
-function pageNumbers(page: number, totalPages: number) {
-  const numbers: (number | "gap")[] = [];
-  for (let value = 1; value <= totalPages; value += 1) {
-    const near = Math.abs(value - page) <= 2 || value === 1 || value === totalPages;
-    if (near) {
-      numbers.push(value);
-    } else if (numbers[numbers.length - 1] !== "gap") {
-      numbers.push("gap");
-    }
-  }
-  return numbers;
-}
+import { pageWindow } from "@/shared/page-window";
 
 export function ReviewPager({
   page,
@@ -87,7 +76,7 @@ export function ReviewPager({
       ) : (
         <span className="tp-pager-link" data-disabled="true">Previous</span>
       )}
-      {pageNumbers(page, totalPages).map((value, index) =>
+      {pageWindow(page, totalPages).map((value, index) =>
         value === "gap" ? (
           <span className="tp-pager-gap" key={`gap-${index}`}>…</span>
         ) : (

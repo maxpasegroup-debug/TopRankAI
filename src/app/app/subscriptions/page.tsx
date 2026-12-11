@@ -1,3 +1,5 @@
+import { monthStart } from "@/server/platform/pro";
+import { WalletActivityDisclosure } from "@/components/platform/app/WalletActivityDisclosure";
 import { isTrainingPlan } from "@/shared/training-wallet";
 import { liveCheckoutEnabled } from "@/server/platform/razorpay";
 import Link from "next/link";
@@ -197,13 +199,14 @@ async function WalletActivity({
   userId: string;
   showAllowance: boolean;
 }) {
-  const [history, usage, charges, passes] = await Promise.all([
+  const [history, usage, evaReplies, charges, passes] = await Promise.all([
     prisma.mockPayment.findMany({
       where: { userId: userId },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       take: 50,
     }),
     aiUsageSummary(userId),
+    prisma.activityCharge.count({where:{userId,reply:{not:null},createdAt:{gte:monthStart()}}}),
     prisma.billingCharge.findMany({
       where: { checkout: { userId: userId } },
       include: { checkout: { select: { product: true, credits: true } } },
@@ -218,8 +221,8 @@ async function WalletActivity({
   ]);
   return (
     <>
-      <details className="wallet-history wallet-usage">
-        <summary>This month's AI activity</summary>
+      <WalletActivityDisclosure>
+        <article><span>EVA chat replies</span><strong>{evaReplies} used</strong></article>
         {usage.map((row) => (
           <article key={row.feature}>
             <span>{row.label}</span>
@@ -230,10 +233,10 @@ async function WalletActivity({
             </strong>
           </article>
         ))}
-        <Link className="tp-text-link" href="/app/exams">
+        <Link className="tp-text-link" href="/app/dream-book">
           Manage my exam schedule
         </Link>
-      </details>
+      </WalletActivityDisclosure>
       <section className="wallet-history">
         <h2>Wallet history</h2>
         {passes.map((p) => (
