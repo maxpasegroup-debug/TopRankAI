@@ -49,7 +49,7 @@ async function requestModel<T>(provider: Provider, model: string, key: string, r
   if (provider === "openai") {
     url = "https://api.openai.com/v1/responses";
     headers = { Authorization: "Bearer " + key };
-    const content: object[] = [{ type: "input_text", text: req.prompt }];
+    const content: object[] = [{ type: "input_text", text: "Return the requested JSON object.\n" + req.prompt }];
     if (req.image) content.push({type:"input_image", image_url:"data:image/png;base64," + req.image});
     if (req.pdf) content.push({type:"input_file", filename:"examination.pdf", file_data:"data:application/pdf;base64," + req.pdf.toString("base64")});
     body = {model, store:false, instructions:system, input:[{role:"user",content}], text:{format:{type:"json_object"}},
