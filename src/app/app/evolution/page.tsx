@@ -1,5 +1,5 @@
 import { lockedFeature } from "@/components/platform/app/SubscriptionPanel";
-import { targetReadiness } from "@/shared/target-readiness";
+import { studyPrescription } from "@/shared/exam-standing";
 import { paperStanding } from "@/shared/exam-standing";
 import Link from "next/link";
 import {
@@ -183,8 +183,11 @@ export default async function Page({
           <p>
             {readiness?.coachSummary || (readiness?.latestPaper ? paperStanding(readiness.latestPaper, readiness.sampledPapers === 1) : "Take your first exam and I’ll show your starting point here.")}
           </p>
-          <p>{targetReadiness(dream?.date,today,exam?.dailyMinutes ?? 30,readiness?.sampledPapers ?? 0,readiness?.score ?? 0,readiness?.syllabus ?? {total:0,completed:0})}</p>
-          <Link className="workspace-cta" href="/app/training">Open Training Arena</Link>
+          {readiness?.latestPaper && <div className="evolution-standing">
+            <strong>Your exam standing</strong>
+            <p>{readiness.latestPaper.fullMock ? "On the full mock" : "On this practice set"}, you earned {readiness.latestPaper.marks} of {readiness.latestPaper.maxMarks} marks. {readiness.latestPaper.fullMock ? "This measures your performance under the paper’s scoring rules." : readiness.latestPaper.officialMarks && readiness.latestPaper.maxMarks > 0 ? `At the same scoring rate across the full paper, that would be about ${Math.round(readiness.latestPaper.marks * readiness.latestPaper.officialMarks / readiness.latestPaper.maxMarks)} out of ${readiness.latestPaper.officialMarks}. A full timed mock will give you a better measure.` : "A full timed mock will give you a closer comparison with the real exam."}</p>
+            <p>{studyPrescription(readiness.latestPaper, exam?.dailyMinutes ?? 30, dream?.date, today)}</p>
+          </div>}
         </aside>
         <section className="evo-kpis" aria-label="Training measures">
           {[

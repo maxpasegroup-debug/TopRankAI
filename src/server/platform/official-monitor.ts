@@ -7,6 +7,7 @@ import { syllabusReference } from "./official-syllabus";
 import { z } from "zod";
 import { directoryRecords } from "@/data/exam-directory";
 import { generateStructured } from "@/server/ai/providers";
+import { discoverPaperFormat } from "./discover-paper-format";
 import { transcribePdf } from "@/server/ai/pdf";
 
 const maxBytes = 12 * 1024 * 1024;
@@ -33,7 +34,7 @@ async function download(raw:string,hosts:Set<string>) {
 }
 
 export async function refreshExamSources(examId:string) {
-  const exam=await prisma.exam.findUniqueOrThrow({where:{id:examId},select:{code:true,officialUrl:true}});
+  const exam=await prisma.exam.findUniqueOrThrow({where:{id:examId},select:{id:true,name:true,code:true,officialUrl:true}});
   const pinned=manifest.filter(s=>s.examCode===exam.code);
   const hosts=new Set(pinned.map(s=>new URL(s.url).hostname));
   const resources: {label:string;url:string;sha256?:string}[]=[...pinned];
@@ -105,5 +106,15 @@ export async function refreshExamSources(examId:string) {
       await prisma.syllabusSource.upsert({where:{examId_url:{examId,url:resource.url}},create:{examId,url:resource.url,label:resource.label,status:"FAILED",error:"Latest official source check failed"},update:{error:"Latest official source check failed"}});
     }
   }
+  await discoverPaperFormat(exam, async url => {
+    const {buffer}=await download(url, new Set([new URL(url).hostname]));
+    const hash=createHash("sha256").update(buffer).digest("hex");
+    if (buffer.subarray(0,5).toString("ascii")!=="%PDF-") return {text:htmlText(buffer.toString("utf8")),hash};
+    const saved=await prisma.syllabusSource.findUnique({where:{examId_url:{examId,url}},select:{contentHash:true,content:true}});
+    if (saved?.contentHash===hash && saved.content) return {text:saved.content,hash};
+    const extracted=await transcribePdf({buffer,label:exam.name+" examination scheme"});
+    if (!extracted.ok) throw new Error("Official paper format document unavailable");
+    return {text:extracted.text,hash};
+  });
   if(!checked) throw new Error("Verified syllabus sources could not be refreshed");
 }

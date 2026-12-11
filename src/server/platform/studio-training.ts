@@ -1,4 +1,5 @@
 import { prisma } from "@/server/db";
+import { supportsFullPaper } from "./patterns";
 import { randomInt } from "node:crypto";
 import type { Prisma } from "@/generated/prisma/client";
 import { frozenQuestions } from "./frozen-paper";
@@ -138,13 +139,13 @@ export async function getTrainingSessions(
     regular.find((p) => p.status === "IN_PROGRESS") ??
     regular.find(
       (p) =>
-        p.slot === next?.slot && p.status === "SCHEDULED" && next?.available,
+        p.slot === next?.slot && p.status === "SCHEDULED" && next?.available && next.hasPaper,
     ) ??
     (!next
       ? regular.find((p) => p.status === "SUBMITTED")
       : undefined);
   const part = partForSlot(exam, day, next?.slot ?? 0);
-  const batches=next && part && !paper ? await prisma.paperPreparation.findMany({where:{sittingKey:sittingKey(exam.targetId,localDateKey(day),next.slot,next.startsAt,exam.level,part.code)},select:{state:true}}) : [];
+  const batches=next && part && !paper ? await prisma.paperPreparation.findMany({where:{sittingKey:sittingKey(exam.targetId,localDateKey(day),next.slot,next.startsAt,exam.level,part)},select:{state:true}}) : [];
   const complete=batches.length>0 && batches.every(j=>j.state==="ready");
   const delayed=batches.some(j=>j.state==="failed");
   const preparing=batches.length>0 && !complete && !delayed;
@@ -152,7 +153,7 @@ export async function getTrainingSessions(
   const missed=!!next?.available && !batches.length;
   const daily: Session = paper
     ? existing("daily", paper)
-    : {
+    : !supportsFullPaper(part, exam.code) ? {kind:"daily", title:titles.daily, status:"Locked", detail:"A full mock will open once the official question format and marking rules for this paper are supported."} : {
         kind: "daily",
         title: titles.daily,
         detail: delayed ? "Question verification is delayed. You can set another start time." : preparing ? "EVA is generating your questions and Claude is checking the answers." : missed ? "Choose a new start time for today’s paper." : next?.available

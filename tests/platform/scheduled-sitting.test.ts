@@ -10,7 +10,7 @@ const read=vi.hoisted(()=>({exams:vi.fn(),schedule:vi.fn(),restore:vi.fn()}));
 vi.mock("@/server/db",()=>({prisma:db}));
 vi.mock("@/server/platform/official-monitor",()=>({refreshExamSources:vi.fn()}));
 vi.mock("@/server/platform/directory-training",()=>({restoreDirectoryTargets:read.restore}));
-vi.mock("@/server/platform/candidate",()=>({getCandidateExams:read.exams,partForSlot:()=>({code:"DAILY_PRACTICE",sections:[{name:"Logic",subjectCode:"LOGIC",questionCount:12,marksPerQuestion:1}]})}));
+vi.mock("@/server/platform/candidate",()=>({getCandidateExams:read.exams,partForSlot:()=>({code:"LOGIC",verified:true,sourceUrl:"https://example.org/scheme",totalQuestions:12,totalMarks:12,durationMinutes:15,sections:[{name:"Logic",subjectCode:"LOGIC",questionCount:12,mcqCount:12,marksPerQuestion:1,negativeMarks:0}]})}));
 vi.mock("@/server/platform/paper-schedule",()=>({getPaperSchedule:read.schedule}));
 import { schedulePapers } from "@/server/platform/paper-preparation";
 import { audioAvailability } from "@/server/platform/audio-pass";

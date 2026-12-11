@@ -1,3 +1,4 @@
+import { earliestExamDate, targetDateHint } from "@/shared/exam-target-date";
 import { latestEligibleBirthDate } from "@/shared/account-policy";
 import { directoryRecords } from "@/data/exam-directory";
 import { z } from "zod";
@@ -8,7 +9,7 @@ const directoryCodes = new Set(directoryRecords.map(exam => exam.code));
 export const examGoalsSchema = z.array(z.string().refine(code => directoryCodes.has(code), "Choose a listed exam goal."))
   .max(directoryRecords.length).transform(codes => [...new Set(codes)]);
 
-const futureDate = z.iso.date().refine(value => value >= new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"}) && Number(value.slice(0,4)) <= new Date().getFullYear()+8, "Choose an upcoming exam date.");
+const futureDate = z.iso.date().refine(value => value >= earliestExamDate(), targetDateHint).refine(value => Number(value.slice(0,4)) <= new Date().getFullYear()+8, "Choose an exam date within eight years.");
 
 export const examSelectionSchema = z.object({
   examId: z.string().min(1).max(100),

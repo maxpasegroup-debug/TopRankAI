@@ -1,3 +1,4 @@
+import { matchesOfficialPaper } from "./patterns";
 import { prisma } from "@/server/db";
 import { dailySchedule, EXAM_BREAK_MINUTES } from "@/shared/daily-workload";
 import { partForSlot, type CandidateExam } from "./candidate";
@@ -8,7 +9,7 @@ export async function getPaperSchedule(userId: string, exam: CandidateExam, day 
   const [papers, lastSubmission] = await Promise.all([
     prisma.dailyExam.findMany({
       where: { userId, examId: exam.examId, scheduledDate: day },
-      select: { slot: true, questionIds:true, durationMinutes: true, status: true, submittedAt: true, attempt: { select: { deadline: true } } },
+      select: { slot: true, questionIds:true, configSnapshot:true, durationMinutes: true, status: true, submittedAt: true, attempt: { select: { deadline: true } } },
     }),
     prisma.dailyExam.findFirst({
       where: { userId, examId: exam.examId, slot: { gte: 0, lt: 1000 }, scheduledDate: { lt: day },
@@ -18,7 +19,7 @@ export async function getPaperSchedule(userId: string, exam: CandidateExam, day 
   ]);
   const durations = Array.from({ length: exam.papersPerDay }, (_, slot) =>
     papers.find(paper => paper.slot === slot)?.durationMinutes ?? partForSlot(exam, day, slot)?.durationMinutes ?? exam.durationMinutes);
-  return dailySchedule(day, exam.papersPerDay, durations, papers, lastSubmission?.submittedAt, exam.dailyStartMinutes, gap).map(sitting=>({...sitting,hasPaper:papers.some(p=>p.slot===sitting.slot && p.questionIds.length>0)}));
+  return dailySchedule(day, exam.papersPerDay, durations, papers, lastSubmission?.submittedAt, exam.dailyStartMinutes, gap).map(sitting=>({...sitting,hasPaper:papers.some(p=>p.slot===sitting.slot && (p.attempt || matchesOfficialPaper(p,partForSlot(exam,day,p.slot),exam.code)))}));
 }
 
 export async function checkPaperSlot(userId: string, exam: CandidateExam, slot: number, day: Date) {

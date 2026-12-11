@@ -27,7 +27,7 @@ export async function questionForNote(userId: string, source: string, questionId
   if (!q) return null;
   return {
     attemptId: owned.id, rankingDay: null, examId: attempt.examId, examName: attempt.examName,
-    paperTitle: attempt.title, topic: q.topic?.title || q.subject, stem: q.text,
+    paperTitle: attempt.title, topic: q.subject, stem: q.text,
     evidence: {
       options: q.options.map(o => o.text), correct: q.numericalAnswer ?? q.options.filter(o => o.isCorrect).map(o => o.text),
       chosen: q.selected.map(value => q.options.find(o => o.id === value || o.code === value)?.text ?? value),

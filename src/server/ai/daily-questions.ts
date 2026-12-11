@@ -16,6 +16,7 @@ const questionBatchFormat = z.toJSONSchema(questionBatchSchema);
 type Draft = z.infer<typeof draftSchema>;
 export type VerifiedDraft = Draft & { image?:string };
 export async function writeDailyBatch(input: {
+  format?:{paper:string;questionCount:number;totalMarks:number;durationMinutes:number;sectionCount:number;correct:number;incorrect:number;blank:number;source?:string};
   level?:DailyLevel; examId:string; exam:string; section:string; topic:string; kind:string; count:number; syllabus:string; references:string[]; previous:string[]; recent:string[];
 }) {
   const author = await generateStructured({
@@ -28,17 +29,18 @@ export async function writeDailyBatch(input: {
   const candidates = author.data.questions.slice(0,input.count).filter(q=>!input.level || q.difficulty===examLevels[input.level].difficulty).filter(q=>input.kind === "NUMERICAL"
     ? q.options.length===0 && q.choices.length===0 && !!q.numeric && Number.isFinite(Number(q.numeric))
     : q.numeric === null && q.options.length === 4 && new Set(q.options.map(s=>s.toLowerCase())).size===4 && q.choices.length===1);
+  const reviewScope = input.syllabus + (input.format ? "\nOfficial paper constraints: "+JSON.stringify(input.format) : "");
   const plain = candidates.filter(q=>!q.diagram), figure = candidates.find(q=>q.diagram);
   const approved: VerifiedDraft[] = [];
   const solve = (q:Draft) => ({...q,numeric:q.numeric ?? undefined,type:input.kind});
   if (plain.length) {
-    const reviewed = await reviewQuestions(author,plain,solve,input.syllabus+(input.level ? "\nAlso reject questions outside this learner level: "+examLevels[input.level].instruction : ""),input.examId);
+    const reviewed = await reviewQuestions(author,plain,solve,reviewScope+(input.level ? "\nAlso reject questions outside this learner level: "+examLevels[input.level].instruction : ""),input.examId);
     if (reviewed.ok) approved.push(...reviewed.data);
     else if (reviewed.code !== "INVALID_RESPONSE") throw new Error("Answer reviewer: " + reviewed.code);
   }
   if (figure?.diagram) {
     const image = await drawExamFigure(figure.diagram.spec,input.examId);
-    const reviewed = await reviewQuestions(author,[figure],solve,input.syllabus+(input.level ? "\nAlso check learner level: "+examLevels[input.level].instruction : "")+"\nCheck this image against: "+figure.diagram.alt,input.examId,null,image);
+    const reviewed = await reviewQuestions(author,[figure],solve,reviewScope+(input.level ? "\nAlso check learner level: "+examLevels[input.level].instruction : "")+"\nCheck this image against: "+figure.diagram.alt,input.examId,null,image);
     if (reviewed.ok && reviewed.data[0]) approved.push({...reviewed.data[0],image});
   }
   if (!approved.length) throw new Error("No questions passed independent answer review");

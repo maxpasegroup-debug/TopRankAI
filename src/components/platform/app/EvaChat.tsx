@@ -16,6 +16,7 @@ export function EvaChat({
 }) {
   const [turns, setTurns] = useState(initial),
     [input, setInput] = useState(""),
+    [pendingQuestion, setPendingQuestion] = useState(""),
     [error, setError] = useState(""),
     [sending, start] = useTransition();
   const request = useRef<{ question: string; id: string } | null>(null),
@@ -33,11 +34,13 @@ export function EvaChat({
     busy.current = true;
     setError("");
     if (!new URLSearchParams(location.search).has("chat")) window.history.replaceState(null, "", "/app/eva?chat=" + encodeURIComponent(threadId));
-    setInput(q);
+    setPendingQuestion(q);
+    setInput("");
     start(async () => {
       try {
         const result = await askEva({ examId, threadId: threadId === "history" ? null : threadId, requestId: id, question: q });
         if (!result.reply) {
+          setInput(q);
           setError(result.error || "Try again.");
           return;
         }
@@ -47,12 +50,13 @@ export function EvaChat({
             : [...t, { id: "eva/" + id, prompt: q, reply: result.reply }],
         );
         request.current = null;
-        setInput("");
       } catch {
+        setInput(q);
         setError(
           "The connection was interrupted. Retry to recover this reply.",
         );
       } finally {
+        setPendingQuestion("");
         busy.current = false;
       }
     });
@@ -65,7 +69,7 @@ export function EvaChat({
         aria-label="Conversation with EVA"
         ref={log}
       >
-        {!turns.length && (
+        {!turns.length && !pendingQuestion && (
           <div className="eva-chat-welcome">
             <EVA compact state="listening" />
             <p>{noteTopic ? "What would you like to clarify about " + noteTopic + "?" : "What would you like to know about your preparation?"}</p>
@@ -80,7 +84,7 @@ export function EvaChat({
             </div>
           </div>
         ))}
-        {sending && <p className="chat-question">{input}</p>}
+        {pendingQuestion && <p className="chat-question">{pendingQuestion}</p>}
         {sending && (
           <div className="eva-chat-welcome">
             <EVA compact state="thinking" />

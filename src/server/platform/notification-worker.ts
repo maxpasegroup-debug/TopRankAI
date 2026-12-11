@@ -18,9 +18,13 @@ async function prepareDuePapers() {
       const slots = await getPaperSchedule(userId, target, day);
       const due = slots.find(slot => slot.available && slot.status === "SCHEDULED");
       if (!due) continue;
-      const existing = await prisma.dailyExam.findFirst({ where: { userId, examId: target.examId, scheduledDate: day, slot: due.slot } });
       try {
-        const paper = existing ?? await ensureDailyExam(userId, target, due.slot);
+        if (due.hasPaper) {
+          const paper=await prisma.dailyExam.findFirst({where:{userId,examId:target.examId,scheduledDate:day,slot:due.slot}});
+          if (paper) await recordPaperReady(paper);
+          continue;
+        }
+        const paper = await ensureDailyExam(userId, target, due.slot);
         await recordPaperReady(paper);
       } catch { /* Retry the next tick if the reviewed paper is still being prepared. */ }
     }

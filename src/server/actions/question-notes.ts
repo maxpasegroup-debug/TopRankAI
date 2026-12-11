@@ -46,9 +46,10 @@ export async function writeQuestionNote(input: z.infer<typeof request>) {
     if (previous && (current?.id !== previous.id || current.version !== previous.version))
       return { error: "This note changed while EVA was writing. Open the latest version." };
     const { evidence: _evidence, ...details } = q;
+    const topic = generated.data.title || q.topic;
     const saved = current
-      ? await tx.learnerExamNote.update({ where: { id: current.id }, data: { content, version: { increment: 1 } } })
-      : await tx.learnerExamNote.create({ data: { id: randomUUID(), userId: user.id, source, questionId, ...details, content } });
+      ? await tx.learnerExamNote.update({ where: { id: current.id }, data: { content, topic, version: { increment: 1 } } })
+      : await tx.learnerExamNote.create({ data: { id: randomUUID(), userId: user.id, source, questionId, ...details, topic, content } });
     await chargeActivity(tx, user.id, "note/" + saved.id + "/" + saved.version, activityPrices.note);
     return { id: saved.id };
   });

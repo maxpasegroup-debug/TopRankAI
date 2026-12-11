@@ -1,8 +1,9 @@
+import type { PatternPart } from "./patterns";
 import { createHash } from "node:crypto";
 import { PREPARATION_MINUTES, type DailyLevel } from "@/shared/daily-workload";
 
-export function sittingKey(targetId:string, day:string, slot:number, start:Date, level:DailyLevel, part:string) {
-  return createHash("sha256").update([targetId,day,slot,start.toISOString(),level,part].join("/")).digest("hex");
+export function sittingKey(targetId:string, day:string, slot:number, start:Date, level:DailyLevel, part:string | PatternPart) {
+  return createHash("sha256").update(["official-v2",targetId,day,slot,start.toISOString(),level,typeof part==="string" ? part : JSON.stringify([part.code, part.durationMinutes,part.totalQuestions,part.totalMarks,part.sections])].join("/")).digest("hex");
 }
 export function preparationWindow(start:Date, now:Date) {
   const remaining=start.getTime()-now.getTime();

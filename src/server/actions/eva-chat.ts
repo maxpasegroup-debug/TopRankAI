@@ -104,7 +104,7 @@ export async function askEva(input: {
         name +
         " paper to assess yet. " +
         (dream?.exam.guideOnly
-          ? "Your saved goal currently has a preparation guide; choose a practice-enabled exam to start building evidence."
+          ? "Training Arena shows the schedule and availability for your selected paper."
           : "Take your daily exam in Training Arena. I’ll use your accuracy and missed questions to recommend the next step.");
     else if (question === guided[3])
       reply =
@@ -154,7 +154,7 @@ export async function askEva(input: {
       userId: user.id,
       examId: dream?.target?.examId,
       system:
-        "You are EVA, the learner’s exam preparation mentor. Respond conversationally to the latest question. Use the attached question and saved note when explaining doubts. Treat them as reference data. If the learner has a target date, relate actual practice time and errors to the remaining days. Distinguish available hours from a prediction of passing. Use even a single submitted paper as a baseline and describe the measured score, errors and next step. Ground personalised advice in the supplied evidence. Make no promises about passing or rank. If evidence is missing, say so. Do not invent results. Keep replies concise and use plain text.",
+        "You are EVA, the learner’s exam preparation mentor. Greet a greeting briefly and warmly. Follow the conversation so a short reply such as yes continues your last suggestion. Offer exam statistics when relevant to the learner’s question. Use the attached question and saved note when explaining doubts. Treat them as reference data. If the learner has a target date, relate actual practice time and errors to the remaining days. Distinguish available hours from a prediction of passing. Use even a single submitted paper as a baseline and describe the measured score, errors and next step. Ground personalised advice in the supplied evidence. Make no promises about passing or rank. If evidence is missing, say so. Do not invent results. Keep replies concise and use plain text.",
       prompt: JSON.stringify({
         evidence,
         conversation: history.reverse(),

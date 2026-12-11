@@ -1,4 +1,6 @@
 "use client";
+import { earliestExamDate, targetDateHint } from "@/shared/exam-target-date";
+
 import { useState, useTransition } from "react";
 import { saveDream } from "@/server/actions/studio-dreams";
 import {
@@ -51,7 +53,8 @@ export function DreamEditor({
 }) {
   const [name, setName] = useState(title),
     [difficulty, setDifficulty] = useState(level),
-    [target, setTarget] = useState(date);
+    [target, setTarget] = useState(() => date >= earliestExamDate() ? date : "");
+  const needsReplacement = !!date && date < earliestExamDate();
   const [papers, setPapers] = useState(count),
     [start, setStart] = useState(
       [Math.floor(startMinutes / 60), startMinutes % 60]
@@ -98,6 +101,7 @@ export function DreamEditor({
       issue =
         "Allow enough daily time for your practice session and review.";
     if (current === "Dream details" && papers > 1 && !validPaperGap(gap)) issue = "Enter a gap between 5 and 1440 minutes.";
+    if ((needsReplacement && !target) || (target && target < earliestExamDate())) issue = targetDateHint;
     setError(issue);
     if (issue) return;
     if (!last) {
@@ -178,9 +182,13 @@ export function DreamEditor({
                 Target date
                 <input
                   type="date"
+                  required={needsReplacement}
+                  min={earliestExamDate()}
+                  aria-describedby="dream-target-help"
                   value={target}
                   onChange={(e) => setTarget(e.target.value)}
                 />
+                <small id="dream-target-help">{targetDateHint}</small>
               </label>
             </div>
             <div className="studio-pair">

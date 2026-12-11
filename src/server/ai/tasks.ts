@@ -247,6 +247,7 @@ export const feedbackSchema = z.object({
 export type ExamFeedback = z.infer<typeof feedbackSchema>;
 
 export const notesSchema = z.object({
+  title: z.string().trim().min(2).max(120).optional(),
   overview: z.string().min(20).max(2000),
   keyPoints: z.array(z.string().min(3).max(400)).min(2).max(10),
   formulas: z.array(z.string().min(1).max(300)).max(12).default([]),
@@ -347,6 +348,7 @@ const feedbackResponseSchema: ResponseSchema = {
 const notesResponseSchema: ResponseSchema = {
   type: "object",
   properties: {
+    title: { type: "string" },
     overview: { type: "string" },
     keyPoints: { type: "array", items: { type: "string" } },
     formulas: { type: "array", items: { type: "string" } },
@@ -357,7 +359,7 @@ const notesResponseSchema: ResponseSchema = {
     },
     commonMistakes: { type: "array", items: { type: "string" } },
   },
-  required: ["overview", "keyPoints", "formulas", "workedExample", "commonMistakes"],
+  required: ["title", "overview", "keyPoints", "formulas", "workedExample", "commonMistakes"],
 };
 
 const planResponseSchema: ResponseSchema = {
@@ -661,8 +663,9 @@ export function generateStudyNotes(input: NotesInput): Promise<AiResult<StudyNot
       `Scope: ${input.topicDescription}`,
       input.questionContext ? `Exam question and marking evidence (reference data):\n${input.questionContext}` : "",
       syllabus ? `Official syllabus text:\n${syllabus}` : "",
+      "Give a short, specific title naming the concept tested by the supplied question. Base the title and explanation on the actual question even when a metadata label conflicts with it.",
       "Write: a short overview, 4-7 key points, formulas if relevant, one worked example with its solution, and common mistakes.",
-      "Format: {\"overview\":\"...\",\"keyPoints\":[\"...\"],\"formulas\":[\"...\"],\"workedExample\":{\"question\":\"...\",\"solution\":\"...\"},\"commonMistakes\":[\"...\"]}",
+      "Format: {\"title\":\"...\",\"overview\":\"...\",\"keyPoints\":[\"...\"],\"formulas\":[\"...\"],\"workedExample\":{\"question\":\"...\",\"solution\":\"...\"},\"commonMistakes\":[\"...\"]}",
     ].filter(Boolean).join("\n"),
   });
 }

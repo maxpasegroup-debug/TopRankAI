@@ -24,7 +24,7 @@ describe("general ranking papers", () => {
   });
 });
 describe("compact question navigation", () => {
-  it("retains the active and end pages with at most four numbered links", () => {
+  it("retains the active and end pages with at most three numbered links", () => {
     for (let count = 1; count <= 50; count++)
       for (let current = 1; current <= count; current++) {
         const pages = pageWindow(current, count);
@@ -33,7 +33,7 @@ describe("compact question navigation", () => {
         expect(pages.at(-1)).toBe(count);
         expect(
           pages.filter((n) => typeof n === "number").length,
-        ).toBeLessThanOrEqual(4);
+        ).toBeLessThanOrEqual(3);
       }
   });
 });

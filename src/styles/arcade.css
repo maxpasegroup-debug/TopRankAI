@@ -1035,7 +1035,28 @@
 .exam-note-reader > a { justify-self: start; align-self: start; }
 .exam-note-reader h1 { margin-block: .55rem .2rem; }
 .exam-note-reader blockquote { margin: 0; padding: .9rem 1.2rem; border-radius: 16px; background: var(--tp-brand-soft); overflow-wrap: anywhere; }
-.exam-note-card { display: block; text-decoration: none; color: var(--tp-ink); overflow-wrap: anywhere; }
+.studio-panel.exam-note-card {
+  display: grid;
+  align-content: start;
+  gap: .65rem;
+  border: 1px solid color-mix(in srgb, var(--tp-brand) 36%, var(--tp-line));
+  border-radius: 1.3rem;
+  background: linear-gradient(150deg, color-mix(in srgb, var(--tp-brand) 7%, var(--tp-surface)), var(--tp-surface) 68%);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--tp-ink) 12%, transparent);
+  color: var(--tp-ink);
+  overflow-wrap: anywhere;
+  text-decoration: none;
+  transition: box-shadow .2s ease, border-color .2s ease;
+}
+.studio-panel.exam-note-card:is(:hover,:focus-visible) {
+  border-color: var(--tp-brand);
+  box-shadow: 0 9px 25px color-mix(in srgb, var(--tp-brand) 20%, transparent);
+}
+.exam-note-card h2, .exam-note-reader h1 { margin: 0; color: var(--tp-brand); }
+.exam-note-card p { margin: 0; }
+.evolution-standing { border-top: 1px solid #ffffff60; padding-top: .8rem; }
+.evolution-standing strong { color: #ffdf9c; }
+.evolution-standing p { margin: .35rem 0; }
 .exam-note-card small,.exam-note-card p { color: var(--tp-muted); }
 .exam-note-card p { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .exam-note-empty { display: grid; gap: .65rem; justify-items: start; }

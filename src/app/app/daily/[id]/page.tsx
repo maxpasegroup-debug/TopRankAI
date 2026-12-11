@@ -6,7 +6,7 @@ import { Icon } from "@/components/platform/Icon";
 import { DailyPlayer } from "@/components/platform/app/DailyPlayer";
 import { StartExamButton } from "@/components/platform/app/StartExamButton";
 import { requireAuth } from "@/server/auth/session";
-import { getAttemptPaper } from "@/server/platform/daily-exam";
+import { getAttemptPaper, paperMarkingRules } from "@/server/platform/daily-exam";
 import { attemptAnswerSchema } from "@/server/platform/validation";
 import { EvaCompanion } from "@/components/eva/eva-companion";
 import { formatDate, toNumber } from "@/server/platform/utils";
@@ -42,7 +42,7 @@ export default async function DailyExamPlayerPage({ params }: { params: Promise<
             {meta ? (
               <div className="tp-row tp-gap-8 tp-wrap" style={{ marginTop: 10 }}>
                 <span className={`tp-pill ${meta.mode === "FULL_MOCK" ? "tp-pill-ok" : meta.mode === "CUSTOM_TEST" ? "tp-pill-brand" : "tp-pill-warn"}`}>
-                  {meta.mode === "FULL_MOCK" ? "Full official mock" : meta.mode === "CUSTOM_TEST" ? (meta.trainingLabel ?? "Custom test") : "Practice set"}
+                  {meta.mode === "FULL_MOCK" ? "Full-length mock" : meta.mode === "CUSTOM_TEST" ? (meta.trainingLabel ?? "Custom test") : "Practice set"}
                 </span>
                 <span className="tp-pill">
                   {meta.mode === "FULL_MOCK"
@@ -54,7 +54,7 @@ export default async function DailyExamPlayerPage({ params }: { params: Promise<
               </div>
             ) : null}
           </div>
-          <Link className="tp-btn tp-btn-ghost" href="/app/daily">Back to papers</Link>
+          <Link className="tp-btn tp-btn-ghost" href="/app/training">Back to papers</Link>
         </div>
 
         <div className="tp-dash">
@@ -82,12 +82,15 @@ export default async function DailyExamPlayerPage({ params }: { params: Promise<
             <h3 style={{ fontSize: 17, marginBottom: 12 }}>Before you begin</h3>
             <div className="tp-stack tp-gap-12 tp-small tp-muted">
               <p><strong style={{ color: "var(--tp-ink)" }}>One attempt.</strong> Submitting ends the paper for today.</p>
-              <p><strong style={{ color: "var(--tp-ink)" }}>Negative marking applies.</strong> Check the marking model on your dashboard before you guess.</p>
+              {paperMarkingRules(daily.configSnapshot).map(rule => <p key={rule.marks + "/" + rule.penalty}>
+                <strong>{rule.section || "Marking"}</strong><br />
+                Correct +{rule.marks} · Incorrect {rule.hasPenalty ? "−" + rule.penalty : "0"} · Unanswered 0
+              </p>)}
               <p><strong style={{ color: "var(--tp-ink)" }}>Server timing.</strong> The deadline is stored on the server, so refreshing the page does not reset the clock.</p>
             </div>
             <div className="tp-note tp-mt-16">
               <strong>Scoring.</strong> Marks and accuracy are calculated from the stored answer key on submission.
-              {daily.slot > 0 ? " This follow-up set fits the time reserved between study breaks." : meta?.mode === "PRACTICE_SET" ? " This paper is a practice set because the reviewed bank does not yet cover the full official question count." : meta?.mode === "CUSTOM_TEST" ? " You chose the subjects, difficulty and time for this paper. It does not replace a daily paper." : ""}
+
             </div>
           </aside>
         </div>

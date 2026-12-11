@@ -79,7 +79,7 @@ export default async function DailyExamResultPage({
           {paperMeta ? (
             <div className="tp-row tp-gap-8 tp-wrap" style={{ marginTop: 10 }}>
               <span className={`tp-pill ${paperMeta.mode === "FULL_MOCK" ? "tp-pill-ok" : paperMeta.mode === "CUSTOM_TEST" ? "tp-pill-brand" : "tp-pill-warn"}`}>
-                {paperMeta.mode === "FULL_MOCK" ? "Full official mock" : paperMeta.mode === "CUSTOM_TEST" ? (paperMeta.trainingLabel ?? "Custom test") : "Practice set"}
+                {paperMeta.mode === "FULL_MOCK" ? "Full-length mock" : paperMeta.mode === "CUSTOM_TEST" ? (paperMeta.trainingLabel ?? "Custom test") : "Practice set"}
               </span>
               <span className="tp-pill">
                 {paperMeta.mode === "FULL_MOCK"

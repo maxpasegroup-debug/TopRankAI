@@ -1590,9 +1590,16 @@ body.body-platform {
 .tp-pager {
   display: flex;
   align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
+  gap: clamp(2px, 0.5vw, 6px);
+  flex-wrap: nowrap;
 }
+.tp-palette-pager .tp-pager-link {
+  flex: 1 1 32px;
+  min-width: 0;
+  max-width: 38px;
+  padding-inline: 2px;
+}
+.tp-pager-gap { flex: 0 0 auto; }
 #review {
   scroll-margin-top: 92px;
 }

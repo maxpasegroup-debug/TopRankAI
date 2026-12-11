@@ -1,4 +1,6 @@
 "use server";
+import { earliestExamDate, targetDateHint } from "@/shared/exam-target-date";
+
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -79,6 +81,7 @@ export async function saveDream(_: string, form: FormData) {
     (date && !z.iso.date().safeParse(date).success)
   )
     return "Enter an aspiration, preparation level and a valid target date.";
+  if (date && date < earliestExamDate()) return targetDateHint;
   const targetDate = date ? new Date(date + "T00:00:00Z") : null;
   const editingPlan = form.get("plan") === "yes";
   const schema = z.object({

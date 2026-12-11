@@ -97,7 +97,6 @@ export function SessionRail({
             <p>{s.detail}</p>
             {s.count != null && (
               <small>
-                {s.kind === "daily" && !s.href ? "Up to " : ""}
                 {s.count} {s.count === 1 ? "question" : "questions"} ·{" "}
                 {s.minutes} min
               </small>

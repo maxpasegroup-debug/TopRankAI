@@ -1,4 +1,6 @@
 "use client";
+import { earliestExamDate, targetDateHint } from "@/shared/exam-target-date";
+
 import { StudioSelect } from "../app/StudioSelect";
 
 import Link from "next/link";
@@ -144,7 +146,8 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
       setPhoneCountry(phone.country);
       setAccount({name:draft.name,email:draft.email,phone:phone.number,password:"",confirm:""});
       setProfile(draft.profile);
-      setSelected(draft.selected.filter(item => examById.has(item.examId)));
+      setSelected(draft.selected.filter(item => examById.has(item.examId)).map(item =>
+        item.targetDate && item.targetDate < earliestExamDate() ? {...item, targetDate:undefined} : item));
       setAccepted(draft.accepted);
       setCredential(resumed);
       setVerification(draft.verification && draft.verification.expiresAt > Date.now() ? draft.verification : null);
@@ -208,7 +211,7 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
     if (step === "state" && !profile.state) return "Choose your state or union territory.";
     if (step === "district" && !profile.district) return "Choose your district.";
     if (step === "exams" && !selected.length) return "Choose at least one exam.";
-    if (step === "plan" && selected.some(e => !e.targetDate || e.targetDate < new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"}))) return "Choose an upcoming target date for each exam.";
+    if (step === "plan" && selected.some(e => !e.targetDate || e.targetDate < earliestExamDate())) return targetDateHint;
     if (step === "exams" || step === "plan") {
       for (const choice of selected) {
         const exam = examById.get(choice.examId);
@@ -657,10 +660,10 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
                   <div className="mt-2 flex flex-wrap items-center gap-3">
                     <div className="w-full"><PaperChoices exam={exam} codes={selectedPapers(exam.code, exam.parts, item).map(paper => paper.code)}
                       onChange={codes => selectPapers(exam.id, codes)}/></div>
-                    <label className="exam-target-year">Target exam date<input type="date" required min={new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"})} max={`${currentYear+8}-12-31`} value={item.targetDate || ""} onChange={event => {
+                    <label className="exam-target-year">Target exam date<input type="date" required min={earliestExamDate()} max={`${currentYear+8}-12-31`} value={item.targetDate || ""} onChange={event => {
                       const date = event.target.value;
                       setSelected(current => current.map(entry => entry.examId === item.examId ? {...entry, targetDate:date, targetYear:date ? Number(date.slice(0,4)) : entry.targetYear} : entry));
-                    }} /></label>
+                    }} /><small>{targetDateHint}</small></label>
                   </div>
                 </div>
               );

@@ -20,7 +20,7 @@ import { sittingKey } from "./scheduled-sitting";
 import { getPaperSchedule, checkPaperSlot } from "./paper-schedule";
 import { getCandidateExams, type CandidateExam } from "./candidate";
 import { notify } from "./notifications";
-import { findExamPart, readExamPattern, type PatternPart, type PatternSection } from "./patterns";
+import { findExamPart, readExamPattern, matchesOfficialPaper, supportsFullPaper, type PatternPart, type PatternSection } from "./patterns";
 import { addDays, formatDate, formatDateTime, localDateKey, percent, todayDate, toNumber } from "./utils";
 
 const answerSchema = z.array(z.object({
@@ -49,6 +49,7 @@ type PoolItem = {
   questionId: string;
   subjectCode: string | null;
   type?: string;
+  category?: string | null;
   fresh?: boolean;
   marks: number;
   negativeMarks: number;
@@ -234,43 +235,19 @@ function readPaperQuestions(snapshot: unknown): PaperPlanQuestion[] {
   });
 }
 
-/**
- * Drawing/design sections are evaluated by human examiners and cannot be
- * scored from a stored answer key. They stay in the official pattern for
- * display, but an objective mock excludes them instead of quietly filling a
- * sketching slot with an MCQ.
- */
-function isSubjectiveSection(section: PatternSection) {
-  if (/subjective|drawing|sketch/i.test(section.note ?? "")) return true;
-  return section.marksPerQuestion === 0 && section.questionCount <= 1 && !section.mcqCount && !section.numericalCount;
-}
-
-function objectiveSections(part: PatternPart | null) {
-  return (part?.sections ?? []).filter((section) => !isSubjectiveSection(section));
-}
-
-function objectiveTotal(part: PatternPart | null, fallback: number) {
-  if (!part) return fallback;
-  const total = objectiveSections(part).reduce((sum, section) => sum + section.questionCount, 0);
-  return total > 0 ? total : Math.max(1, part.totalQuestions);
-}
-
-function objectiveMarks(part: PatternPart | null, fallback: number) {
-  if (!part) return fallback;
-  const total = objectiveSections(part).reduce(
-    (sum, section) => sum + (section.totalMarks ?? section.questionCount * section.marksPerQuestion),
-    0,
-  );
-  return total > 0 ? total : fallback;
-}
-
-/**
- * Practice papers stay substantial even when the reviewed bank cannot cover the
- * official count: half of the real paper (and never fewer than the configured
- * daily size), capped by what the bank actually holds.
- */
-function practiceSize(officialTotal: number, dailyTestQuestions: number) {
-  return Math.max(1, Math.min(officialTotal, Math.max(dailyTestQuestions, Math.ceil(officialTotal * 0.5))));
+export function paperMarkingRules(snapshot: unknown) {
+  const rules = new Map<string, {sections:Set<string>; marks:number; penalty:number}>();
+  for (const q of readPaperQuestions(snapshot)) {
+    const key = q.marks + "/" + q.negativeMarks;
+    const group = rules.get(key) ?? {sections:new Set<string>(), marks:q.marks, penalty:q.negativeMarks};
+    if (q.section) group.sections.add(q.section);
+    rules.set(key, group);
+  }
+  return Array.from(rules.values(), g => ({
+    section:Array.from(g.sections).join(", "), marks:g.marks,
+    penalty:Math.abs(g.penalty - g.marks / 3) < .00001 ? "⅓ of the question’s marks" : String(Number(g.penalty.toFixed(3))),
+    hasPenalty:g.penalty>0,
+  }));
 }
 
 /**
@@ -282,37 +259,21 @@ function contentFingerprint(value: string) {
   return value.trim().toLowerCase().replace(/\s+/g, " ").replace(/[^\p{L}\p{N} ]+/gu, "");
 }
 
-/**
- * Picks questions section by section. Section quotas are honoured while the
- * reviewed bank has matching subject questions; any shortfall is filled from
- * the remaining pool so the paper still reaches its target length. The returned
- * coverage is stored with the paper so the UI can state exactly how faithful
- * the paper is to the official blueprint. Subjective sections are reported but
- * never filled with objective questions.
- */
-function selectPaperQuestions(pool: PoolItem[], part: PatternPart | null, target: number) {
+function selectPaperQuestions(pool: PoolItem[], part: PatternPart, recent: Set<string>, repeatLimit: number) {
   const used = new Set<string>();
   const usedContent = new Set<string>();
   const picks: PaperPlanQuestion[] = [];
   const coverage: PaperMeta["sectionCoverage"] = [];
-  const sections = objectiveSections(part);
-  const officialTotal = part ? objectiveTotal(part, target) : target;
-  const scale = Math.min(1, target / officialTotal);
-
+  let repeats = 0;
   const isNew = (item: PoolItem) => {
     if (used.has(item.questionId)) return false;
     const fingerprint = contentFingerprint(item.text);
     return fingerprint.length > 0 && !usedContent.has(fingerprint);
   };
   const take = (item: PoolItem, sectionName: string | null, section?: PatternSection) => {
-    const marks = section
-      ? section.marksPerQuestion > 0
-        ? section.marksPerQuestion
-        : section.totalMarks && section.questionCount > 0
-          ? section.totalMarks / section.questionCount
-          : item.marks
-      : item.marks;
-    const negativeMarks = section ? section.negativeMarks : item.negativeMarks;
+    const marks = section?.marksPerQuestion ?? item.marks;
+    const negativeMarks = section?.negativeMarks ?? item.negativeMarks;
+    if (recent.has(item.questionId)) repeats++;
     used.add(item.questionId);
     usedContent.add(contentFingerprint(item.text));
     picks.push({
@@ -323,39 +284,22 @@ function selectPaperQuestions(pool: PoolItem[], part: PatternPart | null, target
     });
   };
 
-  if (sections.length) {
-    for (const section of sections) {
-      if (picks.length >= target) break;
-      const sectionTarget = scale >= 1 ? section.questionCount : Math.max(1, Math.round(section.questionCount * scale));
-      const desired = Math.max(0, Math.min(sectionTarget, section.questionCount, target - picks.length));
-      let taken = 0;
-      const numeric = Math.min(desired, Math.round((section.numericalCount ?? 0)*scale));
-      for (const [kind, quota] of [["NUMERICAL",numeric],["CHOICE",desired-numeric]] as const) {
-        let count=0;
-        for (const item of pool) {
-          if (count>=quota) break;
-          if (!isNew(item) || (section.subjectCode && item.subjectCode!==section.subjectCode)) continue;
-          if ((item.type==="NUMERICAL") !== (kind==="NUMERICAL")) continue;
-          take(item,section.name,section); count++; taken++;
-        }
+  for (const section of part.sections) {
+    let taken = 0;
+    for (const [kind, quota] of [["NUMERICAL", section.numericalCount ?? 0], ["SINGLE_CHOICE", section.mcqCount ?? 0]] as const) {
+      let count = 0;
+      for (const item of pool) {
+        if (count >= quota) break;
+        if (!isNew(item) || item.subjectCode !== section.subjectCode || item.type !== kind) continue;
+        if (part.sections.some(other => other !== section && other.subjectCode === section.subjectCode) && item.category !== section.name) continue;
+        if (recent.has(item.questionId) && repeats >= repeatLimit) continue;
+        take(item, section.name, section);
+        count++;
+        taken++;
       }
-      coverage.push({ name: section.name, required: section.questionCount, selected: taken });
     }
+    coverage.push({name:section.name, required:section.questionCount, selected:taken});
   }
-
-  for (const item of pool) {
-    if (picks.length >= target) break;
-    if (!isNew(item)) continue;
-    take(item, null);
-  }
-
-  if (part) {
-    for (const section of part.sections) {
-      if (!isSubjectiveSection(section)) continue;
-      coverage.push({ name: `${section.name} (subjective — not auto-scored)`, required: 0, selected: 0 });
-    }
-  }
-
   return { picks, coverage };
 }
 
@@ -368,20 +312,19 @@ async function buildDailyPaper(input: {
   slot: number;
 }) {
   const { userId, exam, part, pool, today } = input;
-  const officialTotal = part ? objectiveTotal(part, exam.totalQuestions) : Math.max(1, exam.totalQuestions);
-  const officialDuration = Math.max(10, part?.durationMinutes ?? exam.durationMinutes);
-  const officialMarksTotal = part ? objectiveMarks(part, part.totalMarks) : exam.totalQuestions * exam.positiveMarks;
-  const isFullMock = pool.length >= officialTotal;
-  const practiceTarget = practiceSize(officialTotal, exam.dailyTestQuestions);
-  const target = isFullMock ? officialTotal : Math.min(pool.length, practiceTarget);
-
+  if (!supportsFullPaper(part, exam.code)) throw new Error("The official format and marking rules for this paper are awaiting verification.");
+  const officialTotal = part.totalQuestions;
+  const officialDuration = part.durationMinutes;
+  const officialMarksTotal = part.totalMarks;
+  const cutoff = addDays(today, -7);
   const recentPapers = await prisma.dailyExam.findMany({
-    where: { userId, examId: exam.examId, scheduledDate: { gte: addDays(today, -10) } },
-    select: { questionIds: true },
+    where: { userId, examId: exam.examId, scheduledDate: { gte: addDays(today, -14), lte: today } },
+    select: { questionIds: true, scheduledDate: true },
   });
-  const recent = new Set(recentPapers.flatMap((paper) => paper.questionIds));
+  const blocked = new Set(recentPapers.filter(p => p.scheduledDate >= cutoff).flatMap(p => p.questionIds));
+  const recent = new Set(recentPapers.flatMap(p => p.questionIds));
   const seed = hashValue(`${today.toISOString().slice(0, 10)}:${userId}:${exam.code}:${part?.code ?? "default"}:${input.slot}`);
-  const ordered = [...pool].sort((left, right) => {
+  const ordered = pool.filter(q => !blocked.has(q.questionId)).sort((left, right) => {
     const leftSeen = recent.has(left.questionId) ? 1 : 0;
     const rightSeen = recent.has(right.questionId) ? 1 : 0;
     if (leftSeen !== rightSeen) return leftSeen - rightSeen;
@@ -389,23 +332,12 @@ async function buildDailyPaper(input: {
     return hashValue(`${seed}:${left.questionId}`) - hashValue(`${seed}:${right.questionId}`) || left.questionId.localeCompare(right.questionId);
   });
 
-  const initial = selectPaperQuestions(ordered, part, target);
-  const coverageComplete = initial.picks.length === officialTotal && initial.coverage.every((section) => section.selected >= section.required);
-  let picks = initial.picks;
-  let coverage = initial.coverage;
-  if (isFullMock && !coverageComplete) {
-    // The bank can be large enough overall but empty in one official section.
-    // Falling back to a practice set keeps the label honest and records which
-    // section is short instead of calling a skewed paper a full mock.
-    const practiceTarget = Math.min(pool.length, practiceSize(officialTotal, exam.dailyTestQuestions));
-    const retry = selectPaperQuestions(ordered, part, practiceTarget);
-    picks = retry.picks;
-    coverage = retry.coverage;
+  const { picks, coverage } = selectPaperQuestions(ordered, part, recent, Math.floor(officialTotal / 5));
+  if (picks.length !== officialTotal || coverage.some(s => s.selected !== s.required)) {
+    throw new Error("Your full paper is still being prepared. Every official section must be complete before it can open.");
   }
-  const mode: PaperMode = part?.code!=="DAILY_PRACTICE" && isFullMock && coverageComplete ? "FULL_MOCK" : "PRACTICE_SET";
-  const durationMinutes = mode === "FULL_MOCK"
-    ? officialDuration
-    : Math.max(10, Math.min(90, Math.round((officialDuration * picks.length) / officialTotal)));
+  const mode = "FULL_MOCK" as const;
+  const durationMinutes = officialDuration;
   const marksTotal = picks.reduce((sum, item) => sum + item.marks, 0);
   const penaltyTotal = picks.reduce((sum, item) => sum + item.negativeMarks, 0);
 
@@ -537,19 +469,23 @@ export async function ensureDailyExam(userId: string, exam: CandidateExam, slot 
   if (existing) {
     const attemptStatus = existing.attempt?.status;
     // Preserve the sitting and its notification link once it contains questions.
-    const stale = !attemptStatus && !existing.questionIds.length;
+    const stale = !attemptStatus && !matchesOfficialPaper(existing, part, exam.code);
     if (!stale) {
       await ensureGoals(userId, exam, existing.questionIds.length || exam.dailyTestQuestions, revisionDue);
       return existing;
     }
-    await prisma.dailyExam.delete({ where: { id: existing.id } });
+    await prisma.$transaction(async tx => {
+      await lockAccount(tx, userId);
+      await tx.dailyExam.deleteMany({where:{id:existing.id,userId,attempt:null}});
+      await tx.notification.deleteMany({where:{id:"paper-ready-"+existing.id,userId}});
+    });
   }
 
   let runKey:string|undefined;
   if(paid) {
     const schedule=await getPaperSchedule(userId,exam,today), sitting=schedule[slot];
     if(!sitting || !part) throw new Error("Choose a daily schedule for this exam in Training Arena.");
-    runKey=sittingKey(exam.targetId,localDateKey(today),slot,sitting.startsAt,exam.level,part.code);
+    runKey=sittingKey(exam.targetId,localDateKey(today),slot,sitting.startsAt,exam.level,part);
     const jobs=await prisma.paperPreparation.findMany({where:{sittingKey:runKey},select:{state:true,written:true,quantity:true}});
     if(!jobs.length || jobs.some(j=>j.state!=="ready" || j.written!==j.quantity)) throw new Error("Your scheduled paper will open after EVA finishes generating it and Claude verifies every answer.");
   }
@@ -563,6 +499,7 @@ export async function ensureDailyExam(userId: string, exam: CandidateExam, slot 
     orderBy: { questionId: "asc" },
     select: {
       questionId: true,
+      category: true,
       marks: true,
       negativeMarks: true,
       question: { select: { text: true, tags:true, type:true, subject: { select: { code: true } } } },
@@ -580,6 +517,7 @@ export async function ensureDailyExam(userId: string, exam: CandidateExam, slot 
     pool: pool.map((item) => ({
       questionId: item.questionId,
       subjectCode: item.question.subject.code,
+      category: item.category,
       type:item.question.type,
       fresh:item.question.tags.includes("day:"+today.toISOString().slice(0,10)) && item.question.tags.includes("sitting:"+(part?.code ?? "")+"/"+slot),
       marks: toNumber(item.marks),
@@ -629,6 +567,7 @@ export async function ensureDailyExam(userId: string, exam: CandidateExam, slot 
         status: "SCHEDULED",
         questionIds: plan.picks.map((item) => item.questionId),
         configSnapshot: {
+          formatVersion: 2,
           ...plan.meta,
           level: exam.level,
           durationMinutes: plan.durationMinutes,
@@ -680,6 +619,8 @@ export async function startDailyExam(userId: string, dailyExamId: string) {
 
   const exam = (await getCandidateExams(userId)).find((entry) => entry.examId === dailyExam.examId);
   if (!exam) throw new Error("This exam is outside your active plan.");
+  if (!isCustomPaper(dailyExam.configSnapshot) && !matchesOfficialPaper(dailyExam, partForSlot(exam,dailyExam.scheduledDate,dailyExam.slot),exam.code))
+    throw new Error("This paper has been replaced. Open Training Arena for your complete scheduled paper.");
   if (await hasPro(userId) && !isCustomPaper(dailyExam.configSnapshot)) {
     await checkPaperSlot(userId, exam, dailyExam.slot, dailyExam.scheduledDate);
   }
@@ -846,7 +787,7 @@ export async function submitDailyExam(userId: string, attemptId: string, rawAnsw
 
   const answered = correctCount + incorrectCount;
   const accuracy = answered ? Math.round((correctCount / answered) * 10000) / 100 : 0;
-  const scorePercent = totalMarks ? Math.round((Math.max(0, obtainedMarks) / totalMarks) * 10000) / 100 : 0;
+  const scorePercent = totalMarks ? Math.round((obtainedMarks / totalMarks) * 10000) / 100 : 0;
   const timeTakenSeconds = Math.max(0, Math.min(
     Math.floor((Date.now() - attempt.startedAt.getTime()) / 1000),
     attempt.dailyExam.durationMinutes * 60,
