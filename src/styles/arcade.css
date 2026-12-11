@@ -116,11 +116,10 @@
   font-size: 0.85rem;
 }
 .arcade-open {
-  align-self: flex-start;
+  align-self: center;
+  margin: auto auto 14px;
   font-weight: 750;
   font-size: 0.83rem;
-  margin: auto 16px 15px;
-  padding-top: 12px;
 }
 .game-room .game-play,
 .game-room .game-ticket,
@@ -219,7 +218,7 @@
   box-shadow:inset 0 1px 0 var(--glass-shine),0 2px 10px color-mix(in srgb,var(--game,var(--tp-brand)) 14%,transparent);
   font-weight:700;line-height:1.25;text-decoration:none;
 }
-.arcade-card .arcade-open{margin:10px 14px 14px;margin-top:auto}.arcade-card .arcade-caption{margin-bottom:12px}
+.arcade-card .arcade-caption{margin-bottom:12px}
 .arcade-open svg{stroke-width:1.65}
 .arcade-open[data-completed="false"] svg{fill:currentColor}
 .tp-student-workspace .world-mentor .world-link,.tp-student-workspace .arcade-audio .workspace-cta{color:#501329;background:#fff2e8;border-color:#f6cfb8}
@@ -520,9 +519,6 @@
   .arcade-art i {
     width: 25px;
     height: 27px;
-  }
-  .arcade-open {
-    margin-left: 10px;
   }
   .arcade-art {
     min-height: 94px;
