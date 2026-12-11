@@ -85,7 +85,7 @@ export function EvaTrainingSetup({ saved, alternatives, currentCode, initialInte
           <label>Preparation level<select value={exam.level} onChange={e => update({ level: e.target.value as SetupExam["level"] })}>{levels.map(l => <option value={l} key={l}>{l[0] + l.slice(1).toLowerCase()}</option>)}</select></label>
           {!exam.guideOnly && <><label>Papers every day<select value={exam.papers} onChange={e => update({ papers: Number(e.target.value) })}>{Array.from({ length: cap }, (_, i) => <option key={i} value={i+1}>{i+1}</option>)}</select></label>
           <label>Daily revision time (minutes)<small>Review mistakes outside timed papers.</small><input type="number" min={15} max={1440} step={1} value={exam.minutes || ""} required onChange={e => update({ minutes: Number(e.target.value) })} /></label>
-          <label>First paper · IST<input type="time" required value={Number.isFinite(exam.start) ? formatTime(exam.start) : ""} onChange={e => { const [h, m] = e.target.value.split(":").map(Number); update({ start: h * 60 + m }); }} /></label></>}
+          <label>Daily exam start time (IST)<input type="time" required value={Number.isFinite(exam.start) ? formatTime(exam.start) : ""} onChange={e => { const [h, m] = e.target.value.split(":").map(Number); update({ start: h * 60 + m }); }} /></label></>}
         </div>{exam.guideOnly && <p>This goal has a study guide. Choose a practice exam above for your daily papers.</p>}</fieldset>}
         {!practice.length && !alternatives.length && <p>No daily practice exams are available yet. <a href="mailto:hello@toprankai.online">Contact TopRank support</a>.</p>}
       </>}

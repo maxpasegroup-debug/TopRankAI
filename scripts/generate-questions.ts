@@ -6,7 +6,7 @@ import { findExamPart, readExamPattern } from "../src/server/platform/patterns";
 import { getOfficialSyllabusExcerpt } from "../src/server/platform/syllabus-sources";
 
 /**
- * Authors full-length papers with Gemini, grounded in the official syllabus
+ * Authors full-length papers with EVA, grounded in the official syllabus
  * documents imported by `npm run syllabus:sync`.
  *
  * The script fills each section of the real exam pattern up to its official
@@ -20,7 +20,7 @@ import { getOfficialSyllabusExcerpt } from "../src/server/platform/syllabus-sour
  * Usage:
  *   npm run generate:questions -- --exam=NEET
  *   npm run generate:questions -- --exam=NEET --target=20 --batch=10
- *   npm run generate:questions -- --exam=JEE_MAIN --part=PAPER_1 --model=gemini-3.5-flash-lite
+ *   npm run generate:questions -- --exam=JEE_MAIN --part=PAPER_1 --model=gpt-6.2-sol
  *   npm run generate:questions -- --exam=NEET --dry-run
  *   npm run generate:questions -- --exam=NEET --review   # leave rows in NEEDS_REVIEW
  *   npm run generate:questions -- --exam=NEET --requests=2  # cap AI calls this run
@@ -48,7 +48,7 @@ if (!examCode || examCode === "true") {
   process.exit(1);
 }
 
-const model = flag("model") ?? process.env.GENERATE_MODEL ?? "gemini-3.5-flash-lite";
+const model = flag("model") ?? process.env.GENERATE_MODEL;
 const batchSize = Math.min(20, Math.max(3, num("batch", 10)));
 const maxRequests = num("requests", 10_000);
 const dryRun = has("dry-run");
@@ -163,7 +163,7 @@ for (const question of bank) {
 }
 
 console.log(`${exam.name} · ${part.name} · official ${officialTotal} questions / ${part.totalMarks} marks`);
-console.log(`Target ${target}; model ${model}; batch ${batchSize}; rows will be ${reviewStatus}.`);
+console.log(`Target ${target}; model ${model ?? "configured OpenAI exam model"}; batch ${batchSize}; rows will be ${reviewStatus}.`);
 console.log(
   `Existing reviewed bank: ${linkedToExam.size} question(s) ${JSON.stringify(Object.fromEntries(existingBySubject))}`,
 );
@@ -275,6 +275,10 @@ for (const row of plan) {
       ].slice(0, 3);
     }
 
+    if (!syllabusText.trim() || !sourceReferences.length) {
+      console.log(`Skipping ${row.section.name}: an official syllabus excerpt is unavailable.`);
+      break;
+    }
     const batchLabel = `${row.section.name} ${inserted + 1}-${inserted + count}`;
     process.stdout.write(`\n[${batchLabel}] requesting ${count} question(s) from ${focus.map((topic) => topic.title).join(", ")} ... `);
     requestsUsed += 1;
@@ -384,8 +388,8 @@ for (const row of plan) {
       const negativeMarks = row.section.negativeMarks;
       const grounded = syllabusText.length > 0;
       const sourceLabel = grounded
-        ? `AI-authored from the official syllabus (${model}, ${new Date().toISOString().slice(0, 10)})`
-        : `AI-authored from the curated topic map; the exam authority publishes no topic list (${model}, ${new Date().toISOString().slice(0, 10)})`;
+        ? `AI-authored from the official syllabus (${result.model}, ${new Date().toISOString().slice(0, 10)})`
+        : `AI-authored from the curated topic map; the exam authority publishes no topic list (${result.model}, ${new Date().toISOString().slice(0, 10)})`;
       const explanation = draft.explanation.trim().slice(0, 1_400);
 
       const created = await prisma.question

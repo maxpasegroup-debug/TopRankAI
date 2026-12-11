@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { IntroTraining } from "@/components/platform/app/IntroTraining";
+import { SubscriptionPanel } from "@/components/platform/app/SubscriptionPanel";
 import { requireAuth } from "@/server/auth/session";
 import { getProSubscription } from "@/server/platform/pro";
 import { getDreamBook } from "@/server/platform/studio-dreams";
@@ -14,33 +14,7 @@ export default async function Page({
 }) {
   const user = await requireAuth();
   const [book, subscription, {view, source}] = await Promise.all([getDreamBook(user.id), getProSubscription(user.id), searchParams]);
-  if (!subscription)
-    return (
-      <div className="studio-stack">
-        <StudioHero
-          title="Training"
-          accent="arena"
-          art="training-view"
-          description="Your introductory sitting and its result."
-        />
-        <IntroTraining book={book} userId={user.id} />
-        <section className="studio-panel arena-main">
-          <h2>Follow-up training</h2>
-          <p>Standard and Pro include both sessions for your selected exam.</p>
-          <div className="world-session-line">
-            <b>Weakness Training</b>
-            <span>Retry only the questions you answered incorrectly</span>
-          </div>
-          <div className="world-session-line">
-            <b>Revision Exam</b>
-            <span>Repeat the full paper in a new question order</span>
-          </div>
-          <Link className="studio-action" href="/app/subscriptions">
-            Explore plans
-          </Link>
-        </section>
-      </div>
-    );
+  if (!subscription) return <SubscriptionPanel name="Training Arena" />;
   const history = view === "history",
     target = book.active?.target;
   const attempts =

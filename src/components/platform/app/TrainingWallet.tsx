@@ -243,8 +243,9 @@ export function TrainingWallet({
           return (
             <article
               key={code}
+              data-plan={code}
               className={
-                "wallet-plan " + (code === "PRO_MONTHLY" ? "wallet-pro" : "")
+                "wallet-plan plan-offer " + (code === "PRO_MONTHLY" ? "wallet-pro" : "")
               }
             >
               <Icon

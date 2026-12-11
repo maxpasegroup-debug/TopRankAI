@@ -101,7 +101,6 @@ export async function MyWorldDashboard({
   const accuracy = readiness?.answered
     ? Math.round(readiness.accuracy) + "%"
     : "—";
-  const destination = (path: string) => (paid ? path : "/app?plans=required");
   const weakness = sessions.find(
     (s) => s.kind === "weakness" && s.status === "Ready",
   );
@@ -298,7 +297,7 @@ export async function MyWorldDashboard({
           <CardTitle icon="spark">EVA Insight</CardTitle>
           <EVA compact state="encouraging" />
           <p>{insight}</p>
-          <Link className="world-link" href={destination("/app/eva")}>
+          <Link className="world-link" href="/app/eva">
             Ask EVA <Icon name="arrow-right" size={15} />
           </Link>
         </aside>
@@ -325,7 +324,7 @@ export async function MyWorldDashboard({
               </p>
             </div>
           </div>
-          <Link className="world-link" href={destination("/app/brain")}>
+          <Link className="world-link" href="/app/brain">
             {current?.finishedAt
               ? "Review challenge"
               : current?.startedAt
@@ -351,7 +350,7 @@ export async function MyWorldDashboard({
               </p>
             </div>
           </div>
-          <Link className="world-link" href={destination("/app/rank")}>
+          <Link className="world-link" href="/app/rank">
             Open My Rank <Icon name="arrow-right" size={15} />
           </Link>
         </section>
@@ -377,7 +376,7 @@ export async function MyWorldDashboard({
               </p>
             </div>
           </div>
-          <Link className="world-link" href={destination("/app/evolution")}>
+          <Link className="world-link" href="/app/evolution">
             View My Evolution <Icon name="arrow-right" size={15} />
           </Link>
         </section>

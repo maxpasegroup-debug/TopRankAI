@@ -25,7 +25,12 @@ export async function finishExamFeedback(attemptId: string, input: FeedbackInput
         logger.warn({ attemptId }, "AI quota check failed; keeping the AI attempt");
       }
     }
-    const result = await generateExamFeedback(input);
+    const [target,previous] = await Promise.all([
+      prisma.candidateExamTarget.findFirst({where:{userId:input.userId,examId:input.examId,active:true},orderBy:{updatedAt:"desc"},select:{targetExamDate:true,dailyMinutes:true}}),
+      prisma.examAttempt.findMany({where:{userId:input.userId,examId:input.examId,status:"SUBMITTED",id:{not:attemptId}},orderBy:{submittedAt:"desc"},take:8,select:{correctCount:true,incorrectCount:true,unansweredCount:true,scorePercent:true}}),
+    ]);
+    const result = await generateExamFeedback({...input,target:target?{date:target.targetExamDate?.toISOString().slice(0,10) ?? null,minutesPerDay:target.dailyMinutes,
+      recentPapers:previous.map(x=>({correct:x.correctCount,missed:x.incorrectCount,unanswered:x.unansweredCount,score:Number(x.scorePercent)}))}:undefined});
     feedback = result.feedback;
     source = result.aiGenerated ? "AI" : "DETERMINISTIC";
   } catch {

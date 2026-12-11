@@ -1,5 +1,4 @@
 "use client";
-import Link from "next/link";
 import { useState } from "react";
 import { chooseDream } from "@/server/actions/studio-dreams";
 import { dreamImage } from "@/shared/studio-plan";
@@ -52,6 +51,10 @@ export function DreamBoard({
                   {d.target?.papersPerDay ?? d.plan?.preferredPapers ??
                     (d.exam.guideOnly ? "Guide only" : "Set a schedule")}
                 </dd>
+                {(d.target || d.plan?.preferredStartMinutes != null) && <>
+                  <dt>Daily start</dt>
+                  <dd>{new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "UTC" }).format((d.target?.dailyStartMinutes ?? d.plan?.preferredStartMinutes ?? 480) * 60000)} IST</dd>
+                </>}
                 {!!(d.date || d.year) && (
                   <>
                     <dt>Target</dt>
@@ -59,14 +62,7 @@ export function DreamBoard({
                   </>
                 )}
               </dl>
-              {d.exam.guideOnly ? (
-                <Link
-                  className="studio-action"
-                  href={"/app/guides/" + d.exam.code}
-                >
-                  Read exam guide
-                </Link>
-              ) : d.plan ? (
+              {d.exam.guideOnly ? null : d.plan ? (
                 <form action={chooseDream}>
                   <input type="hidden" name="code" value={d.code} />
                   <input type="hidden" name="to" value="/app/training" />

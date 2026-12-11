@@ -30,7 +30,9 @@ export async function writeQuestionNote(input: z.infer<typeof request>) {
   const wallet = balance(sub);
   if (wallet.monthly + wallet.extra + earned.available < activityPrices.note)
     return { error: "You need 1 credit to generate notes." };
+  const figure = q.attemptId ? await prisma.questionFigure.findUnique({where:{questionId:parsed.data.questionId},select:{png:true}}) : null;
   const generated = await generateStudyNotes({
+    image:figure ? Buffer.from(figure.png).toString('base64') : undefined,
     userId: user.id, examId: q.attemptId ? q.examId : undefined, examName: q.examName, subjectName: q.topic, topicTitle: q.topic,
     topicDescription: "Explain the concept tested in this question and how to solve it. Use the supplied marking evidence. Address any recorded mistake.",
     questionContext: JSON.stringify({ question: q.stem, ...q.evidence }),

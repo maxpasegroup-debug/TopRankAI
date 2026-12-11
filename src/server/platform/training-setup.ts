@@ -7,7 +7,7 @@ export async function getSetupExams(userId: string) {
   const saved: SetupExam[] = book.dreams.map(dream => ({
     code: dream.code, name: dream.exam.shortName || dream.exam.name, guideOnly: dream.exam.guideOnly,
     level: dream.level, minutes: dream.target?.dailyMinutes ?? dream.plan?.minutes ?? 45,
-    papers: Math.max(1, dream.target?.papersPerDay ?? 1), start: dream.target?.dailyStartMinutes ?? 480,
+    papers: Math.max(1, dream.target?.papersPerDay ?? 1), start: dream.target?.dailyStartMinutes ?? dream.plan?.preferredStartMinutes ?? 480,
   }));
   const alternatives = saved.some(exam => !exam.guideOnly) ? [] : book.options.filter(exam => !exam.guideOnly).map(exam => ({
     code: canonicalExamCode(exam.code), name: exam.shortName || exam.name, guideOnly: false,

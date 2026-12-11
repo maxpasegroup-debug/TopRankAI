@@ -1,3 +1,4 @@
+import { lockedFeature } from "@/components/platform/app/SubscriptionPanel";
 import { monthStart } from "@/server/platform/pro";
 import { WalletActivityDisclosure } from "@/components/platform/app/WalletActivityDisclosure";
 import { isTrainingPlan } from "@/shared/training-wallet";
@@ -30,6 +31,10 @@ export default async function WalletPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const [user, params] = await Promise.all([requireAuth(), searchParams]);
+  if (!params.plan && params.view !== "plans" && !params.checkout && !params.razorpay_payment_link_id && !params.target) {
+    const locked = await lockedFeature("AI Wallet");
+    if (locked) return locked;
+  }
   const [subscription, exams, mandates, rewards] = await Promise.all([
     getSubscription(user.id),
     typeof params.target === "string" ? getCandidateExams(user.id) : [],
@@ -171,7 +176,7 @@ export default async function WalletPage({
         schedule={schedule}
       />
       <p className="wallet-credit-note">
-        An exam costs 5 credits. An EVA reply, game, AI note or study plan costs 1 credit. Monthly credits are spent
+        Exams start at 5 credits. Longer papers with newly generated questions show their price before you start. An EVA reply, game, AI note or study plan costs 1 credit. Monthly credits are spent
         first and expire at plan end.
       </p>
       <Suspense

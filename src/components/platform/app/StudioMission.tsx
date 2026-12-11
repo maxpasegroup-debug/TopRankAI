@@ -122,27 +122,14 @@ export function PlanNeeded({ book }: { book: Book }) {
       <h2>{d ? d.title : "Your first training plan"}</h2>
       <p>
         {d?.exam.guideOnly
-          ? "You can study the exam guide while its reviewed practice bank is being prepared."
+          ? "Daily papers will appear here once reviewed questions are available."
           : d
             ? "Choose your daily training time and number of papers."
             : "Choose the exam you want to train for."}
       </p>
-      {d?.exam.guideOnly && <Link className="studio-action" href={"/app/dream-book?edit="+d.code}>Change preferred papers per day</Link>}
-      <StudioLink
-        href={
-          !d
-            ? "/app/dream-book?add=1"
-            : d.exam.guideOnly
-              ? "/app/guides/" + d.exam.code
-              : "/app/dream-book?plan=" + d.code
-        }
-      >
-        {!d
-          ? "Create my first dream"
-          : d.exam.guideOnly
-            ? "Explore exam guide"
-            : "Create my Top Rank Plan"}
-      </StudioLink>
+      {!d?.exam.guideOnly && <StudioLink href={d ? "/app/dream-book?plan=" + d.code : "/app/dream-book?add=1"}>
+        {d ? "Create my Top Rank Plan" : "Create my first dream"}
+      </StudioLink>}
     </section>
   );
 }

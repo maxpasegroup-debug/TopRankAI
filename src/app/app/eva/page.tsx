@@ -1,3 +1,4 @@
+import { lockedFeature } from "@/components/platform/app/SubscriptionPanel";
 import Link from "next/link";
 import { randomUUID } from "node:crypto";
 import { requireStudyUser } from "@/server/platform/study-access";
@@ -13,6 +14,8 @@ export default async function Page({
 }: {
   searchParams: Promise<{ chat?: string; history?: string; messages?: string }>;
 }) {
+  const locked = await lockedFeature("Talk to EVA");
+  if (locked) return locked;
   const user = await requireStudyUser();
   const book = await getDreamBook(user.id);
   const params = await searchParams;

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { questionRevealFrame, questionRevealPlan } from "./question-reveal";
 
 export type PaperQuestion = {
-  id: string; position: number; text: string; type: string; section: string;
+  id: string; figureAlt?: string | null; position: number; text: string; type: string; section: string;
   subject: string; topic: string | null; difficulty: string;
   options: { id: string; code: string; text: string }[];
 };
@@ -49,6 +49,7 @@ export function EvaPaperQuestion({ question, selected, locked, index, total, fla
       <div className="c10-question-top"><span className="c10-step-kicker">{question.section}</span><span>{index + 1}<small> / {total}</small></span></div>
       <h1 ref={heading} tabIndex={-1}><span className="sr-only">{question.text}</span>
         <RevealCopy full={question.text} visible={shown.question} cursor={elapsed < plan.questionDuration} /></h1>
+      {question.figureAlt && <img src={"/api/questions/"+encodeURIComponent(question.id)+"/figure"} width={440} height={440} style={{width:"min(100%,440px)",height:"auto"}} alt={question.figureAlt} />}
     </div>
     <div className="c10-eva-answer-panel">
       <div className="c10-question-helper"><p className="c10-question-help">{numerical ? "Enter your numerical answer." : multiple ? "Select every correct answer." : "Choose one answer."}</p>

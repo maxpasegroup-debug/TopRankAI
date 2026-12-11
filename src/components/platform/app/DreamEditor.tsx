@@ -77,7 +77,7 @@ export function DreamEditor({
     if (
       current === "Dream details" &&
       (name.trim().length < 2 ||
-        (!exam.guideOnly && !/^\d{2}:\d{2}$/.test(start)))
+        !/^\d{2}:\d{2}$/.test(start))
     )
       issue = "Enter an aspiration and a valid daily start time.";
     if (
@@ -187,16 +187,16 @@ export function DreamEditor({
                   }))}
                   onChange={(v) => setPapers(Number(v))}
                 />
-                {!exam.guideOnly && <label>
-                  First paper · IST
+                <label>
+                  Daily exam start time (IST)
                   <input
                     type="time"
                     value={start}
                     onChange={(e) => setStart(e.target.value)}
                   />
-                </label>}
+                </label>
               </div>
-              {exam.guideOnly && <p>We’ll save your preferred paper count. The exam guide is available now, and practice starts when its question bank is published.</p>}
+              {exam.guideOnly && <p>Your preferred schedule will be saved. Reminders begin when daily papers are available for this exam.</p>}
           </>
         )}
         {current === "Exam papers" && (

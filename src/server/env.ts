@@ -13,8 +13,11 @@ const envSchema = z.object({
   APP_URL: z.string().url().default("http://localhost:3000"),
   AUTH_SECRET: blankAsUndefined(z.string().min(16).optional()),
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
-  GEMINI_API_KEY: blankAsUndefined(z.string().min(10).optional()),
-  GEMINI_MODEL: blankAsUndefined(z.string().min(1).default("gemini-3.5-flash")),
+  OPENAI_API_KEY: blankAsUndefined(z.string().min(10).optional()),
+  ANTHROPIC_API_KEY: blankAsUndefined(z.string().min(10).optional()),
+  OPENAI_MODEL: blankAsUndefined(z.string().default("gpt-6.2-sol")),
+  OPENAI_EXAM_MODEL: blankAsUndefined(z.string().default("gpt-6.2-sol")),
+  ANTHROPIC_REVIEW_MODEL: blankAsUndefined(z.string().default("claude-sonnet-5-5")),
   AI_FEATURES_ENABLED: blankAsUndefined(z.string().optional()),
   // Image storage. Cloudinary is the active provider; R2 stays available for
   // production. Every value is optional so the app boots without storage and
@@ -46,8 +49,8 @@ export function getEnv(): AppEnv {
 
 export function aiConfiguration() {
   const env = getEnv();
-  const enabled = env.AI_FEATURES_ENABLED !== "false" && Boolean(env.GEMINI_API_KEY);
-  return { enabled, hasKey: Boolean(env.GEMINI_API_KEY), provider: "google", model: env.GEMINI_MODEL };
+  const enabled = env.AI_FEATURES_ENABLED !== "false" && Boolean(env.OPENAI_API_KEY);
+  return { enabled, hasKey: Boolean(env.OPENAI_API_KEY), provider: "OpenAI", model: env.OPENAI_MODEL, reviewer: env.ANTHROPIC_REVIEW_MODEL, hasReviewer: Boolean(env.ANTHROPIC_API_KEY) };
 }
 
 /**

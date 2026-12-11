@@ -269,6 +269,7 @@ export default async function DailyExamResultPage({
                     {item.flagged ? <span className="tp-pill tp-pill-warn"><Icon name="flag" size={12} /> flagged</span> : null}
                   </div>
                   <p className="tp-question-text" style={{ fontSize: 16 }}>{item.text}</p>
+                  {item.figureAlt && <img alt={item.figureAlt} src={"/api/questions/"+encodeURIComponent(item.id)+"/figure"} style={{width:"min(100%,360px)"}} />}
 
                   {item.type === "NUMERICAL" ? (
                     <div className="tp-note tp-mt-16">

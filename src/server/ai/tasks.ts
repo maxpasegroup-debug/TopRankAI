@@ -1,6 +1,7 @@
+import { reviewQuestions } from "./question-review";
 import { z } from "zod";
 import { aiConfiguration } from "@/server/env";
-import { generateStructured, type AiResult, type GeminiResponseSchema } from "./gemini";
+import { generateStructured, type AiResult, type ResponseSchema } from "./providers";
 
 export const generatedQuestionSchema = z.object({
   questions: z.array(z.object({
@@ -52,7 +53,7 @@ export const topicNotesBatchSchema = z.object({
 });
 export type TopicNote = z.infer<typeof topicNotesBatchSchema>["notes"][number];
 
-const topicNotesResponseSchema: GeminiResponseSchema = {
+const topicNotesResponseSchema: ResponseSchema = {
   type: "object",
   properties: {
     notes: {
@@ -135,7 +136,7 @@ export function generateTopicNotesBatch(input: TopicNotesInput): Promise<AiResul
   });
 }
 
-const paperQuestionsResponseSchema: GeminiResponseSchema = {
+const paperQuestionsResponseSchema: ResponseSchema = {
   type: "object",
   properties: {
     questions: {
@@ -210,7 +211,7 @@ export function generatePaperQuestions(
       "Set topic to one of the allowed topic titles exactly as written above.",
       "Format: {\"questions\":[{\"topic\":\"...\",\"text\":\"...\",\"difficulty\":\"MEDIUM\",\"options\":[\"...\",\"...\",\"...\",\"...\"],\"correctIndex\":1,\"explanation\":\"...\"}]}",
     ].filter(Boolean).join("\n"),
-  }).then((result) => {
+  }).then(async (result): Promise<AiResult<PaperQuestion[]>> => {
     if (!result.ok) return result;
     const reasoningLeak = /\b(wait|let'?s check|let me|i need to|correct index|option index|index \d)\b/i;
     const valid = result.data.questions.filter((question) => {
@@ -228,7 +229,7 @@ export function generatePaperQuestions(
         message: "The AI returned questions that failed structural validation. Please try again.",
       };
     }
-    return { ...result, data: valid };
+    return reviewQuestions(result, valid, q => ({text:q.text,options:q.options,choices:[q.correctIndex],type:"SINGLE_CHOICE"}), input.examName + "\n" + syllabus, input.examId, input.userId);
   });
 }
 
@@ -293,11 +294,9 @@ const JSON_RULE = "Return only a single JSON object. Do not wrap it in markdown.
 const SAFETY_RULE = "You are an exam-preparation assistant for Indian competitive exams. Be accurate, concise and encouraging. Never claim a rank, seat or guaranteed outcome.";
 
 /**
- * Gemini rejects schemas that use everything Zod supports, so each task
- * declares the small OpenAPI subset it needs. Optional Zod fields are simply
- * left out of `required`, which Gemini treats as nullable/omittable.
+ * Each task describes its expected JSON fields and validates the provider response with Zod.
  */
-const questionsResponseSchema: GeminiResponseSchema = {
+const questionsResponseSchema: ResponseSchema = {
   type: "object",
   properties: {
     questions: {
@@ -326,7 +325,7 @@ const questionsResponseSchema: GeminiResponseSchema = {
   required: ["questions"],
 };
 
-const feedbackResponseSchema: GeminiResponseSchema = {
+const feedbackResponseSchema: ResponseSchema = {
   type: "object",
   properties: {
     headline: { type: "string" },
@@ -345,7 +344,7 @@ const feedbackResponseSchema: GeminiResponseSchema = {
   required: ["headline", "summary", "strengths", "focusAreas", "nextSteps"],
 };
 
-const notesResponseSchema: GeminiResponseSchema = {
+const notesResponseSchema: ResponseSchema = {
   type: "object",
   properties: {
     overview: { type: "string" },
@@ -361,7 +360,7 @@ const notesResponseSchema: GeminiResponseSchema = {
   required: ["overview", "keyPoints", "formulas", "workedExample", "commonMistakes"],
 };
 
-const planResponseSchema: GeminiResponseSchema = {
+const planResponseSchema: ResponseSchema = {
   type: "object",
   properties: {
     focus: { type: "string" },
@@ -382,7 +381,7 @@ const planResponseSchema: GeminiResponseSchema = {
   required: ["focus", "rationale", "tasks"],
 };
 
-const examPatternResponseSchema: GeminiResponseSchema = {
+const examPatternResponseSchema: ResponseSchema = {
   type: "object",
   properties: {
     parts: {
@@ -448,7 +447,7 @@ function textList(value: unknown): string[] {
 }
 
 /**
- * Gemini occasionally drifts from the requested shape (a string instead of an
+ * A provider can drift from the requested shape (a string instead of an
  * array, `overview` instead of `summary`, and so on). The platform must never
  * lose a submitted paper to that drift, so this repairs the common variants
  * before Zod validation. It only reshapes data; it never invents scores.
@@ -526,6 +525,7 @@ export type QuestionGenerationInput = {
 
 export function generateQuestionDrafts(input: QuestionGenerationInput): Promise<AiResult<GeneratedQuestion[]>> {
   const syllabus = (input.syllabusText ?? "").trim().slice(0, 2_400);
+  if (!syllabus || !input.sourceReferences?.length) return Promise.resolve({ ok: false, code: "INVALID_RESPONSE", message: "An official syllabus passage is required before drafting questions." });
   return generateStructured({
     operation: "generate_questions",
     userId: input.userId,
@@ -548,7 +548,7 @@ export function generateQuestionDrafts(input: QuestionGenerationInput): Promise<
       "Use SINGLE_CHOICE with four options. For NUMERICAL, provide numericalAnswer and no options.",
       "Format: {\"questions\":[{\"text\":\"...\",\"type\":\"SINGLE_CHOICE\",\"difficulty\":\"MEDIUM\",\"options\":[{\"text\":\"...\",\"correct\":true},{\"text\":\"...\",\"correct\":false}],\"explanation\":\"...\"}]}",
     ].filter(Boolean).join("\n"),
-  }).then((result) => {
+  }).then(async (result): Promise<AiResult<GeneratedQuestion[]>> => {
     if (!result.ok) return result;
     const valid = result.data.questions.filter((question) => {
       if (question.type === "NUMERICAL") return Boolean(question.numericalAnswer);
@@ -556,11 +556,12 @@ export function generateQuestionDrafts(input: QuestionGenerationInput): Promise<
       return question.options.length >= 2 && (question.type === "SINGLE_CHOICE" ? correctCount === 1 : correctCount >= 1);
     });
     if (!valid.length) return { ok: false as const, code: "INVALID_RESPONSE" as const, message: "The AI returned questions that failed validation. Please try again." };
-    return { ...result, data: valid };
+    return reviewQuestions(result, valid, q => ({text:q.text,options:q.options.map(o=>o.text),choices:q.options.flatMap((o,i)=>o.correct?[i]:[]),type:q.type,numeric:q.numericalAnswer}), input.examName + "\n" + syllabus, input.examId, input.userId);
   });
 }
 
 export type FeedbackInput = {
+  target?: {date:string|null;minutesPerDay:number;recentPapers:{correct:number;missed:number;unanswered:number;score:number}[]};
   examName: string;
   level: string;
   totalQuestions: number;
@@ -597,7 +598,8 @@ export async function generateExamFeedback(input: FeedbackInput): Promise<{ feed
       `Weakest subjects: ${input.weakestSubjects.map((s) => `${s.name} (${s.accuracy.toFixed(0)}%)`).join(", ") || "none recorded"}.`,
       `Weakest topics: ${input.weakestTopics.map((t) => `${t.title} (${t.accuracy.toFixed(0)}%)`).join(", ") || "none recorded"}.`,
       "Numerical answers may be written with or without units: 3, 3 A and 3A are the same answer.",
-      "Give feedback that references these exact numbers.",
+      input.target ? "Target and recent results: "+JSON.stringify(input.target) : "",
+      "Compare the latest paper to prior results when available. Use the first result as a baseline. If a target date is set, give realistic weekly practice and revision goals within the daily minutes supplied. Never invent a pass probability or official cutoff. Give feedback that references these exact numbers.",
       "Format: {\"headline\":\"...\",\"summary\":\"...\",\"strengths\":[\"...\"],\"focusAreas\":[{\"topic\":\"...\",\"why\":\"...\",\"action\":\"...\"}],\"nextSteps\":[\"...\"]}",
     ].join("\n"),
   });
@@ -629,6 +631,7 @@ export function fallbackFeedback(input: FeedbackInput): ExamFeedback {
 }
 
 export type NotesInput = {
+  image?:string;
   examName: string;
   subjectName: string;
   topicTitle: string;
@@ -642,7 +645,7 @@ export type NotesInput = {
 export function generateStudyNotes(input: NotesInput): Promise<AiResult<StudyNotes>> {
   const syllabus = (input.syllabusText ?? "").trim().slice(0, 2_000);
   return generateStructured({
-    operation: "study_notes",
+    operation: "study_notes", image:input.image,
     userId: input.userId,
     examId: input.examId,
     temperature: 0.35,

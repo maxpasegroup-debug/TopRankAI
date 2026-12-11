@@ -367,7 +367,7 @@ export function QuestionAdmin({
             </button>
           </form>
           <div className="tp-note tp-mt-16">
-            <strong>Provider.</strong> Google Gemini drafts the questions. Every draft stays unpublished until a human
+            <strong>Provider.</strong> OpenAI drafts the questions and Anthropic checks their answers. Every draft stays unpublished until a human
             administrator reviews it.
           </div>
         </section>

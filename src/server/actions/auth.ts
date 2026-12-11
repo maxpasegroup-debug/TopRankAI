@@ -170,13 +170,14 @@ export async function registerCandidate(raw: unknown, verification?: unknown, cr
         },
       });
       if (input.guideChoices?.length) await tx.studyDream.createMany({
-        data:input.guideChoices.filter(choice=>input.examGoals.includes(choice.code)).map(choice=>({userId:user.id,code:choice.code,aspiration:"",level:choice.level,targetDate:new Date(Date.UTC(choice.year,11,31))})),skipDuplicates:true,
+        data:input.guideChoices.filter(choice=>input.examGoals.includes(choice.code)).map(choice=>({userId:user.id,code:choice.code,aspiration:"",level:choice.level,targetDate:choice.targetDate ? new Date(choice.targetDate) : null})),skipDuplicates:true,
       });
       if (input.exams.length) await tx.candidateExamTarget.createMany({
         data: input.exams.map((exam) => ({
           userId: user.id,
           examId: exam.examId,
-          targetYear: exam.targetYear,
+          targetYear: exam.targetDate ? Number(exam.targetDate.slice(0,4)) : exam.targetYear,
+          targetExamDate: exam.targetDate ? new Date(exam.targetDate) : null,
           preparationLevel: exam.level,
           dailyMinutes: exam.dailyMinutes,
           examPart: partByExam.get(exam.examId)?.[0] ?? null,

@@ -11,7 +11,7 @@ const draft = z.object({
     education: z.string(), preferredLanguage: z.string(), avatarUrl: z.string(),
   }),
   selected: z.array(z.object({
-    examId: z.string(), partCode: z.string().optional(), partCodes: z.array(z.string()).optional(), targetYear: z.number(), dailyMinutes: z.number(),
+    examId: z.string(), partCode: z.string().optional(), partCodes: z.array(z.string()).optional(), targetDate: z.iso.date().optional(), targetYear: z.number(), dailyMinutes: z.number(),
     level: z.enum(["BEGINNER", "INTERMEDIATE", "ADVANCED", "EXTREME"]),
   })),
   accepted: z.boolean(),

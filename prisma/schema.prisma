@@ -243,6 +243,7 @@ model User {
 }
 
 model Session {
+  pushDevices PushDevice[]
   id        String    @id @default(cuid())
   userId    String
   tokenHash String    @unique
@@ -337,6 +338,7 @@ model StudentProfile {
   id             String   @id @default(cuid())
   userId         String   @unique
   examGoalCodes  String[] @default([])
+  welcomePlansPending Boolean @default(true)
   trainingSetupCompletedAt DateTime?
   trainingPreferences Json?
   targetExamId   String?
@@ -646,6 +648,8 @@ model Question {
   lessonId      String?
   topicId       String?
   explanation   String?
+  figureAlt     String?
+  figure        QuestionFigure?
   solutionRef   String?
   numericalAnswer String?
   supersedesId  String?
@@ -1290,6 +1294,7 @@ model ExamCalendar {
 }
 
 model Notification {
+  deliveries PushDelivery[]
   id        String   @id @default(cuid())
   userId    String
   type      NotificationType
@@ -1404,6 +1409,10 @@ model AIUsageLog {
   operation    String
   success      Boolean  @default(true)
   latencyMs    Int      @default(0)
+  inputTokens Int?
+  outputTokens Int?
+  cachedTokens Int?
+  estimatedUsd Decimal? @db.Decimal(14, 8)
   promptChars  Int      @default(0)
   responseChars Int     @default(0)
   error        String?
@@ -1441,6 +1450,7 @@ model SyllabusSource {
   status    SyllabusSourceStatus @default(PENDING)
   error     String?
   fetchedAt DateTime?
+  contentHash String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -1657,4 +1667,52 @@ model LearnerExamNote {
   rankEntry  WeeklyRankEntry? @relation(fields: [rankingDay, userId], references: [day, userId], onDelete: Cascade)
   @@unique([userId, source, questionId])
   @@index([userId, updatedAt])
+}
+
+model QuestionFigure {
+  questionId String @id
+  png Bytes
+  question Question @relation(fields:[questionId],references:[id],onDelete:Cascade)
+}
+
+model PaperPreparation {
+  id String @id
+  day String
+  examId String
+  part String
+  section Int
+  slot Int
+  batch Int
+  kind String
+  quantity Int
+  items Json?
+  written Int @default(0)
+  failures Int @default(0)
+  lease String?
+  availableAt DateTime @default(now())
+  state String @default("pending")
+  detail String?
+  @@index([day,state,availableAt])
+}
+
+
+model PushDevice {
+  endpoint String @id
+  sessionId String
+  p256dh String
+  auth String
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  deliveries PushDelivery[]
+  @@index([sessionId])
+}
+
+model PushDelivery {
+  notificationId String
+  endpoint String
+  attempts Int @default(0)
+  dueAt DateTime @default(now())
+  notification Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  device PushDevice @relation(fields: [endpoint], references: [endpoint], onDelete: Cascade)
+  @@id([notificationId, endpoint])
+  @@index([dueAt])
 }

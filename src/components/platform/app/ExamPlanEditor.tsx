@@ -135,8 +135,7 @@ export function ExamPlanEditor({ groups, initial, currentYear, initialSearch }: 
                 if (exam?.guideOnly) return <div key={item.examId} className="tp-card p-4">
                   <div className="tp-row-between"><h3>{exam.name}</h3>
                   <button type="button" className="tp-btn tp-btn-ghost tp-btn-sm" onClick={() => toggle(exam)}>Remove</button></div>
-                  <p className="text-sm text-muted">Saved goal · Exam guide available</p>
-                  <Link className="tp-text-link" href={"/app/exams/" + exam.code.toLowerCase()}>Read exam guide</Link>
+                  <p className="text-sm text-muted">Saved goal</p>
                 </div>;
                 return (
                   <div key={item.examId} className="tp-card" style={{ padding: 16, background: "var(--tp-surface-2)" }}>

@@ -11,6 +11,7 @@ import { Logo } from "../Logo";
 import { ThemeCycle } from "../ThemeCycle";
 import { logoutUser } from "@/server/actions/auth";
 
+import { UnreadBell } from "./UnreadBell";
 import { WorkspaceSearch } from "./WorkspaceSearch";
 import { WorkspaceFlow } from "./WorkspaceFlow";
 
@@ -246,35 +247,7 @@ export function AppShell({
               <Icon name="wallet" />
               <span className="studio-credit">{credits} credits</span>
             </Link>
-            <Link
-              className="tp-theme"
-              href="/app/notifications"
-              aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`}
-              style={{ position: "relative" }}
-            >
-              <Icon name="bell" />
-              {unread > 0 ? (
-                <span
-                  style={{
-                    position: "absolute",
-                    top: -1,
-                    right: -1,
-                    minWidth: 16,
-                    height: 16,
-                    padding: "0 4px",
-                    borderRadius: 999,
-                    background: "var(--tp-accent)",
-                    color: "#fff",
-                    fontSize: 10,
-                    fontWeight: 700,
-                    display: "grid",
-                    placeItems: "center",
-                  }}
-                >
-                  {unread > 9 ? "9+" : unread}
-                </span>
-              ) : null}
-            </Link>
+            <UnreadBell initial={unread} />
             <ThemeCycle />
             <details
               className="ws-profile"

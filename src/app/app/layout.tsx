@@ -1,3 +1,5 @@
+import "@/styles/plan-offers.css";
+import { WelcomePlans } from "@/components/platform/app/PlanOffer";
 import "@/styles/student-studio.css";
 import "@/styles/workspace-finish.css";
 import "@/styles/arcade.css";
@@ -22,7 +24,7 @@ export default async function CandidateLayout({ children }: { children: React.Re
   if (user.role === "PLATFORM_ADMIN") redirect("/admin");
   if (user.role !== "CANDIDATE" && user.role !== "STUDENT") redirect("/account/consent");
 
-  const [subscription,unread,rewards,profile]=await Promise.all([getSubscription(user.id),getUnreadNotificationCount(user.id),rewardsWallet(user.id),prisma.studentProfile.findUnique({ where: { userId: user.id }, select: { trainingSetupCompletedAt: true } })]);
+  const [subscription,unread,rewards,profile]=await Promise.all([getSubscription(user.id),getUnreadNotificationCount(user.id),rewardsWallet(user.id),prisma.studentProfile.findUnique({ where: { userId: user.id }, select: { trainingSetupCompletedAt: true, welcomePlansPending: true } })]);
   const paid = mockMonthlyActive(subscription);
   const setup = paid && !profile?.trainingSetupCompletedAt ? await getSetupExams(user.id) : null;
   return (
@@ -33,6 +35,7 @@ export default async function CandidateLayout({ children }: { children: React.Re
       pro={mockMonthlyActive(subscription)}
       planName={mockMonthlyActive(subscription) ? planForSubscription(subscription).name : null}
     >
+      {!paid && profile?.welcomePlansPending && <WelcomePlans />}
       {setup ? <EvaTrainingSetup {...setup} cap={planForSubscription(subscription).limits.dailyPapers} firstName={user.name.trim().split(/\s+/)[0]} /> : children}
     </AppShell>
   );

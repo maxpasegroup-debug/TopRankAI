@@ -5,13 +5,13 @@ import manifest from "../../../syllabus/sources.json";
 import { prisma } from "@/server/db";
 import { matchingSection } from "./syllabus-sections";
 
-type Document = { label: string; url: string; content: string; note?: string; syllabusUrl?: string };
+type Document = { label: string; url: string; content: string; contentHash?: string | null; note?: string; syllabusUrl?: string };
 
 export const getSyllabusDocuments = cache(async (examId: string, subjectId: string | null, code: string) => {
   const imported = await prisma.syllabusSource.findMany({
     where: { examId, kind: "SYLLABUS", status: "IMPORTED", content: { not: null },
       ...(subjectId ? { OR: [{ subjectId: null }, { subjectId }] } : {}) },
-    select: { label: true, url: true, content: true },
+    select: { label: true, url: true, content: true, contentHash: true },
     orderBy: { fetchedAt: "desc" },
   });
   const documents = new Map<string, Document>();
@@ -20,9 +20,9 @@ export const getSyllabusDocuments = cache(async (examId: string, subjectId: stri
   // archive also supplies complete documents on newly seeded installations.
   for (const source of manifest.filter((source) => source.examCode === code)) {
     const slug = source.label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80);
-    const archive = await readFile(join(process.cwd(), "syllabus", source.examCode, slug + ".txt"), "utf8");
+    const archive = await readFile(join(process.cwd(), "syllabus", source.examCode, slug + ".txt"), "utf8").catch(()=>"");
     const stored = documents.get(source.url);
-    documents.set(source.url, { ...source, content: stored && stored.content.length > archive.length ? stored.content : archive });
+    if (stored || archive) documents.set(source.url, { ...source, content: stored && (stored.contentHash || stored.content.length >= archive.length) ? stored.content : archive });
   }
   return [...documents.values()];
 });

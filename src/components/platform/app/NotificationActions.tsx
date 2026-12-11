@@ -6,7 +6,7 @@ import { Icon } from "../Icon";
 import { toast } from "../AppToaster";
 import { readAllNotifications, readNotification } from "@/server/actions/platform";
 
-export function NotificationActions({ unread, id }: { unread: number; id?: string }) {
+export function NotificationActions({ unread, id, open }: { unread: number; id?: string; open?: boolean }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
 
@@ -15,6 +15,7 @@ export function NotificationActions({ unread, id }: { unread: number; id?: strin
     startTransition(async () => {
       await readNotification(id);
       toast.success("Notification marked read.");
+      window.dispatchEvent(new Event("toprank-inbox"));
       router.refresh();
     });
   }
@@ -23,9 +24,18 @@ export function NotificationActions({ unread, id }: { unread: number; id?: strin
     startTransition(async () => {
       await readAllNotifications();
       toast.success("All notifications marked read.");
+      window.dispatchEvent(new Event("toprank-inbox"));
       router.refresh();
     });
   }
+
+  if (open && id) return <button type="button" className="tp-btn tp-btn-soft tp-btn-sm" disabled={pending} onClick={() => startTransition(async () => {
+    try {
+      const res = await fetch("/api/notifications", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({id}) });
+      if (!res.ok) throw new Error();
+      const { href } = await res.json(); window.dispatchEvent(new Event("toprank-inbox")); router.push(href); router.refresh();
+    } catch { toast.error("Couldn’t open this notification. Try again."); }
+  })}>Open</button>;
 
   if (id) {
     return (

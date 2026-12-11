@@ -8,11 +8,14 @@ const directoryCodes = new Set(directoryRecords.map(exam => exam.code));
 export const examGoalsSchema = z.array(z.string().refine(code => directoryCodes.has(code), "Choose a listed exam goal."))
   .max(directoryRecords.length).transform(codes => [...new Set(codes)]);
 
+const futureDate = z.iso.date().refine(value => value >= new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"}) && Number(value.slice(0,4)) <= new Date().getFullYear()+8, "Choose an upcoming exam date.");
+
 export const examSelectionSchema = z.object({
   examId: z.string().min(1).max(100),
   partCodes: z.array(z.string().min(1).max(80)).max(100).optional(),
   partCode: z.string().min(1).max(80).optional(),
   level: z.enum(["BEGINNER", "INTERMEDIATE", "ADVANCED", "EXTREME"]),
+  targetDate: futureDate.optional(),
   targetYear: z.number().int().min(new Date().getFullYear()).max(new Date().getFullYear() + 8),
   dailyMinutes: z.number().int().min(15).max(1440),
 }).strict();
@@ -50,7 +53,7 @@ const registrationFields = z.object({
   privacyAccepted: z.literal(true),
   ...baseProfile,
   exams: z.array(examSelectionSchema).max(512),
-  guideChoices: z.array(z.object({code:z.string().max(80),level:z.enum(["BEGINNER","INTERMEDIATE","ADVANCED","EXTREME"]),year:z.number().int().min(2020).max(2100)})).max(512).optional(),
+  guideChoices: z.array(z.object({code:z.string().max(80),level:z.enum(["BEGINNER","INTERMEDIATE","ADVANCED","EXTREME"]),year:z.number().int().min(2020).max(2100),targetDate:futureDate.optional()})).max(512).optional(),
   examGoals: examGoalsSchema.default([]),
 }).strict();
 export const registrationSchema = registrationFields.extend({ password: registrationPasswordSchema }).superRefine(districtBelongsToState);

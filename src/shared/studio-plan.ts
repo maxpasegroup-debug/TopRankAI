@@ -7,6 +7,7 @@ export const levels = [
 ] as const;
 export const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 export type StudioPlan = {
+  preferredStartMinutes?: number;
   preferredPapers?: number;
   minutes: number;
   intensity: "Light" | "Balanced" | "Focused";

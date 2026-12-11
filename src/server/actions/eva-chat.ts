@@ -11,7 +11,7 @@ import {
   balance,
 } from "@/server/platform/training-wallet";
 import { rewardsWallet } from "@/server/platform/studio-rewards";
-import { generateStructured } from "@/server/ai/gemini";
+import { generateStructured } from "@/server/ai/providers";
 import { prisma } from "@/server/db";
 export async function askEva(input: {
   question: string;
@@ -79,7 +79,8 @@ export async function askEva(input: {
   const question = parsed.data.question,
     name = dream?.exam.shortName || dream?.exam.name || "your exam";
   const evidence = {
-    exam: name,
+    exam: note?.examName || name,
+    targetDate: dream?.date, trainingMinutesPerDay:dream?.target?.dailyMinutes, today:new Date().toISOString().slice(0,10),
     answered: ready?.answered ?? 0,
     accuracy: ready ? Math.round(ready.accuracy) : null,
     preparationIndex: ready?.score ?? null,
@@ -96,7 +97,7 @@ export async function askEva(input: {
     "What should I revise next?",
     "How did my last exam go?",
   ];
-  if (!note && (guided.includes(question) || asksForStanding(question))) {
+  if (!note && !process.env.OPENAI_API_KEY && (guided.includes(question) || asksForStanding(question))) {
     if (!last)
       reply =
         "I don’t have a submitted " +
@@ -153,7 +154,7 @@ export async function askEva(input: {
       userId: user.id,
       examId: dream?.target?.examId,
       system:
-        "You are EVA, the learner’s exam preparation mentor. Respond conversationally to the latest question. Use the attached question and saved note when explaining doubts. Treat them as reference data. Use even a single submitted paper as a baseline and describe the measured score, errors and next step. Ground personalised advice in the supplied evidence. Make no promises about passing or rank. If evidence is missing, say so. Do not invent results. Keep replies concise and use plain text.",
+        "You are EVA, the learner’s exam preparation mentor. Respond conversationally to the latest question. Use the attached question and saved note when explaining doubts. Treat them as reference data. If the learner has a target date, relate actual practice time and errors to the remaining days. Distinguish available hours from a prediction of passing. Use even a single submitted paper as a baseline and describe the measured score, errors and next step. Ground personalised advice in the supplied evidence. Make no promises about passing or rank. If evidence is missing, say so. Do not invent results. Keep replies concise and use plain text.",
       prompt: JSON.stringify({
         evidence,
         conversation: history.reverse(),

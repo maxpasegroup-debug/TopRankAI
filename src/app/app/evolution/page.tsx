@@ -1,3 +1,5 @@
+import { lockedFeature } from "@/components/platform/app/SubscriptionPanel";
+import { targetReadiness } from "@/shared/target-readiness";
 import { paperStanding } from "@/shared/exam-standing";
 import Link from "next/link";
 import {
@@ -20,6 +22,8 @@ export default async function Page({
 }: {
   searchParams: Promise<{ period?: string }>;
 }) {
+  const locked = await lockedFeature("My Evolution");
+  if (locked) return locked;
   const user = await requireStudyUser(),
     book = await getDreamBook(user.id),
     dream = book.active;
@@ -177,8 +181,9 @@ export default async function Page({
           <EVA compact state="encouraging" />
           <h2>EVA Insight</h2>
           <p>
-            {readiness?.latestPaper ? paperStanding(readiness.latestPaper, readiness.sampledPapers === 1) : "Take your first exam and I’ll show your starting point here."}
+            {readiness?.coachSummary || (readiness?.latestPaper ? paperStanding(readiness.latestPaper, readiness.sampledPapers === 1) : "Take your first exam and I’ll show your starting point here.")}
           </p>
+          <p>{targetReadiness(dream?.date,today,exam?.dailyMinutes ?? 30,readiness?.sampledPapers ?? 0,readiness?.score ?? 0,readiness?.syllabus ?? {total:0,completed:0})}</p>
           <Link className="workspace-cta" href="/app/training">Open Training Arena</Link>
         </aside>
         <section className="evo-kpis" aria-label="Training measures">

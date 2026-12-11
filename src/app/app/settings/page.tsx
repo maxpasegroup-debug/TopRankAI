@@ -1,3 +1,4 @@
+import { lockedFeature } from "@/components/platform/app/SubscriptionPanel";
 import Link from "next/link";
 import { Icon, type IconName } from "@/components/platform/Icon";
 
@@ -46,7 +47,9 @@ const groups: {
     ],
   },
 ];
-export default function Settings() {
+export default async function Settings() {
+  const locked = await lockedFeature("Settings & Help");
+  if (locked) return locked;
   return (
     <div className="studio-stack settings-page">
       <header>

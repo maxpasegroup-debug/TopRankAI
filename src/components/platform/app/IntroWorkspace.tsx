@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { trainingPlans } from "@/shared/training-wallet";
+import { PlanChoices } from "./PlanOffer";
 import { PrepareExamButton } from "./PrepareExamButton";
 import { EvaCompanion } from "@/components/eva/eva-companion";
 
@@ -20,10 +20,10 @@ export function IntroWorkspace({ exams, selected, prompt, attempt, used }: Props
   const dialog = useRef<HTMLDialogElement>(null);
   const [code, setCode] = useState(selected ?? exams[0]?.code ?? "");
   useEffect(() => {
-    if (prompt === "welcome" || prompt === "required") dialog.current?.showModal();
+    if (prompt === "required") dialog.current?.showModal();
   }, [prompt]);
 
-  return <div className="tp-stack tp-gap-20">
+  return <div id="intro-mock" className="tp-stack tp-gap-20">
     <header className="tp-page-head"><div><div className="tp-eyebrow">My workspace</div>
       <h2>Your first mock</h2><p>Try one timed paper in a selected exam and review your answers with EVA.</p>
     </div></header>
@@ -45,11 +45,7 @@ export function IntroWorkspace({ exams, selected, prompt, attempt, used }: Props
       <div className="tp-row-between tp-gap-12"><div className="tp-eyebrow">Plans and credits</div><button autoFocus className="tp-btn tp-btn-ghost" onClick={() => dialog.current?.close()}>Close</button></div>
       <h2 id="intro-plan-title">{prompt === "welcome" ? "Your account is ready" : "Continue your preparation"}</h2>
       <p>Choose a monthly plan for daily papers, syllabus study, a planner and performance analytics. You can add credits from your wallet.</p>
-      <div className="tp-plan-choice-grid">{Object.entries(trainingPlans).map(([key, plan]) => <article className="tp-card tp-card-pad tp-stack tp-gap-12" key={key}>
-        <h3>{plan.name}</h3><strong>₹{plan.rupees.toLocaleString("en-IN")} / month</strong><p>{plan.credits} credits each month</p>
-        <ul>{plan.points.map(point => <li key={point}>{point}</li>)}</ul>
-        <Link className="tp-btn" href={`/app/subscriptions?plan=${key}`}>Review {plan.name}</Link>
-      </article>)}</div>
+      <PlanChoices />
       {!used && <button className="tp-btn tp-btn-ghost" onClick={() => dialog.current?.close()}>Continue with my introductory mock</button>}
     </dialog>
   </div>;

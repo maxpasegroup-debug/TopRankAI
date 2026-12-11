@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({
   enabled: true,
   fallback: { headline: "Recorded result", summary: "Saved score", strengths: [], focusAreas: [], nextSteps: [] },
   db: {
-    examAttempt: { findFirst: vi.fn(), updateMany: vi.fn(), update: vi.fn() },
+    examAttempt: { findFirst: vi.fn(), findMany: vi.fn(), updateMany: vi.fn(), update: vi.fn() },
     question: { findMany: vi.fn() },
     examPaperSnapshot: {findUnique: vi.fn(), upsert: vi.fn()},
     questionExam: { findMany: vi.fn() },
@@ -47,6 +47,7 @@ const feedbackInput: FeedbackInput = {
 beforeEach(() => {
   vi.resetAllMocks();
   mocks.background.length = 0;
+  mocks.db.examAttempt.findMany.mockResolvedValue([]);
   mocks.enabled = true;
   mocks.db.examAttempt.findFirst.mockResolvedValue({
     id: "attempt", status: "IN_PROGRESS", examId: "exam", dailyExamId: "daily",

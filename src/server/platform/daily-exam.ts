@@ -1,4 +1,4 @@
-import { activityPrices } from "@/shared/activity-prices";
+import { dailyPaperCost } from "@/shared/activity-prices";
 import { chargeActivity } from "./training-wallet";
 import { frozenQuestions } from "./frozen-paper";
 import { z } from "zod";
@@ -46,6 +46,8 @@ type PaperPlanQuestion = { questionId: string; section: string | null; marks: nu
 type PoolItem = {
   questionId: string;
   subjectCode: string | null;
+  type?: string;
+  fresh?: boolean;
   marks: number;
   negativeMarks: number;
   text: string;
@@ -325,12 +327,15 @@ function selectPaperQuestions(pool: PoolItem[], part: PatternPart | null, target
       const sectionTarget = scale >= 1 ? section.questionCount : Math.max(1, Math.round(section.questionCount * scale));
       const desired = Math.max(0, Math.min(sectionTarget, section.questionCount, target - picks.length));
       let taken = 0;
-      for (const item of pool) {
-        if (taken >= desired) break;
-        if (!isNew(item)) continue;
-        if (section.subjectCode && item.subjectCode !== section.subjectCode) continue;
-        take(item, section.name, section);
-        taken += 1;
+      const numeric = Math.min(desired, Math.round((section.numericalCount ?? 0)*scale));
+      for (const [kind, quota] of [["NUMERICAL",numeric],["CHOICE",desired-numeric]] as const) {
+        let count=0;
+        for (const item of pool) {
+          if (count>=quota) break;
+          if (!isNew(item) || (section.subjectCode && item.subjectCode!==section.subjectCode)) continue;
+          if ((item.type==="NUMERICAL") !== (kind==="NUMERICAL")) continue;
+          take(item,section.name,section); count++; taken++;
+        }
       }
       coverage.push({ name: section.name, required: section.questionCount, selected: taken });
     }
@@ -378,6 +383,7 @@ async function buildDailyPaper(input: {
     const leftSeen = recent.has(left.questionId) ? 1 : 0;
     const rightSeen = recent.has(right.questionId) ? 1 : 0;
     if (leftSeen !== rightSeen) return leftSeen - rightSeen;
+    if (!!left.fresh !== !!right.fresh) return left.fresh ? -1 : 1;
     return hashValue(`${seed}:${left.questionId}`) - hashValue(`${seed}:${right.questionId}`) || left.questionId.localeCompare(right.questionId);
   });
 
@@ -497,6 +503,14 @@ async function ensureGoals(userId: string, exam: CandidateExam, questionCount: n
   }
 }
 
+export async function recordPaperReady(paper: { id: string; status: string; userId: string; title: string; questionIds: string[]; durationMinutes: number }) {
+  if (paper.status !== "SCHEDULED" || !paper.questionIds.length) return;
+  await prisma.notification.upsert({
+    where: { id: "paper-ready-" + paper.id }, update: {},
+    create: { id: "paper-ready-" + paper.id, userId: paper.userId, type: "DAILY_EXAM", title: "Your paper is ready", body: `${paper.title} · ${paper.questionIds.length} questions · ${paper.durationMinutes} minutes`, href: `/app/daily/${paper.id}` },
+  });
+}
+
 export async function ensureDailyExam(userId: string, exam: CandidateExam, slot = 0) {
   const today = todayDate();
   const part = partForSlot(exam, today, slot);
@@ -516,14 +530,14 @@ export async function ensureDailyExam(userId: string, exam: CandidateExam, slot 
       examId: exam.examId,
       status: "PUBLISHED",
       active: true,
-      question: { status: "PUBLISHED", active: true, reviewStatus: "REVIEWED" },
+      question: { status: "PUBLISHED", active: true, reviewStatus: "REVIEWED", sourceType: {not:"SEED"} },
     },
     orderBy: { questionId: "asc" },
     select: {
       questionId: true,
       marks: true,
       negativeMarks: true,
-      question: { select: { text: true, subject: { select: { code: true } } } },
+      question: { select: { text: true, tags:true, type:true, subject: { select: { code: true } } } },
     },
   });
 
@@ -531,8 +545,6 @@ export async function ensureDailyExam(userId: string, exam: CandidateExam, slot 
     throw new Error("The curated question bank for this exam is still being prepared. Please explore the learning centre in the meantime.");
   }
 
-  const officialTotal = part ? objectiveTotal(part, exam.totalQuestions) : Math.max(1, exam.totalQuestions);
-  const officialDuration = Math.max(10, part?.durationMinutes ?? exam.durationMinutes);
   const existing = await prisma.dailyExam.findFirst({
     where: { userId, examId: exam.examId, scheduledDate: today, slot },
     include: { attempt: true },
@@ -541,11 +553,8 @@ export async function ensureDailyExam(userId: string, exam: CandidateExam, slot 
 
   if (existing) {
     const attemptStatus = existing.attempt?.status;
-    // An untouched paper created before the bank covered the official pattern
-    // (or before the official duration was applied) is rebuilt instead of being
-    // shown as a short "official" paper. Submitted/in-progress work is kept.
-    const stale = !attemptStatus && pool.length >= officialTotal &&
-      (existing.questionIds.length < officialTotal || existing.durationMinutes !== officialDuration);
+    // Preserve the sitting and its notification link once it contains questions.
+    const stale = !attemptStatus && !existing.questionIds.length;
     if (!stale) {
       await ensureGoals(userId, exam, existing.questionIds.length || exam.dailyTestQuestions, revisionDue);
       return existing;
@@ -560,6 +569,8 @@ export async function ensureDailyExam(userId: string, exam: CandidateExam, slot 
     pool: pool.map((item) => ({
       questionId: item.questionId,
       subjectCode: item.question.subject.code,
+      type:item.question.type,
+      fresh:item.question.tags.includes("day:"+today.toISOString().slice(0,10)) && item.question.tags.includes("sitting:"+(part?.code ?? "")+"/"+slot),
       marks: toNumber(item.marks),
       negativeMarks: toNumber(item.negativeMarks),
       text: item.question.text,
@@ -585,6 +596,9 @@ export async function ensureDailyExam(userId: string, exam: CandidateExam, slot 
     await notify(userId, "MISSED_EXAM", "A previous daily exam was missed", `${missed.count} earlier daily exam${missed.count === 1 ? "" : "s"} expired without a submission. Start today's paper to keep the rhythm.`, "/app/daily");
   }
 
+  const freshDay = "day:" + today.toISOString().slice(0, 10);
+  const freshSlot = "sitting:" + (part?.code ?? "") + "/" + slot;
+  const freshIds = new Set(pool.filter(row => row.question.tags.includes(freshDay) && row.question.tags.includes(freshSlot)).map(row => row.questionId));
   const paperLabel = plan.mode === "FULL_MOCK" ? "full mock" : "practice set";
 
   try {
@@ -611,15 +625,12 @@ export async function ensureDailyExam(userId: string, exam: CandidateExam, slot 
         durationMinutes: plan.durationMinutes,
         totalMarks: plan.marksTotal,
         negativeMarks: plan.penaltyTotal,
-        aiGeneratedCount: 0,
+        aiGeneratedCount: plan.picks.filter(pick => freshIds.has(pick.questionId)).length,
       },
       include: { attempt: true },
     });
     await ensureGoals(userId, exam, plan.picks.length, revisionDue);
-    const detail = plan.mode === "FULL_MOCK"
-      ? `${plan.picks.length} questions • ${plan.durationMinutes} minutes • full official pattern`
-      : `${plan.picks.length} of ${plan.meta.officialTotal} official questions • ${plan.durationMinutes} minutes • practice set from the reviewed bank`;
-    await notify(userId, "DAILY_EXAM", plan.mode === "FULL_MOCK" ? "Today's full mock is ready" : "Today's practice set is ready", `${detail} • ${formatDate(today)}.`, "/app/daily");
+    await recordPaperReady(created);
     return created;
   } catch {
     // Concurrent request created today's paper first.
@@ -664,7 +675,7 @@ export async function startDailyExam(userId: string, dailyExamId: string) {
         || await tx.examAttempt.findFirst({ where: { userId }, select: { id: true } })
         || await tx.mockAttempt.findFirst({ where: { userId }, select: { id: true } })) throw new SubscriptionRequired();
     }
-    if (mockMonthlyActive(subscription)) await chargeActivity(tx,userId,"exam/"+dailyExamId,activityPrices.exam);
+    if (mockMonthlyActive(subscription)) await chargeActivity(tx,userId,"exam/"+dailyExamId,dailyPaperCost(dailyExam.aiGeneratedCount));
     await frozenQuestions(dailyExam, tx);
     const attempt = await tx.examAttempt.create({ data: {
       dailyExamId, userId, examId: dailyExam.examId, status: "IN_PROGRESS",
@@ -700,6 +711,7 @@ export async function getAttemptPaper(userId: string, dailyExamId: string) {
       section: sections.get(id) || question.subject.name,
       id: question.id,
       text: question.text,
+      figureAlt: question.figureAlt ?? null,
       type: question.type,
       difficulty: question.difficulty,
       subject: question.subject.name,
@@ -1019,6 +1031,7 @@ export async function getAttemptResult(userId: string, attemptId: string) {
       id: question.id,
       position: answer.position,
       text: question.text,
+      figureAlt: question.figureAlt ?? null,
       type: question.type,
       subject: question.subject.name,
       topic: topic

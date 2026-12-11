@@ -1,3 +1,4 @@
+import { lockedFeature } from "@/components/platform/app/SubscriptionPanel";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { GameAnswerReview } from "@/components/platform/app/GameAnswerReview";
@@ -16,6 +17,8 @@ export default async function Page({
 }: {
   params: Promise<{ game: string }>;
 }) {
+  const locked = await lockedFeature("Brain Studio");
+  if (locked) return locked;
   const { game } = await params;
   if (!isGame(game)) notFound();
   const user = await requireStudyUser(),

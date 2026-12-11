@@ -140,7 +140,7 @@ export async function saveDream(_: string, form: FormData) {
       level: level.data,
       targetDate,
       archived: false,
-      ...(exam.guideOnly ? {plan:{...(dream?.plan ?? defaultPlan()), preferredPapers:count}} : plan ? { plan } : {}),
+      ...(exam.guideOnly ? {plan:{...(dream?.plan ?? defaultPlan()), preferredPapers:count, preferredStartMinutes:start}} : plan ? { plan } : {}),
     };
     await tx.studyDream.upsert({
       where: { userId_code: { userId: user.id, code } },

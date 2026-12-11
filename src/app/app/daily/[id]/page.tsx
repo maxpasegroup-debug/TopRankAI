@@ -1,3 +1,4 @@
+import { dailyPaperCost } from "@/shared/activity-prices";
 import { hasPro } from "@/server/platform/pro";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -73,7 +74,7 @@ export default async function DailyExamPlayerPage({ params }: { params: Promise<
             {warning ? (
               <Link className="tp-btn" href="/app/training?view=history">View paper history</Link>
             ) : (
-              <StartExamButton paid={await hasPro(user.id)} dailyExamId={daily.id} />
+              <StartExamButton cost={dailyPaperCost(daily.aiGeneratedCount)} paid={await hasPro(user.id)} dailyExamId={daily.id} />
             )}
           </section>
 

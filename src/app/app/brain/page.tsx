@@ -1,3 +1,4 @@
+import { lockedFeature } from "@/components/platform/app/SubscriptionPanel";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { balance } from "@/server/platform/training-wallet";
@@ -32,6 +33,8 @@ export default async function Page({
 }: {
   searchParams: Promise<{ view?: string; game?: string; play?: string }>;
 }) {
+  const locked = await lockedFeature("Brain Studio");
+  if (locked) return locked;
   const user = await requireStudyUser(),
     params = await searchParams,
     audio = params.view === "audio";

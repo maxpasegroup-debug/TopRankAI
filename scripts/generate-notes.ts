@@ -37,7 +37,7 @@ if (!examCode || examCode === "true") {
   process.exit(1);
 }
 
-const model = flag("model") ?? process.env.GENERATE_MODEL ?? "gemini-3.5-flash-lite";
+const model = flag("model") ?? process.env.GENERATE_MODEL;
 const batchSize = Math.min(6, Math.max(2, num("batch", 4)));
 const requestLimit = num("limit", 100);
 const force = has("force");

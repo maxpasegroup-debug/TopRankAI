@@ -4,6 +4,7 @@ import { prisma } from "@/server/db";
 const fields = {
   id: true,
   text: true,
+  figureAlt: true,
   type: true,
   difficulty: true,
   numericalAnswer: true,

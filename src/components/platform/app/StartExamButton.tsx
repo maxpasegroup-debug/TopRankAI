@@ -1,5 +1,5 @@
 "use client";
-import { activityPrices } from "@/shared/activity-prices";
+
 
 
 import { useRouter } from "next/navigation";
@@ -8,7 +8,7 @@ import { Icon } from "../Icon";
 import { toast } from "../AppToaster";
 import { beginDailyExam } from "@/server/actions/platform";
 
-export function StartExamButton({ dailyExamId,paid }: { dailyExamId: string; paid:boolean }) {
+export function StartExamButton({ dailyExamId, paid, cost }: { dailyExamId: string; paid: boolean; cost: number }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
 
@@ -33,7 +33,7 @@ export function StartExamButton({ dailyExamId,paid }: { dailyExamId: string; pai
   return (
     <div className="tp-stack tp-gap-8">
       <button type="button" className="tp-btn tp-btn-lg" onClick={start} disabled={pending}>
-        {pending ? "Starting…" : (paid ? "Start paper · "+activityPrices.exam+" credits" : "Start introductory mock · Free")} {pending ? null : <Icon name="play" size={15} />}
+        {pending ? "Starting…" : (paid ? "Start paper · "+cost+" credits" : "Start introductory mock · Free")} {pending ? null : <Icon name="play" size={15} />}
       </button>
     </div>
   );

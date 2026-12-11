@@ -21,7 +21,7 @@ import { phoneCountries, internationalPhone, restorePhone } from "@/shared/regis
 import type { CountryCode } from "libphonenumber-js/min";
 
 type Level = "BEGINNER" | "INTERMEDIATE" | "ADVANCED" | "EXTREME";
-type Selected = { examId: string; partCode?: string; partCodes?: string[]; level: Level; targetYear: number; dailyMinutes: number };
+type Selected = { examId: string; partCode?: string; partCodes?: string[]; level: Level; targetDate?: string; targetYear: number; dailyMinutes: number };
 
 const levels: { value: Level; label: string; minutes: number; hint: string }[] = [
   { value: "BEGINNER", label: "Beginner", minutes: 30, hint: "1 full paper a day" },
@@ -208,6 +208,7 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
     if (step === "state" && !profile.state) return "Choose your state or union territory.";
     if (step === "district" && !profile.district) return "Choose your district.";
     if (step === "exams" && !selected.length) return "Choose at least one exam.";
+    if (step === "plan" && selected.some(e => !e.targetDate || e.targetDate < new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"}))) return "Choose an upcoming target date for each exam.";
     if (step === "exams" || step === "plan") {
       for (const choice of selected) {
         const exam = examById.get(choice.examId);
@@ -306,13 +307,13 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
           avatarUrl: profile.avatarUrl.trim(),
           termsAccepted: true,
           privacyAccepted: true,
-          guideChoices: selected.flatMap(item => { const exam=examById.get(item.examId); return exam?.guideOnly ? [{code:exam.code,level:item.level,year:item.targetYear}] : []; }),
+          guideChoices: selected.flatMap(item => { const exam=examById.get(item.examId); return exam?.guideOnly ? [{code:exam.code,level:item.level,year:item.targetYear,targetDate:item.targetDate}] : []; }),
           examGoals: selected.flatMap(item => { const exam = examById.get(item.examId); return exam?.guideOnly ? [exam.code] : []; }),
           exams: selected.filter(item => !examById.get(item.examId)?.guideOnly).map((item) => ({
             examId: item.examId,
             partCodes: item.partCodes, partCode: item.partCode,
             level: item.level,
-            targetYear: item.targetYear,
+            targetDate: item.targetDate, targetYear: item.targetYear,
             dailyMinutes: item.dailyMinutes,
           })),
         }, verifyEmail && verification ? { challenge: verification.challenge, code } : undefined, credential?.id);
@@ -367,7 +368,7 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
         const label = exam?.shortName ?? exam?.name ?? "Exam";
         if (exam?.guideOnly) return label + " · Saved guide";
         const level = levels.find((entry) => entry.value === item.level)?.label ?? item.level;
-        return `${label}: ${level}, ${item.targetYear}, ${item.dailyMinutes} min/day`;
+        return `${label}: ${level}, ${item.targetDate || item.targetYear}, ${item.dailyMinutes} min/day`;
       })
       .join(" · ");
   }
@@ -656,9 +657,10 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
                   <div className="mt-2 flex flex-wrap items-center gap-3">
                     <div className="w-full"><PaperChoices exam={exam} codes={selectedPapers(exam.code, exam.parts, item).map(paper => paper.code)}
                       onChange={codes => selectPapers(exam.id, codes)}/></div>
-                    <div className="exam-target-year"><StudioSelect label="Target year" value={String(item.targetYear)}
-                      options={Array.from({length: 7}, (_, index) => { const year = String(currentYear + index + 1); return { value: year, label: year }; })}
-                      onChange={value => setSelected(current => current.map(entry => entry.examId === item.examId ? {...entry, targetYear: Number(value)} : entry))} /></div>
+                    <label className="exam-target-year">Target exam date<input type="date" required min={new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"})} max={`${currentYear+8}-12-31`} value={item.targetDate || ""} onChange={event => {
+                      const date = event.target.value;
+                      setSelected(current => current.map(entry => entry.examId === item.examId ? {...entry, targetDate:date, targetYear:date ? Number(date.slice(0,4)) : entry.targetYear} : entry));
+                    }} /></label>
                   </div>
                 </div>
               );

@@ -87,9 +87,9 @@ const makeSections = (workspace: boolean): PolicySection[] => [
     title: "EVA and AI-assisted study",
     content: (
       <p>
-        When an AI feature is enabled, we send Google Gemini the context needed
+        When an AI feature is enabled, we send OpenAI the context needed
         for that task, such as a question, a topic or a summary of your practice
-        performance. We record the operation, model, response time and success
+        performance. Anthropic independently reviews generated exam questions and answer keys. We record the operation, model, response time and success
         state to monitor reliability and usage. Objective scores are calculated
         from the marking rules. We do not sell personal data.
       </p>

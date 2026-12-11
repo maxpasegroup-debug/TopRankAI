@@ -1,0 +1,27 @@
+import { getCurrentUser } from "@/server/auth/session";
+import { prisma } from "@/server/db";
+import { markNotificationRead } from "@/server/platform/notifications";
+
+export async function GET() {
+  const user = await getCurrentUser();
+  if (!user) return new Response(null, { status: 401 });
+  const [unread, latest] = await Promise.all([
+    prisma.notification.count({ where: { userId: user.id, readAt: null } }),
+    prisma.notification.findFirst({ where: { userId: user.id }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], select: { id: true, readAt: true } }),
+  ]);
+  return Response.json({ unread, latest: latest?.id, newUnread: latest?.readAt === null }, { headers: { "Cache-Control": "private, no-store" } });
+}
+
+export async function POST(request: Request) {
+  if (request.headers.get("sec-fetch-site") === "cross-site" || !request.headers.get("content-type")?.includes("application/json"))
+    return new Response(null, { status: 403 });
+  const user = await getCurrentUser();
+  if (!user) return new Response(null, { status: 401 });
+  const input = await request.json().catch(() => null);
+  if (typeof input?.id !== "string" || input.id.length > 150) return new Response(null, { status: 400 });
+  const notice = await prisma.notification.findFirst({ where: { userId: user.id, id: input.id }, select: { href: true } });
+  if (!notice) return new Response(null, { status: 404 });
+  await markNotificationRead(user.id, input.id);
+  const href = notice.href && /^\/app(?:\/|\?|#|$)/.test(notice.href) && !notice.href.includes("\\") ? notice.href : "/app/notifications";
+  return Response.json({ href }, { headers: { "Cache-Control": "no-store" } });
+}

@@ -1,0 +1,57 @@
+@property --plan-gold-angle {
+  syntax: "<angle>";
+  initial-value: 20deg;
+  inherits: false;
+}
+.subscription-panel {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-height: min(58dvh, 32rem);
+  gap: 1rem;
+  padding: clamp(1.5rem, 5vw, 4rem);
+  text-align: center;
+}
+
+.tp-student-workspace .plan-offer {
+  position: relative;
+  isolation: isolate;
+  border-radius: 1.35rem;
+  --plan-shadow: rgb(94 27 55 / 18%);
+  transition: transform 180ms ease-out, box-shadow 200ms ease-out;
+}
+.tp-student-workspace .plan-offer[data-plan="PRO_MONTHLY"] {
+  border-color: #c59a4e;
+  --plan-shadow: rgb(156 106 24 / 28%);
+}
+.plan-offer[data-plan="PRO_MONTHLY"]::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  padding: 2px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: conic-gradient(from var(--plan-gold-angle), #aa762c, #e7ba65 18%, #fff2c6 25%, #ba8642 38%, #946721 55%, #efca7d 72%, #fff3c5 78%, #aa762c);
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: plan-gold-flow 7s linear infinite;
+}
+@keyframes plan-gold-flow { to { --plan-gold-angle: 380deg; } }
+@media (hover: hover) and (pointer: fine) {
+  .tp-student-workspace .plan-offer:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 28px var(--plan-shadow);
+  }
+}
+.tp-student-workspace .plan-offer:focus-within {
+  box-shadow: 0 6px 24px var(--plan-shadow);
+}
+.tp-plans-dialog { scrollbar-width: none; }
+.inbox-bell { position: relative; }
+.inbox-bell > span { position: absolute; top: -3px; right: -4px; min-width: 1.125rem; padding: 0 .25rem; border-radius: 1rem; background: var(--tp-accent); color: white; font-size: .65rem; font-weight: 700; text-align: center; }
+.tp-plans-dialog::-webkit-scrollbar { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .plan-offer[data-plan="PRO_MONTHLY"]::after { animation: none; }
+  .tp-student-workspace .plan-offer { transition: none; }
+  .tp-student-workspace .plan-offer:hover { transform: none; }
+}

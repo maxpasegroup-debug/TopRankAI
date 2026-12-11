@@ -15,7 +15,7 @@ export async function getReadiness(userId: string, exam: CandidateExam) {
       where: { userId, examId: exam.examId, status: "SUBMITTED" },
       orderBy: { submittedAt: "desc" },
       take: 60,
-      select: { submittedAt: true, correctCount: true, incorrectCount: true, unansweredCount: true, accuracy: true, scorePercent: true },
+      select: { aiFeedback:true, submittedAt: true, correctCount: true, incorrectCount: true, unansweredCount: true, accuracy: true, scorePercent: true },
     }),
     computeStreak(userId, exam.examId),
     getSyllabusCompletion(userId, exam.examId),
@@ -43,7 +43,9 @@ export async function getReadiness(userId: string, exam: CandidateExam) {
   ];
 
   const latest = attempts[0];
-  return { score: Math.min(100, total), components, accuracy, answered, streak, syllabus,
+  const feedback = latest?.aiFeedback;
+  const coachSummary = feedback && typeof feedback === 'object' && !Array.isArray(feedback) && feedback.source==='AI' && typeof feedback.summary==='string' ? feedback.summary : null;
+  return { coachSummary, score: Math.min(100, total), components, accuracy, answered, streak, syllabus,
     sampledPapers: attempts.length, latestPaper: latest ? {
       correctCount: latest.correctCount, incorrectCount: latest.incorrectCount,
       unansweredCount: latest.unansweredCount, scorePercent: Number(latest.scorePercent),

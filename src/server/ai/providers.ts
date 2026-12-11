@@ -1,0 +1,98 @@
+import { prisma } from "@/server/db";
+import { getEnv } from "@/server/env";
+import { logger } from "@/server/logger";
+export type AiFailureCode = "NOT_CONFIGURED" | "FAILED" | "INVALID_RESPONSE" | "QUOTA";
+
+export type AiResult<T> =
+  | { ok: true; data: T; provider: string; model: string; latencyMs: number }
+  | { ok: false; code: AiFailureCode; message: string };
+
+export type ResponseSchema = Record<string, unknown>;
+
+type StructuredRequest<T> = {
+  operation: string;
+  system: string;
+  prompt: string;
+  schema: { parse: (value: unknown) => T };
+  responseSchema?: ResponseSchema;
+  userId?: string | null;
+  examId?: string | null;
+  model?: string;
+  pdf?: Buffer;
+  role?: "author" | "review";
+  image?: string;
+  temperature?: number;
+  maxOutputTokens?: number;
+  timeoutMs?: number;
+  attempts?: number;
+};
+
+
+type Provider = "openai" | "anthropic";
+type Usage = { input: number; output: number; cached: number };
+const prices: Record<string, [number, number, number]> = {
+  "gpt-6.2-sol": [2, 10, 0.10], "gpt-6.2-astra": [8,40,0.4],
+  "claude-sonnet-5-5": [2,10,0.2], "claude-opus-5-5": [4,20,0.4],
+};
+
+export function estimatedCost(model: string, usage?: Usage) {
+  const price = prices[model];
+  if (!price || !usage) return null;
+  return ((usage.input - usage.cached) * price[0] + usage.output * price[1] + usage.cached * price[2]) / 1_000_000;
+}
+
+async function requestModel<T>(provider: Provider, model: string, key: string, req: StructuredRequest<T>) {
+  const shape = req.responseSchema ? "\nRequired JSON structure: " + JSON.stringify(req.responseSchema) : "";
+  const system = req.system + "\nReturn a single JSON object." + shape;
+  const limit = Math.max(1024, req.maxOutputTokens || 4096);
+  let url: string, body: object, headers: Record<string,string>;
+  if (provider === "openai") {
+    url = "https://api.openai.com/v1/responses";
+    headers = { Authorization: "Bearer " + key };
+    const content: object[] = [{ type: "input_text", text: req.prompt }];
+    if (req.image) content.push({type:"input_image", image_url:"data:image/png;base64," + req.image});
+    if (req.pdf) content.push({type:"input_file", filename:"examination.pdf", file_data:"data:application/pdf;base64," + req.pdf.toString("base64")});
+    body = {model, store:false, instructions:system, input:[{role:"user",content}], text:{format:{type:"json_object"}},
+      reasoning:{effort:"low"}, max_output_tokens:limit + 1500};
+  } else {
+    url = "https://api.anthropic.com/v1/messages";
+    headers = {"x-api-key":key,"anthropic-version":"2023-06-01"};
+    const content: object[] = [{type:"text",text:req.prompt}];
+    if (req.image) content.push({type:"image",source:{type:"base64",media_type:"image/png",data:req.image}});
+    body = {model,max_tokens:limit,system,messages:[{role:"user",content}]};
+  }
+  const response = await fetch(url, {method:"POST",headers:{...headers,"content-type":"application/json"},body:JSON.stringify(body),
+    cache:"no-store",signal:AbortSignal.timeout(req.timeoutMs ?? 60000)});
+  if (!response.ok) throw new Error(provider + " HTTP " + response.status);
+  const data = await response.json();
+  const usage = data.usage;
+  if (provider === "openai") return {text:(data.output ?? []).flatMap((o:{content?: {type:string;text:string}[]}) => (o.content || []).filter(c=>c.type==="output_text").map(c=>c.text)).join(""),usage: usage && {input:usage.input_tokens,output:usage.output_tokens,cached:usage.input_tokens_details?.cached_tokens ?? 0}};
+  return {text:(data.content ?? []).filter((c:{type:string})=>c.type==="text").map((c:{text:string})=>c.text).join(""),usage:usage && {input:usage.input_tokens + (usage.cache_read_input_tokens || 0),output:usage.output_tokens,cached:usage.cache_read_input_tokens || 0}};
+}
+
+export async function generateStructured<T>(req: StructuredRequest<T>): Promise<AiResult<T>> {
+  const env = getEnv(), review = req.role === "review";
+  const provider: Provider = review ? "anthropic" : "openai";
+  const model = review ? env.ANTHROPIC_REVIEW_MODEL : req.model || (req.operation.includes("question") ? env.OPENAI_EXAM_MODEL : env.OPENAI_MODEL);
+  const key = review ? env.ANTHROPIC_API_KEY : env.OPENAI_API_KEY;
+  if (!key || env.AI_FEATURES_ENABLED === "false") return {ok:false,code:"NOT_CONFIGURED",message:"The required EVA provider is unavailable."};
+  let error = "No response", quota = false;
+    const started = Date.now(); let usage: Usage | undefined, chars = 0, success = false;
+    try {
+      const response = await requestModel(provider,model,key,req);
+      usage = response.usage; chars = response.text.length;
+      const raw = response.text.trim().replace(/^\x60\x60\x60(?:json)?\s*|\s*\x60\x60\x60$/gi,"");
+      const parsed = req.schema.parse(JSON.parse(raw));
+      success = true;
+      return {ok:true,data:parsed,provider,model,latencyMs:Date.now()-started};
+    } catch (err) {
+      error = err instanceof Error && /^(openai|anthropic) HTTP \d+$/.test(err.message) ? err.message : "Incomplete, invalid or interrupted provider response";
+      quota ||= error.includes("429");
+    } finally {
+      try { await prisma.aIUsageLog.create({data:{provider,model,operation:req.operation,success,userId:req.userId,examId:req.examId,
+        latencyMs:Date.now()-started,promptChars:req.prompt.length,responseChars:chars,inputTokens:usage?.input,outputTokens:usage?.output,
+        cachedTokens:usage?.cached,estimatedUsd:estimatedCost(model,usage),error:success?null:error}}); }
+      catch { logger.warn({operation:req.operation,provider},"Could not record AI usage"); }
+    }
+  return {ok:false,code:quota?"QUOTA":"FAILED",message:error};
+}

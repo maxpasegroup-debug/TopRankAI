@@ -1,3 +1,4 @@
+import { lockedFeature } from "@/components/platform/app/SubscriptionPanel";
 import { QuestionNoteActions } from "@/components/platform/app/QuestionNoteActions";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -22,6 +23,8 @@ export default async function Page({
 }: {
   searchParams: Promise<{ view?: string; sitting?: string; p?: string }>;
 }) {
+  const locked = await lockedFeature("My Rank");
+  if (locked) return locked;
   const user = await requireStudyUser(),
     window = sundayWindow();
   const params = await searchParams;

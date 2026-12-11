@@ -1,4 +1,4 @@
-import { generalRankingPaper } from "./general-ranking-paper";
+
 import { cache } from "react";
 import { prisma } from "@/server/db";
 import { sundayWindow, type MarkedWeeklyQuestion } from "@/shared/sunday-exam";
@@ -23,13 +23,13 @@ export const prepareSunday = cache(async (day: string) => {
     WITH pool AS (
       SELECT DISTINCT ON (lower(trim(q.text))) q.id,q.text,s.name AS subject FROM "Question" q
       JOIN "Subject" s ON s.id=q."subjectId"
-      WHERE q.active AND q.status='PUBLISHED' AND q."reviewStatus"='REVIEWED' AND q.type='SINGLE_CHOICE'
+      WHERE q.active AND q."figureAlt" IS NULL AND q."sourceType" <> 'SEED' AND q.status='PUBLISHED' AND q."reviewStatus"='REVIEWED' AND q.type='SINGLE_CHOICE'
         AND s.name ~* 'aptitude|reasoning|general knowledge|general awareness|english|numerical|quantitative'
         AND EXISTS (SELECT 1 FROM "QuestionExam" link JOIN "Exam" e ON e.id=link."examId"
           WHERE link."questionId"=q.id AND link.active AND link.status='PUBLISHED' AND e.active AND e.status='PUBLISHED')
         AND (SELECT count(*)>=2 AND count(*) FILTER (WHERE o."isCorrect")=1 FROM "QuestionOption" o WHERE o."questionId"=q.id AND o.active)
       ORDER BY lower(trim(q.text)),q.id
-    ) SELECT id FROM pool ORDER BY md5(id || ${day}) LIMIT 30`;
+    ) SELECT id FROM pool ORDER BY md5(id || ${day}) LIMIT 50`;
   const bank = await prisma.question.findMany({
     where: {
       id: { in: ids.map((q) => q.id) },
@@ -60,7 +60,14 @@ export const prepareSunday = cache(async (day: string) => {
       },
     ];
   });
-  const frozen = generalRankingPaper(day, questions);
+  const prepared = await prisma.paperPreparation.findMany({where:{day,kind:"RANKING",written:{gt:0}},orderBy:{batch:"asc"},select:{items:true}});
+  const unique = new Set<string>();
+  const frozen=[...prepared.flatMap(r=>Array.isArray(r.items)?r.items as unknown as MarkedWeeklyQuestion[]:[]),...questions].filter(q=>{
+    const key=q.text.toLowerCase().replace(/\s+/g," ").trim();
+    if(unique.has(key)) return false;
+    unique.add(key); return true;
+  }).slice(0,50);
+  if(frozen.length!==50) throw new WeeklyPaperUnavailable("EVA is preparing the 50-question Ranking Test. Check back shortly.");
   if (existing) {
     await prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT day FROM "WeeklyRankPaper" WHERE day=${day} FOR UPDATE`;
