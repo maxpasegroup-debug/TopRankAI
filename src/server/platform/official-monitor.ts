@@ -32,7 +32,7 @@ export async function refreshExamSources(examId:string) {
   const exam=await prisma.exam.findUniqueOrThrow({where:{id:examId},select:{code:true,officialUrl:true}});
   const pinned=manifest.filter(s=>s.examCode===exam.code);
   const hosts=new Set(pinned.map(s=>new URL(s.url).hostname));
-  const resources: {label:string;url:string;archived?:boolean}[]=pinned.map(s=>({...s,archived:true}));
+  const resources: {label:string;url:string;sha256?:string}[]=[...pinned];
   if(exam.officialUrl) {
     const home=new URL(exam.officialUrl);
     hosts.add(home.hostname); hosts.add(home.hostname.startsWith("www.")?home.hostname.slice(4):"www."+home.hostname);
@@ -53,13 +53,13 @@ export async function refreshExamSources(examId:string) {
       const {buffer}=await download(resource.url,hosts), hash=createHash("sha256").update(buffer).digest("hex");
       const where={examId_url:{examId,url:resource.url}};
       const old=await prisma.syllabusSource.findUnique({where,select:{contentHash:true,content:true,status:true}});
-      if(old?.contentHash===hash && old.status==="IMPORTED") { await prisma.syllabusSource.update({where,data:{fetchedAt:new Date()}}); checked++; continue; }
+      if(old?.contentHash===hash && old.status==="IMPORTED" && old.content) { await prisma.syllabusSource.update({where,data:{fetchedAt:new Date(),error:null}}); checked++; continue; }
       const pdf=buffer.subarray(0,5).toString("ascii")==="%PDF-";
       let content="";
-      if(pdf && resource.archived) {
+      if(pdf && resource.sha256===hash) {
         const slug=resource.label.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,80);
         const base=join(process.cwd(),"syllabus",exam.code,slug);
-        try { const original=await readFile(base+".pdf"); if(original.equals(buffer)) content=await readFile(base+".txt","utf8"); } catch {}
+        try { content=await readFile(base+".txt","utf8"); } catch { /* Re-extract when the archived text is unavailable. */ }
       }
       if(pdf && !content) {
         const extracted=await transcribePdf({buffer,label:resource.label});
