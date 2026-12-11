@@ -1,9 +1,11 @@
 "use client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Icon } from "../Icon";
 
-export function UnreadBell({ initial }: { initial: number }) {
+export function UnreadBell({ initial, paid }: { initial: number; paid: boolean }) {
+  const router = useRouter();
   const [count, setCount] = useState(initial);
   useEffect(() => { setCount(initial); }, [initial]);
   useEffect(() => {
@@ -30,6 +32,7 @@ export function UnreadBell({ initial }: { initial: number }) {
         const data = await res.json();
         if (!active) return;
         if (previous !== undefined && data.latest && previous !== data.latest && data.newUnread) chime();
+        if (typeof data.paid === "boolean" && data.paid !== paid) router.refresh();
         previous = data.latest ?? null; setCount(data.unread);
       } catch { /* Refresh on focus or the next interval. */ }
       finally { fetching = false; }
@@ -44,7 +47,7 @@ export function UnreadBell({ initial }: { initial: number }) {
       document.removeEventListener("visibilitychange", refresh); window.removeEventListener("toprank-inbox", refresh);
       navigator.serviceWorker?.removeEventListener("message", message);
     };
-  }, []);
+  }, [paid, router]);
   return <Link className="tp-theme inbox-bell" href="/app/notifications" aria-label={`Notifications, ${count} unread`}>
     <Icon name="bell" />{count > 0 && <span>{count > 99 ? "99+" : count}</span>}
   </Link>;

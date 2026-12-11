@@ -15,7 +15,7 @@ import {
   AudioLibrary,
   AudioLibraryBanner,
 } from "@/components/platform/app/AudioLibrary";
-import { getAudioPass } from "@/server/platform/audio-pass";
+import { audioAvailability, getAudioPass } from "@/server/platform/audio-pass";
 import { FreezeButton } from "@/components/platform/app/DailyGame";
 import {
   brainGames,
@@ -40,14 +40,14 @@ export default async function Page({
     audio = params.view === "audio";
   if (isGame(params.game)) redirect("/app/brain/games/" + params.game);
   if (params.view === "challenge") return <main className="game-room room-memory"><header className="game-toolbar"><Link href="/app/brain">← Brain Studio</Link></header><div className="game-stage"><Challenge userId={user.id}/></div></main>;
-  const [pass, recordingCount] = await Promise.all([
+  const [pass, availability] = await Promise.all([
     getAudioPass(user.id),
-    prisma.studioRecording.count({ where: { published: true } }),
+    audioAvailability(user.id),
   ]);
-  const banner = <AudioLibraryBanner expires={pass?.end} empty={recordingCount === 0} inside={audio} />;
+  const banner = <AudioLibraryBanner expires={pass?.end} empty={availability.empty} canBuy={availability.canBuy} inside={audio} />;
   const recordings = audio && pass
     ? await prisma.studioRecording.findMany({
-        where: { published: true },
+        where: { published: true, url: { not: "" } },
         orderBy: { createdAt: "desc" },
         select: {
           id: true,

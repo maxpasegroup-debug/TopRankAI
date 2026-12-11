@@ -7,7 +7,8 @@ import {
   sessionMinutes,
   type StudioPlan,
 } from "@/shared/studio-plan";
-import { includedPapers } from "@/shared/daily-workload";
+import { PaperGapField } from "./PaperGapField";
+import { validPaperGap, includedPapers } from "@/shared/daily-workload";
 import {
   selectedPapers,
   validPaperCodes,
@@ -27,6 +28,7 @@ export function DreamEditor({
   paperCodes,
   count,
   startMinutes,
+  gapMinutes,
   paid,
   cap,
   planning,
@@ -41,6 +43,7 @@ export function DreamEditor({
   paperCodes: string[];
   count: number;
   startMinutes: number;
+  gapMinutes: number;
   paid: boolean;
   cap: number;
   planning: boolean;
@@ -55,6 +58,7 @@ export function DreamEditor({
         .map((n) => String(n).padStart(2, "0"))
         .join(":"),
     );
+  const [gap, setGap] = useState(gapMinutes);
   const [plan, setPlan] = useState(initial),
     [parts, setParts] = useState(
       selectedPapers(exam.code, exam.parts, {
@@ -93,6 +97,7 @@ export function DreamEditor({
     )
       issue =
         "Allow enough daily time for your practice session and review.";
+    if (current === "Dream details" && papers > 1 && !validPaperGap(gap)) issue = "Enter a gap between 5 and 1440 minutes.";
     setError(issue);
     if (issue) return;
     if (!last) {
@@ -108,6 +113,7 @@ export function DreamEditor({
       date: target,
       plan: planning ? "yes" : "no",
       papers: String(papers),
+      gap: String(papers > 1 ? gap : gapMinutes),
       start: String(hours * 60 + minutes),
       minutes: String(plan.minutes),
       intensity: plan.intensity,
@@ -196,6 +202,7 @@ export function DreamEditor({
                   />
                 </label>
               </div>
+              {papers > 1 && <PaperGapField value={gap} onChange={setGap} />}
               {exam.guideOnly && <p>Your preferred schedule will be saved. Reminders begin when daily papers are available for this exam.</p>}
           </>
         )}

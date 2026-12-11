@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { prisma } from "@/server/db";
 import { requireStudyUser } from "@/server/platform/study-access";
-import { activeAudioPass, audioPassEnd } from "@/server/platform/audio-pass";
+import { audioAvailability, activeAudioPass, audioPassEnd } from "@/server/platform/audio-pass";
 import { chargeActivity, lockAccount } from "@/server/platform/training-wallet";
 import { TrainingAllowanceError } from "@/server/platform/ai-quota";
 import { activityPrices } from "@/shared/activity-prices";
@@ -14,15 +14,17 @@ export async function unlockAudioPass(_: string, form: FormData) {
   const user = await requireStudyUser();
   if (form.get("price") !== String(activityPrices.audioMonth)) return "Refresh to see the current pass price.";
   try {
-    await prisma.$transaction(async tx => {
+    const result = await prisma.$transaction(async tx => {
       await lockAccount(tx, user.id);
       const start = new Date();
       if (await tx.audioPass.findFirst({ where: activeAudioPass(user.id, start), select: { id: true } })) return;
+      if (!(await audioAvailability(user.id, tx)).canBuy) return "The audio library opens when the first recording is published.";
       const id = randomUUID();
       const spent = await chargeActivity(tx, user.id, "audio-pass/" + id, activityPrices.audioMonth);
       if (!spent) throw new Error("Missing audio pass debit");
       await tx.audioPass.create({ data: { id, userId: user.id, start, end: audioPassEnd(start), ...spent } });
     });
+    if (result) return result;
   } catch (error) {
     return error instanceof TrainingAllowanceError ? error.message : "The pass could not be opened. Please try again.";
   }

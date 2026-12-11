@@ -247,7 +247,7 @@ export function AppShell({
               <Icon name="wallet" />
               <span className="studio-credit">{credits} credits</span>
             </Link>
-            <UnreadBell initial={unread} />
+            <UnreadBell initial={unread} paid={!!pro} />
             <ThemeCycle />
             <details
               className="ws-profile"

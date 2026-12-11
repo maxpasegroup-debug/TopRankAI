@@ -21,11 +21,14 @@ export const getDreamBook = cache(async (userId: string) => {
     prisma.user.findUnique({where:{id:userId},select:{timezone:true}}),
   ]);
   const options = groups.flatMap((group) =>
-    group.exams.map((exam) => ({
+    group.exams.map((exam) => {
+      const activeTarget = targets.find(t => canonicalExamCode(t.code) === canonicalExamCode(exam.code));
+      return ({
       ...exam,
+      ...(activeTarget && exam.guideOnly ? {id:activeTarget.examId,guideOnly:false,dailyTestMinutes:activeTarget.dailyTestMinutes,parts:activeTarget.parts.map(p=>({...p,sectionNames:p.sections.map(s=>s.name)}))} : {}),
       category: group.slug,
       categoryName: group.name,
-    })),
+    }); }),
   );
   const saved = new Set(profile?.examGoalCodes.map(canonicalExamCode));
   const dreams = options.flatMap((exam) => {
@@ -34,7 +37,7 @@ export const getDreamBook = cache(async (userId: string) => {
     const target = targets.find((t) => t.examId === exam.id);
     if (row?.archived || (!row && !target && !saved.has(code))) return [];
     const plan = row?.plan
-      ? (row.plan as unknown as StudioPlan)
+      ? { ...defaultPlan(target?.dailyMinutes), ...(row.plan as unknown as StudioPlan) }
       : target
         ? defaultPlan(target.dailyMinutes)
         : null;

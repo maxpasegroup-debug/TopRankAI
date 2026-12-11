@@ -1,7 +1,13 @@
 import { isPaid, planForSubscription } from "./plans";
 
-const levels = ["BEGINNER", "INTERMEDIATE", "ADVANCED", "EXTREME"] as const;export type DailyLevel = typeof levels[number];
+const levels = ["BEGINNER", "INTERMEDIATE", "ADVANCED", "EXTREME"] as const;
+export type DailyLevel = typeof levels[number];
 export const EXAM_BREAK_MINUTES = 45;
+export const PREPARATION_MINUTES = 5;
+export const validPaperGap = (minutes: number) => Number.isInteger(minutes) && minutes >= PREPARATION_MINUTES && minutes <= 1440;
+export function examTime(minutes: number) {
+  return new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "UTC" }).format(minutes * 60000) + " IST";
+}
 
 export const DAILY_PAPERS = { BEGINNER: 1, INTERMEDIATE: 2, ADVANCED: 3, EXTREME: 4 } as const;
 // Extra papers above the level allowance need the mock Pro plan. This is a
@@ -33,7 +39,7 @@ export type ScheduledPaper = {
 };
 
 // scheduledDate is the UTC date key for the Indian study day. An 08:00 IST
-// first sitting is a reminder; candidates may start that first paper earlier.
+// first sitting opens at 02:30 UTC on that date.
 export function dailySchedule(
   day: Date,
   count: number,
@@ -41,10 +47,11 @@ export function dailySchedule(
   papers: ScheduledPaper[],
   previousDaySubmission?: Date | null,
   startMinutes = 480,
+  gapMinutes = EXAM_BREAK_MINUTES,
 ) {
   const offset = (startMinutes - 330) * 60_000;
   const configuredStart = day.getTime() + offset;
-  const carryOver = previousDaySubmission ? previousDaySubmission.getTime() + EXAM_BREAK_MINUTES * 60_000 : 0;
+  const carryOver = previousDaySubmission ? previousDaySubmission.getTime() + gapMinutes * 60_000 : 0;
   let startsAt = new Date(Math.max(configuredStart, carryOver));
   return Array.from({ length: count }, (_, slot) => {
     const paper = papers.find((row) => row.slot === slot);
@@ -53,7 +60,7 @@ export function dailySchedule(
     const sitting = { slot, startsAt, available, status: paper?.status ?? "SCHEDULED" };
     const finish = paper?.submittedAt ?? paper?.attempt?.deadline
       ?? new Date(Math.max(Date.now(), startsAt.getTime()) + (typeof duration === "number" ? duration : duration[slot]) * 60_000);
-    startsAt = new Date(finish.getTime() + EXAM_BREAK_MINUTES * 60_000);
+    startsAt = new Date(finish.getTime() + gapMinutes * 60_000);
     return sitting;
   });
 }

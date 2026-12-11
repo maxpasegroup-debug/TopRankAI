@@ -160,6 +160,7 @@ enum SubscriptionStatus {
 }
 
 model User {
+  emptyAudioPreview Boolean @default(false)
   examNotes LearnerExamNote[]
   activityCharges ActivityCharge[]
   weeklyEntries WeeklyRankEntry[]
@@ -425,6 +426,7 @@ model CandidateExamTarget {
   preparationLevel  PreparationLevel @default(BEGINNER)
   dailyPaperCount   Int?
   dailyStartMinutes Int              @default(480)
+  paperGapMinutes   Int              @default(45)
   dailyMinutes      Int              @default(45)
   examPart          String?
   examParts         String[] @default([])
@@ -1677,6 +1679,11 @@ model QuestionFigure {
 
 model PaperPreparation {
   id String @id
+  targetId String?
+  sittingKey String?
+  opensAt DateTime?
+  level PreparationLevel?
+  @@index([sittingKey,state])
   day String
   examId String
   part String

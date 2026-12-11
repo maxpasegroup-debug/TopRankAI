@@ -44,7 +44,6 @@ export default async function Page({
           History
         </Link>
       </nav>
-      {!history && <section className="studio-panel"><h2>Ranking Test</h2><p>Take this week’s general questions to earn your place on the leaderboard.</p><Link href="/app/rank#ranking-test" className="studio-action">Open Ranking Test</Link></section>}
       {history ? (
         <section className="studio-panel">
           <h2>Training history</h2>
@@ -72,7 +71,9 @@ export default async function Page({
           )}
         </section>
       ) : (
-        <StudioMission userId={user.id} book={book} sourceId={source} />
+        <><StudioMission userId={user.id} book={book} sourceId={source} />
+        <section className="studio-panel"><h2>Ranking Test</h2><p>Take this week’s general questions to earn your place on the leaderboard.</p><Link href="/app/rank#ranking-test" className="studio-action">Open Ranking Test</Link></section>
+        </>
       )}
     </div>
   );

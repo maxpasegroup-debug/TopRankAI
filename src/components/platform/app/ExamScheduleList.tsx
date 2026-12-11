@@ -35,8 +35,7 @@ export function ExamScheduleList({ rows, activeCode }: { rows: ExamScheduleRow[]
       <div style={{ marginBottom: 12 }}>
         <h2 style={{ fontSize: 18 }}>Schedules for all your exams</h2>
         <p className="tp-xs tp-faint" style={{ marginTop: 3 }}>
-          Set papers per day and the start time (IST) for each exam. Every paper is the full official paper;
-          later papers follow after a 45-minute break.
+          Set the daily paper count and first start time (IST). Edit the gap between papers in Dream Book.
         </p>
       </div>
       <div className="tp-stack tp-gap-12">

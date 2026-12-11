@@ -24,13 +24,13 @@ export async function providerCost(provider: Provider, start: Date) {
       if (!response.ok) return "Report unavailable (HTTP " + response.status + ")";
       const body = await response.json();
       for (const bucket of body.data) for (const row of bucket.results) {
-        if ((openai ? row.project_id : row.workspace_id) !== scope) continue;
+        if ((openai ? row.project_id : row.workspace_id ?? "default") !== scope) continue;
         const currency = openai ? row.amount.currency : row.currency;
         const amount = Number(openai ? row.amount.value : row.amount);
         if (String(currency).toUpperCase() !== "USD" || !Number.isFinite(amount)) return "Unsupported billing currency or amount";
         usd += openai ? amount : amount / 100;
       }
-      if (!body.has_more) return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(usd);
+      if (!body.has_more) return usd;
       if (!body.next_page) break;
       url.searchParams.set("page", body.next_page);
     }

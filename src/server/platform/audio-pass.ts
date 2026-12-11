@@ -1,5 +1,15 @@
 import { prisma } from "@/server/db";
 
+import type { Prisma } from "@/generated/prisma/client";
+
+export async function audioAvailability(userId: string, db: Prisma.TransactionClient = prisma) {
+  const [published, learner] = await Promise.all([
+    db.studioRecording.findFirst({ where: { published: true, url: { not: "" } }, select: { id: true } }),
+    db.user.findUnique({ where: { id: userId }, select: { emptyAudioPreview: true } }),
+  ]);
+  return { empty: !published, canBuy: Boolean(published || learner?.emptyAudioPreview) };
+}
+
 export function activeAudioPass(userId: string, now = new Date()) {
   return { userId, start: { lte: now }, end: { gt: now } };
 }

@@ -201,7 +201,7 @@ export async function registerCandidate(raw: unknown, verification?: unknown, cr
       await tx.notification.createMany({
         data: [
           { userId: user.id, type: "TARGET", title: "Your preparation plan is ready", body: firstExam ? `${input.exams.length} exam${input.exams.length === 1 ? "" : "s"} added. Your first daily exam will be prepared for ${firstExam?.name ?? "your target exam"}.` : "Your saved exam goals are available in My exams.", href: "/app/exams" },
-          { userId: user.id, type: "SYSTEM", title: "Welcome to TopRank", body: firstExam ? "Start with today's daily exam, then review every explanation. Your readiness score grows from real activity only." : "Open My exams to explore your guides and update your goals.", href: "/app" },
+          { userId: user.id, type: "SYSTEM", title: "Welcome to TopRank", body: firstExam ? "Start with today's daily exam, then review every explanation. Your readiness score grows from real activity only." : "Open Dream Book to review your exam schedule and goals.", href: "/app" },
         ],
       });
       return createSession(user.id, tx);

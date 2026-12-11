@@ -194,6 +194,7 @@ export function DreamDialog({
           initial={dream?.plan || defaultPlan()}
           paperCodes={dream?.target?.parts.map((p) => p.code) || []}
           count={dream?.target?.papersPerDay ?? dream?.plan?.preferredPapers ?? 1}
+          gapMinutes={dream?.target?.paperGapMinutes ?? dream?.plan?.paperGapMinutes ?? 45}
           startMinutes={dream?.target?.dailyStartMinutes ?? dream?.plan?.preferredStartMinutes ?? 480}
           cap={cap}
           paid={paid}

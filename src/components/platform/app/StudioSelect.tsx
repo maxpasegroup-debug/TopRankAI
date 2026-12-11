@@ -32,8 +32,18 @@ export function StudioSelect({
     function dismiss() {
       box.current?.hidePopover();
     }
+    function onScroll(event: Event) {
+      if (event.target instanceof Node && box.current?.contains(event.target)) return;
+      dismiss();
+    }
+    document.addEventListener("scroll", onScroll, true);
+    window.addEventListener("scroll", onScroll);
     window.addEventListener("resize", dismiss);
-    return () => window.removeEventListener("resize", dismiss);
+    return () => {
+      document.removeEventListener("scroll", onScroll, true);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", dismiss);
+    };
   }, [open]);
   function prepareMenu() {
     const menu = box.current,

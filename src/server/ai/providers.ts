@@ -19,6 +19,7 @@ type StructuredRequest<T> = {
   examId?: string | null;
   model?: string;
   pdf?: Buffer;
+  officialSearchDomain?: string;
   role?: "author" | "review";
   image?: string;
   temperature?: number;
@@ -52,7 +53,7 @@ async function requestModel<T>(provider: Provider, model: string, key: string, r
     const content: object[] = [{ type: "input_text", text: "Return the requested JSON object.\n" + req.prompt }];
     if (req.image) content.push({type:"input_image", image_url:"data:image/png;base64," + req.image});
     if (req.pdf) content.push({type:"input_file", filename:"examination.pdf", file_data:"data:application/pdf;base64," + req.pdf.toString("base64")});
-    body = {model, store:false, instructions:system, input:[{role:"user",content}], text:{format:{type:"json_object"}},
+    body = {model, store:false, ...(req.officialSearchDomain ? { tools:[{type:"web_search",filters:{allowed_domains:[req.officialSearchDomain]}}], tool_choice:"required", include:["web_search_call.action.sources"] } : {}), instructions:system, input:[{role:"user",content}], text:{format:{type:"json_object"}},
       reasoning:{effort:"low"}, max_output_tokens:limit + 1500};
   } else {
     url = "https://api.anthropic.com/v1/messages";
@@ -66,7 +67,8 @@ async function requestModel<T>(provider: Provider, model: string, key: string, r
   if (!response.ok) throw new Error(provider + " HTTP " + response.status);
   const data = await response.json();
   const usage = data.usage;
-  if (provider === "openai") return {text:(data.output ?? []).flatMap((o:{content?: {type:string;text:string}[]}) => (o.content || []).filter(c=>c.type==="output_text").map(c=>c.text)).join(""),usage: usage && {input:usage.input_tokens,output:usage.output_tokens,cached:usage.input_tokens_details?.cached_tokens ?? 0}};
+  const sources: string[] = provider === "openai" && req.officialSearchDomain ? (data.output ?? []).flatMap((item: {action?: {sources?: {url: string}[]}; content?: {annotations?: {url?: string}[]}[]}) => [...(item.action?.sources ?? []).map(s => s.url), ...(item.content ?? []).flatMap(c => (c.annotations ?? []).map(a => a.url).filter(Boolean))]) : [];
+  if (provider === "openai") return {sources,text:(data.output ?? []).flatMap((o:{content?: {type:string;text:string}[]}) => (o.content || []).filter(c=>c.type==="output_text").map(c=>c.text)).join(""),usage: usage && {input:usage.input_tokens,output:usage.output_tokens,cached:usage.input_tokens_details?.cached_tokens ?? 0}};
   return {text:(data.content ?? []).filter((c:{type:string})=>c.type==="text").map((c:{text:string})=>c.text).join(""),usage:usage && {input:usage.input_tokens + (usage.cache_read_input_tokens || 0),output:usage.output_tokens,cached:usage.cache_read_input_tokens || 0}};
 }
 
@@ -82,7 +84,9 @@ export async function generateStructured<T>(req: StructuredRequest<T>): Promise<
       const response = await requestModel(provider,model,key,req);
       usage = response.usage; chars = response.text.length;
       const raw = response.text.trim().replace(/^\x60\x60\x60(?:json)?\s*|\s*\x60\x60\x60$/gi,"");
-      const parsed = req.schema.parse(JSON.parse(raw));
+      const value = JSON.parse(raw);
+      if (req.officialSearchDomain && value.url && !response.sources?.includes(value.url)) throw new Error("Uncited official document");
+      const parsed = req.schema.parse(value);
       success = true;
       return {ok:true,data:parsed,provider,model,latencyMs:Date.now()-started};
     } catch (err) {

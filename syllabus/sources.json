@@ -116,8 +116,16 @@
   {
     "examCode": "NIFT_ENTRANCE",
     "label": "NIFT 2026 admission prospectus (syllabus on pages 131-136)",
+    "syllabusUrl": "https://nift.ac.in/sites/default/files/2026-08/Admission-Prospectus-2026.pdf#page=131",
     "url": "https://nift.ac.in/sites/default/files/2026-08/Admission-Prospectus-2026.pdf",
     "format": "PDF",
     "sha256": "4351ec49c19fd8af397103c038c38cf6967d2a5085d71e274c405ac0f2b34ef2"
+  },
+  {
+    "examCode": "KERALA_PSC",
+    "label": "Degree level common preliminary syllabus 2026",
+    "url": "https://keralapsc.gov.in/sites/default/files/inline-files/degree_level_preliminary_revised%202026.pdf",
+    "format": "PDF",
+    "sha256": "7232f29d7ea4757bc880c71d34bfade2a79ada7e8b80adc32df6d438566a4c72"
   }
 ]

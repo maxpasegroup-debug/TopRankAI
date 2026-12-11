@@ -3,7 +3,7 @@ import { Icon } from "../Icon";
 import { activityPrices } from "@/shared/activity-prices";
 import { AudioUnlock } from "./AudioUnlock";
 
-export function AudioLibraryBanner({ expires, empty, inside = false }: { expires?: Date; empty: boolean; inside?: boolean }) {
+export function AudioLibraryBanner({ expires, empty, canBuy, inside = false }: { expires?: Date; empty: boolean; canBuy: boolean; inside?: boolean }) {
   const Title = inside ? "h1" : "h2";
   return <div className="audio-banner-wrap">
     <section className="audio-pass-banner" aria-label="Brain Audio Library">
@@ -30,7 +30,7 @@ export function AudioLibraryBanner({ expires, empty, inside = false }: { expires
         {expires ? (inside
           ? <span className="audio-valid">Access until {expires.toLocaleDateString("en-IN", {day:"numeric", month:"short", year:"numeric", timeZone:"Asia/Kolkata"})}</span>
           : <Link className="audio-cta" href="/app/brain?view=audio">Open Audio Library <Icon name="arrow-right" size={16}/></Link>)
-          : <AudioUnlock empty={empty} />}
+          : canBuy ? <AudioUnlock empty={empty} /> : <span className="audio-valid">Opens when the first recording is published</span>}
       </div>
     </section>
   </div>;

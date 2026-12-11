@@ -175,7 +175,7 @@ export default async function Page({
             <span>Accuracy</span>
             <span>Questions answered</span>
           </div>
-          <PerformanceChart points={summary.points} />
+          <PerformanceChart key={dream?.code} points={summary.points} />
         </section>
         <aside className="evo-insight">
           <EVA compact state="encouraging" />

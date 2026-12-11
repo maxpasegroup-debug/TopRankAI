@@ -4,8 +4,9 @@ import type { Prisma } from "@/generated/prisma/client";
 import { frozenQuestions } from "./frozen-paper";
 import { featureObject } from "./training-wallet";
 import { partForSlot, type CandidateExam } from "./candidate";
+import { sittingKey } from "./scheduled-sitting";
 import { getPaperSchedule } from "./paper-schedule";
-import { todayDate, formatDateTime } from "./utils";
+import { todayDate, localDateKey, formatDateTime } from "./utils";
 import { lockAccount } from "./training-wallet";
 import { SubscriptionRequired } from "./study-access";
 import { mockMonthlyActive } from "@/shared/daily-workload";
@@ -16,7 +17,7 @@ export type Session = {
   kind: TrainingKind;
   title: string;
   detail: string;
-  status: "Ready" | "In progress" | "Completed" | "Upcoming" | "Locked";
+  status: "Ready" | "In progress" | "Completed" | "Upcoming" | "Preparing" | "Reschedule" | "Delayed" | "Locked";
   count?: number;
   minutes?: number;
   href?: string;
@@ -139,22 +140,28 @@ export async function getTrainingSessions(
       (p) =>
         p.slot === next?.slot && p.status === "SCHEDULED" && next?.available,
     ) ??
-    (!next?.available
+    (!next
       ? regular.find((p) => p.status === "SUBMITTED")
       : undefined);
   const part = partForSlot(exam, day, next?.slot ?? 0);
+  const batches=next && part && !paper ? await prisma.paperPreparation.findMany({where:{sittingKey:sittingKey(exam.targetId,localDateKey(day),next.slot,next.startsAt,exam.level,part.code)},select:{state:true}}) : [];
+  const complete=batches.length>0 && batches.every(j=>j.state==="ready");
+  const delayed=batches.some(j=>j.state==="failed");
+  const preparing=batches.length>0 && !complete && !delayed;
+  const canOpen=!!next?.available && complete;
+  const missed=!!next?.available && !batches.length;
   const daily: Session = paper
     ? existing("daily", paper)
     : {
         kind: "daily",
         title: titles.daily,
-        detail: next?.available
+        detail: delayed ? "Question verification is delayed. You can set another start time." : preparing ? "EVA is generating your questions and Claude is checking the answers." : missed ? "Choose a new start time for today’s paper." : next?.available
           ? (part?.name ?? exam.shortName ?? exam.name)
           : next
             ? "Opens " + formatDateTime(next.startsAt) + " IST"
             : "Your scheduled sittings for today have ended.",
-        status: next?.available ? "Ready" : "Upcoming",
-        slot: next?.available ? next.slot : undefined,
+        status: delayed ? "Delayed" : preparing ? "Preparing" : missed ? "Reschedule" : canOpen ? "Ready" : "Upcoming",
+        slot: canOpen ? next.slot : undefined,
         count: part?.totalQuestions ?? exam.totalQuestions,
         minutes: part?.durationMinutes ?? exam.durationMinutes,
       };

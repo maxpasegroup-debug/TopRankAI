@@ -14,6 +14,7 @@ export type Routine = {
   minutes: number;
   papers: number;
   start: number;
+  gap?: number;
 };
 export type SetupExam = Routine & {
   name: string;

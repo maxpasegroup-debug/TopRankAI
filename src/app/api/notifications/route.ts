@@ -2,14 +2,17 @@ import { getCurrentUser } from "@/server/auth/session";
 import { prisma } from "@/server/db";
 import { markNotificationRead } from "@/server/platform/notifications";
 
+import { hasPro } from "@/server/platform/pro";
+
 export async function GET() {
   const user = await getCurrentUser();
   if (!user) return new Response(null, { status: 401 });
-  const [unread, latest] = await Promise.all([
+  const [unread, latest, paid] = await Promise.all([
     prisma.notification.count({ where: { userId: user.id, readAt: null } }),
     prisma.notification.findFirst({ where: { userId: user.id }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], select: { id: true, readAt: true } }),
+    hasPro(user.id),
   ]);
-  return Response.json({ unread, latest: latest?.id, newUnread: latest?.readAt === null }, { headers: { "Cache-Control": "private, no-store" } });
+  return Response.json({ paid, unread, latest: latest?.id, newUnread: latest?.readAt === null }, { headers: { "Cache-Control": "private, no-store" } });
 }
 
 export async function POST(request: Request) {

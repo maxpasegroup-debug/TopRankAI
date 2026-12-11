@@ -18,6 +18,7 @@ export type CandidateExam = {
   papersPerDay: number;
   includedPapers: number;
   dailyStartMinutes: number;
+  paperGapMinutes?: number;
   monthlyUntil: Date | null;
   targetYear: number;
   dailyMinutes: number;
@@ -81,6 +82,7 @@ export const getCandidateExams = cache(async (userId: string): Promise<Candidate
       papersPerDay: count,
       includedPapers: includedPapers(target.preparationLevel),
       dailyStartMinutes: target.dailyStartMinutes,
+      paperGapMinutes: target.paperGapMinutes,
       monthlyUntil: monthly ? subscription!.endsAt : null,
       targetYear: target.targetYear,
       dailyMinutes: target.dailyMinutes,
@@ -102,7 +104,7 @@ export const getCandidateExams = cache(async (userId: string): Promise<Candidate
 export async function getSelectedExam(userId: string, code?: string | null): Promise<CandidateExam | null> {
   const exams = await getCandidateExams(userId);
   if (!exams.length) return null;
-  if (code) return exams.find((exam) => exam.code.toLowerCase() === code.toLowerCase()) ?? exams[0];
+  if (code) return exams.find((exam) => exam.code.toLowerCase() === code.toLowerCase()) ?? null;
   return exams[0];
 }
 
@@ -161,7 +163,7 @@ export const getSyllabusCompletion = cache(async (userId: string, examId: string
 
 export async function getDashboardData(userId: string, examCode?: string | null) {
   const exams = await getCandidateExams(userId);
-  const selected = exams.find((exam) => examCode && exam.code.toLowerCase() === examCode.toLowerCase()) ?? exams[0] ?? null;
+  const selected = (examCode ? exams.find((exam) => exam.code.toLowerCase() === examCode.toLowerCase()) : exams[0]) ?? null;
   const today = todayDate();
 
   if (!selected) {
@@ -175,7 +177,7 @@ export async function getDashboardData(userId: string, examCode?: string | null)
       include: { attempt: { select: { id: true, status: true, obtainedMarks: true, totalMarks: true, accuracy: true } } },
     }),
     prisma.examAttempt.findMany({
-      where: { userId, status: "SUBMITTED" },
+      where: { userId, examId:selected.examId, status: "SUBMITTED" },
       orderBy: [{ submittedAt: "desc" }, { id: "desc" }],
       take: 5,
       include: { exam: { select: { code: true, name: true } }, dailyExam: { select: { title: true, scheduledDate: true } } },
@@ -187,12 +189,12 @@ export async function getDashboardData(userId: string, examCode?: string | null)
         streak: await computeStreak(userId, entry.examId),
       })),
     ),
-    prisma.revisionQueue.count({ where: { userId, status: "PENDING", dueDate: { lte: today } } }),
+    prisma.revisionQueue.count({ where: { userId, examId:selected.examId,status: "PENDING", dueDate: { lte: today } } }),
     prisma.dailyGoal.findMany({ where: { userId, examId: selected.examId, goalDate: today }, orderBy: { order: "asc" } }),
     getUnreadNotificationCount(userId),
     getSyllabusCompletion(userId, selected.examId),
     prisma.examCalendar.findFirst({
-      where: { examId: { in: exams.map((exam) => exam.examId) }, startDate: { gte: today }, status: { in: ["CONFIRMED", "TENTATIVE"] } },
+      where: { examId:selected.examId, startDate: { gte: today }, status: { in: ["CONFIRMED", "TENTATIVE"] } },
       orderBy: { startDate: "asc" },
       include: { exam: { select: { code: true, name: true } } },
     }),

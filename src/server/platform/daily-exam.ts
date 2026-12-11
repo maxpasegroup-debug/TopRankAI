@@ -15,7 +15,9 @@ import { hasPro } from "./pro";
 import { lockAccount } from "./training-wallet";
 import { mockMonthlyActive } from "@/shared/daily-workload";
 import { SubscriptionRequired } from "./study-access";
-import { checkPaperSlot } from "./paper-schedule";
+import { officialSyllabus } from "./official-syllabus";
+import { sittingKey } from "./scheduled-sitting";
+import { getPaperSchedule, checkPaperSlot } from "./paper-schedule";
 import { getCandidateExams, type CandidateExam } from "./candidate";
 import { notify } from "./notifications";
 import { findExamPart, readExamPattern, type PatternPart, type PatternSection } from "./patterns";
@@ -400,7 +402,7 @@ async function buildDailyPaper(input: {
     picks = retry.picks;
     coverage = retry.coverage;
   }
-  const mode: PaperMode = isFullMock && coverageComplete ? "FULL_MOCK" : "PRACTICE_SET";
+  const mode: PaperMode = part?.code!=="DAILY_PRACTICE" && isFullMock && coverageComplete ? "FULL_MOCK" : "PRACTICE_SET";
   const durationMinutes = mode === "FULL_MOCK"
     ? officialDuration
     : Math.max(10, Math.min(90, Math.round((officialDuration * picks.length) / officialTotal)));
@@ -507,14 +509,15 @@ export async function recordPaperReady(paper: { id: string; status: string; user
   if (paper.status !== "SCHEDULED" || !paper.questionIds.length) return;
   await prisma.notification.upsert({
     where: { id: "paper-ready-" + paper.id }, update: {},
-    create: { id: "paper-ready-" + paper.id, userId: paper.userId, type: "DAILY_EXAM", title: "Your paper is ready", body: `${paper.title} · ${paper.questionIds.length} questions · ${paper.durationMinutes} minutes`, href: `/app/daily/${paper.id}` },
+    create: { id: "paper-ready-" + paper.id, userId: paper.userId, type: "DAILY_EXAM", title: "Your paper is ready", body: `${paper.title} · All ${paper.questionIds.length} questions are ready. You can start anytime today.`, href: `/app/daily/${paper.id}` },
   });
 }
 
 export async function ensureDailyExam(userId: string, exam: CandidateExam, slot = 0) {
   const today = todayDate();
   const part = partForSlot(exam, today, slot);
-  if (await hasPro(userId)) {
+  const paid = await hasPro(userId);
+  if (paid) {
     await checkPaperSlot(userId, exam, slot, today);
   } else {
     const existingAttempt = await prisma.examAttempt.findFirst({ where: { userId }, include: { dailyExam: { include: { attempt: true } } } });
@@ -525,12 +528,37 @@ export async function ensureDailyExam(userId: string, exam: CandidateExam, slot 
     }
     if (await prisma.mockAttempt.findFirst({ where: { userId }, select: { id: true } })) throw new SubscriptionRequired();
   }
+  const existing = await prisma.dailyExam.findFirst({
+    where: { userId, examId: exam.examId, scheduledDate: today, slot },
+    include: { attempt: true },
+  });
+  const revisionDue = await prisma.revisionQueue.count({ where: { userId, examId:exam.examId, status: "PENDING", dueDate: { lte: today } } });
+
+  if (existing) {
+    const attemptStatus = existing.attempt?.status;
+    // Preserve the sitting and its notification link once it contains questions.
+    const stale = !attemptStatus && !existing.questionIds.length;
+    if (!stale) {
+      await ensureGoals(userId, exam, existing.questionIds.length || exam.dailyTestQuestions, revisionDue);
+      return existing;
+    }
+    await prisma.dailyExam.delete({ where: { id: existing.id } });
+  }
+
+  let runKey:string|undefined;
+  if(paid) {
+    const schedule=await getPaperSchedule(userId,exam,today), sitting=schedule[slot];
+    if(!sitting || !part) throw new Error("Choose a daily schedule for this exam in Training Arena.");
+    runKey=sittingKey(exam.targetId,localDateKey(today),slot,sitting.startsAt,exam.level,part.code);
+    const jobs=await prisma.paperPreparation.findMany({where:{sittingKey:runKey},select:{state:true,written:true,quantity:true}});
+    if(!jobs.length || jobs.some(j=>j.state!=="ready" || j.written!==j.quantity)) throw new Error("Your scheduled paper will open after EVA finishes generating it and Claude verifies every answer.");
+  }
   const pool = await prisma.questionExam.findMany({
     where: {
       examId: exam.examId,
       status: "PUBLISHED",
       active: true,
-      question: { status: "PUBLISHED", active: true, reviewStatus: "REVIEWED", sourceType: {not:"SEED"} },
+      question: { ...(runKey ? {tags:{has:"scheduled:"+runKey}} : {}), status: "PUBLISHED", active: true, reviewStatus: "REVIEWED", sourceType: {not:"SEED"} },
     },
     orderBy: { questionId: "asc" },
     select: {
@@ -542,24 +570,7 @@ export async function ensureDailyExam(userId: string, exam: CandidateExam, slot 
   });
 
   if (!pool.length) {
-    throw new Error("The curated question bank for this exam is still being prepared. Please explore the learning centre in the meantime.");
-  }
-
-  const existing = await prisma.dailyExam.findFirst({
-    where: { userId, examId: exam.examId, scheduledDate: today, slot },
-    include: { attempt: true },
-  });
-  const revisionDue = await prisma.revisionQueue.count({ where: { userId, status: "PENDING", dueDate: { lte: today } } });
-
-  if (existing) {
-    const attemptStatus = existing.attempt?.status;
-    // Preserve the sitting and its notification link once it contains questions.
-    const stale = !attemptStatus && !existing.questionIds.length;
-    if (!stale) {
-      await ensureGoals(userId, exam, existing.questionIds.length || exam.dailyTestQuestions, revisionDue);
-      return existing;
-    }
-    await prisma.dailyExam.delete({ where: { id: existing.id } });
+    throw new Error("A reviewed paper is not available yet. Check your schedule in Training Arena.");
   }
 
   const plan = await buildDailyPaper({
@@ -602,7 +613,13 @@ export async function ensureDailyExam(userId: string, exam: CandidateExam, slot 
   const paperLabel = plan.mode === "FULL_MOCK" ? "full mock" : "practice set";
 
   try {
-    const created = await prisma.dailyExam.create({
+    const created = await prisma.$transaction(async tx => {
+      await lockAccount(tx,userId);
+      if(runKey) {
+        const target=await tx.candidateExamTarget.findFirst({where:{id:exam.targetId,active:true},select:{preparationLevel:true,dailyStartMinutes:true,paperGapMinutes:true,examParts:true,dailyPaperCount:true}});
+        if(!target || target.preparationLevel!==exam.level || target.dailyStartMinutes!==exam.dailyStartMinutes || target.paperGapMinutes!==(exam.paperGapMinutes ?? 45) || (target.dailyPaperCount!==null && slot>=target.dailyPaperCount) || (target.examParts.length && !target.examParts.includes(part!.code))) throw new Error("The paper schedule changed.");
+      }
+      return tx.dailyExam.create({
       data: {
         userId,
         examId: exam.examId,
@@ -628,6 +645,7 @@ export async function ensureDailyExam(userId: string, exam: CandidateExam, slot 
         aiGeneratedCount: plan.picks.filter(pick => freshIds.has(pick.questionId)).length,
       },
       include: { attempt: true },
+    });
     });
     await ensureGoals(userId, exam, plan.picks.length, revisionDue);
     await recordPaperReady(created);
@@ -899,7 +917,7 @@ export async function submitDailyExam(userId: string, attemptId: string, rawAnsw
       data: { status: "SUBMITTED", submittedAt },
     });
     if (target?.monthlyUntil && !isCustomPaper(attempt.dailyExam.configSnapshot)) {
-      const afterBreak = new Date(submittedAt.getTime() + EXAM_BREAK_MINUTES * 60_000);
+      const afterBreak = new Date(submittedAt.getTime() + (target.paperGapMinutes ?? EXAM_BREAK_MINUTES) * 60_000);
       const nextToday = attempt.dailyExam.slot + 1 < target.papersPerDay &&
         localDateKey(afterBreak) === recordDate.toISOString().slice(0, 10);
       // When a late paper runs past midnight, the new study day has already begun.
@@ -1103,7 +1121,7 @@ export async function getAttemptResult(userId: string, attemptId: string) {
       examName: attempt.exam.name,
       examCode: attempt.exam.code,
       examId: attempt.examId,
-      officialUrl: attempt.exam.officialUrl,
+      officialUrl: (await officialSyllabus(attempt.exam.code, attempt.examId))?.url ?? null,
       title: attempt.dailyExam.title,
       scheduledDate: attempt.dailyExam.scheduledDate,
       submittedAt: attempt.submittedAt,

@@ -1,6 +1,8 @@
 import { lockedFeature } from "@/components/platform/app/SubscriptionPanel";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { GoalPicker } from "@/components/platform/app/StudioLayout";
+import { officialSyllabus } from "@/server/platform/official-syllabus";
 import { prisma } from "@/server/db";
 import { requireStudyUser } from "@/server/platform/study-access";
 import { getDreamBook } from "@/server/platform/studio-dreams";
@@ -28,17 +30,18 @@ export default async function NotesPage({ searchParams }: { searchParams: Promis
       <QuestionNoteActions source={note.source} questionId={note.questionId} note={{ id: note.id, version: note.version }} library />
     </section>;
   }
-  const where = { userId: user.id };
-  const [count, book] = await Promise.all([prisma.learnerExamNote.count({ where }), getDreamBook(user.id)]);
+  const book=await getDreamBook(user.id);
+  const where = { userId: user.id,examId:book.active?.exam.id ?? "" };
+  const count=await prisma.learnerExamNote.count({where});
   const pages = Math.max(1, Math.ceil(count / 20));
   const page = Math.max(1, Math.min(pages, parseInt(params.page || "1", 10) || 1));
   const notes = await prisma.learnerExamNote.findMany({
     where, orderBy: [{ updatedAt: "desc" }, { id: "asc" }], skip: (page - 1) * 20, take: 20,
     select: { id: true, topic: true, examName: true, stem: true, updatedAt: true },
   });
-  const sources = book.dreams.filter(d => /^https?:\/\//i.test(d.exam.officialUrl ?? ""));
+  const source=book.active && await officialSyllabus(book.active.exam.code,book.active.exam.id);
   return <div className="studio-stack">
-    <header className="tp-page-head"><div><h1>Notes</h1><p>Your question notes from completed exams.</p></div></header>
+    <header className="tp-page-head"><div><h1>Notes</h1><p>Your question notes for {book.active?.exam.name ?? "your selected exam"}.</p><GoalPicker book={book} /></div></header>
     {notes.length ? <div className="tp-grid tp-grid-2">{notes.map(n =>
       <Link className="studio-panel exam-note-card" key={n.id} href={"/app/notes?note=" + n.id}>
         <small>{n.examName} · {n.updatedAt.toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: book.timezone })}</small>
@@ -51,9 +54,9 @@ export default async function NotesPage({ searchParams }: { searchParams: Promis
     {pages > 1 && <nav className="tp-row tp-gap-8" aria-label="Notes pages">{pageWindow(page,pages).map((p,i) => typeof p === "number"
       ? <Link key={p} className="tp-btn tp-btn-soft tp-btn-sm" href={"/app/notes?page=" + p} aria-current={p === page ? "page" : undefined}>{p}</Link>
       : <span key={"gap"+i}>…</span>)}</nav>}
-    {sources.length > 0 && <section className="studio-panel studio-stack"><h2>Official syllabus links</h2>
-      <p>Find the published syllabus on your exam authority’s website.</p>
-      <div className="tp-row tp-wrap tp-gap-8">{sources.map(d => <a className="tp-btn tp-btn-ghost tp-btn-sm" key={d.code} href={d.exam.officialUrl} target="_blank" rel="noopener noreferrer">{d.exam.shortName || d.exam.name} ↗</a>)}</div>
+    {source && <section className="studio-panel studio-stack"><h2>{source.label.includes("publish") ? "Official exam pattern" : "Official syllabus"}</h2>
+      <p>{source.label}</p>
+      <div className="tp-row tp-wrap tp-gap-8"><a className="tp-btn tp-btn-ghost tp-btn-sm" href={source.url} target="_blank" rel="noopener noreferrer">Open official document ↗</a></div>
     </section>}
   </div>;
 }

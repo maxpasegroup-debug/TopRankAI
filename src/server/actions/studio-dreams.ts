@@ -7,11 +7,13 @@ import { requireAuth } from "@/server/auth/session";
 import { assertStudent } from "@/server/student/service";
 import { prisma } from "@/server/db";
 import { getDreamBook } from "@/server/platform/studio-dreams";
+import { activateDirectoryDream } from "@/server/platform/directory-training";
+import { todayDate } from "@/server/platform/utils";
 import { lockAccount } from "@/server/platform/training-wallet";
 import { ACTIVE_EXAM_COOKIE } from "@/server/platform/cookies";
 import { canonicalExamCode } from "@/shared/exam-directory";
 import { isPaid, planForSubscription } from "@/shared/plans";
-import { includedPapers, MAX_DAILY_PAPERS } from "@/shared/daily-workload";
+import { includedPapers, MAX_DAILY_PAPERS, validPaperGap } from "@/shared/daily-workload";
 import { defaultPlan, levels, sessionMinutes } from "@/shared/studio-plan";
 import { selectedPapers, validPaperCodes } from "@/shared/paper-choices";
 
@@ -109,6 +111,8 @@ export async function saveDream(_: string, form: FormData) {
     return "Choose valid papers for this exam.";
   const count = Number(form.get("papers"));
   const start = Number(form.get("start"));
+  const gap = Number(form.get("gap") ?? dream?.target?.paperGapMinutes ?? dream?.plan?.paperGapMinutes ?? 45);
+  if (!validPaperGap(gap)) return "Choose a gap between 5 and 1440 minutes.";
   if (
     (!Number.isInteger(count) ||
       count < 1 ||
@@ -140,13 +144,14 @@ export async function saveDream(_: string, form: FormData) {
       level: level.data,
       targetDate,
       archived: false,
-      ...(exam.guideOnly ? {plan:{...(dream?.plan ?? defaultPlan()), preferredPapers:count, preferredStartMinutes:start}} : plan ? { plan } : {}),
+      ...(exam.guideOnly ? {plan:{...(dream?.plan ?? defaultPlan()), preferredPapers:count, preferredStartMinutes:start, paperGapMinutes:gap}} : plan ? { plan } : {}),
     };
     await tx.studyDream.upsert({
       where: { userId_code: { userId: user.id, code } },
       create: { userId: user.id, code, ...fields },
       update: fields,
     });
+    if (exam.guideOnly) await activateDirectoryDream(tx,user.id,code,{level:level.data,date:targetDate,count,start,gap,minutes:dream?.plan?.minutes ?? 45});
     if (!exam.guideOnly) {
       const year =
         targetDate?.getUTCFullYear() ??
@@ -167,10 +172,19 @@ export async function saveDream(_: string, form: FormData) {
         targetExamDate: targetDate,
         dailyMinutes: plan?.minutes ?? current?.dailyMinutes ?? 45,
         dailyStartMinutes: start,
+        paperGapMinutes: gap,
         dailyPaperCount: count,
         examParts: parts,
         examPart: parts[0] ?? null,
       };
+      if(current && (current.preparationLevel!==data.preparationLevel || current.dailyStartMinutes!==start || current.paperGapMinutes!==gap || current.dailyPaperCount!==count || current.targetYear!==year || parts.join("/")!==current.examParts.join("/"))) {
+        const unused={userId:user.id,examId:exam.id,scheduledDate:todayDate(),slot:{gte:0,lt:1000},status:"SCHEDULED" as const,attempt:null};
+        const rows=await tx.dailyExam.findMany({where:unused,select:{id:true}});
+        if(rows.length) {
+          await tx.notification.deleteMany({where:{userId:user.id,id:{in:rows.map(r=>"paper-ready-"+r.id)}}});
+          await tx.dailyExam.deleteMany({where:unused});
+        }
+      }
       await tx.candidateExamTarget.updateMany({
         where: {
           userId: user.id,

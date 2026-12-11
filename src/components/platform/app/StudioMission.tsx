@@ -4,8 +4,11 @@ import {
   getTrainingSessions,
   type Session,
 } from "@/server/platform/studio-training";
-import { getSyllabusCompletion } from "@/server/platform/candidate";
 import { localDateKey } from "@/server/platform/utils";
+import { getPaperSchedule } from "@/server/platform/paper-schedule";
+import { todayDate, formatDateTime } from "@/server/platform/utils";
+import { examTime } from "@/shared/daily-workload";
+import { ScheduleRefresh } from "./ScheduleRefresh";
 import { startingAdvice } from "@/shared/training-setup";
 import { planWeek } from "@/shared/studio-plan";
 import { PrepareExamButton } from "./PrepareExamButton";
@@ -119,14 +122,15 @@ export function PlanNeeded({ book }: { book: Book }) {
   const d = book.active;
   return (
     <section className="studio-panel">
-      <h2>{d ? d.title : "Your first training plan"}</h2>
+      <h2>{d ? d.exam.shortName || d.exam.name : "Your first training plan"}</h2>
       <p>
         {d?.exam.guideOnly
-          ? "Daily papers will appear here once reviewed questions are available."
+          ? "Your first paper is scheduled for " + examTime(d.plan?.preferredStartMinutes ?? 480) + ". EVA starts preparing it five minutes before the sitting."
           : d
             ? "Choose your daily training time and number of papers."
             : "Choose the exam you want to train for."}
       </p>
+      {d?.exam.guideOnly && <StudioLink href={"/app/dream-book?edit="+d.code}>Change schedule</StudioLink>}
       {!d?.exam.guideOnly && <StudioLink href={d ? "/app/dream-book?plan=" + d.code : "/app/dream-book?add=1"}>
         {d ? "Create my Top Rank Plan" : "Create my first dream"}
       </StudioLink>}
@@ -144,15 +148,16 @@ export async function StudioMission({
 }) {
   const d = book.active;
   if (!d?.target || !d.plan) return <PlanNeeded book={book} />;
-  const [sessions, syllabus] = await Promise.all([
+  const [sessions, schedule] = await Promise.all([
     getTrainingSessions(userId, d.target, sourceId),
-    getSyllabusCompletion(userId, d.target.examId),
+    getPaperSchedule(userId,d.target,todayDate()),
   ]);
   const weekday =
     (new Date(localDateKey(new Date(), book.timezone) + "T12:00Z").getUTCDay() +
       6) %
     7;
   const planned = planWeek(d.plan)[weekday];
+  const nextSitting=schedule.find(s=>!["SUBMITTED","MISSED","EXPIRED"].includes(s.status));
   const weakness = sessions.find((s) => s.kind === "weakness");
   return (
     <>
@@ -170,16 +175,13 @@ export async function StudioMission({
             </p>
           </div>
           <div className="arena-plan">
-            <Link className="studio-action" href={"/app/dream-book?edit=" + d.code}>Change papers per day</Link>
-            <small>Syllabus progress</small>
-            <progress
-              max="100"
-              value={syllabus.percent}
-              aria-label="Syllabus progress"
-            />
-            <b>{syllabus.percent}%</b>
+            <small>{nextSitting ? "Scheduled start · Paper "+(nextSitting.slot+1) : "Daily start"}</small>
+            <b>{nextSitting ? formatDateTime(nextSitting.startsAt)+" IST" : examTime(d.target.dailyStartMinutes)}</b>
+            <Link className="studio-action" href={"/app/dream-book?edit=" + d.code}>Change schedule</Link>
           </div>
         </header>
+        {nextSitting && <ScheduleRefresh opensAt={+nextSitting.startsAt} watch={["Preparing","Upcoming"].includes(sessions[0].status)} />}
+        {d.target.papersPerDay>1 && <p>Later papers open {d.target.paperGapMinutes ?? 45} minutes after you submit the preceding paper.</p>}
         <SessionRail sessions={sessions} book={book} />
       </section>
       <EvaInsight>

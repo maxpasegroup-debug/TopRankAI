@@ -78,5 +78,5 @@ export function startNotificationDelivery() {
     void run();
     return setInterval(run, interval).unref();
   }
-  timers = [schedule(prepareDuePapers, 60000), schedule(deliverPush, 10000)];
+  timers = [schedule(prepareDuePapers, 10000), schedule(deliverPush, 10000)];
 }

@@ -366,7 +366,7 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
       .map((item) => {
         const exam = examById.get(item.examId);
         const label = exam?.shortName ?? exam?.name ?? "Exam";
-        if (exam?.guideOnly) return label + " · Saved guide";
+        if (exam?.guideOnly) return label + " · Saved exam";
         const level = levels.find((entry) => entry.value === item.level)?.label ?? item.level;
         return `${label}: ${level}, ${item.targetDate || item.targetYear}, ${item.dailyMinutes} min/day`;
       })
@@ -616,7 +616,7 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
                             <strong className="block text-sm text-ink">{name}</strong>
                             <span className="block text-xs text-muted">{exam.subjectNames.slice(0, 4).join(" · ")}</span>
                           </span>
-                          <span className="signup-exam-kind">{exam.guideOnly ? "Guide" : "Daily practice"}</span>
+                          <span className="signup-exam-kind">{exam.guideOnly ? "Exam goal" : "Daily practice"}</span>
                         </label>
                         {choice && <PaperChoices exam={exam} codes={selectedPapers(exam.code, exam.parts, choice).map(paper => paper.code)}
                           onChange={codes => selectPapers(exam.id, codes)}/>}

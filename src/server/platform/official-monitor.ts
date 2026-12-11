@@ -3,6 +3,10 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import manifest from "../../../syllabus/sources.json";
 import { prisma } from "@/server/db";
+import { syllabusReference } from "./official-syllabus";
+import { z } from "zod";
+import { directoryRecords } from "@/data/exam-directory";
+import { generateStructured } from "@/server/ai/providers";
 import { transcribePdf } from "@/server/ai/pdf";
 
 const maxBytes = 12 * 1024 * 1024;
@@ -33,6 +37,28 @@ export async function refreshExamSources(examId:string) {
   const pinned=manifest.filter(s=>s.examCode===exam.code);
   const hosts=new Set(pinned.map(s=>new URL(s.url).hostname));
   const resources: {label:string;url:string;sha256?:string}[]=[...pinned];
+  const reference=syllabusReference(exam.code);
+  if(reference && !resources.some(r=>r.url===reference.url)) { resources.push(reference); hosts.add(new URL(reference.url).hostname); }
+  const entry=directoryRecords.find(record=>record.code===exam.code);
+  if(!reference && entry) {
+    const domain=new URL(entry.officialUrl).hostname.replace(/^www\./,"");
+    const previous=await prisma.syllabusSource.findFirst({where:{examId,kind:"SYLLABUS",label:{startsWith:"Official syllabus · "}},orderBy:{updatedAt:"desc"},select:{url:true,label:true}});
+    if(previous) { resources.push(previous); hosts.add(new URL(previous.url).hostname); }
+    else {
+      const result=await generateStructured({
+        operation:"official_syllabus_lookup", examId, officialSearchDomain:domain,
+        system:"Search only the examination authority. Locate the latest detailed official syllabus or exam pattern for this specific exam. For a family choose its common preliminary exam and name that scope. Return the exact cited URL of the document or subject syllabus page and its title. Reject homepages, general link indexes and unrelated examinations. Return null when you cannot verify a suitable document.",
+        prompt:JSON.stringify({exam:entry.name,authority:entry.authority,officialWebsite:entry.officialUrl}),
+        schema:z.object({url:z.string().url().nullable(),title:z.string().max(180)}),maxOutputTokens:500,
+      });
+      if(result.ok && result.data.url) {
+        const url=new URL(result.data.url);
+        if(url.protocol==="https:" && (url.hostname===domain || url.hostname.endsWith("."+domain)) && url.pathname.length>1) {
+          hosts.add(url.hostname); resources.push({label:"Official syllabus · "+result.data.title,url:url.href});
+        }
+      }
+    }
+  }
   if(exam.officialUrl) {
     const home=new URL(exam.officialUrl);
     hosts.add(home.hostname); hosts.add(home.hostname.startsWith("www.")?home.hostname.slice(4):"www."+home.hostname);
@@ -43,6 +69,7 @@ export async function refreshExamSources(examId:string) {
         if(!/syllabus|previous.year.*paper|question.paper|answer.key/i.test(label)) continue;
         let url:URL; try { url=new URL(link[1].replace(/&amp;/g,"&"),index.url); } catch { continue; }
         url.hash="";
+        if(!reference && entry && /syllab/i.test(label)) continue;
         if(hosts.has(url.hostname) && !resources.some(r=>r.url===url.href) && resources.length<pinned.length+4) resources.push({label,url:url.href});
       }
     } catch { /* Try the pinned examination authority documents independently. */ }

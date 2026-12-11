@@ -136,7 +136,7 @@ export async function MyWorldDashboard({
           value={
             readiness?.syllabus.total ? readiness.syllabus.percent + "%" : "—"
           }
-          label="Syllabus coverage"
+          label="Topics completed"
         />
         <Metric
           icon="pulse"
@@ -230,7 +230,7 @@ export async function MyWorldDashboard({
             {goals.map(({ goal, progress }) => (
               <Link
                 key={goal.code}
-                href={"/app/dream-book?plan=" + goal.code}
+                href={"/app/dream-book?edit=" + goal.code}
                 className="world-goal"
               >
                 <span className="world-symbol">
@@ -245,11 +245,7 @@ export async function MyWorldDashboard({
                 <div>
                   <strong>{goal.exam.shortName || goal.exam.name}</strong>
                   <small>
-                    {goal.exam.guideOnly
-                      ? "Exam guide"
-                      : progress?.total
-                        ? "Syllabus coverage"
-                        : "Syllabus progress"}
+                    {progress?.total ? "Topics completed" : "Your exam progress"}
                   </small>
                   {progress?.total ? (
                     <progress
@@ -266,29 +262,6 @@ export async function MyWorldDashboard({
               <p>Your saved exams and training plans appear here.</p>
             )}
           </div>
-          {d && (
-            <div className="world-milestone">
-              <Icon name="flag" size={17} />
-              <div>
-                <strong>Next milestone</strong>
-                <p>
-                  {!d.target
-                    ? "Explore the guide for " + d.exam.name + "."
-                    : !readiness?.answered
-                      ? "Finish your first scored practice session."
-                      : sessions.some(
-                            (s) =>
-                              s.kind === "revision" && s.status === "Ready",
-                          )
-                        ? "Complete your revision exam."
-                        : readiness.syllabus.total >
-                            readiness.syllabus.completed
-                          ? "Complete your next syllabus topic."
-                          : "Build your next training day."}
-                </p>
-              </div>
-            </div>
-          )}
           <Link className="world-link" href="/app/dream-book">
             Open Dream Book <Icon name="arrow-right" size={15} />
           </Link>
