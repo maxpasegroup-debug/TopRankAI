@@ -5,6 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { Icon } from "@/components/platform/Icon";
 import { DailyPlayer } from "@/components/platform/app/DailyPlayer";
 import { StartExamButton } from "@/components/platform/app/StartExamButton";
+import { featureObject } from "@/server/platform/training-wallet";
 import { requireAuth } from "@/server/auth/session";
 import { getAttemptPaper, paperMarkingRules } from "@/server/platform/daily-exam";
 import { attemptAnswerSchema } from "@/server/platform/validation";
@@ -74,7 +75,7 @@ export default async function DailyExamPlayerPage({ params }: { params: Promise<
             {warning ? (
               <Link className="tp-btn" href="/app/training?view=history">View paper history</Link>
             ) : (
-              <StartExamButton cost={dailyPaperCost(daily.aiGeneratedCount)} paid={await hasPro(user.id)} dailyExamId={daily.id} />
+              <StartExamButton prepaid={featureObject(daily.configSnapshot).preparationPaid === true} cost={dailyPaperCost(daily.aiGeneratedCount)} paid={await hasPro(user.id)} dailyExamId={daily.id} />
             )}
           </section>
 

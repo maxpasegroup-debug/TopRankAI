@@ -11,6 +11,7 @@ import { todayDate, localDateKey, formatDateTime } from "./utils";
 import { lockAccount } from "./training-wallet";
 import { SubscriptionRequired } from "./study-access";
 import { mockMonthlyActive } from "@/shared/daily-workload";
+import { dailyPaperCost } from "@/shared/activity-prices";
 
 export type FocusKind = "weakness" | "revision";
 export type TrainingKind = "daily" | FocusKind;
@@ -18,7 +19,8 @@ export type Session = {
   kind: TrainingKind;
   title: string;
   detail: string;
-  status: "Ready" | "In progress" | "Completed" | "Upcoming" | "Preparing" | "Reschedule" | "Delayed" | "Locked";
+  status: "Ready" | "Ready to prepare" | "In progress" | "Completed" | "Upcoming" | "Preparing" | "Reschedule" | "Delayed" | "Locked";
+  purchase?: { slot: number; day: string; key: string; cost: number };
   count?: number;
   minutes?: number;
   href?: string;
@@ -117,8 +119,14 @@ export async function getTrainingSessions(
   exam: CandidateExam,
   sourceId?: string,
 ): Promise<Session[]> {
-  const day = todayDate(),
-    base = { userId, examId: exam.examId };
+  let day = todayDate();
+  const firstPossible = new Date(Date.now() + 300000);
+  if (localDateKey(firstPossible) !== day.toISOString().slice(0,10)) {
+    const tomorrow = new Date(localDateKey(firstPossible) + "T00:00:00Z");
+    const upcoming = await getPaperSchedule(userId, exam, tomorrow);
+    if (upcoming[0] && upcoming[0].startsAt <= firstPossible) day = tomorrow;
+  }
+  const base = { userId, examId: exam.examId };
   const [papers, schedule, source] = await Promise.all([
     prisma.dailyExam.findMany({
       where: {
@@ -145,23 +153,27 @@ export async function getTrainingSessions(
       ? regular.find((p) => p.status === "SUBMITTED")
       : undefined);
   const part = partForSlot(exam, day, next?.slot ?? 0);
-  const batches=next && part && !paper ? await prisma.paperPreparation.findMany({where:{sittingKey:sittingKey(exam.targetId,localDateKey(day),next.slot,next.startsAt,exam.level,part)},select:{state:true}}) : [];
+  const key = next && part && sittingKey(exam.targetId,localDateKey(day),next.slot,next.startsAt,exam.level,part);
+  const batches=key && !paper ? await prisma.paperPreparation.findMany({where:{sittingKey:key},select:{state:true}}) : [];
   const complete=batches.length>0 && batches.every(j=>j.state==="ready");
-  const delayed=batches.some(j=>j.state==="failed");
+  const delayed=batches.some(j=>j.state==="failed" || j.state==="superseded");
   const preparing=batches.length>0 && !complete && !delayed;
   const canOpen=!!next?.available && complete;
-  const missed=!!next?.available && !batches.length;
+  const purchase=key && part && next && !batches.length && !next.hasPaper && next.status==="SCHEDULED" && exam.monthlyUntil && +exam.monthlyUntil>Date.now() &&
+    +next.startsAt<=Date.now()+300000 && (!next.slot || schedule[next.slot-1]?.status==="SUBMITTED")
+    ? {key, day:localDateKey(day), slot:next.slot, cost:dailyPaperCost(part.totalQuestions)} : undefined;
   const daily: Session = paper
     ? existing("daily", paper)
     : !supportsFullPaper(part, exam.code) ? {kind:"daily", title:titles.daily, status:"Locked", detail:"A full mock will open once the official question format and marking rules for this paper are supported."} : {
         kind: "daily",
         title: titles.daily,
-        detail: delayed ? "Question verification is delayed. You can set another start time." : preparing ? "EVA is generating your questions and Claude is checking the answers." : missed ? "Choose a new start time for today’s paper." : next?.available
+        detail: delayed ? "Preparation stopped. Check your wallet for the refund and choose a new start time." : preparing ? "EVA is generating your questions and Claude is checking the answers." : purchase ? "Reserve up to " + purchase.cost + " credits to prepare this paper. Starting or resuming it is included." : next?.available
           ? (part?.name ?? exam.shortName ?? exam.name)
           : next
-            ? "Opens " + formatDateTime(next.startsAt) + " IST"
+            ? complete ? "Verified. Your paper opens at " + formatDateTime(next.startsAt) + " IST." : "Choose Prepare exam from " + formatDateTime(new Date(+next.startsAt - 300000)) + " IST."
             : "Your scheduled sittings for today have ended.",
-        status: delayed ? "Delayed" : preparing ? "Preparing" : missed ? "Reschedule" : canOpen ? "Ready" : "Upcoming",
+        status: delayed ? "Delayed" : preparing ? "Preparing" : purchase ? "Ready to prepare" : canOpen ? "Ready" : "Upcoming",
+        purchase,
         slot: canOpen ? next.slot : undefined,
         count: part?.totalQuestions ?? exam.totalQuestions,
         minutes: part?.durationMinutes ?? exam.durationMinutes,

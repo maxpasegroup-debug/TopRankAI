@@ -8,7 +8,9 @@ import { checkQuestionNovelty } from "@/server/ai/question-novelty";
 import { eligibleRepeat, exposureHistory, pruneExposureReferences } from "./question-history";
 import { examLevels } from "./scheduled-sitting";
 import { writeDailyBatch } from "@/server/ai/daily-questions";
-import { getCandidateExams, partForSlot } from "./candidate";
+import { getCandidateExams, partForSlot, type CandidateExam } from "./candidate";
+import { dailyPaperCost } from "@/shared/activity-prices";
+import { chargeActivity, featureObject, lockAccount, settlePreparation } from "./training-wallet";
 import { restoreDirectoryTargets } from "./directory-training";
 import { getPaperSchedule } from "./paper-schedule";
 import { sittingKey, preparationWindow } from "./scheduled-sitting";
@@ -45,23 +47,10 @@ export async function schedulePapers() {
           const part=partForSlot(exam,date,sitting.slot);
           if(!supportsFullPaper(part, exam.code)) continue;
           const key=sittingKey(exam.targetId,day,sitting.slot,sitting.startsAt,exam.level,part);
-          const jobs:Job[]=[];
-          part.sections.forEach((section,index)=>{
-            if(!section.subjectCode || /subjective|drawing|sketch/i.test(section.note ?? "") || !section.questionCount || (section.marksPerQuestion===0 && !section.mcqCount && !section.numericalCount)) return;
-            const numeric=Math.min(section.questionCount,section.numericalCount ?? 0);
-            for(const [kind,count] of [["NUMERICAL",numeric],["SINGLE_CHOICE",Math.min(section.mcqCount ?? section.questionCount-numeric,section.questionCount-numeric)]] as const) {
-              for(let offset=0;offset<count;offset+=batchSize) jobs.push({id:[key,index,kind,offset].join("/"),sittingKey:key,targetId:exam.targetId,level:exam.level,opensAt:sitting.startsAt,day,examId:exam.examId,part:part.code,section:index,slot:sitting.slot,kind,batch:offset/batchSize,quantity:Math.min(batchSize,count-offset)});
-            }
-          });
-          if(!jobs.length) continue;
-          await prisma.$transaction(async tx=>{
-            const inserted=await tx.paperPreparation.createMany({data:jobs,skipDuplicates:true});
-            if(!inserted.count) {
-              const resumed=await tx.paperPreparation.updateMany({where:{sittingKey:key,state:"superseded"},data:{state:"pending",availableAt:now,failures:0,detail:null}});
-              if(!resumed.count) return;
-            }
-            await tx.notification.createMany({skipDuplicates:true,data:[{id:"paper-preparing-"+key,userId,type:"DAILY_EXAM",title:"Your paper is scheduled in "+Math.max(1,Math.ceil((+sitting.startsAt-+now)/60000))+" min",body:(exam.shortName || exam.name)+" · Your paper is scheduled for "+sitting.startsAt.toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit",timeZone:"Asia/Kolkata"})+" IST. EVA is generating your questions and Claude will check them before you start.",href:"/app/training/open?exam="+encodeURIComponent(exam.code)}]});
-          });
+          const remaining=Math.max(1,Math.ceil((+sitting.startsAt-+now)/60000));
+          await prisma.notification.createMany({skipDuplicates:true,data:[{id:"paper-reminder-"+key,userId,type:"DAILY_EXAM",
+            title:"Prepare your paper · "+remaining+" min until your exam",body:(exam.shortName || exam.name)+" starts at "+sitting.startsAt.toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit",timeZone:"Asia/Kolkata"})+" IST. Open Training Arena and choose Prepare exam to spend up to "+dailyPaperCost(part.totalQuestions)+" credits.",
+            href:"/app/training/open?exam="+encodeURIComponent(exam.code)}]});
         }
       }
     }
@@ -74,6 +63,65 @@ export async function schedulePapers() {
   if(adminJobs.length) await prisma.paperPreparation.createMany({data:adminJobs,skipDuplicates:true});
 }
 let nextCatalogueCheck=0;
+
+export async function purchasePaper(userId:string, exam:CandidateExam, slot:number, day:string, expectedKey:string, quote:number) {
+  const now=new Date(), date=new Date(day+"T00:00:00Z");
+  if(day!==localDateKey(now) && day!==localDateKey(new Date(+now+300000))) throw new Error("Refresh Training Arena for today's schedule.");
+  const schedule=await getPaperSchedule(userId,exam,date), sitting=schedule[slot], part=partForSlot(exam,date,slot);
+  if(!exam.monthlyUntil || exam.monthlyUntil<=now || !sitting || !supportsFullPaper(part,exam.code) || sitting.status!=="SCHEDULED" || sitting.hasPaper ||
+     +sitting.startsAt>+now+300000 || (slot>0 && schedule[slot-1]?.status!=="SUBMITTED")) throw new Error("This sitting is unavailable. Refresh your schedule.");
+  const key=sittingKey(exam.targetId,day,slot,sitting.startsAt,exam.level,part);
+  const cost=dailyPaperCost(part.totalQuestions);
+  if(key!==expectedKey || cost!==quote) throw new Error("Your schedule or credit quote changed. Refresh Training Arena.");
+  const jobs:Job[]=[];
+  part.sections.forEach((section,index)=>{
+    if(!section.subjectCode || /subjective|drawing|sketch/i.test(section.note ?? "") || !section.questionCount || (section.marksPerQuestion===0 && !section.mcqCount && !section.numericalCount)) return;
+    const numeric=Math.min(section.questionCount,section.numericalCount ?? 0);
+    for(const [kind,count] of [["NUMERICAL",numeric],["SINGLE_CHOICE",Math.min(section.mcqCount ?? section.questionCount-numeric,section.questionCount-numeric)]] as const) {
+      for(let offset=0;offset<count;offset+=batchSize) jobs.push({id:[key,index,kind,offset].join("/"),sittingKey:key,targetId:exam.targetId,level:exam.level,opensAt:sitting.startsAt,day,examId:exam.examId,part:part.code,section:index,slot:sitting.slot,kind,batch:offset/batchSize,quantity:Math.min(batchSize,count-offset)});
+    }
+  });
+
+  if(!jobs.length) throw new Error("This paper has no supported sections.");
+  await prisma.$transaction(async tx=>{
+    await lockAccount(tx,userId);
+    const operation="prepare/"+key, where={userId_operation:{userId,operation}};
+    const existing=await tx.activityCharge.findUnique({where});
+    if(existing?.paperState==="refunded") throw new Error("This sitting was refunded. Choose a new schedule to prepare it again.");
+    if(existing) return;
+    if(await tx.paperPreparation.count({where:{sittingKey:key}})) throw new Error("This paper already has a preparation request.");
+    const debit=await chargeActivity(tx,userId,operation,cost);
+    if(!debit) throw new Error("The wallet could not reserve credits.");
+    await tx.activityCharge.update({where,data:{examId:exam.examId,paperState:"pending",paperDebit:{...debit,day,slot,targetId:exam.targetId,cycle:exam.monthlyUntil!.toISOString()}}});
+    await tx.paperPreparation.createMany({data:jobs});
+  });
+}
+
+async function refundUnavailablePapers() {
+  const orders = await prisma.activityCharge.findMany({ where: { paperState: "pending" } });
+  for (const order of orders) {
+    const key = order.operation.slice("prepare/".length);
+    const debit = featureObject(order.paperDebit);
+    const jobs = await prisma.paperPreparation.findMany({ where: { sittingKey: key }, select: { state: true, opensAt: true } });
+    const exam = (await getCandidateExams(order.userId)).find(target => target.targetId === debit.targetId);
+    const date = new Date(String(debit.day) + "T00:00:00Z");
+    const slot = Number(debit.slot);
+    const live = exam && exam.monthlyUntil && +exam.monthlyUntil > Date.now();
+    const sitting = live ? (await getPaperSchedule(order.userId, exam!, date))[slot] : undefined;
+    const part = live && partForSlot(exam!, date, slot);
+    const current = sitting && part && sittingKey(exam!.targetId, String(debit.day), slot, sitting.startsAt, exam!.level, part) === key;
+    if (current && String(debit.day) >= localDateKey(new Date()) && jobs.length && jobs.every(job => job.state !== "failed" && job.state !== "superseded") &&
+        Date.now() - +order.createdAt < 2 * 3600000) continue;
+    await prisma.$transaction(async tx => {
+      await lockAccount(tx, order.userId);
+      if (!await settlePreparation(tx, order.userId, key, 0, "refunded")) return;
+      await tx.paperPreparation.updateMany({ where: { sittingKey: key }, data: { state: "superseded", lease: null } });
+      await tx.notification.create({ data: { id: "paper-refunded-" + key, userId: order.userId, type: "DAILY_EXAM",
+        title: "Paper preparation refunded", body: "Your paper could not be delivered for this sitting. We returned " + order.cost + " credits. Choose another start time to try again.", href: "/app/training" } });
+    });
+  }
+}
+
 
 const rankingTopics = ["logical deduction","quantitative reasoning","English comprehension","data interpretation","number reasoning","verbal reasoning","probability and ratios","logical sequencing","critical reading"];
 const questionFocus = ["identify a defining property","apply a rule to an example","distinguish related concepts","interpret an observation","reason from a changed condition","recognise a common misconception"];
@@ -267,7 +315,7 @@ export function startPaperPreparation() {
   async function schedule() {
     if(pendingSchedule) return;
     pendingSchedule=true;
-    try { await schedulePapers(); } catch { logger.warn("Unable to check exam schedules"); } finally { pendingSchedule=false; }
+    try { await schedulePapers(); await refundUnavailablePapers(); } catch { logger.warn("Unable to check exam schedules"); } finally { pendingSchedule=false; }
   }
   let claiming=false;
   async function work() {

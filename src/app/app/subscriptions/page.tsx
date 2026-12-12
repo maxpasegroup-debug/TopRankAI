@@ -176,7 +176,7 @@ export default async function WalletPage({
         schedule={schedule}
       />
       <p className="wallet-credit-note">
-        Exams start at 5 credits. Longer papers with newly generated questions show their price before you start. An EVA reply, game, AI note or study plan costs 1 credit. Monthly credits are spent
+        Scheduled papers start at 5 credits. Choose Prepare exam to reserve the displayed amount. Any difference is returned when the paper is ready. An EVA reply, game, EVA note or study plan costs 1 credit. Monthly credits are spent
         first and expire at plan end.
       </p>
       <Suspense
@@ -204,7 +204,7 @@ async function WalletActivity({
   userId: string;
   showAllowance: boolean;
 }) {
-  const [history, usage, evaReplies, charges, passes] = await Promise.all([
+  const [history, usage, evaReplies, charges, passes, papers] = await Promise.all([
     prisma.mockPayment.findMany({
       where: { userId: userId },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
@@ -223,6 +223,8 @@ async function WalletActivity({
       orderBy: { start: "desc" },
       take: 30,
     }),
+    prisma.activityCharge.findMany({where:{userId,paperState:{not:null}},orderBy:{createdAt:"desc"},take:30,
+      select:{operation:true,createdAt:true,cost:true,paperState:true}}),
   ]);
   return (
     <>
@@ -244,6 +246,9 @@ async function WalletActivity({
       </WalletActivityDisclosure>
       <section className="wallet-history">
         <h2>Wallet history</h2>
+        {papers.map(paper => (
+          <article key={paper.operation}><strong>Scheduled exam</strong><span>{date(paper.createdAt)} · {paper.paperState === "refunded" ? "Refunded in full" : paper.cost + " credits " + (paper.paperState === "pending" ? "reserved" : "spent")}</span></article>
+        ))}
         {passes.map((p) => (
           <article key={p.id}>
             <strong>Audio pass</strong>

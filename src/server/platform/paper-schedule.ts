@@ -1,4 +1,5 @@
 import { matchesOfficialPaper } from "./patterns";
+import { featureObject } from "./training-wallet";
 import { prisma } from "@/server/db";
 import { dailySchedule, EXAM_BREAK_MINUTES } from "@/shared/daily-workload";
 import { partForSlot, type CandidateExam } from "./candidate";
@@ -19,7 +20,11 @@ export async function getPaperSchedule(userId: string, exam: CandidateExam, day 
   ]);
   const durations = Array.from({ length: exam.papersPerDay }, (_, slot) =>
     papers.find(paper => paper.slot === slot)?.durationMinutes ?? partForSlot(exam, day, slot)?.durationMinutes ?? exam.durationMinutes);
-  return dailySchedule(day, exam.papersPerDay, durations, papers, lastSubmission?.submittedAt, exam.dailyStartMinutes, gap).map(sitting=>({...sitting,hasPaper:papers.some(p=>p.slot===sitting.slot && (p.attempt || matchesOfficialPaper(p,partForSlot(exam,day,p.slot),exam.code)))}));
+  return dailySchedule(day, exam.papersPerDay, durations, papers, lastSubmission?.submittedAt, exam.dailyStartMinutes, gap).map(sitting=>{
+    const paper = papers.find(p => p.slot === sitting.slot);
+    const paid = paper && featureObject(paper.configSnapshot).preparationPaid === true;
+    return {...sitting, available:sitting.available || !!paid, hasPaper: !!paper && (!!paper.attempt || paid || matchesOfficialPaper(paper,partForSlot(exam,day,paper.slot),exam.code))};
+  });
 }
 
 export async function checkPaperSlot(userId: string, exam: CandidateExam, slot: number, day: Date) {

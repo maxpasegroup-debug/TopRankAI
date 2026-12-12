@@ -1633,6 +1633,9 @@ model PasswordChangeNotice {
 }
 
 model ActivityCharge {
+  paperState String?
+  paperDebit Json?
+  @@index([paperState])
   rankingStartedAt DateTime?
   gameDifficulty String?
   userId String

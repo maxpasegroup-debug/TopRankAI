@@ -89,7 +89,7 @@ export default async function PlannerPage() {
                   Goals are generated when today&apos;s paper is prepared. Prepare it to start tracking questions,
                   revision and minutes.
                 </p>
-                <PrepareExamButton code={exam.code} label="Prepare today's paper" />
+                {freeze.pro ? <Link className="tp-btn" href={"/app/training/open?exam="+encodeURIComponent(exam.code)}>Open Training Arena</Link> : <PrepareExamButton code={exam.code} label="Prepare today's paper" />}
               </div>
             )}
           </section>

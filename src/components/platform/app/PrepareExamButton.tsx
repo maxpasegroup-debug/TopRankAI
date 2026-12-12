@@ -5,17 +5,20 @@ import { useTransition } from "react";
 import { EvaCompanion } from "@/components/eva/eva-companion";
 import { Icon } from "../Icon";
 import { toast } from "../AppToaster";
-import { prepareDailyExam } from "@/server/actions/platform";
+import { prepareDailyExam, requestScheduledPaper } from "@/server/actions/platform";
+import type { Session } from "@/server/platform/studio-training";
 
 export function PrepareExamButton({
   code,
   slot = 0,
+  purchase,
   label = "Prepare today's paper",
   className = "tp-btn tp-btn-lg",
   icon = "play",
 }: {
   code: string;
   slot?: number;
+  purchase?: Session["purchase"];
   label?: string;
   className?: string;
   icon?: "play" | "spark" | "refresh";
@@ -26,6 +29,13 @@ export function PrepareExamButton({
   function prepare() {
     const toastId = toast.loading("Preparing today's paper…");
     startTransition(async () => {
+      if (purchase) {
+        const result = await requestScheduledPaper(code, purchase.slot, purchase.day, purchase.key, purchase.cost);
+        if (!result.ok) toast.error(result.message, { id: toastId });
+        else toast.success("Credits reserved. EVA is preparing your paper.", { id: toastId });
+        router.refresh();
+        return;
+      }
       const result = await prepareDailyExam(code, slot);
       if (!result.ok) {
         if ("paywall" in result && result.paywall) {

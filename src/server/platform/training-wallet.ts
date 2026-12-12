@@ -129,9 +129,46 @@ export async function chargeActivity(tx: Prisma.TransactionClient, userId:string
   let needed=remainder;
   for(const award of (earned?.rows??[]).filter(r=>r.available>0).sort((a,b)=>+a.end-+b.end)){
     const amount=Math.min(needed,award.available); if (!amount) break;
-    await tx.rewardUse.create({data:{userId,chargeId:award.id,operation:randomUUID(),amount}}); needed-=amount;
+    await tx.rewardUse.create({data:{userId,chargeId:award.id,operation,amount}}); needed-=amount;
   }
   await tx.subscription.update({where:{userId},data:{features:{...featureObject(sub.features),monthlyCredits:wallet.monthly-monthly,extraCredits:wallet.extra-needed}}});
   await tx.activityCharge.create({data:{userId,operation,cost,...details}});
   return { monthly, purchased: needed, earned: remainder - needed };
+}
+
+/** Settle under the same account lock as delivery or cancellation. Legacy papers have no reservation. */
+export async function settlePreparation(tx: Prisma.TransactionClient, userId: string, key: string, finalCost: number, state: "delivered" | "refunded") {
+  const operation = "prepare/" + key;
+  const where = { userId_operation: { userId, operation } };
+  const receipt = await tx.activityCharge.findUnique({ where });
+  if (!receipt) return false;
+  if (receipt.paperState !== "pending") {
+    if (state === "delivered" && receipt.paperState === "refunded") throw new Error("This preparation was cancelled.");
+    return false;
+  }
+  const cost = Math.min(receipt.cost, finalCost);
+  let refund = receipt.cost - cost;
+  if (refund) {
+    const debit = featureObject(receipt.paperDebit);
+    const sub = await tx.subscription.findUniqueOrThrow({ where: { userId } });
+    const features = featureObject(sub.features);
+    let purchased = Math.min(refund, amount(debit.purchased));
+    refund -= purchased;
+    if (refund && amount(debit.earned)) {
+      const uses = await tx.rewardUse.findMany({ where: { userId, operation }, orderBy: { id: "desc" } });
+      for (const use of uses) {
+        const returned = Math.min(refund, use.amount);
+        if (returned === use.amount) await tx.rewardUse.delete({ where: { id: use.id } });
+        else await tx.rewardUse.update({ where: { id: use.id }, data: { amount: use.amount - returned } });
+        refund -= returned;
+        if (!refund) break;
+      }
+    }
+    const monthly = balance(sub).current && sub.endsAt?.toISOString() === debit.cycle ? refund : 0;
+    purchased += refund - monthly;
+    await tx.subscription.update({ where: { userId }, data: { features: { ...features,
+      monthlyCredits: amount(features.monthlyCredits) + monthly, extraCredits: amount(features.extraCredits) + purchased } } });
+  }
+  await tx.activityCharge.update({ where, data: { paperState: state, cost } });
+  return true;
 }

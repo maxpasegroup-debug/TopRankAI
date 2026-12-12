@@ -182,10 +182,11 @@ export async function saveDream(_: string, form: FormData) {
       };
       if(current && (current.preparationLevel!==data.preparationLevel || current.dailyStartMinutes!==start || current.paperGapMinutes!==gap || current.dailyPaperCount!==count || current.targetYear!==year || parts.join("/")!==current.examParts.join("/"))) {
         const unused={userId:user.id,examId:exam.id,scheduledDate:todayDate(),slot:{gte:0,lt:1000},status:"SCHEDULED" as const,attempt:null};
-        const rows=await tx.dailyExam.findMany({where:unused,select:{id:true}});
+        const rows=(await tx.dailyExam.findMany({where:unused,select:{id:true,configSnapshot:true}}))
+          .filter(row=>!(row.configSnapshot && typeof row.configSnapshot==="object" && "preparationPaid" in row.configSnapshot && row.configSnapshot.preparationPaid===true));
         if(rows.length) {
           await tx.notification.deleteMany({where:{userId:user.id,id:{in:rows.map(r=>"paper-ready-"+r.id)}}});
-          await tx.dailyExam.deleteMany({where:unused});
+          await tx.dailyExam.deleteMany({where:{...unused,id:{in:rows.map(row=>row.id)}}});
         }
       }
       await tx.candidateExamTarget.updateMany({

@@ -1,6 +1,7 @@
 import { sendNotification } from "web-push";
 import { prisma } from "@/server/db";
-import { getCandidateExams } from "./candidate";
+import { getCandidateExams, partForSlot } from "./candidate";
+import { sittingKey } from "./scheduled-sitting";
 import { getPaperSchedule } from "./paper-schedule";
 import { ensureDailyExam, recordPaperReady } from "./daily-exam";
 import { pushKeys } from "./push-config";
@@ -24,6 +25,11 @@ async function prepareDuePapers() {
           if (paper) await recordPaperReady(paper);
           continue;
         }
+        const part = partForSlot(target, day, due.slot);
+        if (!part) continue;
+        const key = sittingKey(target.targetId, day.toISOString().slice(0,10), due.slot, due.startsAt, target.level, part);
+        const jobs = await prisma.paperPreparation.findMany({where:{sittingKey:key},select:{state:true}});
+        if (!jobs.length || jobs.some(job => job.state !== "ready")) continue;
         const paper = await ensureDailyExam(userId, target, due.slot);
         await recordPaperReady(paper);
       } catch { /* Retry the next tick if the reviewed paper is still being prepared. */ }

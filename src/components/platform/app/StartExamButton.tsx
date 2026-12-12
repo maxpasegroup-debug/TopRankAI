@@ -8,7 +8,7 @@ import { Icon } from "../Icon";
 import { toast } from "../AppToaster";
 import { beginDailyExam } from "@/server/actions/platform";
 
-export function StartExamButton({ dailyExamId, paid, cost }: { dailyExamId: string; paid: boolean; cost: number }) {
+export function StartExamButton({ dailyExamId, paid, prepaid, cost }: { dailyExamId: string; paid: boolean; prepaid: boolean; cost: number }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
 
@@ -33,7 +33,7 @@ export function StartExamButton({ dailyExamId, paid, cost }: { dailyExamId: stri
   return (
     <div className="tp-stack tp-gap-8">
       <button type="button" className="tp-btn tp-btn-lg" onClick={start} disabled={pending}>
-        {pending ? "Starting…" : (paid ? "Start paper · "+cost+" credits" : "Start introductory mock · Free")} {pending ? null : <Icon name="play" size={15} />}
+        {pending ? "Starting…" : prepaid ? "Start paper" : paid ? "Start paper · "+cost+" credits" : "Start introductory mock · Free"} {pending ? null : <Icon name="play" size={15} />}
       </button>
     </div>
   );
