@@ -52,13 +52,13 @@
   border:1px solid var(--tp-line); border-radius:50%; cursor:pointer;
 }
 .eva-time-note {
-  container-type:inline-size; min-width:0; flex:1; --voice-bg:#382252; --pulse:1.7s;
+  container-type:inline-size; min-width:0; flex:1; --voice-bg:#382252; --pulse:2.5s; --brow:9deg; --float:1.4s;
 }
 .eva-time-flight {
   width:max-content; max-width:100%; display:flex; align-items:center;
   gap:.55rem; animation:eva-glide 6.3s ease-in-out both;
 }
-.eva-time-orb { display:grid; place-items:center; animation:eva-float 1.15s ease-in-out infinite alternate; }
+.eva-time-orb { position:relative; display:grid; place-items:center; animation:eva-float var(--float) ease-in-out infinite alternate; }
 .eva-time-orb .eva-clay[data-compact] { width:4.5rem; }
 .eva-speech {
   position:relative; display:grid; padding:.5rem .95rem; width:max-content;
@@ -72,20 +72,31 @@
 }
 .eva-speech strong { color:#fff; font-size:.92rem; }
 .eva-speech span { color:#f9edf9; }
-.eva-time-note:is([data-level=warn],[data-level=danger],[data-level=critical]) { --pulse:.96s; --voice-bg:#781e40; }
+/* Tighten the brows, widen the eyes and speed up the glances as time runs out. */
+.eva-time-note[data-seconds="300"] { --pulse:1.85s; --brow:17deg; --float:1.15s; --eye-height:26%; --voice-bg:#722450; }
+.eva-time-note[data-seconds="60"] { --pulse:1.45s; --brow:23deg; --float:.95s; --eye-height:28%; --voice-bg:#781e40; }
+.eva-time-note[data-seconds="30"] { --pulse:1.15s; --brow:29deg; --float:.78s; --eye-height:30%; --voice-bg:#852037; }
+.eva-time-note[data-seconds="5"] { --pulse:.9s; --brow:34deg; --float:.6s; --eye-height:32%; --voice-bg:#911936; }
+.eva-time-note[data-seconds="5"] .eva-time-flight { animation-duration:4.7s; }
+.eva-time-note[data-seconds="5"] .eva-clay { animation:eva-tremble .3s ease-in-out infinite; }
+.eva-time-note[data-seconds="5"] .eva-eyes b { inset:32%; }
 .eva-time-note[data-level=over] { --voice-bg:#175a59; }
-.eva-time-note[data-level=over] .eva-time-flight { animation-duration:2.8s; }
-.eva-time-note:not([data-level=over]) .eva-eyes i::before {
-  content:"";position:absolute;top:-35%;width:82%;height:23%;border-radius:1rem;background:#6c231e;transform:rotate(-26deg);
+.eva-time-note[data-level=over] .eva-time-flight { animation-duration:1.4s; }
+.eva-time-note:not([data-seconds="0"]) .eva-eyes i::before {
+  content:"";position:absolute;top:-32%;left:9%;width:82%;height:23%;border-radius:1rem;background:#6c231e;transform:rotate(calc(-1 * var(--brow)));
 }
-.eva-time-note .eva-eyes i:last-child::before { transform:rotate(26deg); }
-.eva-time-note:not([data-level=over]) .eva-body::before {
+.eva-time-note .eva-eyes i:last-child::before { transform:rotate(var(--brow)); }
+.eva-time-note:not([data-seconds="0"],[data-level=info]) .eva-body::before {
   content:"";position:absolute;right:-2%;top:18%;width:15%;height:16%;border-radius:25% 60% 60% 60%;
   background:linear-gradient(135deg,#fff,#83d9ff 65%);animation:eva-sweat var(--pulse,1.7s) ease-in infinite;
 }
-.eva-time-note .eva-body::after { content:"";position:absolute;left:40%;bottom:20%;width:20%;height:11%;border-radius:60% 60% 40% 40%;background:#721a19;animation:eva-talk .68s ease-in-out infinite; }
-.eva-time-note[data-level=over] .eva-body::after { background:none; border-bottom:2px solid #721a19; }
-.eva-time-note .eva-eyes { animation:eva-watch-clock var(--pulse,1.75s) ease-in-out infinite; }
+.eva-time-note .eva-eyes { height:var(--eye-height,24%); animation:eva-watch-clock var(--pulse) ease-in-out infinite; }
+.eva-time-orb .eva-bead {
+  position:absolute; top:30%; left:17%; width:.45rem; height:.54rem; border-radius:60% 20% 60% 60%;
+  background:linear-gradient(145deg,#fff,#64c5ff 70%); animation:eva-sweat var(--pulse) ease-in -.6s infinite;
+}
+.eva-time-orb .eva-bead-extra { top:14%; left:78%; rotate:-65deg; animation-delay:-.24s; }
+@keyframes eva-tremble { 25% { translate:-1.6px 0; } 75% { translate:1.6px 0; } }
 @keyframes eva-watch-clock { 20%,80% { translate:-5% 0;scale:1 1; } 50% { translate:6% 0;scale:1.04 1.12; } 85% { scale:1 .15; } 90% { scale:1 1; } }
 @keyframes eva-sweat { 0% { opacity:0; } 35% { opacity:1; } 100% { opacity:0;translate:4px 12px; } }
 
@@ -95,12 +106,6 @@
   100% { transform:translateX(0); }
 }
 @keyframes eva-say { from { opacity:0; transform:scale(.72); } to { opacity:1; transform:scale(1); } }
-@keyframes eva-talk {
-  0%,45%,100% { scale:1.18 .35; }
-  23% { scale:.85 1.4; }
-  66% { scale:1.12 .95; }
-  80% { scale:1 .55; }
-}
 @keyframes eva-float {
   from { transform:translateY(-.42rem) rotate(-7deg); }
   to { transform:translateY(.32rem) rotate(7deg); }
@@ -111,7 +116,39 @@
   .eva-speech strong { font-size:.84rem; }
   .eva-speech span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
 }
+/* Leave the results readable beneath the short, dismissible celebration. */
+.eva-celebration {
+  position:fixed; inset:15vh 0 auto; width:min(92vw,36rem); margin-inline:auto;
+  pointer-events:none; z-index:80;
+}
+.eva-celebration .eva-time-anchor { position:relative; top:0; }
+.eva-celebration .eva-time-anchor > button { margin-top:1.5rem; }
+.eva-time-note[data-level=submitted] { --voice-bg:#11605b; }
+.eva-celebration .eva-time-flight { animation-duration:4.7s; }
+.eva-celebration .eva-time-orb { animation:eva-hop .78s ease-in-out infinite; }
+.eva-celebration .eva-time-orb .eva-clay[data-compact] { width:5.5rem; }
+.eva-celebration .eva-time-note .eva-eyes { animation:none; gap:9%; top:32%; }
+.eva-celebration .eva-eyes i {
+  animation:none; width:32%; background:none; box-shadow:none;
+  border-top:3px solid #461d18; border-radius:50%;
+}
+.eva-celebration .eva-eyes b { display:none; }
+.eva-celebration .eva-body {
+  background-image:radial-gradient(ellipse 12% 8% at 21% 56%,#ffa98a,transparent),
+    radial-gradient(ellipse 12% 8% at 79% 56%,#ffa98a,transparent),
+    radial-gradient(ellipse at 32% 19%,#ff9268,#ff6940 19%,#f04722 45%,#ce2e12 72%,#a12813 97%);
+}
+.eva-celebration .eva-time-orb::before,.eva-celebration .eva-time-orb::after {
+  content:"✦"; position:absolute; color:#ffb932; font-size:1.4rem; top:8%; left:2%;
+  animation:eva-twinkle .7s ease-in-out infinite alternate;
+}
+.eva-celebration .eva-time-orb::after { left:auto; right:4%; top:1%; animation-delay:-.6s; }
+@keyframes eva-twinkle { from { scale:.6; rotate:-14deg; } to { scale:1.15; rotate:15deg; } }
+@keyframes eva-hop {
+  0%,100% { transform:translateY(0) scale(1.06,.94); }
+  45% { transform:translateY(-.8rem) rotate(-7deg); }
+  75% { transform:translateY(-.15rem) rotate(5deg); }
+}
 @media(prefers-reduced-motion:reduce) {
-  .eva-time-flight,.eva-time-orb,.eva-speech,.eva-time-note .eva-eyes,
-  .eva-time-note .eva-body::after,.eva-time-note:not([data-level=over]) .eva-body::before { animation:none; }
+  .eva-time-note *, .eva-time-note *::before, .eva-time-note *::after { animation:none !important; }
 }

@@ -1,5 +1,5 @@
 import { lockedFeature } from "@/components/platform/app/SubscriptionPanel";
-import { studyPrescription } from "@/shared/exam-standing";
+import { studyPrescription, paperStanding } from "@/shared/exam-standing";
 import "./report.css";
 import Link from "next/link";
 import {
@@ -75,7 +75,7 @@ export default async function Page({
       const s = subjects.get(name) ?? { right: 0, total: 0 };
       s.right += data.correct;
       s.total += data.correct + data.incorrect;
-      subjects.set(name, s);
+      if (s.total) subjects.set(name, s);
     }
   }
   const score = readiness?.latestPaper ? readiness.score : null,
@@ -83,29 +83,32 @@ export default async function Page({
   const accuracy = summary.answered
     ? Math.round((100 * summary.right) / summary.answered)
     : null;
-  const latest = readiness?.latestPaper;
-  const trend = days === 1 ? summary.selected.map((r, i) => ({
-    label: "Paper " + (i + 1) + " · " + r.submittedAt!.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: book.timezone }),
-    correct: r.correctCount, attempted: r.correctCount + r.incorrectCount,
-    href: "/app/daily/" + r.dailyExamId + "/result#review",
-  })) : summary.points.map(p => ({
-    label: new Date(p.label + "T00:00Z").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: days > 180 ? "numeric" : undefined, timeZone: "UTC" }),
-    correct: p.correct, attempted: p.volume, note: p.papers + (p.papers === 1 ? " paper" : " papers"),
-  }));
-  const measured = trend.filter(p => p.attempted);
-  const rates = measured.map(p => Math.round(100 * p.correct / p.attempted));
-  const change = rates.length > 1 ? rates.at(-1)! - rates[0] : null;
-  const subjectsByAccuracy = [...subjects].map(([label, s]) => ({ label, correct: s.right, attempted: s.total }))
-    .sort((a, b) => (a.correct / a.attempted || 0) - (b.correct / b.attempted || 0));
-  const focus = subjectsByAccuracy.find(s => s.attempted > s.correct);
-  const periodLabel = evolutionPeriods.find(p => p.value === String(days))!.label;
-  const pace = summary.answered ? Math.round(summary.seconds / summary.answered) : null;
+  const milestones = [
+    {
+      name: "Submit your first paper",
+      done: !!readiness?.sampledPapers,
+    },
+    { name: "Answer 100 questions", done: (readiness?.answered ?? 0) >= 100 },
+    {
+      name: "Reach 70% practice accuracy",
+      done: (readiness?.accuracy ?? 0) >= 70,
+    },
+    { name: "Build a seven-day streak", done: (readiness?.streak ?? 0) >= 7 },
+  ];
+  const latest = summary.selected.at(-1);
+  const focus = [...subjects].filter(([, s]) => s.right < s.total)
+    .sort(([, a], [, b]) => a.right / a.total - b.right / b.total)[0];
   return (
     <div className="studio-stack evolution-page">
       <header className="evo-hero">
         <div>
-          <h1>My <em>Evolution</em></h1>
-          <p>{dream?.exam.shortName || dream?.exam.name || "Choose a dream"} · {readiness?.streak ?? 0} day streak</p>
+          <h1>
+            My <em>Training Profile</em>
+          </h1>
+          <p>
+            Your progress in{" "}
+            {dream?.exam.shortName || dream?.exam.name || "exam preparation"}.
+          </p>
           <GoalPicker book={book} />
         </div>
         <img src="/brand/studio-art/evolution.svg" alt="" draggable={false} />
@@ -113,80 +116,179 @@ export default async function Page({
           <div>
             <small>Preparation index</small>
             <strong>{score === null ? "—" : score + "/100"}</strong>
-            <small>Practice habits &amp; accuracy</small>
           </div>
-          <div aria-hidden="true" className="evo-gauge" style={{ background: "conic-gradient(#dc7593 " + (score ?? 0) + "%, var(--tp-line) 0)" }} />
+          <div
+            aria-hidden="true"
+            className="evo-gauge"
+            style={{
+              background:
+                "conic-gradient(#dc7593 " +
+                (score ?? 0) +
+                "%, var(--tp-line) 0)",
+            }}
+          />
         </div>
+      </header>
+      <EvolutionPeriod days={days} />
+      <div className="evo-grid">
+        <div className="evo-column evo-left">
+          <section className="evo-profile">
+            <div className="evo-avatar">
+              {user.avatarUrl ? (
+                <img src={user.avatarUrl} alt="" />
+              ) : (
+                user.name?.slice(0, 1)
+              )}
+            </div>
+            <h2>{user.name}</h2>
+            <p>{dream?.level.toLowerCase() || "Learner"}</p>
+            <dl>
+              <dt>Dream</dt>
+              <dd>{dream?.title || "Choose a dream"}</dd>
+              <dt>Active exams</dt>
+              <dd>{book.dreams.length}</dd>
+              <dt>Training streak</dt>
+              <dd>{readiness?.streak ?? 0} days</dd>
+              <dt>Papers this period</dt>
+              <dd>{total}</dd>
+            </dl>
+          </section>
+          <section className="studio-panel evo-subjects">
+            <h2>Subject mastery</h2>
+            {subjects.size ? (
+              [...subjects]
+                .sort(([, a], [, b]) => b.right / b.total - a.right / a.total)
+                .map(([name, s], i) => (
+                  <div className="evo-subject" key={name}>
+                    <span>{name}</span>
+                    <b>{Math.round((100 * s.right) / s.total)}%</b>
+                    <meter
+                      min={0}
+                      max={s.total}
+                      value={s.right}
+                      aria-label={name}
+                      style={
+                        {
+                          "--bar": ["#258582", "#cd7854", "#8b68be", "#4894c6"][
+                            i % 4
+                          ],
+                        } as React.CSSProperties
+                      }
+                    />
+                  </div>
+                ))
+            ) : (
+              <p>Your first scored answers will appear here.</p>
+            )}
+          </section>
+        </div>
+        <div className="evo-column evo-center">
+          <section className="studio-panel evo-trend">
+            <h2>Performance evolution</h2>
+            <p>
+              {days === 1
+                ? "Running totals after each exam today. Accuracy is the share of attempted questions you got right."
+                : "Each day combines all papers submitted that day. Accuracy excludes skipped questions."}
+            </p>
+            <div className="evo-legend">
+              <span>Accuracy (%)</span>
+              <span>Questions answered</span>
+            </div>
+            <PerformanceChart key={dream?.code + "-" + days} points={summary.points} daily={days === 1} />
+          </section>
+          <section className="evo-kpis" aria-label="Training measures">
+            {[
+              ["Accuracy", accuracy === null ? "—" : accuracy + "%"],
+              ["Answered", summary.answered],
+              [
+                "Pace / answer",
+                summary.answered
+                  ? Math.round(summary.seconds / summary.answered) + " s"
+                  : "—",
+              ],
+              ["Active days", summary.activeDays + " / " + days],
+            ].map(([label, val]) => (
+              <div className="studio-panel" key={label}>
+                <small>{label}</small>
+                <strong>{val}</strong>
+              </div>
+            ))}
+          </section>
+          <section className="studio-panel evo-journey">
+            <h2>Progress journey</h2>
+            <Distribution
+              items={[
+                { label: "Correct", value: summary.right },
+                { label: "Incorrect", value: summary.answered - summary.right },
+                { label: "Unanswered", value: summary.skipped },
+              ]}
+            />
+            {latest && (
+              <Link className="workspace-cta" href={"/app/daily/" + latest.dailyExamId + "/result"}>
+                Review latest exam
+              </Link>
+            )}
+          </section>
+        </div>
+        <div className="evo-column evo-right">
+          <aside className="evo-insight">
+            <EVA compact state="encouraging" />
+            <h2>EVA Insight</h2>
+            <p>
+              {readiness?.coachSummary || (readiness?.latestPaper ? paperStanding(readiness.latestPaper, readiness.sampledPapers === 1) : "Take your first exam and I’ll show your starting point here.")}
+            </p>
+            {readiness?.latestPaper && <div className="evolution-standing">
+              <strong>Your exam standing</strong>
+              <p>{readiness.latestPaper.fullMock ? "On the full mock" : "On this practice set"}, you earned {readiness.latestPaper.marks} of {readiness.latestPaper.maxMarks} marks. {readiness.latestPaper.fullMock ? "This measures your performance under the paper’s scoring rules." : readiness.latestPaper.officialMarks && readiness.latestPaper.maxMarks > 0 ? `At the same scoring rate across the full paper, that would be about ${Math.round(readiness.latestPaper.marks * readiness.latestPaper.officialMarks / readiness.latestPaper.maxMarks)} out of ${readiness.latestPaper.officialMarks}. A full timed mock will give you a better measure.` : "A full timed mock will give you a closer comparison with the real exam."}</p>
+              <p>{studyPrescription(readiness.latestPaper, exam?.dailyMinutes ?? 30, dream?.date, today)}</p>
+            </div>}
+          </aside>
+          <section className="studio-panel evo-milestones">
+            <h2>Milestones</h2>
+            <p>
+              {milestones.filter((m) => m.done).length} of {milestones.length}{" "}
+              reached
+            </p>
+            <ul>
+              {milestones.map((m) => (
+                <li key={m.name}>
+                  <b aria-label={m.done ? "Reached" : "Upcoming"}>
+                    {m.done ? "✓" : "○"}
+                  </b>{" "}
+                  {m.name}
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
+      </div>
+      <section className="studio-panel evo-more" aria-label="Training details">
+        {focus && <p><strong>Next focus · {focus[0]}</strong> — {focus[1].right} of {focus[1].total} attempted questions correct this period.</p>}
+        {total > 0 && <details>
+          <summary>Individual papers this period ({total})</summary>
+          <p>These results exclude redos. Pace is the total time spent divided by the number of answers you gave.</p>
+          <ul className="evo-paper-list">
+            {summary.selected.map((paper, i) => {
+              const answered = paper.correctCount + paper.incorrectCount;
+              return <li key={paper.dailyExamId}>
+                <Link href={"/app/daily/" + paper.dailyExamId + "/result#review"}>
+                  Exam {i + 1} · {paper.submittedAt!.toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: book.timezone })}
+                </Link>
+                <span>{answered ? Math.round(100 * paper.correctCount / answered) + "% accuracy" : "No attempts"} · {paper.correctCount} correct · {paper.incorrectCount} incorrect · {paper.unansweredCount} skipped</span>
+              </li>;
+            })}
+          </ul>
+        </details>}
         <details className="index-method">
           <summary>How is my preparation index calculated?</summary>
-          <p>This tracks practice for this exam across your latest 60 submissions, regardless of the period selected below. It can’t predict a rank or your chance of passing.</p>
+          <p>This tracks practice for this exam across your latest 60 submissions, regardless of the period selected above. It can’t predict a rank or your chance of passing.</p>
           <ul>{readiness?.components.map(c => <li key={c.key}>
             <b>{c.label} · {c.value}/{c.max}</b><span>{c.detail}</span>
           </li>)}</ul>
           <p>Each part is rounded to the nearest point. Full points take 100% accuracy, 10 active days in the last 14, 200 attempted questions and a 14-day streak.</p>
         </details>
-      </header>
-      <section className="studio-panel latest-coach">
-        <div className="coach-heading">
-          <EVA compact state="encouraging" />
-          <h2>EVA Insight</h2>
-          <small>{latest ? "Latest " + (latest.fullMock ? "full mock" : "paper") : "Your starting point"}</small>
-        </div>
-        {latest ? <>
-          <div className="coach-score">
-            <strong>{latest.marks} / {latest.maxMarks}</strong>
-            <b>{Number(latest.scorePercent.toFixed(1))}% score</b>
-            <span>{latest.correctCount} correct · {latest.incorrectCount} incorrect · {latest.unansweredCount} skipped</span>
-          </div>
-          {readiness.sampledPapers === 1 && <p>Your first paper sets your baseline. Compare your next paper of the same length and difficulty against it.</p>}
-          {readiness.coachSummary && <p>{readiness.coachSummary}</p>}
-          <p>{studyPrescription(latest, exam?.dailyMinutes ?? 30, dream?.date, today)}</p>
-          <Link className="studio-action" href={"/app/daily/" + readiness.latestId + "/result#review"}>Review latest answers</Link>
-        </> : <p>Submit a paper to see your marks and your first study recommendation here.</p>}
+        <Link className="studio-action" href="/app/achievements">View achievements</Link>
       </section>
-      <div className="report-heading">
-        <div><h2>Practice summary</h2><p>{total} {total === 1 ? "paper" : "papers"} · {periodLabel} · Redos excluded</p></div>
-        <EvolutionPeriod days={days} />
-      </div>
-      <div className="report-totals">
-        {[
-          ["Answer accuracy", accuracy === null ? "—" : accuracy + "%", summary.right + " correct"],
-          ["Attempted", summary.answered, "of " + (summary.answered + summary.skipped) + " questions"],
-          ["Average pace", pace === null ? "—" : pace + " s", "per answer"],
-          ["Active days", summary.activeDays + " / " + days, "with submissions"],
-        ].map(([label, value, detail]) => <div key={label} className="studio-panel">
-          <span>{label}</span><strong>{value}</strong><small>{detail}</small>
-        </div>)}
-      </div>
-      {total ? <>
-        <section className="studio-panel report-history">
-          <h2>{days === 1 ? "Accuracy by paper" : "Daily accuracy"}</h2>
-          <p>Each bar shows the share of attempted questions you got right. Skipped questions are excluded.</p>
-          {change === null ? <p className="report-reading">{rates.length ? "This is your baseline for this period. A second result will show how your accuracy changes." : "There are no attempted answers to compare yet."}</p>
-            : <p className="report-reading">From {measured[0].label} to {measured.at(-1)!.label}, accuracy {change === 0 ? "held steady at " + rates[0] + "%" : (change > 0 ? "rose " : "fell ") + Math.abs(change) + " percentage " + (Math.abs(change) === 1 ? "point" : "points") + " (" + rates[0] + "% to " + rates.at(-1) + "%)"}.</p>}
-          <PerformanceChart points={trend.reverse()} title="Answer accuracy, most recent first" />
-        </section>
-        <section className="studio-panel report-details">
-          <div>
-            <h2>Subject accuracy</h2>
-            <p>{focus ? "Start with " + focus.label + ". Review the " + (focus.attempted - focus.correct) + " missed " + (focus.attempted - focus.correct === 1 ? "answer" : "answers") + " in that subject." : "Correct answers as a share of attempts in each subject."}</p>
-            <PerformanceChart points={subjectsByAccuracy} title="Accuracy by subject" />
-          </div>
-          <div>
-            <h2>Question outcomes</h2>
-            <p>All {summary.answered + summary.skipped} questions in this period</p>
-            <Distribution items={[
-              { label: "Correct", value: summary.right },
-              { label: "Incorrect", value: summary.answered - summary.right },
-              { label: "Skipped", value: summary.skipped },
-            ]} />
-            <p>Average pace uses total time on these papers divided by the number of answers you gave.</p>
-          </div>
-        </section>
-      </> : <section className="studio-panel"><h2>No submissions in this period</h2>
-        <p>Choose a longer period or take a paper in Training Arena.</p>
-      </section>}
-      <Link className="studio-action" href="/app/achievements">View achievements</Link>
     </div>
   );
 }

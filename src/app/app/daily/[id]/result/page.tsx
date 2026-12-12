@@ -11,6 +11,7 @@ import { requireAuth } from "@/server/auth/session";
 import { getAttemptResult } from "@/server/platform/daily-exam";
 import { formatDate, formatDuration } from "@/server/platform/utils";
 import { ExamFeedbackStatus } from "@/components/platform/app/ExamFeedbackStatus";
+import { SubmissionCelebration } from "@/components/platform/app/TimerNotice";
 import { ReviewPager } from "@/components/platform/app/ReviewPager";
 
 export const dynamic = "force-dynamic";
@@ -35,7 +36,7 @@ export default async function DailyExamResultPage({
 
   const attempt = await prisma.examAttempt.findFirst({
     where: { dailyExamId: id, userId: user.id, status: "SUBMITTED" },
-    select: { id: true },
+    select: { id: true, submittedAt: true, deadline: true },
   });
   if (!attempt) redirect(`/app/daily/${id}`);
 
@@ -68,6 +69,8 @@ export default async function DailyExamResultPage({
 
   return (
     <>
+      {attempt.submittedAt && attempt.submittedAt >= attempt.deadline && Date.now() - attempt.submittedAt.getTime() < 60000 &&
+        <SubmissionCelebration attemptId={attempt.id} />}
       <div className="tp-page-head">
         <div>
           <div className="tp-eyebrow">Result · {info.examName}</div>

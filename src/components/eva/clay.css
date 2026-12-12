@@ -208,10 +208,6 @@
 }
 .eva-preparing > span { animation:eva-rise 1.25s ease-in-out infinite alternate; }
 .eva-preparing .eva-eyes { animation:eva-think 3s ease-in-out infinite; }
-.eva-preparing .eva-body::after {
-  content:"";position:absolute;bottom:20%;left:38%;width:24%;height:12%;
-  border-bottom:2px solid #75241e;border-radius:50%;animation:eva-ponder 6s ease-in-out infinite;
-}
 @keyframes eva-pace {
   from { transform:translateX(0); }
   to { transform:translateX(max(0px,calc(100cqw - 100%))); }
@@ -221,9 +217,8 @@
   to { transform:translateY(7%) rotate(6deg); }
 }
 @keyframes eva-think { 30% { translate:6% -10%; } 72% { scale:1 1; } 78% { scale:1 .1; } 86% { scale:1 1; } }
-@keyframes eva-ponder { 30%,75% { translate:18% 0; rotate:-14deg; width:15%; } }
 @media(prefers-reduced-motion:reduce) {
-  .arena-cta .eva-preparing,.eva-preparing > span,.eva-preparing .eva-eyes,.eva-preparing .eva-body::after { animation:none; }
+  .arena-cta .eva-preparing,.eva-preparing > span,.eva-preparing .eva-eyes { animation:none; }
 }
 .tp-eva-assessment[data-reminder="true"] .c10-eva-companion { visibility:hidden; }
 @media (prefers-reduced-motion: reduce) {

@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { Icon } from "../Icon";
 import { confirmAction, toast } from "../AppToaster";
-import { TimerNotice, type TimerNoticeData } from "./TimerNotice";
+import { rememberTimedSubmission, SubmissionCelebration, TimerNotice, type TimerNoticeData } from "./TimerNotice";
 import { EvaCompanion } from "@/components/eva/assessment/eva-companion";
 import { EvaPaperQuestion, type PaperQuestion } from "@/components/eva/assessment/EvaPaperQuestion";
 import "@/components/eva/assessment/assessment.css";
@@ -47,6 +47,7 @@ export function DailyPlayer({
 }) {
   const router = useRouter();
   const [result, setResult] = useState<Awaited<ReturnType<typeof scoreReplay>>>(null);
+  const [celebrate, setCelebrate] = useState(false);
   const [expired, setExpired] = useState(false);
   const practiceOnly = !!practice;
   const questionTop = useRef<HTMLDivElement>(null);
@@ -169,7 +170,7 @@ export function DailyPlayer({
     (auto: boolean) => {
       if (submittedRef.current) return;
       submittedRef.current = true;
-      const toastId = toast.loading(auto ? "Time is up. EVA is opening your review…" : "Scoring your paper…");
+      const toastId = toast.loading(auto ? "Scoring your answers…" : "Scoring your paper…");
       const payload = paper.map((question) => {
         const state = answers[question.id];
         return {
@@ -184,21 +185,24 @@ export function DailyPlayer({
           try {
             const scored = await scoreReplay(dailyExamId, payload);
             if (!scored) setExpired(true);
-            else { setResult(scored); window.scrollTo(0, 0); }
+            else { setCelebrate(auto); setResult(scored); window.scrollTo(0, 0); }
             toast.dismiss(toastId);
           } catch {
             submittedRef.current = false;
+            if (auto) setTimeNotice(null);
             setSaveError("Couldn’t score this practice. Check your connection and try again.");
             toast.error("Couldn’t score this practice.", { id: toastId });
           }
           return;
         }
         await queue.current;
+        if (auto) rememberTimedSubmission(attemptId, voice === true);
         const result = await submitExamAttempt(attemptId, payload, revision.current).catch(() => ({
           ok: false as const, message: "Could not reach TopRank. Your saved paper is still available. Please retry.",
         }));
         if (!result.ok) {
           submittedRef.current = false;
+          if (auto) { setTimeNotice(null); setSaveError(result.message); }
           toast.error(result.message, { id: toastId });
           return;
         }
@@ -207,11 +211,12 @@ export function DailyPlayer({
         } catch {
           // Ignore storage cleanup failures.
         }
-        toast.success("Paper submitted. Opening your result…", { id: toastId });
+        if (auto) toast.dismiss(toastId);
+        else toast.success("Paper submitted. Opening your result…", { id: toastId });
         router.replace(`/app/daily/${dailyExamId}/result`);
       });
     },
-    [answers, attemptId, dailyExamId, paper, router, storageKey, practiceOnly],
+    [answers, attemptId, dailyExamId, paper, router, storageKey, practiceOnly, voice],
   );
 
   const confirmSubmit = useCallback(async () => {
@@ -246,6 +251,7 @@ export function DailyPlayer({
       setTimeNotice({
         id: noticeSeq.current,
         level: "over",
+        seconds: 0,
         title: "Time is up",
         detail: "Scoring your paper now.",
       });
@@ -257,7 +263,7 @@ export function DailyPlayer({
     // Tiers run high to low, so the last crossed tier is the most urgent one.
     const warning = crossed[crossed.length - 1];
     noticeSeq.current += 1;
-    setTimeNotice({ id: noticeSeq.current, level: warning.level, title: warning.title, detail: warning.detail });
+    setTimeNotice({ id: noticeSeq.current, ...warning });
     if (warning.seconds <= 60 && typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
       navigator.vibrate(warning.seconds <= 5 ? [90, 60, 90] : 110);
     }
@@ -374,6 +380,7 @@ export function DailyPlayer({
     const counts = (status: string) => result.review.filter(r => r.status === status).length;
     const review = new Map(result.review.map(r => [r.id, r]));
     return <div className="studio-stack">
+      {celebrate && <SubmissionCelebration practiceVoice={voice === true} />}
       <section className="studio-panel">
         <h2>Practice score · {result.marks}/{totalMarks}</h2>
         <p>{counts("CORRECT")} correct · {counts("INCORRECT")} incorrect · {counts("UNANSWERED")} unanswered</p>
@@ -426,7 +433,7 @@ export function DailyPlayer({
             <input type="checkbox" checked={voice} onChange={toggleVoice} /> Speak time reminders
           </label>}
           {practice && <p className="tp-small tp-muted tp-mt-8">Free practice · No effect on My Evolution. Reloading restarts your timer and clears these answers.</p>}
-          {practice && locked && saveError && <button className="studio-action" disabled={pending} onClick={() => submit(true)}>Retry scoring</button>}
+          {locked && saveError && <button className="studio-action" disabled={pending} onClick={() => submit(true)}>Retry scoring</button>}
           <div className="tp-meter tp-mt-16"><span style={{ width: `${((index + 1) / paper.length) * 100}%` }} /></div>
         </div>
 

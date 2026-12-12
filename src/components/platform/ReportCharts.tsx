@@ -100,30 +100,67 @@ export function TrendLine({
   );
 }
 
-export type AccuracyPoint = {
+type PerformancePoint = {
   label: string;
+  accuracy: number | null;
+  volume: number;
   correct: number;
-  attempted: number;
-  href?: string;
-  note?: string;
+  papers: number;
 };
 
-export function PerformanceChart({ points, title }: { points: AccuracyPoint[]; title: string }) {
-  if (!points.length) return <p>No attempts to show in this period.</p>;
-  return <figure className="accuracy-plot" aria-label={title}>
-    <div className="accuracy-scale" aria-hidden="true"><span>0%</span><span>50%</span><span>100%</span></div>
-    <ol aria-label={title} tabIndex={points.length > 5 ? 0 : undefined}>
-      {points.map(p => {
-        const rate = p.attempted ? Math.round(100 * p.correct / p.attempted) : null;
-        return <li key={p.label}>
-          <div>
-            <strong>{p.href ? <a href={p.href}>{p.label}</a> : p.label}</strong>
-            <small>{p.attempted ? p.correct + " of " + p.attempted + " correct" : "No attempts"}{p.note && " · " + p.note}</small>
-            <b>{rate === null ? "—" : rate + "%"}</b>
-          </div>
-          <div className="accuracy-track" aria-hidden="true"><span style={{ width: (rate ?? 0) + "%" }} /></div>
-        </li>;
-      })}
-    </ol>
+export function PerformanceChart({ points, daily }: { points: PerformancePoint[]; daily: boolean }) {
+  if (!points.length) return <p className="chart-empty">Submit a paper in this period to see your results.</p>;
+  const ceiling = Math.max(2, 2 * Math.ceil(Math.max(...points.map(p => p.volume)) / 2));
+  const labels = points.map(p => daily ? p.label : new Date(p.label + "T00:00Z").toLocaleDateString("en-IN", {
+    day: "numeric", month: "short", timeZone: "UTC",
+  }));
+  const line = points.map((p, i) => {
+    if (p.accuracy === null) return "";
+    const command = points[i - 1]?.accuracy != null ? "L" : "M";
+    return command + (i + .5) + " " + (100 - p.accuracy);
+  }).join(" ");
+  const measured = points.filter(p => p.accuracy !== null);
+  const first = measured[0];
+  const last = measured.at(-1);
+  const change = (last?.accuracy ?? 0) - (first?.accuracy ?? 0);
+  const reading = !last ? "No questions attempted in this period."
+    : measured.length === 1 ? `Your starting accuracy is ${last.accuracy}%. You got ${last.correct} of ${last.volume} attempted questions right.`
+    : change === 0 ? `Your accuracy started and ended at ${last.accuracy}%.`
+    : `${daily ? "Running accuracy" : "Daily accuracy"} ${change > 0 ? "rose" : "fell"} ${Math.abs(change)} percentage ${Math.abs(change) === 1 ? "point" : "points"}, from ${first.accuracy}% to ${last.accuracy}%.`;
+
+  return <figure className="evo-chart">
+    <div className="evo-plot">
+      <div className="evo-scale" aria-hidden="true"><span>100%</span><span>50%</span><span>0%</span></div>
+      <div className="evo-scroll" dir="rtl" tabIndex={0} role="region" aria-label="Accuracy line and answered question bars. Scroll to see earlier results.">
+        <div className="evo-series" dir="ltr" style={{ minWidth: points.length * 5.5 + "rem" }}>
+          <svg aria-hidden="true" viewBox={"0 0 " + points.length + " 100"} preserveAspectRatio="none">
+            <path d={line} stroke="#d74c77" strokeWidth="2.5" vectorEffect="non-scaling-stroke" fill="none" />
+          </svg>
+          {points.map((p, i) => (
+            <div className="evo-point" key={p.label}>
+              <span className="evo-bar" style={{ height: (100 * p.volume / ceiling) + "%" }} />
+              {p.accuracy !== null && <span className="evo-point-label" style={{ bottom: p.accuracy + "%" }}>{p.accuracy}%</span>}
+              <div className="evo-point-key">
+                <strong>{labels[i]}</strong>
+                <span>{p.volume} answered</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="evo-scale" aria-hidden="true"><span>{ceiling}</span><span>{ceiling / 2}</span><span>0</span></div>
+    </div>
+    <figcaption>{reading}</figcaption>
+    <details>
+      <summary>Chart values</summary>
+      <div className="evo-values">
+        <table>
+          <thead><tr><th>{daily ? "After" : "Day"}</th><th>Correct</th><th>Answered</th><th>Accuracy</th></tr></thead>
+          <tbody>{points.map(p => <tr key={p.label}>
+            <th>{p.label}</th><td>{p.correct}</td><td>{p.volume}</td><td>{p.accuracy === null ? "—" : p.accuracy + "%"}</td>
+          </tr>)}</tbody>
+        </table>
+      </div>
+    </details>
   </figure>;
 }
