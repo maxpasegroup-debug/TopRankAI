@@ -4,7 +4,6 @@ import { EVA } from "@/components/eva/eva-companion";
 import { Icon, type IconName } from "../Icon";
 import { prisma } from "@/server/db";
 import { getReadiness } from "@/server/platform/insights";
-import { getSyllabusCompletion } from "@/server/platform/candidate";
 import { dashboardRank } from "@/server/platform/weekly-exam";
 import { getTrainingSessions } from "@/server/platform/studio-training";
 import { nextKind } from "@/server/platform/studio-brain";
@@ -87,7 +86,7 @@ export async function MyWorldDashboard({
         goal,
         progress:
           goal.target && paid
-            ? await getSyllabusCompletion(userId, goal.target.examId)
+            ? await prisma.examAttempt.count({ where: { userId, examId: goal.target.examId, status: "SUBMITTED" } })
             : null,
       })),
     ),
@@ -134,9 +133,9 @@ export async function MyWorldDashboard({
         <Metric
           icon="book"
           value={
-            readiness?.syllabus.total ? readiness.syllabus.percent + "%" : "—"
+            readiness ? String(readiness.answered) : "—"
           }
-          label="Topics completed"
+          label="Questions answered"
         />
         <Metric
           icon="pulse"
@@ -244,18 +243,9 @@ export async function MyWorldDashboard({
                 </span>
                 <div>
                   <strong>{goal.exam.shortName || goal.exam.name}</strong>
-                  <small>
-                    {progress?.total ? "Topics completed" : "Your exam progress"}
-                  </small>
-                  {progress?.total ? (
-                    <progress
-                      max="100"
-                      value={progress.percent}
-                      aria-label={goal.exam.name + " syllabus coverage"}
-                    />
-                  ) : null}
+                  <small>Papers submitted</small>
                 </div>
-                <b>{progress?.total ? progress.percent + "%" : "—"}</b>
+                <b>{progress ?? "—"}</b>
               </Link>
             ))}
             {!goals.length && (
@@ -338,10 +328,10 @@ export async function MyWorldDashboard({
                 } as React.CSSProperties
               }
             >
-              <strong>{readiness ? readiness.score : "—"}</strong>
+              <strong>{readiness?.sampledPapers ? readiness.score : "—"}</strong>
             </div>
             <div>
-              <strong>Readiness index</strong>
+              <strong>Preparation index</strong>
               <p>
                 {readiness?.answered
                   ? readiness.answered + " answered in recent papers."

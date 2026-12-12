@@ -167,7 +167,7 @@ export async function getTrainingSessions(
     : !supportsFullPaper(part, exam.code) ? {kind:"daily", title:titles.daily, status:"Locked", detail:"A full mock will open once the official question format and marking rules for this paper are supported."} : {
         kind: "daily",
         title: titles.daily,
-        detail: delayed ? "Preparation stopped. Check your wallet for the refund and choose a new start time." : preparing ? "EVA is generating your questions and Claude is checking the answers." : purchase ? "Reserve up to " + purchase.cost + " credits to prepare this paper. Starting or resuming it is included." : next?.available
+        detail: delayed ? "Preparation stopped. Check your wallet for the refund and choose a new start time." : preparing ? "EVA is preparing your exam and checking the answers. We’ll let you know when it’s ready." : purchase ? "Reserve up to " + purchase.cost + " credits to prepare this paper. Starting or resuming it is included." : next?.available
           ? (part?.name ?? exam.shortName ?? exam.name)
           : next
             ? complete ? "Verified. Your paper opens at " + formatDateTime(next.startsAt) + " IST." : "Choose Prepare exam from " + formatDateTime(new Date(+next.startsAt - 300000)) + " IST."

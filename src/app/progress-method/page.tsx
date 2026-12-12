@@ -5,13 +5,12 @@ import { Icon, type IconName } from "@/components/platform/Icon";
 
 export const metadata = {
   title: "Understand your progress",
-  description: "Understand your TopRank exam results, answer accuracy, syllabus coverage and readiness — then turn your next review into a focused study session.",
+  description: "Understand your TopRank exam results, answer accuracy, practice habits and readiness — then turn your next review into a focused study session.",
 };
 
 const signals = [
-  { title: "Answer accuracy", points: 35, detail: "Correct answers as a share of the questions you attempted.", color: "#8b123c" },
+  { title: "Answer accuracy", points: 55, detail: "Correct answers as a share of the questions you attempted.", color: "#8b123c" },
   { title: "Daily attendance", points: 20, detail: "Days with a submitted paper during the last two weeks.", color: "#b84c70" },
-  { title: "Syllabus coverage", points: 20, detail: "The proportion of syllabus topics you have marked complete.", color: "#d58ca4" },
   { title: "Question volume", points: 15, detail: "Questions answered in your recent submitted papers.", color: "#72575f" },
   { title: "Study streak", points: 10, detail: "Your current run of consistent preparation.", color: "#b4a1a7" },
 ];
@@ -19,7 +18,7 @@ const signals = [
 const nextSteps: { icon: IconName; title: string; body: string }[] = [
   { icon: "pen", title: "Read the whole result", body: "Look at correct, incorrect and skipped answers together. Open the explanation for a question you guessed, even when you got it right." },
   { icon: "search", title: "Find the recurring gap", body: "Use subject accuracy and your revision queue to spot topics that need another look. Compare papers for the same exam and a similar pattern." },
-  { icon: "book", title: "Give the next session a purpose", body: "Revisit the related syllabus topic, work through the explanation and try again. Your planner connects mistakes with the topic to revise." },
+  { icon: "book", title: "Give the next session a purpose", body: "Review the explanation for a missed answer. Use Notes to save the concept, then try a similar question." },
 ];
 
 export default function ProgressMethodPage() {
@@ -39,8 +38,8 @@ export default function ProgressMethodPage() {
       <figure className="tp-progress-report">
         <figcaption className="tp-progress-report-head"><span><Icon name="layers" size={18} /> THE READINESS FRAMEWORK</span><span>How it adds up</span></figcaption>
         <div className="tp-progress-report-body">
-          <div className="tp-progress-ring" role="img" aria-label="Readiness combines five signals: accuracy 35 points, attendance 20, syllabus coverage 20, question volume 15 and streak 10.">
-            <div><span>FIVE SIGNALS</span><strong>100</strong><span>POSSIBLE POINTS</span></div>
+          <div className="tp-progress-ring" role="img" aria-label="Readiness combines four signals with accuracy 55 points, attendance 20, question volume 15 and streak 10.">
+            <div><span>FOUR SIGNALS</span><strong>100</strong><span>POSSIBLE POINTS</span></div>
           </div>
           <div className="tp-progress-signal-key">{signals.map(signal => <div key={signal.title}><span className="tp-progress-dot" style={{ background: signal.color }} /><span>{signal.title}</span><strong>{signal.points}<small> pts</small></strong></div>)}</div>
         </div>
@@ -62,10 +61,10 @@ export default function ProgressMethodPage() {
     </section>
 
     <section id="readiness-score" className="tp-progress-framework px-[var(--page-gutter)]" aria-labelledby="framework-title">
-      <div className="tp-progress-framework-intro"><span className="tp-progress-eyebrow">THE BIGGER PICTURE</span><h2 id="framework-title">Build confidence<br />across the syllabus.</h2><p>Readiness brings accuracy, practice, coverage and consistency together. It helps you notice an uneven preparation routine and decide where to focus.</p><div className="tp-progress-meaning"><Icon name="compass" size={24} /><p>Use it as a preparation guide. It is not an official rank, cutoff prediction or guarantee of selection.</p></div></div>
+      <div className="tp-progress-framework-intro"><span className="tp-progress-eyebrow">THE BIGGER PICTURE</span><h2 id="framework-title">Build confidence<br />through practice.</h2><p>Readiness brings accuracy, practice and consistency together. It helps you notice an uneven preparation routine and decide where to focus.</p><div className="tp-progress-meaning"><Icon name="compass" size={24} /><p>Use it as a preparation guide. It is not an official rank, cutoff prediction or guarantee of selection.</p></div></div>
       <div className="tp-progress-signals">
         {signals.map((signal, index) => <article key={signal.title}><span className="tp-progress-signal-number">0{index + 1}</span><div><h3>{signal.title}</h3><p>{signal.detail}</p></div><span className="tp-progress-signal-weight">{signal.points}<small>points</small></span></article>)}
-        <details className="tp-progress-calculation"><summary>How the points are calculated <Icon name="plus" size={17} /></summary><div><p>Accuracy contributes up to 35 points. Attendance reaches 20 points at 10 completed-paper days within the last 14 days. Question volume reaches 15 points at 200 answered questions. Completed syllabus topics contribute up to 20 points, and a 14-day streak contributes up to 10.</p><p>Attempt-based readiness uses your latest 60 submitted papers for that exam. Your readiness components are shown separately in Analytics, so you can see what contributes to the total.</p></div></details>
+        <details className="tp-progress-calculation"><summary>How the points are calculated <Icon name="plus" size={17} /></summary><div><p>Accuracy contributes up to 55 points. Attendance reaches 20 points at 10 completed-paper days within the last 14 days. Question volume reaches 15 points at 200 answered questions. A 14-day streak contributes up to 10.</p><p>Attempt-based readiness uses your latest 60 submitted papers for that exam. Your readiness components are shown separately in My Evolution, so you can see what contributes to the total.</p></div></details>
       </div>
     </section>
 

@@ -9,7 +9,7 @@ import { Icon } from "@/components/platform/Icon";
 import { prisma } from "@/server/db";
 import { requireAuth } from "@/server/auth/session";
 import { getAttemptResult } from "@/server/platform/daily-exam";
-import { formatDate, formatDuration, percent } from "@/server/platform/utils";
+import { formatDate, formatDuration } from "@/server/platform/utils";
 import { ExamFeedbackStatus } from "@/components/platform/app/ExamFeedbackStatus";
 import { ReviewPager } from "@/components/platform/app/ReviewPager";
 
@@ -101,7 +101,7 @@ export default async function DailyExamResultPage({
       <section className="tp-result-hero">
         <div
           className="tp-result-ring"
-          style={{ ["--tp-ring" as string]: `${Math.max(scorePercent, 2)}%` }}
+          style={{ ["--tp-ring" as string]: `${Math.max(scorePercent, 0)}%` }}
           aria-label={`${scorePercent}% score`}
         >
           <div className="tp-result-ring-inner">
@@ -110,9 +110,7 @@ export default async function DailyExamResultPage({
           </div>
         </div>
         <div>
-          <span className={`tp-pill ${scorePercent >= 60 ? "tp-pill-ok" : scorePercent >= 35 ? "tp-pill-warn" : "tp-pill-danger"}`}>
-            {scorePercent >= 60 ? "On track" : scorePercent >= 35 ? "Needs work" : "Below target"}
-          </span>
+          <span className="tp-pill tp-pill-brand">Score after marking penalties</span>
           <h2 style={{ fontSize: "clamp(24px, 3vw, 32px)", margin: "12px 0 8px" }}>
             {info.obtainedMarks} of {info.totalMarks} marks
           </h2>
@@ -133,7 +131,7 @@ export default async function DailyExamResultPage({
       <section className="tp-card tp-card-pad tp-mt-24">
         <div className="tp-row-between" style={{ marginBottom: 14 }}>
           <h3 style={{ fontSize: 17 }}>Subject breakdown</h3>
-          <span className="tp-xs tp-faint">Calculated on the server</span>
+          <span className="tp-xs tp-faint">Answer accuracy · correct ÷ attempted</span>
         </div>
         {subjectBreakdown.length ? (
           <div className="tp-grid tp-grid-3">
@@ -144,9 +142,10 @@ export default async function DailyExamResultPage({
                 <div key={subject.name}>
                   <div className="tp-row-between tp-small">
                     <span style={{ fontWeight: 600 }}>{subject.name}</span>
-                    <span className="tp-faint">{subject.correct}/{subject.correct + subject.incorrect + subject.unanswered} correct · {accuracy.toFixed(0)}%</span>
+                    <b>{answered ? accuracy.toFixed(0) + "%" : "—"}</b>
                   </div>
-                  <div className="tp-meter tp-mt-8"><span style={{ width: `${percent(subject.correct, subject.total)}%` }} /></div>
+                  <div className="tp-meter tp-mt-8"><span style={{ width: `${accuracy}%`, background: "var(--tp-brand)" }} /></div>
+                  <p className="tp-xs tp-muted tp-mt-8">{subject.correct} of {answered} attempted correct · {subject.unanswered} skipped</p>
                 </div>
               );
             })}
@@ -170,7 +169,7 @@ export default async function DailyExamResultPage({
                 <div className="tp-progress-row" key={topic.title} style={{ borderBottom: 0, padding: 0 }}>
                   <div className="tp-row-between tp-small">
                     <span style={{ fontWeight: 600 }}>{topic.title}</span>
-                    <span className={`tp-pill ${accuracy >= 70 ? "tp-pill-ok" : accuracy >= 40 ? "tp-pill-warn" : "tp-pill-danger"}`}>{accuracy.toFixed(0)}%</span>
+                    <span className={`tp-pill ${accuracy >= 70 ? "tp-pill-ok" : accuracy >= 40 ? "tp-pill-warn" : "tp-pill-danger"}`}>{answered ? accuracy.toFixed(0) + "% accuracy" : "Unattempted"}</span>
                   </div>
                   <div className="tp-row-between tp-gap-8 tp-wrap" style={{ marginTop: 4 }}>
                     <span className="tp-xs tp-faint">{topic.correct} correct · {topic.incorrect} incorrect · {topic.unanswered} skipped</span>
@@ -254,9 +253,9 @@ export default async function DailyExamResultPage({
             </p>
           </div>
         </div>
-        <div className="tp-card tp-card-pad">
+        <div id="review-start" className="tp-card tp-card-pad" style={{ scrollMarginTop: "5.75rem" }}>
           {pageItems.map((item) => (
-            <article className="tp-review-item" id={`answer-${item.id}`} key={item.id}>
+            <article tabIndex={-1} className="tp-review-item" id={`answer-${item.id}`} key={item.id}>
               <div className="tp-review-head">
                 <span className="tp-review-num">{item.position}</span>
                 <div className="tp-grow">

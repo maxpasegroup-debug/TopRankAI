@@ -1,3 +1,5 @@
+import { ReplayList } from "@/components/platform/app/ReplayList";
+import { hasTimerPractice, REDO_WINDOW_MS } from "@/server/platform/replay";
 import Link from "next/link";
 import { SubscriptionPanel } from "@/components/platform/app/SubscriptionPanel";
 import { requireAuth } from "@/server/auth/session";
@@ -15,8 +17,14 @@ export default async function Page({
   const user = await requireAuth();
   const [book, subscription, {view, source}] = await Promise.all([getDreamBook(user.id), getProSubscription(user.id), searchParams]);
   if (!subscription) return <SubscriptionPanel name="Training Arena" />;
-  const history = view === "history",
+  const timer = await hasTimerPractice(user.id);
+  const history = view === "history", redo = view === "redo",
     target = book.active?.target;
+  const replays = redo && target ? await prisma.examAttempt.findMany({
+    where: { userId: user.id, examId: target.examId, status: "SUBMITTED", submittedAt: { gt: new Date(Date.now() - REDO_WINDOW_MS) } },
+    select: { submittedAt: true, dailyExam: { select: { id: true, title: true, durationMinutes: true, questionIds: true } } },
+    orderBy: { submittedAt: "desc" },
+  }) : [];
   const attempts =
     history && target
       ? await prisma.examAttempt.findMany({
@@ -37,14 +45,23 @@ export default async function Page({
         <GoalPicker book={book} to="/app/training" />
       </StudioHero>
       <nav className="studio-tabs" aria-label="Training views">
-        <Link aria-current={!history ? "page" : undefined} href="/app/training">
+        <Link aria-current={!history && !redo ? "page" : undefined} href="/app/training">
           Today
         </Link>
         <Link aria-current={history ? "page" : undefined} href="?view=history">
           History
         </Link>
+        <Link aria-current={redo ? "page" : undefined} href="?view=redo" prefetch={false}>Redo papers</Link>
       </nav>
-      {history ? (
+      {timer && !history && <section className="studio-panel">
+        <h2>Private timer test</h2>
+        <p>10 questions · 12 minutes · 0 credits. Leave the timer running to see EVA at 10 min, 5 min, 1 min, 30 sec and 5 sec. This won’t affect My Evolution.</p>
+        <Link className="studio-action" href="/app/training/redo/timer" prefetch={false}>Start timer test</Link>
+      </section>}
+      {redo ? <ReplayList papers={replays.map(({ dailyExam: d, submittedAt }) => ({
+        id: d.id, title: d.title, count: d.questionIds.length, minutes: d.durationMinutes,
+        expiresAt: submittedAt!.getTime() + REDO_WINDOW_MS,
+      }))} /> : history ? (
         <section className="studio-panel">
           <h2>Training history</h2>
           {attempts.map((a) => (

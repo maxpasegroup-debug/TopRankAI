@@ -11,8 +11,8 @@ type Result = {
   unansweredCount: number;
   timeTakenSeconds: number;
 };
-export function evolutionSeries(
-  rows: Result[],
+export function evolutionSeries<T extends Result>(
+  rows: T[],
   dayOf: (date: Date) => string,
   first: string,
   last: string,
@@ -59,6 +59,7 @@ export function evolutionSeries(
     points: [...buckets].map(([label, b]) => ({
       label,
       accuracy: b.answered ? Math.round((100 * b.right) / b.answered) : null,
+      correct: b.right,
       volume: b.answered,
       papers: b.papers,
     })),

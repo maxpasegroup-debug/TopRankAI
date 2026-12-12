@@ -218,7 +218,7 @@ export function isCustomPaper(snapshot: unknown) {
   return Boolean(snapshot && typeof snapshot === "object" && (snapshot as Record<string, unknown>).mode === "CUSTOM_TEST");
 }
 
-function readPaperQuestions(snapshot: unknown): PaperPlanQuestion[] {
+export function readPaperQuestions(snapshot: unknown): PaperPlanQuestion[] {
   if (!snapshot || typeof snapshot !== "object") return [];
   const raw = snapshot as Record<string, unknown>;
   if (!Array.isArray(raw.paper)) return [];
@@ -388,6 +388,51 @@ function parseNumericAnswer(value: string) {
   if (/\d/.test(cleaned.slice(match[0].length))) return null;
   const parsed = Number(match[0]);
   return Number.isFinite(parsed) ? parsed : null;
+}
+
+export function gradeAnswer(question: {
+  type: string;
+  numericalAnswer: string | null;
+  options: { id: string; isCorrect: boolean }[];
+}, selected: string[]) {
+  const correctOptions = question.options.filter((option) => option.isCorrect);
+  let status: "CORRECT" | "INCORRECT" | "UNANSWERED" = "UNANSWERED";
+
+  if (!selected.length) {
+    status = "UNANSWERED";
+  } else if (question.type === "NUMERICAL") {
+    status = numericEqual(selected[0], question.numericalAnswer) ? "CORRECT" : "INCORRECT";
+  } else {
+    const selectedSet = new Set(selected);
+    const correctSet = new Set(correctOptions.map((option) => option.id));
+    const same = selectedSet.size === correctSet.size && [...selectedSet].every((id) => correctSet.has(id));
+    status = same ? "CORRECT" : "INCORRECT";
+  }
+  return status;
+}
+
+export function playerQuestions(
+  dailyExam: { questionIds: string[]; configSnapshot: unknown },
+  questions: Awaited<ReturnType<typeof frozenQuestions>>,
+) {
+  const byId = new Map(questions.map((question) => [question.id, question]));
+  const sections = new Map(readPaperQuestions(dailyExam.configSnapshot).map(row => [row.questionId, row.section]));
+  return dailyExam.questionIds.flatMap((id, index) => {
+    const question = byId.get(id);
+    if (!question) return [];
+    return [{
+      position: index + 1,
+      section: sections.get(id) || question.subject.name,
+      id: question.id,
+      text: question.text,
+      figureAlt: question.figureAlt ?? null,
+      type: question.type,
+      difficulty: question.difficulty,
+      subject: question.subject.name,
+      topic: question.topic?.title ?? null,
+      options: question.type === "NUMERICAL" ? [] : question.options.map(({id, code, text}) => ({id, code, text})),
+    }];
+  });
 }
 
 function numericEqual(selected: string, expected: string | null) {
@@ -664,24 +709,7 @@ export async function getAttemptPaper(userId: string, dailyExamId: string) {
   }
 
   const questions = await frozenQuestions(dailyExam);
-  const byId = new Map(questions.map((question) => [question.id, question]));
-  const sections = new Map(readPaperQuestions(dailyExam.configSnapshot).map(row => [row.questionId, row.section]));
-  const paper = dailyExam.questionIds.flatMap((id, index) => {
-    const question = byId.get(id);
-    if (!question) return [];
-    return [{
-      position: index + 1,
-      section: sections.get(id) || question.subject.name,
-      id: question.id,
-      text: question.text,
-      figureAlt: question.figureAlt ?? null,
-      type: question.type,
-      difficulty: question.difficulty,
-      subject: question.subject.name,
-      topic: question.topic?.title ?? null,
-      options: question.type === "NUMERICAL" ? [] : question.options.map(({id, code, text}) => ({id, code, text})),
-    }];
-  });
+  const paper = playerQuestions(dailyExam, questions);
 
   return {
     state: "IN_PROGRESS" as const,
@@ -746,21 +774,8 @@ export async function submitDailyExam(userId: string, attemptId: string, rawAnsw
     totalMarks += marks;
     const submitted = answerByQuestion.get(questionId);
     const selected = submitted?.selected ?? [];
-    const correctOptions = question.options.filter((option) => option.isCorrect);
-    let status: "CORRECT" | "INCORRECT" | "UNANSWERED" = "UNANSWERED";
+    const status = gradeAnswer(question, selected);
     let awarded = 0;
-
-    if (!selected.length) {
-      status = "UNANSWERED";
-    } else if (question.type === "NUMERICAL") {
-      status = numericEqual(selected[0], question.numericalAnswer) ? "CORRECT" : "INCORRECT";
-    } else {
-      const selectedSet = new Set(selected);
-      const correctSet = new Set(correctOptions.map((option) => option.id));
-      const same = selectedSet.size === correctSet.size && [...selectedSet].every((id) => correctSet.has(id));
-      status = same ? "CORRECT" : "INCORRECT";
-    }
-
     if (status === "CORRECT") {
       awarded = marks;
       correctCount += 1;

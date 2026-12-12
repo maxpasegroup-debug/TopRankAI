@@ -1,26 +1,26 @@
 import { prisma } from "@/server/db";
 import { fallbackPlan, type StudyPlanSuggestion } from "@/server/ai/tasks";
-import { computeStreak, getSyllabusCompletion, type CandidateExam } from "./candidate";
+import { computeStreak, type CandidateExam } from "./candidate";
 import { loadTopicIndex, pickTopic } from "./daily-exam";
 import { addDays, daysBetween, localDateKey, percent, toNumber, todayDate } from "./utils";
 
 type Breakdown = Record<string, { total: number; correct: number; incorrect: number; unanswered: number; marks: number }>;
 
-export type ReadinessComponent = { key: string; label: string; value: number; detail: string };
+export type ReadinessComponent = { key: string; label: string; value: number; max: number; detail: string };
 
 export async function getReadiness(userId: string, exam: CandidateExam) {
   const today = todayDate();
-  const [attempts, streak, syllabus] = await Promise.all([
+  const [attempts, streak] = await Promise.all([
     prisma.examAttempt.findMany({
       where: { userId, examId: exam.examId, status: "SUBMITTED" },
       orderBy: { submittedAt: "desc" },
       take: 60,
-      select: { aiFeedback:true, obtainedMarks:true, totalMarks:true, dailyExam:{select:{configSnapshot:true}}, submittedAt: true, correctCount: true, incorrectCount: true, unansweredCount: true, accuracy: true, scorePercent: true },
+      select: { dailyExamId:true, aiFeedback:true, obtainedMarks:true, totalMarks:true, dailyExam:{select:{configSnapshot:true}}, submittedAt: true, correctCount: true, incorrectCount: true, unansweredCount: true, accuracy: true, scorePercent: true },
     }),
     computeStreak(userId, exam.examId),
-    getSyllabusCompletion(userId, exam.examId),
   ]);
-  const last14 = attempts.filter((attempt) => attempt.submittedAt && daysBetween(attempt.submittedAt, new Date()) <= 14);
+  const firstDay = addDays(today, -13).toISOString().slice(0, 10);
+  const last14 = attempts.filter(attempt => attempt.submittedAt && localDateKey(attempt.submittedAt) >= firstDay);
   const correct = attempts.reduce((sum, attempt) => sum + attempt.correctCount, 0);
   const incorrect = attempts.reduce((sum, attempt) => sum + attempt.incorrectCount, 0);
   const answered = correct + incorrect;
@@ -28,25 +28,23 @@ export async function getReadiness(userId: string, exam: CandidateExam) {
 
   const daysAttended = new Set(last14.flatMap((attempt) => attempt.submittedAt ? [localDateKey(attempt.submittedAt)] : [])).size;
   const attendance = Math.min(1, daysAttended / 10) * 20;
-  const accuracyScore = (accuracy / 100) * 35;
+  const accuracyScore = (accuracy / 100) * 55;
   const volume = Math.min(1, answered / 200) * 15;
-  const syllabusScore = (syllabus.percent / 100) * 20;
   const consistency = Math.min(1, streak / 14) * 10;
-  const total = Math.round(attendance + accuracyScore + volume + syllabusScore + consistency);
 
   const components: ReadinessComponent[] = [
-    { key: "attendance", label: "Daily attendance", value: Math.round(attendance), detail: `${daysAttended} of the last 14 days have a completed paper.` },
-    { key: "accuracy", label: "Answer accuracy", value: Math.round(accuracyScore), detail: `${accuracy.toFixed(1)}% accuracy across ${attempts.length} submitted papers.` },
-    { key: "volume", label: "Question volume", value: Math.round(volume), detail: `${answered} questions answered so far.` },
-    { key: "syllabus", label: "Syllabus coverage", value: Math.round(syllabusScore), detail: `${syllabus.completed} of ${syllabus.total} topics covered.` },
-    { key: "consistency", label: "Study streak", value: Math.round(consistency), detail: `${streak}-day current streak.` },
+    { key: "attendance", max: 20, label: "Daily attendance", value: Math.round(attendance), detail: `${daysAttended} of the last 14 days have a completed paper.` },
+    { key: "accuracy", max: 55, label: "Answer accuracy", value: Math.round(accuracyScore), detail: `${accuracy.toFixed(1)}% accuracy across ${attempts.length} submitted papers.` },
+    { key: "volume", max: 15, label: "Question volume", value: Math.round(volume), detail: `${answered} questions answered in your latest papers.` },
+    { key: "consistency", max: 10, label: "Study streak", value: Math.round(consistency), detail: `${streak}-day current streak.` },
   ];
 
+  const total = components.reduce((sum, component) => sum + component.value, 0);
   const latest = attempts[0];
   const feedback = latest?.aiFeedback;
   const coachSummary = feedback && typeof feedback === 'object' && !Array.isArray(feedback) && feedback.source==='AI' && typeof feedback.summary==='string' ? feedback.summary : null;
-  return { coachSummary, score: Math.min(100, total), components, accuracy, answered, streak, syllabus,
-    sampledPapers: attempts.length, latestPaper: latest ? {
+  return { coachSummary, score: Math.min(100, total), components, accuracy, answered, streak,
+    sampledPapers: attempts.length, latestId: latest?.dailyExamId, latestPaper: latest ? {
       marks: Number(latest.obtainedMarks), maxMarks: Number(latest.totalMarks),
       officialMarks: Number((latest.dailyExam?.configSnapshot as {officialMarks?:number} | null)?.officialMarks) || null,
       fullMock: (latest.dailyExam?.configSnapshot as {mode?:string} | null)?.mode === "FULL_MOCK",

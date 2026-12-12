@@ -100,15 +100,30 @@ export function TrendLine({
   );
 }
 
-export function PerformanceChart({points}: {points: {label:string; accuracy:number|null; volume:number}[]}) {
-  if (!points.length) return <p className="chart-empty">Submit your first exam in this period to see your accuracy and question count.</p>;
-  const max = Math.max(1,...points.map(p=>p.volume)), height=124, top=16, left=38, width=430;
-  const x=(i:number)=>left+(i+.5)*width/points.length, y=(n:number)=>top+height*(1-n/100);
-  const line=points.map((p,i)=>p.accuracy === null ? "" : ((i && points[i-1].accuracy !== null) ? "L" : "M")+x(i)+" "+y(p.accuracy)).join(" ");
-  return <figure className="evo-chart"><svg viewBox="0 0 506 162" role="img" aria-label="Accuracy in percent and number of questions answered">
-    {[0,50,100].map(n=><g key={n}><path d={"M"+left+" "+y(n)+"h"+width} stroke="var(--tp-line)" /><text x={left-4} y={y(n)+4} textAnchor="end">{n}%</text><text x={left+width+5} y={y(n)+4}>{Math.round(max*n/100)}</text></g>)}
-    {points.map((p,i)=><rect key={p.label} x={x(i)-Math.min(14,width/points.length*.3)} y={y(p.volume/max*100)} width={Math.min(28,width/points.length*.6)} height={height*p.volume/max} rx="2" fill="#37a7a0" opacity=".53"><title>{p.label} · {p.volume} answered</title></rect>)}
-    <path d={line} stroke="#d74c77" strokeWidth="3" fill="none" strokeLinejoin="round"/>{points.map((p,i)=>p.accuracy!==null&&<circle key={p.label} cx={x(i)} cy={y(p.accuracy)} r="3.7" fill="#d74c77"><title>{p.label} · {p.accuracy}%</title></circle>)}
-  </svg><figcaption><span>{points[0].label}</span><span>{points.length>1 && points.at(-1)?.label}</span></figcaption>
-  <details><summary>Chart values</summary><table><thead><tr><th>Period</th><th>Accuracy</th><th>Answered</th></tr></thead><tbody>{points.map(p=><tr key={p.label}><th>{p.label}</th><td>{p.accuracy===null?"—":p.accuracy+"%"}</td><td>{p.volume}</td></tr>)}</tbody></table></details></figure>;
+export type AccuracyPoint = {
+  label: string;
+  correct: number;
+  attempted: number;
+  href?: string;
+  note?: string;
+};
+
+export function PerformanceChart({ points, title }: { points: AccuracyPoint[]; title: string }) {
+  if (!points.length) return <p>No attempts to show in this period.</p>;
+  return <figure className="accuracy-plot" aria-label={title}>
+    <div className="accuracy-scale" aria-hidden="true"><span>0%</span><span>50%</span><span>100%</span></div>
+    <ol aria-label={title} tabIndex={points.length > 5 ? 0 : undefined}>
+      {points.map(p => {
+        const rate = p.attempted ? Math.round(100 * p.correct / p.attempted) : null;
+        return <li key={p.label}>
+          <div>
+            <strong>{p.href ? <a href={p.href}>{p.label}</a> : p.label}</strong>
+            <small>{p.attempted ? p.correct + " of " + p.attempted + " correct" : "No attempts"}{p.note && " · " + p.note}</small>
+            <b>{rate === null ? "—" : rate + "%"}</b>
+          </div>
+          <div className="accuracy-track" aria-hidden="true"><span style={{ width: (rate ?? 0) + "%" }} /></div>
+        </li>;
+      })}
+    </ol>
+  </figure>;
 }

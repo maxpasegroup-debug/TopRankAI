@@ -1,4 +1,5 @@
 "use client";
+import { scoreReplay } from "@/server/actions/replay";
 import { pageWindow } from "@/shared/page-window";
 
 import { useRouter } from "next/navigation";
@@ -16,11 +17,11 @@ const PALETTE_PAGE_SIZE = 25;
 type AnswerState = { selected: string[]; flagged: boolean; timeSpentSeconds: number };
 
 const TIME_WARNINGS = [
-  { seconds: 600, level: "info" as const, title: "10 minutes left", detail: "Use the question palette to find the sections you still want to answer." },
-  { seconds: 300, level: "warn" as const, title: "5 minutes left", detail: "Finish the question you’re on, then revisit the ones you flagged." },
-  { seconds: 60, level: "danger" as const, title: "1 minute left", detail: "Check your flagged questions now. The paper submits itself when the timer ends." },
-  { seconds: 30, level: "danger" as const, title: "30 seconds left", detail: "Last pass. Unanswered questions stay blank and carry no penalty." },
-  { seconds: 5, level: "critical" as const, title: "5 seconds left", detail: "Scoring starts automatically in a moment." },
+  { seconds: 600, level: "info" as const, title: "10 minutes left", detail: "Check which questions are still unanswered." },
+  { seconds: 300, level: "warn" as const, title: "5 minutes left", detail: "Finish this question, then check your flags." },
+  { seconds: 60, level: "danger" as const, title: "1 minute left", detail: "One last check before automatic submission." },
+  { seconds: 30, level: "danger" as const, title: "30 seconds left", detail: "No penalty for skipped questions." },
+  { seconds: 5, level: "critical" as const, title: "5 seconds left", detail: "Scoring starts in a moment." },
 ];
 
 export function DailyPlayer({
@@ -31,7 +32,9 @@ export function DailyPlayer({
   remainingSeconds,
   durationMinutes,
   totalMarks,
+  practice,
 }: {
+  practice?: { expiresAt: number | null };
   dailyExamId: string;
   attemptId: string;
   initialDraft: (AnswerState & { questionId: string })[];
@@ -43,6 +46,20 @@ export function DailyPlayer({
   totalMarks: number;
 }) {
   const router = useRouter();
+  const [result, setResult] = useState<Awaited<ReturnType<typeof scoreReplay>>>(null);
+  const [expired, setExpired] = useState(false);
+  const practiceOnly = !!practice;
+  const questionTop = useRef<HTMLDivElement>(null);
+  const showQuestion = () => requestAnimationFrame(() => {
+    questionTop.current?.focus({ preventScroll: true });
+    questionTop.current?.scrollIntoView({ behavior: "instant", block: "start" });
+  });
+  const expiresAt = practice?.expiresAt;
+  useEffect(() => {
+    if (!expiresAt) return;
+    const timer = setTimeout(() => setExpired(true), Math.max(0, expiresAt - Date.now()));
+    return () => clearTimeout(timer);
+  }, [expiresAt]);
   const [pending, startTransition] = useTransition();
   const [remaining, setRemaining] = useState(remainingSeconds);
   const [index, setIndex] = useState(initialIndex);
@@ -64,6 +81,24 @@ export function DailyPlayer({
   const [hydrated, setHydrated] = useState(false);
   const [palettePage, setPalettePage] = useState(0);
   const [timeNotice, setTimeNotice] = useState<TimerNoticeData | null>(null);
+  const [voice, setVoice] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (window.speechSynthesis && window.SpeechSynthesisUtterance) setVoice(false);
+  }, []);
+  function toggleVoice() {
+    if (!voice && !timeNotice) {
+      const intro = new SpeechSynthesisUtterance("I’ll read out the time reminders.");
+      intro.lang = "en-IN";
+      intro.onerror = event => {
+        if (event.error !== "interrupted" && event.error !== "canceled") {
+          setVoice(false);
+          toast.error("Your device couldn’t play speech. EVA will still show time reminders.");
+        }
+      };
+      window.speechSynthesis.speak(intro);
+    }
+    setVoice(!voice);
+  }
   const noticeSeq = useRef(0);
   const previousRemaining = useRef(remainingSeconds);
   const submittedRef = useRef(false);
@@ -71,6 +106,7 @@ export function DailyPlayer({
   const storageKey = `toprank_attempt_${attemptId}`;
 
   useEffect(() => {
+    if (practiceOnly) { setHydrated(true); return; }
     try {
       const raw = window.localStorage.getItem(storageKey);
       if (raw) {
@@ -102,16 +138,16 @@ export function DailyPlayer({
       // A corrupt local snapshot should never block the paper.
     }
     setHydrated(true);
-  }, [storageKey, paper, initialRevision]);
+  }, [storageKey, paper, initialRevision, practiceOnly]);
 
   useEffect(() => {
-    if (!hydrated || submittedRef.current) return;
+    if (practiceOnly || !hydrated || submittedRef.current) return;
     try {
       window.localStorage.setItem(storageKey, JSON.stringify({ answers, index, revision: revision.current }));
     } catch {
       // Storage can be unavailable in private mode; the paper still works for this session.
     }
-  }, [answers, index, hydrated, storageKey]);
+  }, [answers, index, hydrated, storageKey, practiceOnly]);
 
 
   const current = paper[index];
@@ -144,6 +180,19 @@ export function DailyPlayer({
         };
       });
       startTransition(async () => {
+        if (practiceOnly) {
+          try {
+            const scored = await scoreReplay(dailyExamId, payload);
+            if (!scored) setExpired(true);
+            else { setResult(scored); window.scrollTo(0, 0); }
+            toast.dismiss(toastId);
+          } catch {
+            submittedRef.current = false;
+            setSaveError("Couldn’t score this practice. Check your connection and try again.");
+            toast.error("Couldn’t score this practice.", { id: toastId });
+          }
+          return;
+        }
         await queue.current;
         const result = await submitExamAttempt(attemptId, payload, revision.current).catch(() => ({
           ok: false as const, message: "Could not reach TopRank. Your saved paper is still available. Please retry.",
@@ -162,21 +211,22 @@ export function DailyPlayer({
         router.replace(`/app/daily/${dailyExamId}/result`);
       });
     },
-    [answers, attemptId, dailyExamId, paper, router, storageKey],
+    [answers, attemptId, dailyExamId, paper, router, storageKey, practiceOnly],
   );
 
   const confirmSubmit = useCallback(async () => {
     if (pending || navigating.current || submittedRef.current) return;
     const confirmed = await confirmAction({
       title: "Submit this paper?",
-      description: `You answered ${answeredCount} of ${paper.length} questions and flagged ${flaggedCount}. Once submitted, the paper is scored immediately and cannot be reopened.`,
+      description: practiceOnly ? "Your practice score is temporary. This won’t update My Evolution or your original result." : `You answered ${answeredCount} of ${paper.length} questions and flagged ${flaggedCount}. Once submitted, the paper is scored immediately and cannot be reopened.`,
       confirmLabel: "Submit and score",
       cancelLabel: "Keep working",
     });
     if (confirmed) submit(false);
-  }, [answeredCount, flaggedCount, paper.length, pending, submit]);
+  }, [answeredCount, flaggedCount, paper.length, pending, submit, practiceOnly]);
 
   useEffect(() => {
+    if (result || expired) return;
     const deadline = Date.now() + remainingSeconds * 1000;
     const timer = window.setInterval(() => {
       const left = Math.max(0, Math.round((deadline - Date.now()) / 1000));
@@ -184,7 +234,7 @@ export function DailyPlayer({
       if (left === 0) window.clearInterval(timer);
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [remainingSeconds]);
+  }, [remainingSeconds, result, expired]);
 
   useEffect(() => {
     const previous = previousRemaining.current;
@@ -197,7 +247,7 @@ export function DailyPlayer({
         id: noticeSeq.current,
         level: "over",
         title: "Time is up",
-        detail: "Your paper is being scored. The result opens automatically.",
+        detail: "Scoring your paper now.",
       });
       return;
     }
@@ -220,14 +270,15 @@ export function DailyPlayer({
   }, [timeNotice]);
 
   useEffect(() => {
-    if (remaining !== 0) return;
+    if (remaining !== 0 || expired || result) return;
     // Let the closing notice animate before the result opens. The question area is
     // locked at zero, so nobody can answer while this short pause runs.
     const timer = window.setTimeout(() => void submit(true), 1500);
     return () => window.clearTimeout(timer);
-  }, [remaining, submit]);
+  }, [remaining, submit, expired, result]);
 
   function persist(target: number, snapshot: typeof answers) {
+    if (practiceOnly) return Promise.resolve(true);
     const payload = paper.map(q => ({ questionId: q.id, ...snapshot[q.id] }));
     const task = queue.current.then(async () => {
       try {
@@ -248,10 +299,10 @@ export function DailyPlayer({
   // Save the latest choice even if the learner closes the tab between questions.
   const initialSnapshot = useRef(answers);
   useEffect(() => {
-    if (!hydrated || navigating.current || submittedRef.current || answers === initialSnapshot.current) return;
+    if (practiceOnly || !hydrated || navigating.current || submittedRef.current || answers === initialSnapshot.current) return;
     const timer = window.setTimeout(() => { void persist(index, answers); }, 400);
     return () => window.clearTimeout(timer);
-  }, [answers, index, hydrated]);
+  }, [answers, index, hydrated, practiceOnly]);
 
   async function advance(target: number) {
     if (navigating.current || submittedRef.current || remaining === 0) return;
@@ -266,6 +317,7 @@ export function DailyPlayer({
       questionEnteredAt.current = Date.now();
       enteredSections.current.add(paper[target].section);
       setIndex(target);
+      showQuestion();
       setSectionTarget(null);
       setPalettePage(Math.floor(target / PALETTE_PAGE_SIZE));
     }
@@ -276,7 +328,7 @@ export function DailyPlayer({
   function goTo(next: number) {
     if (navigating.current || submittedRef.current || remaining === 0) return;
     const target = Math.max(0, Math.min(paper.length - 1, next));
-    if (!enteredSections.current.has(paper[target].section)) setSectionTarget(target);
+    if (!enteredSections.current.has(paper[target].section)) { setSectionTarget(target); showQuestion(); }
     else void advance(target);
   }
 
@@ -313,11 +365,43 @@ export function DailyPlayer({
   const locked = remaining === 0;
 
   if (!current) return null;
+  if (expired) return <section className="studio-panel">
+    <h2>This practice has ended</h2>
+    <p>The replay window has closed or this paper is no longer available. Your original results are still in History.</p>
+    <a className="studio-action" href="/app/training?view=history">View history</a>
+  </section>;
+  if (result) {
+    const counts = (status: string) => result.review.filter(r => r.status === status).length;
+    const review = new Map(result.review.map(r => [r.id, r]));
+    return <div className="studio-stack">
+      <section className="studio-panel">
+        <h2>Practice score · {result.marks}/{totalMarks}</h2>
+        <p>{counts("CORRECT")} correct · {counts("INCORRECT")} incorrect · {counts("UNANSWERED")} unanswered</p>
+        <p>0 credits used. This score won’t appear in History or My Evolution.</p>
+        <div className="tp-row tp-wrap tp-gap-8">
+          <a className="studio-action" href={"/app/training/redo/" + dailyExamId}>Try again</a>
+          <a className="studio-action" href="/app/training?view=redo">Back to training</a>
+        </div>
+      </section>
+      <section className="studio-panel"><h2>Review your answers</h2>
+        {paper.map(q => {
+          const item = review.get(q.id)!;
+          const selected = answers[q.id].selected;
+          const value = q.type === "NUMERICAL" ? selected[0] : q.options.filter(o => selected.includes(o.id)).map(o => o.code + ". " + o.text).join(", ");
+          return <details key={q.id} className="tp-mt-16">
+            <summary style={{ cursor: "pointer" }}>Question {q.position} · {item.status.toLowerCase()}</summary>
+            <p>{q.text}</p><p>Your answer · {value || "Unanswered"}</p><strong>Correct answer · {item.correct}</strong>
+            {item.explanation && <p>{item.explanation}</p>}
+          </details>;
+        })}
+      </section>
+    </div>;
+  }
 
   return (
     <div className="tp-player" data-locked={locked ? "true" : undefined}>
       <div className="tp-stack tp-gap-16">
-        <div className="tp-card tp-card-pad" style={{ padding: "14px 18px" }}>
+        <div ref={questionTop} tabIndex={-1} className="tp-card tp-card-pad" style={{ padding: "14px 18px", scrollMarginTop: "6rem" }}>
           <div className="tp-row-between" style={{ flexWrap: "wrap", gap: 10 }}>
             <div className="tp-row tp-gap-8 tp-wrap">
               <span className="tp-pill tp-pill-brand">Question {index + 1} of {paper.length}</span>
@@ -338,6 +422,11 @@ export function DailyPlayer({
               </button>
             </div>
           </div>
+          {voice !== null && <label className="eva-voice-option">
+            <input type="checkbox" checked={voice} onChange={toggleVoice} /> Speak time reminders
+          </label>}
+          {practice && <p className="tp-small tp-muted tp-mt-8">Free practice · No effect on My Evolution. Reloading restarts your timer and clears these answers.</p>}
+          {practice && locked && saveError && <button className="studio-action" disabled={pending} onClick={() => submit(true)}>Retry scoring</button>}
           <div className="tp-meter tp-mt-16"><span style={{ width: `${((index + 1) / paper.length) * 100}%` }} /></div>
         </div>
 
@@ -404,7 +493,7 @@ export function DailyPlayer({
         </div>
 
         <section className="tp-eva-assessment" aria-label="EVA exam session" data-reminder={Boolean(timeNotice)}>
-          {timeNotice && <TimerNotice key={timeNotice.id} notice={timeNotice} onDismiss={() => setTimeNotice(null)} />}
+          {timeNotice && <TimerNotice key={timeNotice.id} notice={timeNotice} speak={voice === true} onDismiss={() => setTimeNotice(null)} />}
           <div className="career10 c10-experience"><div className="c10-experience-layout">
             <EvaCompanion context={{ phase: pending ? "submitting" : saving ? "saving" : sectionTarget !== null ? "section" : "question",
               questionKey: current.id, sectionTitle: current.section,
@@ -510,8 +599,8 @@ export function DailyPlayer({
           {pending ? "Scoring…" : "Submit paper"}
         </button>
         <p className="tp-xs tp-faint tp-mt-8" style={{ lineHeight: 1.5 }}>
-          The server closes this paper at {durationMinutes} minutes. Unanswered questions carry no penalty.
-          Saved answers follow your account. Leaving the paper keeps the timer running.
+          {practice ? "Practice only. Unanswered questions carry no penalty." : <>The server closes this paper at {durationMinutes} minutes. Unanswered questions carry no penalty.
+          Saved answers follow your account. Leaving the paper keeps the timer running.</>}
         </p>
       </aside>
     </div>

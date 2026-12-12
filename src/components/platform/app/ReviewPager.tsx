@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import type { MouseEvent, ReactNode } from "react";
 
 type LoadingControl = { page: number; kind: "prev" | "next" | "page" };
@@ -21,7 +21,6 @@ export function ReviewPager({
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [loading, setLoading] = useState<LoadingControl | null>(null);
-  const scrollAfterRender = useRef(false);
 
   useEffect(() => {
     if (loading === null) return;
@@ -35,9 +34,12 @@ export function ReviewPager({
   }, [loading, page]);
 
   useEffect(() => {
-    if (!scrollAfterRender.current) return;
-    scrollAfterRender.current = false;
-    document.getElementById("review")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (window.location.hash !== "#review-start") return;
+    const frame = requestAnimationFrame(() => {
+      document.querySelector<HTMLElement>("#review .tp-review-item")?.focus({ preventScroll: true });
+      document.getElementById("review-start")?.scrollIntoView({ behavior: "instant", block: "start" });
+    });
+    return () => cancelAnimationFrame(frame);
   }, [page]);
 
   if (totalPages <= 1) return null;
@@ -46,10 +48,9 @@ export function ReviewPager({
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     if (target === page || loading !== null) return;
-    scrollAfterRender.current = true;
     setLoading({ page: target, kind });
     startTransition(() => {
-      router.push(`${baseHref}?page=${target}#review`, { scroll: false });
+      router.push(`${baseHref}?page=${target}#review-start`, { scroll: false });
     });
   }
 
@@ -64,7 +65,7 @@ export function ReviewPager({
       {page > 1 ? (
         <Link
           className="tp-pager-link"
-          href={`${baseHref}?page=${page - 1}#review`}
+          href={`${baseHref}?page=${page - 1}#review-start`}
           rel="prev"
           data-busy={loading?.kind === "prev" ? "true" : undefined}
           aria-disabled={busy}
@@ -82,7 +83,7 @@ export function ReviewPager({
         ) : (
           <Link
             className="tp-pager-link"
-            href={`${baseHref}?page=${value}#review`}
+            href={`${baseHref}?page=${value}#review-start`}
             key={value}
             aria-current={value === page ? "page" : undefined}
             data-active={value === page ? "true" : undefined}
@@ -98,7 +99,7 @@ export function ReviewPager({
       {page < totalPages ? (
         <Link
           className="tp-pager-link"
-          href={`${baseHref}?page=${page + 1}#review`}
+          href={`${baseHref}?page=${page + 1}#review-start`}
           rel="next"
           data-busy={loading?.kind === "next" ? "true" : undefined}
           aria-disabled={busy}

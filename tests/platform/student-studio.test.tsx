@@ -35,6 +35,7 @@ describe("student studio", () => {
       "Brain Studio",
       "My Rank",
       "My Evolution",
+      "Achievements",
       "AI Wallet",
       "Refer & Earn",
     ]);

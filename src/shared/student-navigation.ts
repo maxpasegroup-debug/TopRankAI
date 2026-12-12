@@ -9,6 +9,7 @@ export const studentPages: Destination[] = [
   { href: "/app/brain", label: "Brain Studio", icon: "pulse" },
   { href: "/app/rank", label: "My Rank", icon: "trophy" },
   { href: "/app/evolution", label: "My Evolution", icon: "chart" },
+  { href: "/app/achievements", label: "Achievements", icon: "medal" },
   { href: "/app/subscriptions", label: "AI Wallet", icon: "wallet" },
   { href: "/app/referrals", label: "Refer & Earn", icon: "star" },
 ];
@@ -20,7 +21,7 @@ export function studentDestination(path: string) {
   const segment = path.split("/")[2] || "";
   if (["daily", "practice", "planner", "calendar"].includes(segment))
     return studentPages[2];
-  if (["reports", "analytics", "achievements"].includes(segment))
+  if (["reports", "analytics"].includes(segment))
     return studentPages.find(p => p.href === "/app/evolution");
   if (["exams", "exam-boards"].includes(segment)) return studentPages[1];
   return [...studentPages, ...studentTools].find(

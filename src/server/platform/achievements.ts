@@ -1,5 +1,6 @@
 import { prisma } from "@/server/db";
 import { computeStreak } from "./candidate";
+import { mockMonthlyActive } from "@/shared/daily-workload";
 import { notify } from "./notifications";
 
 export type AchievementProgress = {
@@ -16,8 +17,8 @@ export type AchievementProgress = {
 };
 
 export async function getAchievementProgress(userId: string) {
-  const [definitions, awards, attempts, streak, syllabusTopics, perfectScores] = await Promise.all([
-    prisma.achievementDefinition.findMany({ where: { active: true }, orderBy: [{ metric: "asc" }, { threshold: "asc" }] }),
+  const [definitions, awards, attempts, streak, perfectScores] = await Promise.all([
+    prisma.achievementDefinition.findMany({ where: { active: true, metric: { in: ["TESTS_COMPLETED", "STREAK", "ACCURACY", "QUESTIONS_SOLVED", "PERFECT_SCORE"] } }, orderBy: [{ metric: "asc" }, { threshold: "asc" }] }),
     prisma.userAchievement.findMany({ where: { userId } }),
     prisma.examAttempt.aggregate({
       where: { userId, status: "SUBMITTED" },
@@ -25,7 +26,6 @@ export async function getAchievementProgress(userId: string) {
       _sum: { correctCount: true, incorrectCount: true },
     }),
     computeStreak(userId),
-    prisma.topicProgress.count({ where: { userId, status: "COMPLETED" } }),
     prisma.examAttempt.count({ where: { userId, status: "SUBMITTED", incorrectCount: 0, unansweredCount: 0, correctCount: { gt: 0 } } }),
   ]);
   const correct = attempts._sum.correctCount ?? 0;
@@ -36,9 +36,7 @@ export async function getAchievementProgress(userId: string) {
     STREAK: streak,
     ACCURACY: accuracy,
     QUESTIONS_SOLVED: correct + incorrect,
-    SYLLABUS_TOPICS: syllabusTopics,
     PERFECT_SCORE: perfectScores,
-    MOCK_COMPLETED: 0,
   };
   const awardByCode = new Map(awards.map((award) => [award.achievementId, award]));
   const items: AchievementProgress[] = definitions.map((definition) => {
@@ -77,4 +75,41 @@ export async function evaluateAchievements(userId: string) {
     }
   }
   return newlyEarned;
+}
+
+type Membership = { plan: string; start: Date; end: Date | null };
+
+export function membershipBadges(periods: Membership[], papers: Date[]) {
+  const sorted = [...periods].sort((a, b) => +a.start - +b.start);
+  const pro = sorted.filter(p => p.plan === "PRO_MONTHLY");
+  const standard = sorted.find(p => p.plan === "STANDARD_MONTHLY");
+  const upgrade = standard && pro.find(p => p.start > standard.start);
+  // Count a paper once even if a renewal and the current subscription overlap.
+  const proPapers = papers.filter(d => pro.some(p => p.start <= d && (!p.end || d < p.end)));
+  return [
+    { title: "Member", icon: "star", description: "Activate a Standard or Pro subscription.", date: sorted[0]?.start },
+    { title: "Going Pro", icon: "crown", description: "Activate Pro, either directly or by upgrading.", date: pro[0]?.start },
+    { title: "Level up", icon: "spark", description: "Move from Standard to Pro.", date: upgrade?.start },
+    { title: "Pro debut", icon: "flag", description: "Submit your first paper while Pro is active.", date: proPapers[0], progress: proPapers.length + " submitted" },
+    { title: "Pro ten", icon: "trophy", description: "Submit ten papers while Pro is active.", date: proPapers[9], progress: proPapers.length + " of 10 papers" },
+  ].map(b => ({ ...b, code: b.title, proOnly: b.title !== "Member", earnedAt: b.date?.toISOString() ?? null }));
+}
+
+// Account-wide achievements use subscription and charge dates, including previous
+// paid cycles. Opening the page must never create a new award or notify a user.
+export async function getMembershipBadges(userId: string) {
+  const [sub, charges, submissions] = await Promise.all([
+    prisma.subscription.findUnique({ where: { userId }, select: { plan: true, status: true, startsAt: true, endsAt: true } }),
+    prisma.billingCharge.findMany({
+      where: { checkout: { userId, product: { in: ["STANDARD_MONTHLY", "PRO_MONTHLY"] } } },
+      select: { paidAt: true, amountPaise: true, refundedPaise: true, cycleEnd: true, checkout: { select: { product: true } } },
+    }),
+    prisma.examAttempt.findMany({ where: { userId, status: "SUBMITTED", submittedAt: { not: null } }, orderBy: { submittedAt: "asc" }, select: { submittedAt: true } }),
+  ]);
+  const periods: Membership[] = charges.filter(c => c.refundedPaise < c.amountPaise && c.cycleEnd)
+    .map(c => ({ plan: c.checkout.product, start: c.paidAt, end: c.cycleEnd }));
+  if (sub && mockMonthlyActive(sub) && ["STANDARD_MONTHLY", "PRO_MONTHLY"].includes(sub.plan)) {
+    periods.push({ plan: sub.plan, start: sub.startsAt, end: sub.endsAt });
+  }
+  return membershipBadges(periods, submissions.flatMap(s => s.submittedAt ? [s.submittedAt] : []));
 }

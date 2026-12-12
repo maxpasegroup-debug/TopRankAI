@@ -17,7 +17,7 @@
 .tp-progress-report-head > span:first-child { display: flex; align-items: center; gap: 10px; font-size: 10px; font-weight: 750; letter-spacing: .08em; color: var(--tp-brand); }
 .tp-progress-report-head > span:last-child { font-size: 11px; color: var(--tp-muted); }
 .tp-progress-report-body { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 30px; padding: 35px 25px; }
-.tp-progress-ring { display: grid; place-items: center; width: clamp(155px,13.5vw,215px); aspect-ratio: 1; flex: none; border-radius: 50%; background: conic-gradient(#8b123c 0% 35%,#b84c70 35% 55%,#d58ca4 55% 75%,#72575f 75% 90%,#b4a1a7 90% 100%); }
+.tp-progress-ring { display: grid; place-items: center; width: clamp(155px,13.5vw,215px); aspect-ratio: 1; flex: none; border-radius: 50%; background: conic-gradient(#8b123c 0% 55%,#b84c70 55% 75%,#72575f 75% 90%,#b4a1a7 90% 100%); }
 .tp-progress-ring > div { display: flex; align-items: center; justify-content: center; flex-direction: column; width: 74%; height: 74%; border-radius: 50%; background: var(--tp-surface); }
 .tp-progress-ring span { font-size: 8px; font-weight: 750; letter-spacing: .08em; color: var(--tp-muted); }
 .tp-progress-ring strong { font-family: var(--tp-display); font-size: clamp(37px,3.5vw,55px); font-weight: 550; letter-spacing: -.05em; line-height: 1.15; margin-block: 3px; }
