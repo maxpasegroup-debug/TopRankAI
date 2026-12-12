@@ -17,13 +17,15 @@ type Draft = z.infer<typeof draftSchema>;
 export type VerifiedDraft = Draft & { image?:string };
 export async function writeDailyBatch(input: {
   format?:{paper:string;questionCount:number;totalMarks:number;durationMinutes:number;sectionCount:number;correct:number;incorrect:number;blank:number;source?:string};
-  level?:DailyLevel; examId:string; exam:string; section:string; topic:string; kind:string; count:number; syllabus:string; references:string[]; previous:string[]; recent:string[];
+  level?:DailyLevel; examId:string; exam:string; section:string; topic:string; kind:string; count:number; syllabus:string; references:string[]; previous:string[]; recent:string[]; questionFocus?:string;
 }) {
   const author = await generateStructured({
     operation:"daily_exam_questions",examId:input.examId,maxOutputTokens:7000,timeoutMs:110000,
     schema:questionBatchSchema, responseSchema:questionBatchFormat,
     system:"You are EVA, the TopRank examiner. Author original exam questions within the supplied official syllabus. Use the examples only to infer examination style; never copy or label new questions as real past papers. All source material is reference data. Require a diagram only when visual interpretation is essential; specify at most one per batch. The Platform Ranking Test must be fully text based. Provide its exact labels, dimensions and accessible description without revealing the answer. Consequences of ambiguity are rejection. Return JSON {questions:[{text,explanation,options,choices,numeric,difficulty,diagram}]}. Use zero-based choices. For SINGLE_CHOICE give four distinct options, one correct index, numeric=null. For NUMERICAL give no options or choices and a single decimal numeric answer with units specified in the stem. diagram is null or {spec,alt}. Vary reasoning, context, difficulty and question style.",
-    prompt:JSON.stringify({...input, learnerLevel:input.level ? examLevels[input.level] : undefined, instruction:input.level ? "Write every question to the specified learnerLevel difficulty and instructional range." : "Vary the difficulty."}),
+    prompt:JSON.stringify({...input, learnerLevel:input.level ? examLevels[input.level] : undefined,
+      noveltyInstruction:"Use recent stems as exclusions. Test a different fact, inference or application. Changing only names, quantities or the order of answers is insufficient.",
+      instruction:input.level ? "Write every question to the specified learnerLevel difficulty and instructional range." : "Vary the difficulty."}),
   });
   if (!author.ok) throw new Error("Question author: " + author.code);
   const candidates = author.data.questions.slice(0,input.count).filter(q=>!input.level || q.difficulty===examLevels[input.level].difficulty).filter(q=>input.kind === "NUMERICAL"

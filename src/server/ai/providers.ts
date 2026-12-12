@@ -1,6 +1,7 @@
 import { prisma } from "@/server/db";
 import { getEnv } from "@/server/env";
 import { logger } from "@/server/logger";
+import { z } from "zod";
 export type AiFailureCode = "NOT_CONFIGURED" | "FAILED" | "INVALID_RESPONSE" | "QUOTA";
 
 export type AiResult<T> =
@@ -9,12 +10,25 @@ export type AiResult<T> =
 
 export type ResponseSchema = Record<string, unknown>;
 
+// Claude enforces the JSON shape. The original Zod schema still checks bounds locally.
+export function claudeReviewSchema(schema: z.ZodType): ResponseSchema {
+  const format = z.toJSONSchema(schema, { override({ jsonSchema }) {
+    delete jsonSchema.minimum;
+    delete jsonSchema.maximum;
+    delete jsonSchema.minLength;
+    delete jsonSchema.maxLength;
+  } });
+  delete format.$schema;
+  return format;
+}
+
 type StructuredRequest<T> = {
   operation: string;
   system: string;
   prompt: string;
   schema: { parse: (value: unknown) => T };
   responseSchema?: ResponseSchema;
+  reviewOutputSchema?: ResponseSchema;
   userId?: string | null;
   examId?: string | null;
   model?: string;
@@ -60,7 +74,8 @@ async function requestModel<T>(provider: Provider, model: string, key: string, r
     headers = {"x-api-key":key,"anthropic-version":"2023-06-01"};
     const content: object[] = [{type:"text",text:req.prompt}];
     if (req.image) content.push({type:"image",source:{type:"base64",media_type:"image/png",data:req.image}});
-    body = {model,max_tokens:limit,system,messages:[{role:"user",content}]};
+    body = {model,max_tokens:limit,system,messages:[{role:"user",content}],
+      ...(req.reviewOutputSchema && {output_config:{format:{type:"json_schema",schema:req.reviewOutputSchema}}})};
   }
   const response = await fetch(url, {method:"POST",headers:{...headers,"content-type":"application/json"},body:JSON.stringify(body),
     cache:"no-store",signal:AbortSignal.timeout(req.timeoutMs ?? 60000)});

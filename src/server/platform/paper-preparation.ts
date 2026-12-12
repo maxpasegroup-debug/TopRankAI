@@ -76,6 +76,7 @@ export async function schedulePapers() {
 let nextCatalogueCheck=0;
 
 const rankingTopics = ["logical deduction","quantitative reasoning","English comprehension","data interpretation","number reasoning","verbal reasoning","probability and ratios","logical sequencing","critical reading"];
+const questionFocus = ["identify a defining property","apply a rule to an example","distinguish related concepts","interpret an observation","reason from a changed condition","recognise a common misconception"];
 async function prepareBatch(job: PaperPreparation, lease: string) {
   if (job.kind==="SOURCES") {
     await refreshExamSources(job.examId);
@@ -99,13 +100,15 @@ async function prepareBatch(job: PaperPreparation, lease: string) {
   const blueprint = exam ? findExamPart(readExamPattern(exam.configuration?.sections),job.part) : null;
   const section = blueprint?.sections[job.section];
   const subject = section?.subjectCode ? await prisma.subject.findUnique({where:{code:section.subjectCode}}) : null;
-  let topic = rankingTopics[job.batch % rankingTopics.length], topicId:string|null=null;
+  let topic = rankingTopics[(job.batch + job.written + job.failures) % rankingTopics.length], topicId:string|null=null;
   let scope = "General reasoning and aptitude. Use timeless, self-contained facts; use only material included in the stem. All numerical data must be supplied.", references:string[]=[],previous:string[]=[];
   if (!ranking) {
     if (!exam || !subject || !section) throw new Error("Exam section has no mapped subject");
     const topics = await prisma.syllabusTopic.findMany({where:{active:true,chapter:{active:true,unit:{active:true,examId:exam.id,subjectId:subject.id}}},select:{id:true,title:true,description:true,chapter:{select:{title:true}}},orderBy:{id:"asc"}});
     let excerpt = null;
-    const start = parseInt(digest(job.id + "/" + job.written).slice(0,8),16);
+    // Spread parallel batches across the section, then advance on a partial or rejected batch.
+    const sectionSeed = digest([job.sittingKey, job.section, job.kind].join("/"));
+    const start = parseInt(sectionSeed.slice(0,8),16) + job.batch + job.written + job.failures;
     for(let n=0;n<topics.length && n<32;n++) {
       const candidate=topics[(start+n)%topics.length];
       excerpt=await getOfficialSyllabusExcerpt(exam.id,subject.id,candidate.title,candidate.description,candidate.chapter.title,subject.name,exam.code);
@@ -175,11 +178,17 @@ async function prepareBatch(job: PaperPreparation, lease: string) {
     where:{day:{gte:addDays(new Date(job.day+"T00:00:00Z"),-14).toISOString().slice(0,10),lte:job.day},kind:"RANKING",written:{gt:0}},select:{items:true}
   })).flatMap(r=>Array.isArray(r.items)?(r.items as unknown as MarkedWeeklyQuestion[]).map(q=>q.text):[]);
   const recent=ranking ? await rankingHistory() : history.map(q => q.text);
+  const sameTopic = topicId ? await prisma.question.findMany({
+    where:{topicId, active:true, exams:{some:{examId:job.examId}}},
+    orderBy:[{createdAt:"desc"},{id:"asc"}], take:12, select:{text:true},
+  }) : [];
+  const avoid = [...new Set([...sameTopic.map(q=>q.text), ...recent])].slice(0,24);
   let questions=await writeDailyBatch({format:blueprint && section ? {
     paper:blueprint.name, questionCount:blueprint.totalQuestions, totalMarks:blueprint.totalMarks, durationMinutes:blueprint.durationMinutes,
     sectionCount:section.questionCount, correct:section.marksPerQuestion, incorrect:-section.negativeMarks, blank:0, source:blueprint.sourceUrl,
   } : undefined,level:job.level ?? undefined,examId:job.examId,exam:exam?.name ?? "Platform Ranking Test",section:section?.name ?? "General aptitude",topic,
-    count:count-(repeat ? 1 : 0),kind:ranking?"SINGLE_CHOICE":job.kind,syllabus:scope,references,previous,recent:recent.slice(0,24).map(s=>s.slice(0,240))});
+    count:count-(repeat ? 1 : 0),kind:ranking?"SINGLE_CHOICE":job.kind,syllabus:scope,references,previous,recent:avoid.map(s=>s.slice(0,400)),
+    questionFocus:questionFocus[(job.batch + job.written + job.failures) % questionFocus.length]});
   questions = await checkQuestionNovelty(questions, recent, job.examId);
   const checked = new Set(recent);
   for (;;) {

@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { generateStructured } from "@/server/ai/providers";
+import { checkQuestionNovelty } from "@/server/ai/question-novelty";
 
-vi.mock("@/server/env", () => ({ getEnv: () => ({ OPENAI_API_KEY: "test", OPENAI_MODEL: "test", AI_FEATURES_ENABLED: "true" }) }));
+vi.mock("@/server/env", () => ({ getEnv: () => ({ OPENAI_API_KEY: "test", OPENAI_MODEL: "test", ANTHROPIC_API_KEY: "test", ANTHROPIC_REVIEW_MODEL: "test", AI_FEATURES_ENABLED: "true" }) }));
 vi.mock("@/server/db", () => ({ prisma: { aIUsageLog: { create: vi.fn() } } }));
 afterEach(() => { vi.unstubAllGlobals(); });
 
@@ -16,5 +17,25 @@ describe("OpenAI JSON requests", () => {
     }));
     const result = await generateStructured({ operation: "test", prompt: "Which subject covers motion?", system: "Identify the subject.", schema: z.object({ subject: z.string() }) });
     expect(result).toMatchObject({ ok: true, data: { subject: "Physics" } });
+  });
+});
+
+describe("exam novelty review", () => {
+  it("removes exact repeats locally and passes distinct candidates to Claude with a constrained schema", async () => {
+    const send = vi.fn(async (_url: unknown, init: { body: string }) => {
+      const request = JSON.parse(init.body);
+      const format = request.output_config.format;
+      expect(format.type).toBe("json_schema");
+      expect(format.schema.properties.duplicates.items.type).toBe("integer");
+      expect(format.schema.properties.duplicates.items.minimum).toBeUndefined();
+      expect(JSON.parse(request.messages[0].content[0].text).candidates).toEqual(["First idea", "Paraphrase"]);
+      return Response.json({ content: [{type:"text",text:'{"duplicates":[1]}'}] });
+    });
+    vi.stubGlobal("fetch", send);
+    const result = await checkQuestionNovelty(["Known   stem", "First idea", "First idea", "Paraphrase"].map(text=>({text})), ["Known stem"], "exam");
+    expect(result).toEqual([{text:"First idea"}]);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(await checkQuestionNovelty([{text:"Known stem"}],["Known stem"],"exam")).toEqual([]);
+    expect(send).toHaveBeenCalledTimes(1);
   });
 });
