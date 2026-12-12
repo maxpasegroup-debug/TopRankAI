@@ -170,7 +170,7 @@ export function DailyPlayer({
     (auto: boolean) => {
       if (submittedRef.current) return;
       submittedRef.current = true;
-      const toastId = toast.loading(auto ? "Scoring your answers…" : "Scoring your paper…");
+      const toastId = auto ? undefined : toast.loading("Scoring your paper…");
       const payload = paper.map((question) => {
         const state = answers[question.id];
         return {
@@ -186,7 +186,7 @@ export function DailyPlayer({
             const scored = await scoreReplay(dailyExamId, payload);
             if (!scored) setExpired(true);
             else { setCelebrate(auto); setResult(scored); window.scrollTo(0, 0); }
-            toast.dismiss(toastId);
+            if (toastId) toast.dismiss(toastId);
           } catch {
             submittedRef.current = false;
             if (auto) setTimeNotice(null);
@@ -211,8 +211,7 @@ export function DailyPlayer({
         } catch {
           // Ignore storage cleanup failures.
         }
-        if (auto) toast.dismiss(toastId);
-        else toast.success("Paper submitted. Opening your result…", { id: toastId });
+        if (toastId) toast.success("Paper submitted. Opening your result…", { id: toastId });
         router.replace(`/app/daily/${dailyExamId}/result`);
       });
     },
@@ -379,8 +378,7 @@ export function DailyPlayer({
   if (result) {
     const counts = (status: string) => result.review.filter(r => r.status === status).length;
     const review = new Map(result.review.map(r => [r.id, r]));
-    return <div className="studio-stack">
-      {celebrate && <SubmissionCelebration practiceVoice={voice === true} />}
+    const results = <div className="studio-stack">
       <section className="studio-panel">
         <h2>Practice score · {result.marks}/{totalMarks}</h2>
         <p>{counts("CORRECT")} correct · {counts("INCORRECT")} incorrect · {counts("UNANSWERED")} unanswered</p>
@@ -403,6 +401,9 @@ export function DailyPlayer({
         })}
       </section>
     </div>;
+    return celebrate
+      ? <SubmissionCelebration practiceVoice={voice === true}>{results}</SubmissionCelebration>
+      : results;
   }
 
   return (

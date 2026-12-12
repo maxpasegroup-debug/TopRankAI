@@ -116,21 +116,20 @@
   .eva-speech strong { font-size:.84rem; }
   .eva-speech span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
 }
-/* Leave the results readable beneath the short, dismissible celebration. */
 .eva-celebration {
-  position:fixed; inset:15vh 0 auto; width:min(92vw,36rem); margin-inline:auto;
-  pointer-events:none; z-index:80;
+  min-height:calc(100svh - 12rem); display:grid; place-content:center; justify-items:center;
+  gap:1.1rem; text-align:center; background:radial-gradient(circle at center,#f7904720,transparent 15rem);
 }
-.eva-celebration .eva-time-anchor { position:relative; top:0; }
-.eva-celebration .eva-time-anchor > button { margin-top:1.5rem; }
-.eva-time-note[data-level=submitted] { --voice-bg:#11605b; }
-.eva-celebration .eva-time-flight { animation-duration:4.7s; }
-.eva-celebration .eva-time-orb { animation:eva-hop .78s ease-in-out infinite; }
-.eva-celebration .eva-time-orb .eva-clay[data-compact] { width:5.5rem; }
-.eva-celebration .eva-time-note .eva-eyes { animation:none; gap:9%; top:32%; }
+.eva-celebration strong {
+  color:var(--tp-ink); font-size:clamp(1.55rem,5vw,2.25rem); line-height:1.2;
+  letter-spacing:-.04em; animation:eva-say .38s ease-out both;
+}
+.eva-celebration .eva-time-orb { animation:eva-hop .84s ease-in-out 3; }
+.eva-celebration .eva-clay { width:clamp(8rem,28vw,11rem); }
+.eva-celebration .eva-eyes { gap:9%; top:33%; }
 .eva-celebration .eva-eyes i {
   animation:none; width:32%; background:none; box-shadow:none;
-  border-top:3px solid #461d18; border-radius:50%;
+  border-top:5px solid #461d18; border-radius:50%;
 }
 .eva-celebration .eva-eyes b { display:none; }
 .eva-celebration .eva-body {
@@ -139,7 +138,7 @@
     radial-gradient(ellipse at 32% 19%,#ff9268,#ff6940 19%,#f04722 45%,#ce2e12 72%,#a12813 97%);
 }
 .eva-celebration .eva-time-orb::before,.eva-celebration .eva-time-orb::after {
-  content:"✦"; position:absolute; color:#ffb932; font-size:1.4rem; top:8%; left:2%;
+  content:"✦"; position:absolute; color:#efa719; font-size:2rem; top:8%; left:2%;
   animation:eva-twinkle .7s ease-in-out infinite alternate;
 }
 .eva-celebration .eva-time-orb::after { left:auto; right:4%; top:1%; animation-delay:-.6s; }
@@ -150,5 +149,6 @@
   75% { transform:translateY(-.15rem) rotate(5deg); }
 }
 @media(prefers-reduced-motion:reduce) {
-  .eva-time-note *, .eva-time-note *::before, .eva-time-note *::after { animation:none !important; }
+  :is(.eva-time-note,.eva-celebration) *, :is(.eva-time-note,.eva-celebration) *::before,
+  :is(.eva-time-note,.eva-celebration) *::after { animation:none !important; }
 }

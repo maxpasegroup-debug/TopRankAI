@@ -67,10 +67,8 @@ export default async function DailyExamResultPage({
   const noteByQuestion = new Map(savedNotes.map(note => [note.questionId, note]));
   const baseHref = `/app/daily/${id}/result`;
 
-  return (
+  const results = (
     <>
-      {attempt.submittedAt && attempt.submittedAt >= attempt.deadline && Date.now() - attempt.submittedAt.getTime() < 60000 &&
-        <SubmissionCelebration attemptId={attempt.id} />}
       <div className="tp-page-head">
         <div>
           <div className="tp-eyebrow">Result · {info.examName}</div>
@@ -322,4 +320,10 @@ export default async function DailyExamResultPage({
       </div>
     </>
   );
+
+  const justTimedOut = attempt.submittedAt && attempt.submittedAt >= attempt.deadline &&
+    Date.now() - attempt.submittedAt.getTime() < 60_000;
+  return justTimedOut
+    ? <SubmissionCelebration attemptId={attempt.id}>{results}</SubmissionCelebration>
+    : results;
 }
