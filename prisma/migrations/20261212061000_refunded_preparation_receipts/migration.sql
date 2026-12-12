@@ -1,0 +1,7 @@
+ALTER TABLE "ActivityCharge"
+  DROP CONSTRAINT "ActivityCharge_cost_check",
+  ADD CONSTRAINT "ActivityCharge_cost_check" CHECK (
+    "cost" > 0 OR (
+      "cost" = 0 AND "paperState" IS NOT DISTINCT FROM 'refunded' AND "operation" LIKE 'prepare/%'
+    )
+  );
