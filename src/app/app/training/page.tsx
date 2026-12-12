@@ -1,5 +1,5 @@
 import { ReplayList } from "@/components/platform/app/ReplayList";
-import { hasTimerPractice, REDO_WINDOW_MS } from "@/server/platform/replay";
+import { REDO_WINDOW_MS } from "@/server/platform/replay";
 import Link from "next/link";
 import { SubscriptionPanel } from "@/components/platform/app/SubscriptionPanel";
 import { requireAuth } from "@/server/auth/session";
@@ -17,10 +17,15 @@ export default async function Page({
   const user = await requireAuth();
   const [book, subscription, {view, source}] = await Promise.all([getDreamBook(user.id), getProSubscription(user.id), searchParams]);
   if (!subscription) return <SubscriptionPanel name="Training Arena" />;
-  const timer = await hasTimerPractice(user.id);
   const history = view === "history", redo = view === "redo",
     target = book.active?.target;
-  const replays = redo && target ? await prisma.examAttempt.findMany({
+  // Keep every live sitting reachable, even after a dream switch or midnight.
+  const active = !history && !redo ? await prisma.examAttempt.findMany({
+    where: { userId: user.id, status: "IN_PROGRESS" },
+    orderBy: { deadline: "asc" },
+    select: { dailyExamId: true, deadline: true, draftIndex: true, dailyExam: { select: { title: true } } },
+  }) : [];
+  const replays = !history && target ? await prisma.examAttempt.findMany({
     where: { userId: user.id, examId: target.examId, status: "SUBMITTED", submittedAt: { gt: new Date(Date.now() - REDO_WINDOW_MS) } },
     select: { submittedAt: true, dailyExam: { select: { id: true, title: true, durationMinutes: true, questionIds: true } } },
     orderBy: { submittedAt: "desc" },
@@ -53,15 +58,18 @@ export default async function Page({
         </Link>
         <Link aria-current={redo ? "page" : undefined} href="?view=redo" prefetch={false}>Redo papers</Link>
       </nav>
-      {timer && !history && <section className="studio-panel">
-        <h2>Private timer test</h2>
-        <p>10 questions · 12 minutes · 0 credits. Leave the timer running to see EVA at 10 min, 5 min, 1 min, 30 sec and 5 sec. This won’t affect My Evolution.</p>
-        <Link className="studio-action" href="/app/training/redo/timer" prefetch={false}>Start timer test</Link>
-      </section>}
-      {redo ? <ReplayList papers={replays.map(({ dailyExam: d, submittedAt }) => ({
+      {active.map(a => <Link className="studio-panel studio-row" key={a.dailyExamId}
+        prefetch={false} href={"/app/daily/" + a.dailyExamId}>
+        <span><b>{a.dailyExam.title}</b><br />Question {a.draftIndex + 1} · Deadline {a.deadline.toLocaleString("en-IN", {
+          timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit",
+        })} IST</span>
+        <strong className="studio-action">{a.deadline.getTime() > Date.now() ? "Continue paper" : "View result"}</strong>
+      </Link>)}
+      {!history && <ReplayList resumableOnly={!redo} papers={replays.map(({ dailyExam: d, submittedAt }) => ({
         id: d.id, title: d.title, count: d.questionIds.length, minutes: d.durationMinutes,
         expiresAt: submittedAt!.getTime() + REDO_WINDOW_MS,
-      }))} /> : history ? (
+      }))} />}
+      {redo ? null : history ? (
         <section className="studio-panel">
           <h2>Training history</h2>
           {attempts.map((a) => (
@@ -89,7 +97,7 @@ export default async function Page({
         </section>
       ) : (
         <><StudioMission userId={user.id} book={book} sourceId={source} />
-        <section className="studio-panel"><h2>Ranking Test</h2><p>Take this week’s general questions to earn your place on the leaderboard.</p><Link href="/app/rank#ranking-test" className="studio-action">Open Ranking Test</Link></section>
+        <section className="studio-panel"><h2>Ranking Test</h2><p>EVA starts creating 50 new general questions every Sunday at 10 AM IST. The test opens after review.</p><Link href="/app/rank#ranking-test" className="studio-action">Open Ranking Test</Link></section>
         </>
       )}
     </div>

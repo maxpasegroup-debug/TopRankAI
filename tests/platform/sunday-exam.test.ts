@@ -2,15 +2,15 @@ import { describe, expect, it } from "vitest";
 import { sundayWindow, weeklyScore } from "@/shared/sunday-exam";
 
 describe("Sunday competition", () => {
-  it("opens and closes exactly at midnight in India", () => {
-    expect(sundayWindow(new Date("2026-12-12T18:29:59.999Z"))).toEqual({
+  it("changes the competition at 10 AM Sunday in India", () => {
+    expect(sundayWindow(new Date("2026-12-13T04:29:59.999Z"))).toEqual({
       open: false,
       next: "2026-12-13",
       latest: "2026-12-06",
     });
-    expect(sundayWindow(new Date("2026-12-12T18:30:00Z"))).toEqual({
+    expect(sundayWindow(new Date("2026-12-13T04:30:00Z"))).toEqual({
       open: true,
-      next: "2026-12-13",
+      next: "2026-12-20",
       latest: "2026-12-13",
     });
     expect(sundayWindow(new Date("2026-12-13T18:29:59.999Z")).open).toBe(true);

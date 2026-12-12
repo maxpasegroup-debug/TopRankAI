@@ -1,11 +1,11 @@
-import { prepareSunday } from "@/server/platform/weekly-exam";
+import { availableWeeklyPaper } from "@/server/platform/weekly-exam";
 import { sundayWindow } from "@/shared/sunday-exam";
 export const dynamic = "force-dynamic";
 export async function GET() {
-  const { next } = sundayWindow();
-  await prepareSunday(next);
+  const { latest, next } = sundayWindow();
+  const paper = await availableWeeklyPaper(latest);
   return Response.json(
-    { examDate: next, timeZone: "Asia/Kolkata", ready: true },
-    { headers: { "Cache-Control": "public, s-maxage=300" } },
+    { examDate: latest, next, generationTime: "10:00", timeZone: "Asia/Kolkata", ready: Boolean(paper) },
+    { headers: { "Cache-Control": "no-store" } },
   );
 }

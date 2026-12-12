@@ -35,11 +35,6 @@
 .tp-eva-save-error {color:var(--tp-danger);padding:.5rem}
 .tp-player .tp-palette { align-self:start; }
 .tp-player .tp-question-strip { border-radius:1rem; }
-.eva-voice-option {
-  display:inline-flex; align-items:center; gap:.45rem; margin-top:.65rem; cursor:pointer;
-  font-size:.82rem; font-weight:600; color:var(--tp-muted);
-}
-.eva-voice-option input { width:1rem; height:1rem; accent-color:var(--tp-brand); }
 /* The companion and speech travel together across the space normally occupied
    by the listening mascot. Keep the dismiss target stationary. */
 .eva-time-anchor {

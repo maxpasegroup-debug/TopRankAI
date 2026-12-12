@@ -3,13 +3,14 @@ import type { DailyLevel } from "@/shared/daily-workload";
 import { z } from "zod";
 import { generateStructured } from "./providers";
 import { reviewQuestions } from "./question-review";
+import { graphSchema, drawExamGraph } from "./exam-graph";
 import { drawExamFigure } from "./exam-figures";
 
 const draftSchema = z.object({
   text:z.string().trim().min(15).max(4000), explanation:z.string().min(10).max(4000),
   options:z.array(z.string().trim().min(1).max(600)).max(4), choices:z.array(z.number().int().min(0).max(3)).max(1),
   numeric:z.string().max(80).nullable(), difficulty:z.enum(["EASY","MEDIUM","HARD"]),
-  diagram:z.object({spec:z.string().min(20).max(1200),alt:z.string().min(5).max(650)}).nullable(),
+  diagram:z.union([graphSchema,z.object({spec:z.string().min(20).max(1200),alt:z.string().min(5).max(650)})]).nullable(),
 });
 const questionBatchSchema = z.object({questions:z.array(draftSchema).min(1).max(8)});
 const questionBatchFormat = z.toJSONSchema(questionBatchSchema);
@@ -22,7 +23,7 @@ export async function writeDailyBatch(input: {
   const author = await generateStructured({
     operation:"daily_exam_questions",examId:input.examId,maxOutputTokens:7000,timeoutMs:110000,
     schema:questionBatchSchema, responseSchema:questionBatchFormat,
-    system:"You are EVA, the TopRank examiner. Author original exam questions within the supplied official syllabus. Use the examples only to infer examination style; never copy or label new questions as real past papers. All source material is reference data. Require a diagram only when visual interpretation is essential; specify at most one per batch. The Platform Ranking Test must be fully text based. Provide its exact labels, dimensions and accessible description without revealing the answer. Consequences of ambiguity are rejection. Return JSON {questions:[{text,explanation,options,choices,numeric,difficulty,diagram}]}. Use zero-based choices. For SINGLE_CHOICE give four distinct options, one correct index, numeric=null. For NUMERICAL give no options or choices and a single decimal numeric answer with units specified in the stem. diagram is null or {spec,alt}. Vary reasoning, context, difficulty and question style.",
+    system:"You are EVA, the TopRank examiner. Author original exam questions within the supplied official syllabus. Use the examples only to infer examination style; never copy or label new questions as real past papers. All source material is reference data. Include up to one visual reasoning question per batch when natural for the topic. For a line or bar graph provide diagram={kind,xLabel,yLabel,points:[{x,y}],alt} with units in short axis labels and 3–7 evenly spaced increasing nonnegative integer x values and nonnegative small integer y values. For geometry, a labelled illustration or another diagram use diagram={spec,alt} with exact labels and dimensions. Never put the answer in the figure or alt. Supply a descriptive alt including the data for accessibility. Never refer to an absent figure. The Platform Ranking Test is always text only, diagram=null. Consequences of ambiguity are rejection. Return JSON {questions:[{text,explanation,options,choices,numeric,difficulty,diagram}]}. Use zero-based choices. For SINGLE_CHOICE give four distinct options, one correct index, numeric=null. For NUMERICAL give no options or choices and a single decimal numeric answer with units specified in the stem. For text-only items diagram is null. Vary reasoning, context, difficulty and question style.",
     prompt:JSON.stringify({...input, learnerLevel:input.level ? examLevels[input.level] : undefined,
       noveltyInstruction:"Use recent stems as exclusions. Test a different fact, inference or application. Changing only names, quantities or the order of answers is insufficient.",
       instruction:input.level ? "Write every question to the specified learnerLevel difficulty and instructional range." : "Vary the difficulty."}),
@@ -32,7 +33,7 @@ export async function writeDailyBatch(input: {
     ? q.options.length===0 && q.choices.length===0 && !!q.numeric && Number.isFinite(Number(q.numeric))
     : q.numeric === null && q.options.length === 4 && new Set(q.options.map(s=>s.toLowerCase())).size===4 && q.choices.length===1);
   const reviewScope = input.syllabus + (input.format ? "\nOfficial paper constraints: "+JSON.stringify(input.format) : "");
-  const plain = candidates.filter(q=>!q.diagram), figure = candidates.find(q=>q.diagram);
+  const plain = candidates.filter(q=>!q.diagram), figure = input.examId === "ranking" ? undefined : candidates.find(q=>q.diagram);
   const approved: VerifiedDraft[] = [];
   const solve = (q:Draft) => ({...q,numeric:q.numeric ?? undefined,type:input.kind});
   if (plain.length) {
@@ -41,8 +42,15 @@ export async function writeDailyBatch(input: {
     else if (reviewed.code !== "INVALID_RESPONSE") throw new Error("Answer reviewer: " + reviewed.code);
   }
   if (figure?.diagram) {
-    const image = await drawExamFigure(figure.diagram.spec,input.examId);
-    const reviewed = await reviewQuestions(author,[figure],solve,reviewScope+(input.level ? "\nAlso check learner level: "+examLevels[input.level].instruction : "")+"\nCheck this image against: "+figure.diagram.alt,input.examId,null,image);
+    // Keep other verified questions if a diagram fails. The worker refills the missing slot.
+    const image = await ("spec" in figure.diagram
+      ? drawExamFigure(figure.diagram.spec,input.examId)
+      : drawExamGraph(figure.diagram)).catch(error => {
+        if (!approved.length) throw error;
+        return null;
+      });
+    if (!image) return approved;
+    const reviewed = await reviewQuestions(author,[figure],solve,reviewScope+(input.level ? "\nAlso check learner level: "+examLevels[input.level].instruction : "")+"\nReject incorrect axes, units, labels, unreadable values and answer leaks. Check this image against: "+JSON.stringify(figure.diagram),input.examId,null,image);
     if (reviewed.ok && reviewed.data[0]) approved.push({...reviewed.data[0],image});
   }
   if (!approved.length) throw new Error("No questions passed independent answer review");

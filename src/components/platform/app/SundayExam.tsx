@@ -2,6 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { EVA } from "@/components/eva/eva-companion";
+import { clearSubmission, rememberSubmission } from "./TimerNotice";
 import { GameClock } from "./GameClock";
 import { submitSunday } from "@/server/actions/weekly-exam";
 import type { WeeklyQuestion } from "@/shared/sunday-exam";
@@ -61,6 +62,7 @@ export function SundayExam({
   function move(i: number) {
     setIndex(i);
     setMessage("");
+    document.getElementById("ranking-test")?.scrollIntoView({ behavior: "instant" });
   }
   const unanswered = questions.filter(question => !answers[question.id]);
   function next() {
@@ -70,16 +72,20 @@ export function SundayExam({
     setMessage(""); setReviewing(true);
   }
   function finish() {
+    const key = "ranking/" + day + "/" + learnerId;
     submit(async () => {
+      rememberSubmission(key);
       try {
         const result = await submitSunday(day, answers);
         if (!result.ok) {
+          clearSubmission(key);
           setMessage(result.message);
           return;
         }
         try { sessionStorage.removeItem(draftKey); } catch { /* optional storage */ }
         router.replace("/app/rank#leaderboard");
       } catch {
+        clearSubmission(key);
         setMessage("Couldn’t submit. Your answers are saved in this tab. Try again.");
       }
     });

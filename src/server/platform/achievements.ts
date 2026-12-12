@@ -113,3 +113,40 @@ export async function getMembershipBadges(userId: string) {
   }
   return membershipBadges(periods, submissions.flatMap(s => s.submittedAt ? [s.submittedAt] : []));
 }
+
+// These badges use dated records, so an existing learner sees the original
+// milestone date. Redos never create attempts and cannot advance the counts.
+export function activityBadges(papers: {submittedAt: Date | null; correctCount: number}[], games: Date[], rankings: Date[]) {
+  function track(unit: string, icon: string, goals: [number, string][], events: {date:Date; count:number}[]) {
+    let value = 0;
+    const timeline = events.map(event => ({date: event.date, total: value += event.count}));
+    return goals.map(([target, title]) => {
+      const earnedAt = timeline.find(step => step.total >= target)?.date.toISOString() ?? null;
+      const label = target === 1 ? unit : unit + "s";
+      return {
+        title, code: icon + "-" + target, icon, earnedAt, proOnly: false, target, value,
+        description: icon === "target" ? "Answer " + target + " questions correctly across your scored exams."
+          : (icon === "pulse" ? "Complete " : "Submit ") + target + " " + label + ".",
+        progress: value + " of " + target + " " + label,
+        remaining: (target-value) + " more " + unit + (target-value === 1 ? "" : "s"),
+      };
+    });
+  }
+  return [
+    ...track("correct answer", "target", [[25,"On target"],[100,"Century"],[500,"Five hundred"],[1000,"Four figures"]],
+      papers.flatMap(p => p.submittedAt ? [{date:p.submittedAt,count:p.correctCount}] : [])),
+    ...track("Brain Studio game", "pulse", [[1,"First solve"],[5,"In the zone"],[25,"Puzzle regular"],[50,"Puzzle pro"]],
+      games.map(date => ({date,count:1}))),
+    ...track("Ranking Test", "trophy", [[1,"On the board"],[4,"Four finishes"],[12,"Seasoned competitor"]],
+      rankings.map(date => ({date,count:1}))),
+  ];
+}
+
+export async function getActivityBadges(userId: string) {
+  const [papers, games, rankings] = await Promise.all([
+    prisma.examAttempt.findMany({ where:{userId,status:"SUBMITTED"}, orderBy:{submittedAt:"asc"}, select:{submittedAt:true,correctCount:true} }),
+    prisma.brainGameResult.findMany({ where:{userId}, orderBy:{solvedAt:"asc"}, select:{solvedAt:true} }),
+    prisma.weeklyRankEntry.findMany({ where:{userId}, orderBy:{submittedAt:"asc"}, select:{submittedAt:true} }),
+  ]);
+  return activityBadges(papers, games.map(g => g.solvedAt), rankings.map(r => r.submittedAt));
+}

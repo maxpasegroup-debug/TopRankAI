@@ -15,26 +15,10 @@ export type TimerNoticeData = {
   detail: string;
 };
 
-function useEvaSpeech(text: string, speak: boolean) {
-  useEffect(() => {
-    if (!speak || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
-    const speech = window.speechSynthesis;
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = "en-IN";
-    let finished = false;
-    utterance.onend = utterance.onerror = () => { finished = true; };
-    speech.speak(utterance);
-    return () => { if (!finished) speech.cancel(); };
-  }, [text, speak]);
-}
-
-export function TimerNotice({ notice, onDismiss, speak }: {
+export function TimerNotice({ notice, onDismiss }: {
   notice: TimerNoticeData;
   onDismiss: () => void;
-  speak: boolean;
 }) {
-  useEvaSpeech(notice.title + ". " + notice.detail, speak);
-
   return <div className="eva-time-anchor">
     <aside className="eva-time-note" data-level={notice.level} data-seconds={notice.seconds} aria-label="Exam time reminder">
       <div className="eva-time-flight">
@@ -53,42 +37,28 @@ export function TimerNotice({ notice, onDismiss, speak }: {
   </div>;
 }
 
-// The server can redirect as soon as scoring finishes. Carry the speech
-// preference through that navigation, but only celebrate a confirmed result.
-export function rememberTimedSubmission(attemptId: string, speak: boolean) {
-  try {
-    sessionStorage.setItem("eva-timed-submit", JSON.stringify({ attemptId, speak }));
-  } catch { /* The confirmation still works without browser storage. */ }
+// The submit action can redirect during revalidation. Only the tab that
+// submitted the paper should celebrate, and only on a confirmed result.
+const marker = "eva-submission";
+export function rememberSubmission(id: string) {
+  try { sessionStorage.setItem(marker, id); } catch { /* Results remain accessible. */ }
 }
 
-const confirmation = "Paper submitted!";
+export function clearSubmission(id: string) {
+  try { if (sessionStorage.getItem(marker) === id) sessionStorage.removeItem(marker); } catch { /* Optional. */ }
+}
 
-export function SubmissionCelebration({ attemptId, practiceVoice, children }: {
-  attemptId?: string;
-  practiceVoice?: boolean;
-  children: ReactNode;
-}) {
-  const [phase, setPhase] = useState<"check" | "spoken" | "silent" | "done">(
-    attemptId ? "check" : practiceVoice ? "spoken" : "silent",
-  );
-
+export function SubmissionCelebration({ attemptId, children }: { attemptId?: string; children: ReactNode }) {
+  const [phase, setPhase] = useState<"check" | "show" | "done">(attemptId ? "check" : "show");
   useEffect(() => {
-    if (phase !== "check") return;
-    try {
-      const remembered = JSON.parse(sessionStorage.getItem("eva-timed-submit") || "null");
-      if (remembered?.attemptId !== attemptId) return setPhase("done");
-      setPhase(remembered.speak === true ? "spoken" : "silent");
-    } catch {
-      setPhase("silent");
+    if (phase === "check") {
+      try {
+        setPhase(sessionStorage.getItem(marker) === attemptId ? "show" : "done");
+      } catch { setPhase("done"); }
+      return;
     }
-  }, [attemptId, phase]);
-
-  useEvaSpeech(confirmation, phase === "spoken");
-  useEffect(() => {
-    if (phase !== "silent" && phase !== "spoken") return;
-    if (attemptId) {
-      try { sessionStorage.removeItem("eva-timed-submit"); } catch { /* Storage disabled. */ }
-    }
+    if (phase !== "show") return;
+    if (attemptId) clearSubmission(attemptId);
     window.scrollTo(0, 0);
     const timer = window.setTimeout(() => setPhase("done"), 2600);
     return () => window.clearTimeout(timer);
@@ -100,6 +70,6 @@ export function SubmissionCelebration({ attemptId, practiceVoice, children }: {
     <span className="eva-time-orb" inert aria-hidden="true">
       <EVA state="success" />
     </span>
-    <strong>{confirmation}</strong>
+    <strong>Paper submitted!</strong>
   </div>;
 }

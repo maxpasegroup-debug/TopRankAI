@@ -2,10 +2,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { SubmissionCelebration } from "@/components/platform/app/TimerNotice";
 
-describe("EVA automatic submission", () => {
+describe("EVA paper submission", () => {
   it("shows only the happy confirmation before the practice review", () => {
     const html = renderToStaticMarkup(
-      <SubmissionCelebration practiceVoice={false}>
+      <SubmissionCelebration>
         <section>Practice score</section>
         <ol><li>Review your answers</li></ol>
       </SubmissionCelebration>,
@@ -16,7 +16,7 @@ describe("EVA automatic submission", () => {
     expect(html).not.toContain("Review your answers");
   });
 
-  it("does not flash the score before checking the timed submission on navigation", () => {
+  it("does not flash the score before checking the submission on navigation", () => {
     const html = renderToStaticMarkup(
       <SubmissionCelebration attemptId="timed-paper">
         <section>Score after marking penalties</section>

@@ -1,101 +1,34 @@
-
 import { cache } from "react";
 import { prisma } from "@/server/db";
-import { sundayWindow, type MarkedWeeklyQuestion } from "@/shared/sunday-exam";
-export class WeeklyPaperUnavailable extends Error {}
-export const prepareSunday = cache(async (day: string) => {
-  const existing = await prisma.weeklyRankPaper.findUnique({ where: { day } });
-  if (
-    existing &&
-    Array.isArray(existing.questions) &&
-    existing.questions.length === 50
-  )
-    return existing;
-  if (existing) {
-    const [started, submitted] = await Promise.all([
-      prisma.activityCharge.count({ where: { operation: "sunday/" + day } }),
-      prisma.weeklyRankEntry.count({ where: { day } }),
-    ]);
-    if (started || submitted || day < sundayWindow().latest) return existing;
-  }
-  // Every learner sits the same frozen set. Prefer broadly applicable aptitude topics.
-  const ids = await prisma.$queryRaw<{ id: string }[]>`
-    WITH pool AS (
-      SELECT DISTINCT ON (lower(trim(q.text))) q.id,q.text,s.name AS subject FROM "Question" q
-      JOIN "Subject" s ON s.id=q."subjectId"
-      WHERE q.active AND q."figureAlt" IS NULL AND q."sourceType" <> 'SEED' AND q.status='PUBLISHED' AND q."reviewStatus"='REVIEWED' AND q.type='SINGLE_CHOICE'
-        AND s.name ~* 'aptitude|reasoning|general knowledge|general awareness|english|numerical|quantitative'
-        AND EXISTS (SELECT 1 FROM "QuestionExam" link JOIN "Exam" e ON e.id=link."examId"
-          WHERE link."questionId"=q.id AND link.active AND link.status='PUBLISHED' AND e.active AND e.status='PUBLISHED')
-        AND (SELECT count(*)>=2 AND count(*) FILTER (WHERE o."isCorrect")=1 FROM "QuestionOption" o WHERE o."questionId"=q.id AND o.active)
-      ORDER BY lower(trim(q.text)),q.id
-    ) SELECT id FROM pool ORDER BY md5(id || ${day}) LIMIT 50`;
-  const bank = await prisma.question.findMany({
-    where: {
-      id: { in: ids.map((q) => q.id) },
-      active: true,
-      reviewStatus: "REVIEWED",
-      status: "PUBLISHED",
-    },
-    select: {
-      id: true,
-      text: true,
-      options: {
-        where: { active: true },
-        orderBy: [{ order: "asc" }, { id: "asc" }],
-        select: { id: true, text: true, isCorrect: true },
-      },
-    },
-  });
-  const questions: MarkedWeeklyQuestion[] = ids.flatMap(({ id }) => {
-    const q = bank.find((q) => q.id === id),
-      correct = q?.options.filter((o) => o.isCorrect);
-    if (!q || q.options.length < 2 || correct?.length !== 1) return [];
-    return [
-      {
-        id,
-        text: q.text,
-        choices: q.options.map(({ id, text }) => ({ id, text })),
-        correctId: correct[0].id,
-      },
-    ];
-  });
-  const prepared = await prisma.paperPreparation.findMany({where:{day,kind:"RANKING",written:{gt:0}},orderBy:{batch:"asc"},select:{items:true}});
-  const unique = new Set<string>();
-  const frozen=[...prepared.flatMap(r=>Array.isArray(r.items)?r.items as unknown as MarkedWeeklyQuestion[]:[]),...questions].filter(q=>{
-    const key=q.text.toLowerCase().replace(/\s+/g," ").trim();
-    if(unique.has(key)) return false;
-    unique.add(key); return true;
-  }).slice(0,50);
-  if(frozen.length!==50) throw new WeeklyPaperUnavailable("EVA is preparing the 50-question Ranking Test. Check back shortly.");
-  if (existing) {
-    await prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT day FROM "WeeklyRankPaper" WHERE day=${day} FOR UPDATE`;
-      if (
-        await tx.activityCharge.count({ where: { operation: "sunday/" + day } })
-      )
-        return;
-      await tx.weeklyRankPaper.updateMany({
-        where: {
-          day,
-          entries: { none: {} },
-          questions: { equals: existing.questions! },
-        },
-        data: { questions: frozen },
-      });
-    });
-  } else {
-    await prisma.weeklyRankPaper.createMany({
-      data: [{ day, questions: frozen }],
-      skipDuplicates: true,
-    });
-  }
-  return prisma.weeklyRankPaper.findUniqueOrThrow({ where: { day } });
+import { RANKING_SIZE, rankingStart, sundayWindow, type MarkedWeeklyQuestion } from "@/shared/sunday-exam";
+
+export const availableWeeklyPaper = cache(async (day: string) => {
+  if (day !== sundayWindow().latest) return null;
+  const paper = await prisma.weeklyRankPaper.findUnique({ where: { day } });
+  return paper && paper.createdAt >= rankingStart(day) && Array.isArray(paper.questions) &&
+    paper.questions.length === RANKING_SIZE ? paper : null;
 });
+
+// Only the background worker publishes the shared paper. Viewing a page
+// never builds a test from the daily question bank or triggers paid calls.
+export async function publishRanking(day: string) {
+  if (day !== sundayWindow().latest) return false;
+  const batches = await prisma.paperPreparation.findMany({
+    where: { day, kind: "RANKING" }, orderBy: { batch: "asc" },
+    select: { items: true, quantity: true, state: true },
+  });
+  if (!batches.length || batches.some(b => b.state !== "ready" || !Array.isArray(b.items) || b.items.length !== b.quantity)) return false;
+  const questions = batches.flatMap(b => b.items as unknown as MarkedWeeklyQuestion[]);
+  if (questions.length !== RANKING_SIZE || new Set(questions.map(q => q.id)).size !== RANKING_SIZE ||
+    questions.some(q => !q.text || q.choices.length !== 4 || !q.choices.some(c => q.correctId === c.id))) return false;
+  await prisma.weeklyRankPaper.createMany({ data: [{ day, questions }], skipDuplicates: true });
+  return true;
+}
+
 export async function personalWeeklyRank(day: string, userId: string) {
   const mine = await prisma.weeklyRankEntry.findUnique({
     where: { day_userId: { day, userId } },
-    select: { score: true, elapsedSeconds: true },
+    select: { score: true, elapsedSeconds: true, submittedAt: true },
   });
   if (!mine) return null;
   const faster = mine.elapsedSeconds === null
@@ -119,7 +52,7 @@ export const weeklyBoard = cache(async (day: string, userId = "", page = 1) => {
     userId ? personalWeeklyRank(day, userId) : null,
     prisma.weeklyRankEntry.count({ where: { day } }),
   ]);
-  return { participants, rank: mine?.rank ?? null, score: mine?.score, elapsedSeconds: mine?.elapsedSeconds, rows };
+  return { participants, rank: mine?.rank ?? null, score: mine?.score, elapsedSeconds: mine?.elapsedSeconds, submittedAt: mine?.submittedAt, rows };
 });
 export async function dashboardRank(userId: string) {
   const day = sundayWindow().latest;
@@ -127,25 +60,8 @@ export async function dashboardRank(userId: string) {
   return rank ? [{ rank, participants, title: "the Ranking Test" }] : [];
 }
 
-export async function availableWeeklyPaper(day: string) {
-  try {
-    return await prepareSunday(day);
-  } catch (error) {
-    if (error instanceof WeeklyPaperUnavailable) return null;
-    throw error;
-  }
-}
-
-// Honour a purchase of the retired preview during its original competition week.
 export function rankingAdmission(userId: string, day: string) {
-  const from = new Date(day + "T00:00:00+05:30");
-  return {
-    userId,
-    OR: [
-      { operation: "sunday/" + day },
-      { operation: "sunday/general-practice-1", createdAt: { gte: from, lt: new Date(+from + 7 * 86400000) } },
-    ],
-  };
+  return { userId, operation: "sunday/" + day };
 }
 
 export function rankingStartTime(charge: { operation: string; createdAt: Date; rankingStartedAt: Date | null } | null, day: string) {

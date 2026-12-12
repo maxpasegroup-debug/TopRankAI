@@ -107,7 +107,7 @@ export default async function DailyExamPlayerPage({ params }: { params: Promise<
           <h1>{daily.title}</h1>
           <p>{daily.questionIds.length} questions · {daily.durationMinutes} minutes · the clock is running</p>
         </div>
-        <span className="tp-pill tp-pill-warn"><Icon name="clock" size={14} /> Do not refresh unnecessarily</span>
+        <span className="tp-pill tp-pill-warn"><Icon name="clock" size={14} /> Resume in Training Arena · Time keeps running</span>
       </div>
 
       <DailyPlayer

@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { Icon } from "../Icon";
 import { confirmAction, toast } from "../AppToaster";
-import { rememberTimedSubmission, SubmissionCelebration, TimerNotice, type TimerNoticeData } from "./TimerNotice";
+import { clearSubmission, rememberSubmission, SubmissionCelebration, TimerNotice, type TimerNoticeData } from "./TimerNotice";
 import { EvaCompanion } from "@/components/eva/assessment/eva-companion";
 import { EvaPaperQuestion, type PaperQuestion } from "@/components/eva/assessment/EvaPaperQuestion";
 import "@/components/eva/assessment/assessment.css";
@@ -47,7 +47,6 @@ export function DailyPlayer({
 }) {
   const router = useRouter();
   const [result, setResult] = useState<Awaited<ReturnType<typeof scoreReplay>>>(null);
-  const [celebrate, setCelebrate] = useState(false);
   const [expired, setExpired] = useState(false);
   const practiceOnly = !!practice;
   const questionTop = useRef<HTMLDivElement>(null);
@@ -80,38 +79,25 @@ export function DailyPlayer({
     return initial;
   });
   const [hydrated, setHydrated] = useState(false);
-  const [palettePage, setPalettePage] = useState(0);
+  const [palettePage, setPalettePage] = useState(Math.floor(initialIndex / PALETTE_PAGE_SIZE));
   const [timeNotice, setTimeNotice] = useState<TimerNoticeData | null>(null);
-  const [voice, setVoice] = useState<boolean | null>(null);
-  useEffect(() => {
-    if (window.speechSynthesis && window.SpeechSynthesisUtterance) setVoice(false);
-  }, []);
-  function toggleVoice() {
-    if (!voice && !timeNotice) {
-      const intro = new SpeechSynthesisUtterance("I’ll read out the time reminders.");
-      intro.lang = "en-IN";
-      intro.onerror = event => {
-        if (event.error !== "interrupted" && event.error !== "canceled") {
-          setVoice(false);
-          toast.error("Your device couldn’t play speech. EVA will still show time reminders.");
-        }
-      };
-      window.speechSynthesis.speak(intro);
-    }
-    setVoice(!voice);
-  }
   const noticeSeq = useRef(0);
   const previousRemaining = useRef(remainingSeconds);
   const submittedRef = useRef(false);
   const questionEnteredAt = useRef(Date.now());
-  const storageKey = `toprank_attempt_${attemptId}`;
+  const storageKey = practiceOnly ? "toprank_replay_" + dailyExamId : "toprank_attempt_" + attemptId;
+  const replayDeadline = useRef(0);
 
   useEffect(() => {
-    if (practiceOnly) { setHydrated(true); return; }
+    if (practiceOnly) replayDeadline.current = Date.now() + remainingSeconds * 1000;
     try {
-      const raw = window.localStorage.getItem(storageKey);
+      const raw = (practiceOnly ? window.sessionStorage : window.localStorage).getItem(storageKey);
       if (raw) {
-        const saved = JSON.parse(raw) as { answers?: Record<string, AnswerState>; index?: number; revision?: number };
+        const saved = JSON.parse(raw) as { answers?: Record<string, AnswerState>; index?: number; revision?: number; deadline?: number };
+        if (practiceOnly && saved.deadline && Number.isFinite(saved.deadline)) {
+          replayDeadline.current = Math.min(saved.deadline, replayDeadline.current);
+          setRemaining(Math.max(0, Math.ceil((replayDeadline.current - Date.now()) / 1000)));
+        }
         if ((saved.revision ?? 0) !== initialRevision) { setHydrated(true); return; }
         const valid = new Set(paper.map((question) => question.id));
         if (saved.answers) {
@@ -139,16 +125,17 @@ export function DailyPlayer({
       // A corrupt local snapshot should never block the paper.
     }
     setHydrated(true);
-  }, [storageKey, paper, initialRevision, practiceOnly]);
+  }, [storageKey, paper, initialRevision, practiceOnly, remainingSeconds]);
 
   useEffect(() => {
-    if (practiceOnly || !hydrated || submittedRef.current) return;
+    if (!hydrated || submittedRef.current || expired) return;
     try {
-      window.localStorage.setItem(storageKey, JSON.stringify({ answers, index, revision: revision.current }));
+      const storage = practiceOnly ? window.sessionStorage : window.localStorage;
+      storage.setItem(storageKey, JSON.stringify({ answers, index, revision: revision.current, deadline: replayDeadline.current }));
     } catch {
       // Storage can be unavailable in private mode; the paper still works for this session.
     }
-  }, [answers, index, hydrated, storageKey, practiceOnly]);
+  }, [answers, index, hydrated, storageKey, practiceOnly, expired]);
 
 
   const current = paper[index];
@@ -170,7 +157,6 @@ export function DailyPlayer({
     (auto: boolean) => {
       if (submittedRef.current) return;
       submittedRef.current = true;
-      const toastId = auto ? undefined : toast.loading("Scoring your paper…");
       const payload = paper.map((question) => {
         const state = answers[question.id];
         return {
@@ -185,25 +171,26 @@ export function DailyPlayer({
           try {
             const scored = await scoreReplay(dailyExamId, payload);
             if (!scored) setExpired(true);
-            else { setCelebrate(auto); setResult(scored); window.scrollTo(0, 0); }
-            if (toastId) toast.dismiss(toastId);
+            else setResult(scored);
+            try { window.sessionStorage.removeItem(storageKey); } catch { /* Optional. */ }
           } catch {
             submittedRef.current = false;
             if (auto) setTimeNotice(null);
             setSaveError("Couldn’t score this practice. Check your connection and try again.");
-            toast.error("Couldn’t score this practice.", { id: toastId });
+            toast.error("Couldn’t score this practice.");
           }
           return;
         }
         await queue.current;
-        if (auto) rememberTimedSubmission(attemptId, voice === true);
+        rememberSubmission(attemptId);
         const result = await submitExamAttempt(attemptId, payload, revision.current).catch(() => ({
           ok: false as const, message: "Could not reach TopRank. Your saved paper is still available. Please retry.",
         }));
         if (!result.ok) {
+          clearSubmission(attemptId);
           submittedRef.current = false;
           if (auto) { setTimeNotice(null); setSaveError(result.message); }
-          toast.error(result.message, { id: toastId });
+          toast.error(result.message);
           return;
         }
         try {
@@ -211,11 +198,10 @@ export function DailyPlayer({
         } catch {
           // Ignore storage cleanup failures.
         }
-        if (toastId) toast.success("Paper submitted. Opening your result…", { id: toastId });
         router.replace(`/app/daily/${dailyExamId}/result`);
       });
     },
-    [answers, attemptId, dailyExamId, paper, router, storageKey, practiceOnly, voice],
+    [answers, attemptId, dailyExamId, paper, router, storageKey, practiceOnly],
   );
 
   const confirmSubmit = useCallback(async () => {
@@ -231,14 +217,14 @@ export function DailyPlayer({
 
   useEffect(() => {
     if (result || expired) return;
-    const deadline = Date.now() + remainingSeconds * 1000;
+    const deadline = practiceOnly ? replayDeadline.current : Date.now() + remainingSeconds * 1000;
     const timer = window.setInterval(() => {
       const left = Math.max(0, Math.round((deadline - Date.now()) / 1000));
       setRemaining(left);
       if (left === 0) window.clearInterval(timer);
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [remainingSeconds, result, expired]);
+  }, [remainingSeconds, result, expired, practiceOnly]);
 
   useEffect(() => {
     const previous = previousRemaining.current;
@@ -401,9 +387,7 @@ export function DailyPlayer({
         })}
       </section>
     </div>;
-    return celebrate
-      ? <SubmissionCelebration practiceVoice={voice === true}>{results}</SubmissionCelebration>
-      : results;
+    return <SubmissionCelebration>{results}</SubmissionCelebration>;
   }
 
   return (
@@ -430,10 +414,7 @@ export function DailyPlayer({
               </button>
             </div>
           </div>
-          {voice !== null && <label className="eva-voice-option">
-            <input type="checkbox" checked={voice} onChange={toggleVoice} /> Speak time reminders
-          </label>}
-          {practice && <p className="tp-small tp-muted tp-mt-8">Free practice · No effect on My Evolution. Reloading restarts your timer and clears these answers.</p>}
+          {practice && <p className="tp-small tp-muted tp-mt-8">Free practice · No effect on My Evolution. Return in this tab to resume. The clock keeps running.</p>}
           {locked && saveError && <button className="studio-action" disabled={pending} onClick={() => submit(true)}>Retry scoring</button>}
           <div className="tp-meter tp-mt-16"><span style={{ width: `${((index + 1) / paper.length) * 100}%` }} /></div>
         </div>
@@ -501,7 +482,7 @@ export function DailyPlayer({
         </div>
 
         <section className="tp-eva-assessment" aria-label="EVA exam session" data-reminder={Boolean(timeNotice)}>
-          {timeNotice && <TimerNotice key={timeNotice.id} notice={timeNotice} speak={voice === true} onDismiss={() => setTimeNotice(null)} />}
+          {timeNotice && <TimerNotice key={timeNotice.id} notice={timeNotice} onDismiss={() => setTimeNotice(null)} />}
           <div className="career10 c10-experience"><div className="c10-experience-layout">
             <EvaCompanion context={{ phase: pending ? "submitting" : saving ? "saving" : sectionTarget !== null ? "section" : "question",
               questionKey: current.id, sectionTitle: current.section,

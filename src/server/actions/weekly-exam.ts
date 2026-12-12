@@ -2,7 +2,7 @@
 import { chargeActivity, lockAccount } from "@/server/platform/training-wallet";
 import { activityPrices } from "@/shared/activity-prices";
 import { redirect } from "next/navigation";
-import { rankingAdmission, rankingStartTime } from "@/server/platform/weekly-exam";
+import { availableWeeklyPaper, rankingAdmission, rankingStartTime } from "@/server/platform/weekly-exam";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { requireStudyUser } from "@/server/platform/study-access";
@@ -18,7 +18,7 @@ export async function openSunday(_: string, form: FormData) {
   const day = String(form.get("day"));
   if (
     day !== window.latest ||
-    !(await prisma.weeklyRankPaper.count({ where: { day } }))
+    !(await availableWeeklyPaper(day))
   )
     return "A new Ranking Test is available. Refresh My Rank to start it.";
   try {
@@ -47,7 +47,7 @@ export async function submitSunday(day: string, input: Record<string, string>) {
     .safeParse(input);
   if (!answers.success)
     return { ok: false, message: "Check your answers and try again." };
-  const paper = await prisma.weeklyRankPaper.findUnique({ where: { day } });
+  const paper = await availableWeeklyPaper(day);
   const score =
     paper &&
     weeklyScore(

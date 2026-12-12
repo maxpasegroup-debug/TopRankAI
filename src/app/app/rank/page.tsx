@@ -15,7 +15,9 @@ import {
   personalWeeklyRank,
   weeklyBoard,
 } from "@/server/platform/weekly-exam";
-import { rankTime, sundayWindow, type MarkedWeeklyQuestion } from "@/shared/sunday-exam";
+import { SubmissionCelebration } from "@/components/platform/app/TimerNotice";
+import { ScheduleRefresh } from "@/components/platform/app/ScheduleRefresh";
+import { RANKING_SIZE, rankingStart, rankTime, sundayWindow, type MarkedWeeklyQuestion } from "@/shared/sunday-exam";
 import { SundayExam } from "@/components/platform/app/SundayExam";
 export const metadata = { title: "My Rank" };
 export default async function Page({
@@ -65,7 +67,7 @@ export default async function Page({
       <SundayExam key={day} learnerId={user.id} day={day} legacyDraft={!admission?.rankingStartedAt} started={+started} serverNow={Date.now()} questions={items.map(({ id, text, choices }) => ({ id, text, choices }))} />
     </section>;
   }
-  return (
+  const results = (
     <div className="studio-stack">
       <StudioHero
         title="My"
@@ -103,14 +105,16 @@ export default async function Page({
       </div>
       <section id="ranking-test" className="studio-panel ranking-ticket">
         <h2>Ranking Test</h2>
-        <p>{items.length} general questions · One submission per week</p>
+        <p>{RANKING_SIZE} general questions · One submission per week</p>
+        <p>New questions every Sunday. Generation starts at 10 AM IST and the test opens after review.</p>
+        {window.open && !items.length && <ScheduleRefresh watch opensAt={+rankingStart(day)} />}
         <ul>
           <li>Each correct answer earns 1 point. A wrong answer earns 0.</li>
           <li>Answer all questions. You can go back and change a selection before submitting.</li>
           <li>Higher scores rank first. For equal scores, the faster finish ranks higher. The timer runs from start to submission, including time away.</li>
         </ul>
         {board.rank ? <p><strong>Submitted · {board.score} / {items.length}</strong></p>
-          : !items.length ? <p>The next paper is being prepared.</p>
+          : !items.length ? <p>{window.open ? "EVA is preparing and checking this week’s questions." : "Next generation · " + date(window.next) + " at 10 AM IST"}</p>
           : started ? <Link className="tp-btn" href="/app/rank?view=test">Resume Ranking Test</Link>
           : <SundayStart day={day} paid={Boolean(admission)} />}
       </section>
@@ -195,4 +199,7 @@ export default async function Page({
       </section>
     </div>
   );
+  return board.submittedAt && Date.now() - board.submittedAt.getTime() < 60_000
+    ? <SubmissionCelebration attemptId={"ranking/" + day + "/" + user.id}>{results}</SubmissionCelebration>
+    : results;
 }

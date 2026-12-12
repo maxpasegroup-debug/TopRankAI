@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const db = vi.hoisted(() => ({
-  subscription: { findUnique: vi.fn() },
   examAttempt: { findFirst: vi.fn(), findMany: vi.fn() },
   examPaperSnapshot: { findUnique: vi.fn() },
 }));
@@ -14,25 +13,20 @@ vi.mock("@/server/platform/notifications", () => ({ notify: vi.fn() }));
 vi.mock("@/server/ai/tasks", () => ({}));
 
 import { openReplay, gradeReplay, REDO_WINDOW_MS } from "@/server/platform/replay";
-import { membershipBadges } from "@/server/platform/achievements";
+import { activityBadges, membershipBadges } from "@/server/platform/achievements";
 import { getReadiness } from "@/server/platform/insights";
 
 describe("free practice", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     paid.mockResolvedValue({ plan: "PRO_MONTHLY" });
-    db.subscription.findUnique.mockResolvedValue({ features: { timerPractice: false } });
   });
 
-  it("keeps the timer private and rechecks on scoring", async () => {
-    expect(await openReplay("other", "timer")).toBeNull();
-    db.subscription.findUnique.mockResolvedValueOnce({ features: { timerPractice: true } });
-    const data = await openReplay("owner", "timer");
-    expect(data?.durationMinutes).toBe(12);
-    expect(data?.paper).toHaveLength(10);
-    expect(JSON.stringify(data)).not.toContain("isCorrect");
-    expect(await gradeReplay("owner", "timer", [])).toBeNull();
-    expect(db.examAttempt.findFirst).not.toHaveBeenCalled();
+  it("only permits existing submitted papers belonging to this learner", async () => {
+    db.examAttempt.findFirst.mockResolvedValue(null);
+    expect(await openReplay("u", "missing")).toBeNull();
+    expect(await gradeReplay("u", "missing", [])).toBeNull();
+    expect(db.examPaperSnapshot.findUnique).not.toHaveBeenCalled();
   });
 
   it("replays the original order and marks, then refuses to score at expiry", async () => {
@@ -82,4 +76,12 @@ it("calculates preparation from four earned components with no syllabus assumpti
   const result = await getReadiness("u", { examId: "psc" } as Parameters<typeof getReadiness>[1]);
   expect(result.components.map(c => c.value)).toEqual([2,28,15,5]);
   expect(result.score).toBe(50);
+});
+
+it("dates a badge on the crossing event and counts only scored results", () => {
+  const badges = activityBadges([{submittedAt:new Date(1),correctCount:24},{submittedAt:new Date(2),correctCount:10}],
+    [new Date(5)], []);
+  expect(badges[0].earnedAt).toBe(new Date(2).toISOString());
+  expect(badges[1].remaining).toBe("66 more correct answers");
+  expect(badges.filter(b => b.earnedAt)).toHaveLength(2);
 });

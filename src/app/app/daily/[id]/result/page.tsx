@@ -36,7 +36,7 @@ export default async function DailyExamResultPage({
 
   const attempt = await prisma.examAttempt.findFirst({
     where: { dailyExamId: id, userId: user.id, status: "SUBMITTED" },
-    select: { id: true, submittedAt: true, deadline: true },
+    select: { id: true, submittedAt: true },
   });
   if (!attempt) redirect(`/app/daily/${id}`);
 
@@ -321,9 +321,9 @@ export default async function DailyExamResultPage({
     </>
   );
 
-  const justTimedOut = attempt.submittedAt && attempt.submittedAt >= attempt.deadline &&
+  const justSubmitted = attempt.submittedAt &&
     Date.now() - attempt.submittedAt.getTime() < 60_000;
-  return justTimedOut
+  return justSubmitted
     ? <SubmissionCelebration attemptId={attempt.id}>{results}</SubmissionCelebration>
     : results;
 }

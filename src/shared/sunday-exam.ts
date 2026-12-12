@@ -1,18 +1,17 @@
 const DAY = 86_400_000;
+export const RANKING_SIZE = 50;
+export function rankingStart(day: string) {
+  return new Date(day + "T10:00:00+05:30");
+}
+
+// The previous sitting remains available until the next Sunday at 10 AM IST.
 export function sundayWindow(now = new Date()) {
   const local = new Date(+now + 330 * 60_000);
-  const day = Date.UTC(
-    local.getUTCFullYear(),
-    local.getUTCMonth(),
-    local.getUTCDate(),
-  );
-  const weekday = local.getUTCDay();
+  const date = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate());
+  const sunday = date - local.getUTCDay() * DAY;
+  const latest = sunday - (local.getUTCDay() === 0 && local.getUTCHours() < 10 ? 7 * DAY : 0);
   const key = (n: number) => new Date(n).toISOString().slice(0, 10);
-  return {
-    open: weekday === 0,
-    next: key(day + ((7 - weekday) % 7) * DAY),
-    latest: key(day - weekday * DAY),
-  };
+  return { open: date === latest, latest: key(latest), next: key(latest + 7 * DAY) };
 }
 export type WeeklyQuestion = {
   id: string;

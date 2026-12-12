@@ -17,7 +17,8 @@ import { sittingKey, preparationWindow } from "./scheduled-sitting";
 import { getSyllabusDocuments, getOfficialSyllabusExcerpt } from "./syllabus-sources";
 import { localDateKey, todayDate, addDays } from "./utils";
 import { findExamPart, readExamPattern, supportsFullPaper } from "./patterns";
-import { sundayWindow } from "@/shared/sunday-exam";
+import { publishRanking } from "./weekly-exam";
+import { RANKING_SIZE, rankingStart, sundayWindow } from "@/shared/sunday-exam";
 import type { MarkedWeeklyQuestion } from "@/shared/sunday-exam";
 
 const batchSize = 6;
@@ -55,14 +56,29 @@ export async function schedulePapers() {
       }
     }
   }
-  const day=sundayWindow().latest;
-  if (localDateKey(now)===day) {
-    const weekly=await prisma.weeklyRankPaper.findUnique({where:{day},select:{questions:true}});
-    if(!Array.isArray(weekly?.questions) || weekly.questions.length!==50) for(let offset=0;offset<50;offset+=batchSize) adminJobs.push({id:[day,"ranking","general",0,0,"RANKING",offset].join("/"),day,examId:"ranking",part:"general",section:0,slot:0,kind:"RANKING",batch:offset/batchSize,quantity:Math.min(batchSize,50-offset)});
-  }
   if(adminJobs.length) await prisma.paperPreparation.createMany({data:adminJobs,skipDuplicates:true});
 }
 let nextCatalogueCheck=0;
+
+export async function scheduleRanking(now = new Date()) {
+  const { latest: day, open } = sundayWindow(now);
+  if (await prisma.weeklyRankPaper.count({where:{day}})) return;
+  // A restart after midnight can still finish work already scheduled on Sunday.
+  if (!open) {
+    if (await prisma.paperPreparation.count({where:{day,kind:"RANKING"}})) await publishRanking(day);
+    return;
+  }
+  const jobs:Job[] = [];
+  for (let offset=0; offset<RANKING_SIZE; offset+=batchSize) {
+    jobs.push({
+      id:[day,"ranking","general",0,0,"RANKING",offset].join("/"), day,
+      examId:"ranking", part:"general", section:0, slot:0, kind:"RANKING",
+      batch:offset/batchSize, quantity:Math.min(batchSize,RANKING_SIZE-offset), opensAt:rankingStart(day),
+    });
+  }
+  await prisma.paperPreparation.createMany({data:jobs,skipDuplicates:true});
+  await publishRanking(day);
+}
 
 export async function purchasePaper(userId:string, exam:CandidateExam, slot:number, day:string, expectedKey:string, quote:number) {
   const now=new Date(), date=new Date(day+"T00:00:00Z");
@@ -225,6 +241,13 @@ async function prepareBatch(job: PaperPreparation, lease: string) {
   const rankingHistory = async (db:Prisma.TransactionClient = prisma) => (await db.paperPreparation.findMany({
     where:{day:{gte:addDays(new Date(job.day+"T00:00:00Z"),-14).toISOString().slice(0,10),lte:job.day},kind:"RANKING",written:{gt:0}},select:{items:true}
   })).flatMap(r=>Array.isArray(r.items)?(r.items as unknown as MarkedWeeklyQuestion[]).map(q=>q.text):[]);
+  const priorIds = new Set<string>();
+  if (ranking) {
+    const previousPapers = await prisma.weeklyRankPaper.findMany({where:{day:{lt:job.day}},select:{questions:true}});
+    for (const p of previousPapers) if (Array.isArray(p.questions)) {
+      for (const q of p.questions as unknown as MarkedWeeklyQuestion[]) priorIds.add(q.id);
+    }
+  }
   const recent=ranking ? await rankingHistory() : history.map(q => q.text);
   const sameTopic = topicId ? await prisma.question.findMany({
     where:{topicId, active:true, exams:{some:{examId:job.examId}}},
@@ -236,7 +259,9 @@ async function prepareBatch(job: PaperPreparation, lease: string) {
     sectionCount:section.questionCount, correct:section.marksPerQuestion, incorrect:-section.negativeMarks, blank:0, source:blueprint.sourceUrl,
   } : undefined,level:job.level ?? undefined,examId:job.examId,exam:exam?.name ?? "Platform Ranking Test",section:section?.name ?? "General aptitude",topic,
     count:count-(repeat ? 1 : 0),kind:ranking?"SINGLE_CHOICE":job.kind,syllabus:scope,references,previous,recent:avoid.map(s=>s.slice(0,400)),
-    questionFocus:questionFocus[(job.batch + job.written + job.failures) % questionFocus.length]});
+    questionFocus:!ranking && !job.written && !job.failures && job.batch % 5 === 0 && count > 1
+      ? "If appropriate for the syllabus topic, include one original question requiring interpretation of a labelled graph or diagram. Otherwise use text only."
+      : questionFocus[(job.batch + job.written + job.failures) % questionFocus.length]});
   questions = await checkQuestionNovelty(questions, recent, job.examId);
   const checked = new Set(recent);
   for (;;) {
@@ -260,10 +285,13 @@ async function prepareBatch(job: PaperPreparation, lease: string) {
         repeat = undefined;
       }
       const items=Array.isArray(job.items)?job.items as unknown as MarkedWeeklyQuestion[]:[];
+      const stemId = (text:string) => digest(text.toLowerCase().normalize("NFKC").replace(/[^\p{L}\p{N}]+/gu," ").trim());
+      if (ranking) for (const text of current) priorIds.add(stemId(text));
       for(const q of questions.slice(0,count-added)) {
-        const checksum=digest(q.text.toLowerCase().normalize("NFKC").replace(/[^\p{L}\p{N}]+/gu," ").trim());
+        const checksum=stemId(q.text);
         if(ranking) {
-          if(q.image || items.some(x=>x.id===checksum) || recent.includes(q.text)) continue;
+          if(q.image || priorIds.has(checksum)) continue;
+          priorIds.add(checksum);
           items.push({id:checksum,text:q.text,choices:q.options.map((text,i)=>({id:String(i),text})),correctId:String(q.choices[0])}); added++; continue;
         }
         const id=randomUUID(), marks=section!.marksPerQuestion||1, negativeMarks=section!.negativeMarks;
@@ -295,7 +323,8 @@ async function claimWork(limit:number) {
   const rows=await prisma.$queryRaw<PaperPreparation[]>`
     UPDATE "PaperPreparation" SET lease=${lease},"availableAt"=${until}
     WHERE id IN (SELECT id FROM "PaperPreparation" WHERE state='pending' AND "availableAt"<=${now}
-      AND (("sittingKey" IS NOT NULL AND day>=${day} AND "opensAt"<=${new Date(+now+300000)}) OR (kind IN ('RANKING','SOURCES') AND day=${day}))
+      AND (("sittingKey" IS NOT NULL AND day>=${day} AND "opensAt"<=${new Date(+now+300000)}) OR (kind='SOURCES' AND day=${day})
+        OR (kind='RANKING' AND day=${sundayWindow(now).latest} AND "opensAt"<=${now}))
       ORDER BY "opensAt" ASC NULLS LAST,batch,section,id FOR UPDATE SKIP LOCKED LIMIT ${limit}) RETURNING *`;
   return rows;
 }
@@ -315,6 +344,7 @@ export function startPaperPreparation() {
   async function schedule() {
     if(pendingSchedule) return;
     pendingSchedule=true;
+    try { await scheduleRanking(); } catch { logger.warn("Unable to schedule Ranking Test"); }
     try { await schedulePapers(); await refundUnavailablePapers(); } catch { logger.warn("Unable to check exam schedules"); } finally { pendingSchedule=false; }
   }
   let claiming=false;
