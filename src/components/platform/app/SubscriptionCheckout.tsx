@@ -186,7 +186,7 @@ export function SubscriptionCheckout({ currentPlanId, currentEndsAt, schedule, p
         <div>
           <h2 style={{ fontSize: 19 }}>Choose a plan</h2>
           <p className="tp-small tp-muted" style={{ marginTop: 4 }}>
-            Every plan keeps the same papers and deterministic marking. Higher tiers add volume, reports and AI allowance.
+            Compare how many papers, reports and credits you get with each plan.
           </p>
         </div>
         {isPaid(currentPlanId) ? (

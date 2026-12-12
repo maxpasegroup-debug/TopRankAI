@@ -1,4 +1,5 @@
 ﻿"use server";
+import { publicMessage } from "@/server/platform/public-message";
 
 import { featureObject } from "@/server/platform/training-wallet";
 import { z } from "zod";
@@ -125,7 +126,6 @@ export async function mockCheckout(raw: unknown) {
       endsAt,
     };
   } catch (error) {
-    console.error("Checkout failed", error);
-    return { ok: false, message: error instanceof Error ? error.message : "Checkout could not finish. Please try again." };
+    return { ok: false, message: publicMessage(error, "Checkout could not finish. Please try again.") };
   }
 }

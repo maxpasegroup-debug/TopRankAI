@@ -1,4 +1,5 @@
 "use server";
+import { publicMessage } from "@/server/platform/public-message";
 import { chargeActivity, lockAccount } from "@/server/platform/training-wallet";
 import { activityPrices } from "@/shared/activity-prices";
 import { redirect } from "next/navigation";
@@ -32,7 +33,7 @@ export async function openSunday(_: string, form: FormData) {
       }
     });
   } catch (error) {
-    return error instanceof Error ? error.message : "Could not start the exam.";
+    return publicMessage(error, "Could not start the exam.");
   }
   revalidatePath("/app", "layout");
   redirect("/app/rank?view=test");

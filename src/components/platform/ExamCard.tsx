@@ -11,7 +11,7 @@ export function ExamCard({ exam }: { exam: PublicExam }) {
       <span className="tp-kicker text-brand">{exam.category}</span>
       <h2 className="mt-2 text-[clamp(24px,2.5vw,36px)] font-semibold leading-tight tracking-[-.03em]"><Link href={`/exams/${exam.code.toLowerCase()}`}>{exam.shortName ?? exam.name}</Link></h2>
       {exam.shortName && exam.shortName !== exam.name ? <p className="mt-1 text-xs text-muted">{exam.name}</p>:null}
-      <p className="mt-3 max-w-[650px] text-sm leading-relaxed text-muted">{exam.description ?? "Daily papers, syllabus tracking and progress, together in one workspace."}</p>
+      <p className="mt-3 max-w-[650px] text-sm leading-relaxed text-muted">{exam.description ?? "Practise timed papers and track your progress in one place."}</p>
       <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-xs text-muted">{exam.subjectNames.slice(0,4).map(subject=><span key={subject}>{subject}</span>)}{exam.subjectNames.length>4?<span>+{exam.subjectNames.length-4} more</span>:null}</div>
     </div>
     <div className="flex flex-wrap items-center justify-between gap-4 md:flex-col md:items-start md:justify-center">

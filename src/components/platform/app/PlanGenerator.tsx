@@ -11,7 +11,7 @@ export function PlanGenerator({ code }: { code: string }) {
   const [plan, setPlan] = useState<StudyPlanSuggestion | null>(null);
 
   async function generate() {
-    if(!await confirmAction({title:'Generate a study plan?',description:'A completed AI generation uses 1 training credit. Rule-based suggestions are free.',confirmLabel:'Confirm generation'}))return;
+    if(!await confirmAction({title:'Generate a study plan?',description:'A study plan from EVA costs 1 credit. You can always view basic suggestions for free.',confirmLabel:'Create plan · 1 credit'}))return;
     const toastId = toast.loading("Building a study plan…");
     startTransition(async () => {
       const result = await requestStudyPlan(code);

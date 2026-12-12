@@ -7,52 +7,42 @@ import { PublicShell } from "@/components/platform/PublicShell";
 
 export const metadata = {
   title: "How it works",
-  description: "The TopRank AI daily preparation loop: exam selection, daily paper, deterministic scoring, syllabus tracking and revision.",
+  description: "Choose your exam, schedule a practice paper, check your answers and plan your next study session with EVA.",
 };
 
 const loop: { icon: IconName; title: string; body: string; points: string[] }[] = [
   {
-    icon: "layers",
-    title: "1 · Choose exams and levels",
-    body: "Registration collects your profile, then asks you to choose one or more exams grouped by category.",
+    icon: "layers", title: "1 · Set your goal",
+    body: "Choose your exam and target date in Dream Book.",
     points: [
-      "A separate preparation level per exam — Beginner, Intermediate, Advanced or Extreme.",
-      "Beginner includes one paper a day, Intermediate two, Advanced three and Extreme four. You can schedule up to eight and choose an IST start time for each exam.",
-      "Papers above your level allowance need a monthly plan from Subscriptions. Standard and Pro also add custom tests, advanced analytics, report cards, revision sheets, streak freezes and a larger AI allowance.",
-      "Each level also sets a daily study target.",
-      "You can change exams, levels, start times and revision minutes later from your workspace.",
+      "Pick a difficulty and a time for your first paper. Times are shown in IST.",
+      "If you practise more than once a day, choose how much time to leave between papers.",
+      "You can change your schedule in Training Arena.",
     ],
   },
   {
-    icon: "play",
-    title: "2 · Sit today's paper",
-    body: "A timed paper is assembled deterministically from the reviewed question bank for your exam.",
+    icon: "play", title: "2 · Prepare your paper",
+    body: "Open Training Arena five minutes before your scheduled time. Check the credit cost and select Prepare exam.",
     points: [
-      "Each sitting has a stable selection of questions. Full mocks follow the official paper pattern when the reviewed bank covers its sections. Otherwise, you receive a labelled practice set.",
-      "A question palette lets you flag and revisit before submitting.",
-      "The timer is enforced on the server; an expired paper is submitted automatically.",
+      "We’ll let you know when your paper is ready.",
+      "Review the time limit and marking rules before you start.",
+      "You can leave and return to your paper. The clock keeps running and your answers are submitted when time runs out.",
     ],
   },
   {
-    icon: "target",
-    title: "3 · Deterministic scoring",
-    body: "Every mark, penalty and percentage is calculated on the server from the stored answer key.",
+    icon: "chart", title: "3 · Understand your score",
+    body: "See what you got right, which questions you missed and where you lost marks.",
     points: [
-      "Correct answers earn the question's positive marks; incorrect answers apply negative marking.",
-      "Accuracy is correct ÷ attempted — unanswered questions never inflate it.",
-      "The AI never calculates an objective score. It only interprets numbers that already exist.",
+      "Check the correct answer and explanation for each question.",
+      "Your first paper gives you a starting point. Use My Evolution to compare scores and pace as you practise.",
     ],
   },
   {
-    icon: "book",
-    title: "4 · Study and revise",
-    body: "Each wrong answer enters the revision queue with a due date based on your performance.",
+    icon: "book", title: "4 · Focus your revision",
+    body: "Choose Generate notes beside a question to save EVA’s explanation in Notes.",
     points: [
-      "Every wrong answer enters the revision queue, and paid plans can also print a sheet of the last 30 days of mistakes with the exam's published formulas.",
-      "Topic progress is tracked as not started, learning, completed or needs revision.",
-      "Choose Generate notes beside a question in your completed exam to save EVA’s explanation.",
-      "Open Notes to reread an explanation, regenerate it or ask EVA a follow-up question.",
-      "Your daily study target is minutes spent studying or revising syllabus topics. Sitting a paper is tracked separately.",
+      "Ask EVA about any step you find difficult.",
+      "Redo a paper for free for three days. Your original score and progress stay the same.",
     ],
   },
 ];
@@ -70,7 +60,7 @@ export default async function HowItWorksPage({ searchParams }: { searchParams: P
     <ChapterNav label="Preparation walkthrough sections" chapters={[{id:"walkthrough",label:"Try a question"},{id:"practice-rules",label:"Paper & scoring rules"},{id:"study-support",label:"Study support"}]}/>
 
     <section id="practice-rules" className="tp-method-details"><div><span className="tp-section-label">THE DETAILS, WHEN YOU NEED THEM</span><h2>Good preparation.<br/><em>Clear rules.</em></h2><p>Understand what’s included, how papers work and how your progress is recorded.</p></div><div className="tp-method-accordions">{loop.map(item=><details key={item.title}><summary><Icon name={item.icon} size={21}/><span>{item.title}</span><Icon name="plus" size={18}/></summary><div><p>{item.body}</p><ul>{item.points.map(point=><li key={point}>{point}</li>)}</ul></div></details>)}</div></section>
-    <section id="study-support" className="tp-learning-promise grid gap-10 px-[var(--page-gutter)] py-12 md:grid-cols-2 lg:py-16"><div><span className="tp-kicker text-brand">SUPPORT FOR YOUR STUDY</span><h2 className="mt-4 text-3xl font-semibold tracking-[-.03em]">Helpful feedback.<br/>Scores you can trust.</h2><p className="mt-5 max-w-[520px] text-sm leading-relaxed text-muted">AI can help explain your results, suggest a study plan and support study notes. Your marks and accuracy are calculated from the answer key. AI never decides your score.</p><Link className="tp-text-link mt-6" href="/#eva-preview">Try the EVA guidance preview <Icon name="arrow-right" size={17}/></Link></div><div><span className="tp-kicker text-brand">KNOW YOUR SOURCES</span><h2 className="mt-4 text-3xl font-semibold tracking-[-.03em]">Your syllabus.<br/>Linked to the source.</h2><p className="mt-5 max-w-[520px] text-sm leading-relaxed text-muted">Find your exam authority’s official syllabus website in Notes. Exam dates appear when a sourced event is recorded; unconfirmed dates remain clearly marked.</p><Link className="tp-text-link mt-6" href="/exams">Explore exam pathways <Icon name="arrow-right" size={18}/></Link></div></section>
+    <section id="study-support" className="tp-learning-promise grid gap-10 px-[var(--page-gutter)] py-12 md:grid-cols-2 lg:py-16"><div><span className="tp-kicker text-brand">SUPPORT FOR YOUR STUDY</span><h2 className="mt-4 text-3xl font-semibold tracking-[-.03em]">Helpful feedback.<br/>Scores you can trust.</h2><p className="mt-5 max-w-[520px] text-sm leading-relaxed text-muted">EVA can explain your results, help plan your week and write study notes. Your score follows the paper’s marking rules and answer key.</p><Link className="tp-text-link mt-6" href="/#eva-preview">Try the EVA guidance preview <Icon name="arrow-right" size={17}/></Link></div><div><span className="tp-kicker text-brand">KNOW YOUR SOURCES</span><h2 className="mt-4 text-3xl font-semibold tracking-[-.03em]">Your syllabus.<br/>Linked to the source.</h2><p className="mt-5 max-w-[520px] text-sm leading-relaxed text-muted">Find your exam authority’s official syllabus website in Notes. Check the exam authority’s latest notice before planning around a date.</p><Link className="tp-text-link mt-6" href="/exams">Explore exam pathways <Icon name="arrow-right" size={18}/></Link></div></section>
     <EditorialCta title="Find your rhythm. Make today count."/>
   </PublicShell>;
 }

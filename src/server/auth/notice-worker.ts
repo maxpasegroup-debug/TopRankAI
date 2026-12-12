@@ -1,3 +1,4 @@
+import { logger } from "@/server/logger";
 import { readRecoveryConfig } from "./recovery";
 import { deliverPasswordNotices } from "./password-notices";
 
@@ -12,7 +13,7 @@ export function startPasswordNoticeDelivery() {
     try {
       await deliverPasswordNotices(readRecoveryConfig());
     } catch {
-      console.error("Password notification delivery is unavailable.");
+      logger.warn("Password notification delivery is unavailable.");
     } finally {
       busy = false;
     }

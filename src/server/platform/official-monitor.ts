@@ -44,7 +44,8 @@ export async function refreshExamSources(examId:string) {
   if(!reference && entry) {
     const domain=new URL(entry.officialUrl).hostname.replace(/^www\./,"");
     const previous=await prisma.syllabusSource.findFirst({where:{examId,kind:"SYLLABUS",label:{startsWith:"Official syllabus · "}},orderBy:{updatedAt:"desc"},select:{url:true,label:true}});
-    if(previous) { resources.push(previous); hosts.add(new URL(previous.url).hostname); }
+    const savedHost=previous ? new URL(previous.url).hostname : "";
+    if(previous && (savedHost===domain || savedHost.endsWith("."+domain))) { resources.push(previous); hosts.add(savedHost); }
     else {
       const result=await generateStructured({
         operation:"official_syllabus_lookup", examId, officialSearchDomain:domain,
@@ -65,23 +66,34 @@ export async function refreshExamSources(examId:string) {
     hosts.add(home.hostname); hosts.add(home.hostname.startsWith("www.")?home.hostname.slice(4):"www."+home.hostname);
     try {
       const index=await download(home.href,hosts), html=index.buffer.toString("utf8");
+      const links:{label:string;url:string}[]=[];
       for(const link of html.matchAll(/<a\b[^>]*?href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
         const label=htmlText(link[2]).slice(0,180);
         if(!/syllabus|previous.year.*paper|question.paper|answer.key/i.test(label)) continue;
         let url:URL; try { url=new URL(link[1].replace(/&amp;/g,"&"),index.url); } catch { continue; }
         url.hash="";
         if(!reference && entry && /syllab/i.test(label)) continue;
-        if(hosts.has(url.hostname) && !resources.some(r=>r.url===url.href) && resources.length<pinned.length+4) resources.push({label,url:url.href});
+        if(hosts.has(url.hostname) && url.protocol==="https:" && !resources.some(r=>r.url===url.href) && !links.some(r=>r.url===url.href)) links.push({label,url:url.href});
       }
+      // Keep new syllabuses ahead of past papers and answer keys.
+      resources.push(...links.sort((a,b)=>Number(/syllab/i.test(b.label))-Number(/syllab/i.test(a.label))).slice(0,4));
     } catch { /* Try the pinned examination authority documents independently. */ }
   }
   let checked=0;
+  let missingPrimary=false;
   for(const resource of resources) {
+    const kind=/question.paper|previous.year|answer.key/i.test(resource.label)?"PYQ" as const:"SYLLABUS" as const;
     try {
-      const {buffer}=await download(resource.url,hosts), hash=createHash("sha256").update(buffer).digest("hex");
+      const {buffer}=await download(resource.url,hosts).catch(error => {
+        const alternate=new URL(resource.url);
+        alternate.hostname=alternate.hostname.startsWith("www.") ? alternate.hostname.slice(4) : "www."+alternate.hostname;
+        if (!hosts.has(alternate.hostname)) throw error;
+        return download(alternate.href,hosts);
+      });
+      const hash=createHash("sha256").update(buffer).digest("hex");
       const where={examId_url:{examId,url:resource.url}};
       const old=await prisma.syllabusSource.findUnique({where,select:{contentHash:true,content:true,status:true}});
-      if(old?.contentHash===hash && old.status==="IMPORTED" && old.content) { await prisma.syllabusSource.update({where,data:{fetchedAt:new Date(),error:null}}); checked++; continue; }
+      if(old?.contentHash===hash && old.status==="IMPORTED" && old.content) { await prisma.syllabusSource.update({where,data:{kind,fetchedAt:new Date(),error:null}}); if(kind==="SYLLABUS") checked++; continue; }
       const pdf=buffer.subarray(0,5).toString("ascii")==="%PDF-";
       let content="";
       if(pdf && resource.sha256===hash) {
@@ -98,14 +110,16 @@ export async function refreshExamSources(examId:string) {
         content=htmlText(html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i)?.[1] ?? html);
       }
       if(content.length<300 || !/syllab|question|unit\s+[0-9ivx]|paper|section/i.test(content)) throw new Error("No exam content");
-      const kind=/question.paper|previous.year|answer.key/i.test(resource.label)?"PYQ" as const:"SYLLABUS" as const;
+      if (kind==="SYLLABUS" && resource.sha256 && !pdf) throw new Error("Official PDF expected");
       const data={label:resource.label,kind,content:content.replace(/\u0000/g,"").slice(0,480000),contentHash:hash,status:"IMPORTED" as const,fetchedAt:new Date(),format:pdf?"PDF":"HTML",error:null};
       await prisma.syllabusSource.upsert({where,create:{...where.examId_url,...data},update:data});
-      checked++;
+      if (kind==="SYLLABUS") checked++;
     } catch {
-      await prisma.syllabusSource.upsert({where:{examId_url:{examId,url:resource.url}},create:{examId,url:resource.url,label:resource.label,status:"FAILED",error:"Latest official source check failed"},update:{error:"Latest official source check failed"}});
+      if (resource.sha256 && kind==="SYLLABUS") missingPrimary=true;
+      await prisma.syllabusSource.upsert({where:{examId_url:{examId,url:resource.url}},create:{examId,url:resource.url,label:resource.label,kind,status:"FAILED",error:"Latest official source check failed"},update:{kind,error:"Latest official source check failed"}});
     }
   }
+  if(!checked || missingPrimary) throw new Error("Verified syllabus sources could not be refreshed");
   await discoverPaperFormat(exam, async url => {
     const {buffer}=await download(url, new Set([new URL(url).hostname]));
     const hash=createHash("sha256").update(buffer).digest("hex");
@@ -116,5 +130,4 @@ export async function refreshExamSources(examId:string) {
     if (!extracted.ok) throw new Error("Official paper format document unavailable");
     return {text:extracted.text,hash};
   });
-  if(!checked) throw new Error("Verified syllabus sources could not be refreshed");
 }

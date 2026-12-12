@@ -106,7 +106,7 @@ export default async function Page({
       <section id="ranking-test" className="studio-panel ranking-ticket">
         <h2>Ranking Test</h2>
         <p>{RANKING_SIZE} general questions · One submission per week</p>
-        <p>New questions every Sunday. Generation starts at 10 AM IST and the test opens after review.</p>
+        <p>A fresh test every Sunday around 10 AM IST.</p>
         {window.open && !items.length && <ScheduleRefresh watch opensAt={+rankingStart(day)} />}
         <ul>
           <li>Each correct answer earns 1 point. A wrong answer earns 0.</li>
@@ -114,7 +114,7 @@ export default async function Page({
           <li>Higher scores rank first. For equal scores, the faster finish ranks higher. The timer runs from start to submission, including time away.</li>
         </ul>
         {board.rank ? <p><strong>Submitted · {board.score} / {items.length}</strong></p>
-          : !items.length ? <p>{window.open ? "EVA is preparing and checking this week’s questions." : "Next generation · " + date(window.next) + " at 10 AM IST"}</p>
+          : !items.length ? <p>{window.open ? "This week’s test will be ready soon." : "Next Ranking Test · " + date(window.next) + " around 10 AM IST"}</p>
           : started ? <Link className="tp-btn" href="/app/rank?view=test">Resume Ranking Test</Link>
           : <SundayStart day={day} paid={Boolean(admission)} />}
       </section>

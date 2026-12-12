@@ -1,4 +1,5 @@
 "use server";
+import { publicMessage } from "@/server/platform/public-message";
 
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
@@ -52,7 +53,7 @@ export async function prepareDailyExam(code: string, slot = 0) {
     return { ok: true as const, data: { id: dailyExam.id } };
   } catch (error) {
     if (error instanceof SubscriptionRequired) return { ok: false as const, paywall: true, message: error.message };
-    return { ok: false as const, message: error instanceof Error ? error.message : "Could not prepare the daily exam." };
+    return { ok: false as const, message: publicMessage(error, "Could not prepare the daily exam.") };
   }
 }
 
@@ -66,7 +67,7 @@ export async function requestScheduledPaper(code: string, slot: number, day: str
     revalidatePath("/app", "layout");
     return { ok: true };
   } catch (error) {
-    return { ok: false, message: error instanceof Error ? error.message : "Could not reserve credits for your paper." };
+    return { ok: false, message: publicMessage(error, "Could not reserve credits for your paper.") };
   }
 }
 
@@ -77,7 +78,7 @@ export async function beginDailyExam(dailyExamId: string) {
     return { ok: true as const, data: { attemptId } };
   } catch (error) {
     if (error instanceof SubscriptionRequired) return { ok: false as const, paywall: true, message: error.message };
-    return { ok: false as const, message: error instanceof Error ? error.message : "Could not start the paper." };
+    return { ok: false as const, message: publicMessage(error, "Could not start the paper.") };
   }
 }
 
@@ -121,7 +122,7 @@ export async function submitExamAttempt(attemptId: string, answers: unknown, rev
     revalidatePath("/app", "layout");
     return { ok: true as const, data: { attemptId: result.attemptId } };
   } catch (error) {
-    return { ok: false as const, message: error instanceof Error ? error.message : "Could not submit the paper." };
+    return { ok: false as const, message: publicMessage(error, "Could not submit the paper.") };
   }
 }
 

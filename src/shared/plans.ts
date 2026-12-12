@@ -177,7 +177,7 @@ const topper: Plan = {
     },
   },
   points: [
-    "8 papers a day with priority generation",
+    "8 papers a day with priority paper preparation",
     "10 custom tests a day",
     "4 streak freezes a month",
     "Weekly report card with a 4-week trend",
@@ -236,7 +236,7 @@ export const AI_ALLOWANCE_ROWS: { key: keyof AiAllowance; label: string; unit: s
   { key: "solutionsPerMonth", label: "Step-by-step solutions", unit: "month" },
   { key: "typedEvaluationsPerMonth", label: "Typed answer checks", unit: "month" },
   { key: "photoEvaluationsPerMonth", label: "Photo answer checks", unit: "month" },
-  { key: "imagesPerMonth", label: "Image generation", unit: "month" },
+  { key: "imagesPerMonth", label: "Study illustrations", unit: "month" },
   { key: "flashcardsPerMonth", label: "Flashcard sets", unit: "month" },
   { key: "voiceMinutesPerMonth", label: "Voice viva minutes", unit: "month" },
 ];

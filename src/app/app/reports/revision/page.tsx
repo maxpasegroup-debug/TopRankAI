@@ -177,7 +177,7 @@ export default async function RevisionSheetPage() {
 
         <footer className="tp-report-foot">
           <span>TopRank AI · revision sheet</span>
-          <span>Built from submitted papers, not generated examples.</span>
+          <span>Review the questions you missed in your own papers.</span>
         </footer>
       </div>
     </>

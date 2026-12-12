@@ -21,7 +21,7 @@ describe("production command environment (mocked child processes)", () => {
     const execute = vi.fn().mockResolvedValue(0);
     const env = { NODE_ENV: "development", PORT: "8080", AUTH_TRUSTED_PROXY_VERIFIED: "false", ACCOUNT_GUARDIAN_VERIFICATION_APPROVED: "false", AUTH_RECOVERY_DELIVERY_VERIFIED: "false" };
     expect(await runProduction("start", { execute, env })).toBe(0);
-    expect(execute).toHaveBeenCalledExactlyOnceWith(process.execPath, [next, "start", "--hostname", "0.0.0.0"], { cwd: root, stdio: "inherit", env: { ...env, NODE_ENV: "production" } });
+    expect(execute).toHaveBeenCalledExactlyOnceWith(process.execPath, [fileURLToPath(new URL("../../scripts/live-server.mjs", import.meta.url))], { cwd: root, stdio: "inherit", env: { ...env, NODE_ENV: "production" } });
     expect(execute.mock.calls[0][2].env).not.toHaveProperty("AUTH_RATE_LIMIT_ACTIVATED");
     expect(execute.mock.calls[0][2].env).not.toHaveProperty("ACCOUNT_PRIVACY_PROCESSING_APPROVED");
   });

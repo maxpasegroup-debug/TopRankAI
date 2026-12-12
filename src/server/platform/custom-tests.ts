@@ -1,3 +1,4 @@
+import { StudyMessage } from "./public-message";
 import { prisma } from "@/server/db";
 import { getActivePlan } from "./pro";
 import { isPaid } from "@/shared/plans";
@@ -144,7 +145,7 @@ export async function getCustomTestOptions(userId: string, exam: CandidateExam):
 export async function createCustomTest(userId: string, exam: CandidateExam, input: CustomTestInput) {
   const { plan } = await getActivePlan(userId);
   if (!isPaid(plan) || plan.limits.customTestsPerDay === 0) {
-    throw new Error("Custom tests start on Standard. Choose a plan in Subscriptions to build your own paper.");
+    throw new StudyMessage("Custom tests start on Standard. Choose a plan in Subscriptions to build your own paper.");
   }
   const allowance = plan.limits.customTestsPerDay;
   const today = todayDate();
@@ -152,16 +153,16 @@ export async function createCustomTest(userId: string, exam: CandidateExam, inpu
     where: { userId, examId: exam.examId, scheduledDate: today, slot: { gte: CUSTOM_SLOT_BASE } },
   });
   if (usedToday >= allowance) {
-    throw new Error(`You have used today's ${allowance} custom tests. Tomorrow's allowance resets at midnight IST.`);
+    throw new StudyMessage(`You have used today's ${allowance} custom tests. Tomorrow's allowance resets at midnight IST.`);
   }
 
   const pool = await loadReviewedPool(exam.examId, input);
   if (!pool.length) {
-    throw new Error("No reviewed questions match that filter yet. Try another subject or difficulty.");
+    throw new StudyMessage("No reviewed questions match that filter yet. Try another subject or difficulty.");
   }
   const count = clamp(Math.floor(input.count), CUSTOM_TEST_MIN_QUESTIONS, Math.min(CUSTOM_TEST_MAX_QUESTIONS, pool.length));
   if (pool.length < 5) {
-    throw new Error(`Only ${pool.length} reviewed question${pool.length === 1 ? "" : "s"} match that filter. A custom test needs at least 5.`);
+    throw new StudyMessage(`Only ${pool.length} reviewed question${pool.length === 1 ? "" : "s"} match that filter. A custom test needs at least 5.`);
   }
 
   const recentPapers = await prisma.dailyExam.findMany({

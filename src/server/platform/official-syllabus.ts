@@ -16,9 +16,21 @@ export function syllabusReference(code:string) {
   const source=guide.sources.find(s=>/syllab/i.test(s.title) && new URL(s.url).pathname!=="/");
   return source ? {url:source.url,label:source.title} : null;
 }
+// Never replace a subject, stage or exam with a different one just because
+// its page was fetched later. Require the same title and an explicit new year.
+export function newerEdition<T extends { label:string; url:string }>(source:T, rows:T[]):T {
+  const title = (label:string) => label.toLowerCase().replace(/\b(?:20\d{2}|revised|updated|official)\b/g," ").replace(/[^a-z0-9]+/g," ").trim();
+  const year = (label:string) => Number(label.match(/\b20\d{2}\b/)?.[0] ?? 0);
+  const key = title(source.label);
+  if (!year(source.label) || key.length < 10) return source;
+  return rows.reduce((best, row) =>
+    year(row.label) > year(best.label) && title(row.label) === key && row.url.startsWith("https://")
+      ? row : best, source);
+}
+
 export async function officialSyllabus(code:string,examId:string) {
   const pinned=syllabusReference(code);
-  if(pinned) return pinned;
   const rows=await prisma.syllabusSource.findMany({where:{examId,kind:"SYLLABUS",status:"IMPORTED",contentHash:{not:null}},select:{label:true,url:true},orderBy:{fetchedAt:"desc"}});
+  if (pinned) return newerEdition(pinned,rows);
   return rows.find(r=>/syllab|curricul/i.test(r.label) && /^https:\/\//.test(r.url) && new URL(r.url).pathname.length>1) ?? null;
 }

@@ -1,5 +1,6 @@
 import { PrismaPg } from "@prisma/adapter-pg";
 import pg from "pg";
+import { logger } from "./logger";
 import { PrismaClient } from "@/generated/prisma/client";
 import { databaseUrl } from "./env";
 
@@ -15,7 +16,7 @@ const globalForPrisma = globalThis as unknown as {
  * keeps a small cap so a single dev process does not exhaust the database.
  */
 export function createPrismaPool() {
-  return new pg.Pool({
+  const pool = new pg.Pool({
     connectionString: databaseUrl(),
     max: 5,
     idleTimeoutMillis: 15_000,
@@ -23,6 +24,8 @@ export function createPrismaPool() {
     keepAlive: true,
     maxLifetimeSeconds: 300,
   });
+  pool.on("error", () => logger.warn("An idle database connection was closed"));
+  return pool;
 }
 
 export function createPrismaClient() {

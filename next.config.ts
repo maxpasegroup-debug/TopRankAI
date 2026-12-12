@@ -16,6 +16,8 @@ const nextConfig: NextConfig = {
       {
         source: "/(.*)",
         headers: [
+          { key: "content-security-policy", value: "object-src 'none'; base-uri 'self'; frame-ancestors 'none'" },
+          { key: "strict-transport-security", value: "max-age=31536000" },
           { key: "x-content-type-options", value: "nosniff" },
           { key: "x-frame-options", value: "DENY" },
           { key: "referrer-policy", value: "strict-origin-when-cross-origin" },

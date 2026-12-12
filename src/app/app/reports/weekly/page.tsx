@@ -207,7 +207,7 @@ export default async function WeeklyReportPage() {
 
         <footer className="tp-report-foot">
           <span>TopRank AI · weekly report card</span>
-          <span>Generated from {current.papers + previous.papers} submitted paper{current.papers + previous.papers === 1 ? "" : "s"} across two weeks.</span>
+          <span>Based on {current.papers + previous.papers} submitted paper{current.papers + previous.papers === 1 ? "" : "s"} across two weeks.</span>
         </footer>
       </div>
     </>

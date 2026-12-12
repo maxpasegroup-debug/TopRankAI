@@ -114,7 +114,7 @@ export function MockWorkspace({ attemptId }: { attemptId: string }) {
      const a = await studentRequest<Attempt>(api, "POST", { action: "save", attemptId, ...payload });
      const acknowledged = a.answers.find(answer => answer.position === payload.position);
      if (acknowledged && sameMockDraft(payload, acknowledged)) { clearLocal(a.ownerId); setNotice(""); }
-     else { setAutoPaused(true); setNotice("Unconfirmed local edits were not saved. The server result remains authoritative."); }
+     else { setAutoPaused(true); setNotice("Your latest changes didn’t save. Your result uses the last saved answers."); }
      apply(a); return a.status === "IN_PROGRESS" && Boolean(acknowledged && sameMockDraft(payload, acknowledged));
    } catch (e) { setError((e as Error).message); nextSaveTry.current = Date.now() + 10000;
      if (e instanceof StudentRequestError && [400, 409, 413, 415].includes(e.status)) setAutoPaused(true);

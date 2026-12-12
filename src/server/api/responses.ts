@@ -19,7 +19,8 @@ export type ApiFailure = {
 };
 
 export function getRequestId(request: Request) {
-  return request.headers.get("x-request-id") ?? crypto.randomUUID();
+  const id = request.headers.get("x-request-id");
+  return id && /^[A-Za-z0-9_-]{1,80}$/.test(id) ? id : crypto.randomUUID();
 }
 
 export function apiOk<T>(data: T, requestId: string, init?: ResponseInit) {

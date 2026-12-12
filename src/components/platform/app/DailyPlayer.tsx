@@ -588,7 +588,7 @@ export function DailyPlayer({
           {pending ? "Scoring…" : "Submit paper"}
         </button>
         <p className="tp-xs tp-faint tp-mt-8" style={{ lineHeight: 1.5 }}>
-          {practice ? "Practice only. Unanswered questions carry no penalty." : <>The server closes this paper at {durationMinutes} minutes. Unanswered questions carry no penalty.
+          {practice ? "Practice only. Unanswered questions carry no penalty." : <>Your paper is submitted automatically after {durationMinutes} minutes. Unanswered questions carry no penalty.
           Saved answers follow your account. Leaving the paper keeps the timer running.</>}
         </p>
       </aside>

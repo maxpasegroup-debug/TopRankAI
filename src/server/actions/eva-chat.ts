@@ -1,4 +1,5 @@
 "use server";
+import { publicMessage, StudyMessage } from "@/server/platform/public-message";
 import { asksForStanding, paperStanding } from "@/shared/exam-standing";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
@@ -182,7 +183,7 @@ export async function askEva(input: {
       await lockAccount(tx, user.id);
       const previous = await tx.activityCharge.findUnique({ where });
       if (previous?.reply) {
-        if (previous.threadId !== threadId || previous.examId !== examId || previous.prompt !== question) throw new Error("Please send this question again.");
+        if (previous.threadId !== threadId || previous.examId !== examId || previous.prompt !== question) throw new StudyMessage("Please send this question again.");
         return previous.reply;
       }
       await chargeActivity(tx, user.id, operation, 1, {
@@ -198,9 +199,7 @@ export async function askEva(input: {
   } catch (error) {
     return {
       error:
-        error instanceof Error
-          ? error.message
-          : "Your reply could not be saved.",
+        publicMessage(error, "Your reply could not be saved."),
     };
   }
 }

@@ -86,7 +86,7 @@ export default async function PlannerPage() {
             ) : (
               <div className="tp-stack tp-gap-12">
                 <p className="tp-small tp-muted">
-                  Goals are generated when today&apos;s paper is prepared. Prepare it to start tracking questions,
+                  Select Prepare exam to see today&apos;s goals for questions,
                   revision and minutes.
                 </p>
                 {freeze.pro ? <Link className="tp-btn" href={"/app/training/open?exam="+encodeURIComponent(exam.code)}>Open Training Arena</Link> : <PrepareExamButton code={exam.code} label="Prepare today's paper" />}
@@ -197,7 +197,7 @@ export default async function PlannerPage() {
               </>
             ) : (
               <>
-                <p className="tp-small tp-muted">No verified date recorded. We do not invent dates.</p>
+                <p className="tp-small tp-muted">Check the exam authority’s website for the latest date.</p>
                 {exam.officialUrl ? (
                   <a className="tp-btn tp-btn-soft tp-btn-sm tp-btn-block tp-mt-16" href={exam.officialUrl} target="_blank" rel="noopener noreferrer">
                     Official website <Icon name="arrow-right" size={14} />

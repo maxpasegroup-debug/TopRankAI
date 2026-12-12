@@ -74,8 +74,8 @@ export function CustomTestBuilder({ code, name, options, positiveMarks, negative
     return (
       <div className="tp-empty">
         <span className="tp-feature-icon" style={{ margin: 0 }}><Icon name="target" /></span>
-        <h3>No reviewed questions yet</h3>
-        <p>The custom builder uses the same reviewed bank as your daily papers. It opens as soon as questions are published for {name}.</p>
+        <h3>Custom tests aren’t available yet</h3>
+        <p>You’ll be able to choose your own questions once more practice material is available for {name}.</p>
       </div>
     );
   }
@@ -187,7 +187,7 @@ export function CustomTestBuilder({ code, name, options, positiveMarks, negative
 
       <div className="tp-row-between tp-gap-12 tp-wrap" style={{ marginTop: 20 }}>
         <p className="tp-xs tp-faint" style={{ margin: 0 }}>
-          The server picks the questions, stores the paper and marks it with the same deterministic scoring as every daily paper.
+          Your test follows your chosen settings. Submit it to see your score and review your answers.
         </p>
         <button type="submit" className="tp-btn" disabled={disabled}>
           {pending ? <><span className="tp-spinner" /> Building paper…</> : <>Build test <Icon name="arrow-right" size={15} /></>}

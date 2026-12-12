@@ -87,10 +87,10 @@ export default async function DailyExamPlayerPage({ params }: { params: Promise<
                 <strong>{rule.section || "Marking"}</strong><br />
                 Correct +{rule.marks} · Incorrect {rule.hasPenalty ? "−" + rule.penalty : "0"} · Unanswered 0
               </p>)}
-              <p><strong style={{ color: "var(--tp-ink)" }}>Server timing.</strong> The deadline is stored on the server, so refreshing the page does not reset the clock.</p>
+              <p><strong style={{ color: "var(--tp-ink)" }}>Time limit.</strong> Your timer keeps running if you refresh the page or leave the exam.</p>
             </div>
             <div className="tp-note tp-mt-16">
-              <strong>Scoring.</strong> Marks and accuracy are calculated from the stored answer key on submission.
+              <strong>Scoring.</strong> You’ll see your marks and accuracy after you submit.
 
             </div>
           </aside>

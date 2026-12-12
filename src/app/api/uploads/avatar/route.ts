@@ -1,3 +1,5 @@
+import sharp from "sharp";
+import { logger } from "@/server/logger";
 import { NextResponse } from "next/server";
 import { AVATAR_MAX_BYTES, detectImageType } from "@/server/storage/image";
 import { storageStatus, uploadAvatar } from "@/server/storage";
@@ -28,6 +30,10 @@ function clientKey(request: Request) {
 
 function consume(key: string) {
   const now = Date.now();
+  if (attempts.size >= 5000 && !attempts.has(key)) {
+    for (const [id, times] of attempts) if (now - times[times.length - 1] >= WINDOW_MS) attempts.delete(id);
+    if (attempts.size >= 5000) return { allowed:false as const, retryAfterSeconds:60 };
+  }
   const recent = (attempts.get(key) ?? []).filter((time) => now - time < WINDOW_MS);
   if (recent.length >= MAX_UPLOADS_PER_WINDOW) {
     attempts.set(key, recent);
@@ -35,12 +41,6 @@ function consume(key: string) {
   }
   recent.push(now);
   attempts.set(key, recent);
-  // Keep the map from growing across many one-off clients.
-  if (attempts.size > 5_000) {
-    for (const [entry, times] of attempts) {
-      if (times.every((time) => now - time >= WINDOW_MS)) attempts.delete(entry);
-    }
-  }
   return { allowed: true as const };
 }
 
@@ -48,9 +48,7 @@ export async function GET() {
   const status = storageStatus();
   return NextResponse.json({
     configured: status.configured,
-    provider: status.configured ? status.provider : null,
     maxBytes: AVATAR_MAX_BYTES,
-    missing: status.configured ? [] : status.missing,
   });
 }
 
@@ -62,6 +60,7 @@ export async function POST(request: Request) {
     );
   }
 
+  if (request.headers.get("sec-fetch-site") === "cross-site") return new Response(null, { status: 403 });
   const limit = consume(clientKey(request));
   if (!limit.allowed) {
     return NextResponse.json(
@@ -72,9 +71,25 @@ export async function POST(request: Request) {
 
   let form: FormData;
   try {
-    form = await request.formData();
+    const maxBytes = AVATAR_MAX_BYTES + 16 * 1024;
+    const tooLarge = () => NextResponse.json({error:"Choose an image under 2 MB.", code:"TOO_LARGE"}, {status:413});
+    if (Number(request.headers.get("content-length")) > maxBytes) return tooLarge();
+    const reader = request.body?.getReader();
+    if (!reader) throw new Error();
+    let length = 0;
+    const chunks: Uint8Array[] = [];
+    for (;;) {
+      const {done,value} = await reader.read();
+      if (done) break;
+      length += value.length;
+      if (length > maxBytes) { await reader.cancel(); return tooLarge(); }
+      chunks.push(value);
+    }
+    form = await new Response(Buffer.concat(chunks), { headers: {
+      "Content-Type": request.headers.get("content-type") || "",
+    }}).formData();
   } catch {
-    return NextResponse.json({ error: "Expected a multipart form upload.", code: "BAD_REQUEST" }, { status: 400 });
+    return NextResponse.json({ error: "Choose an image and try again.", code: "BAD_REQUEST" }, { status: 400 });
   }
 
   const file = form.get("file");
@@ -100,15 +115,18 @@ export async function POST(request: Request) {
     );
   }
 
+  let clean: Buffer;
   try {
-    const uploaded = await uploadAvatar({
-      bytes,
-      contentType: image.mime,
-      extension: image.extension,
-    });
-    return NextResponse.json({ url: uploaded.url, key: uploaded.key, provider: uploaded.provider }, { status: 201 });
-  } catch (error) {
-    console.error("avatar upload failed", error);
+    clean = await sharp(bytes, { limitInputPixels: 25_000_000, failOn:"warning" })
+      .rotate().resize(768,768,{fit:"inside",withoutEnlargement:true}).webp({quality:85}).toBuffer();
+  } catch {
+    return NextResponse.json({error:"Choose a smaller, readable JPEG, PNG or WebP image.",code:"INVALID_IMAGE"}, {status:415});
+  }
+  try {
+    const uploaded = await uploadAvatar({ bytes:clean, contentType:"image/webp", extension:"webp" });
+    return NextResponse.json({ url: uploaded.url }, { status: 201 });
+  } catch {
+    logger.warn("Profile photo upload failed");
     return NextResponse.json(
       { error: "The image could not be stored. Please try again.", code: "UPLOAD_FAILED" },
       { status: 502 },

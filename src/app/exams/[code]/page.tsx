@@ -41,7 +41,7 @@ export default async function ExamDetailPage({ params }: { params: Promise<{ cod
           <span className="tp-section-label">AVAILABLE ON TOPRANK</span>
           <div className="tp-guide-section-head"><div><h2>Put your preparation into practice.</h2><p className="tp-small tp-muted">{topicCount.toLocaleString("en-IN")} syllabus topics · {exam.questionCount} reviewed questions · {exam.parts.length || 1} paper variants</p></div>
           <Link className="tp-btn" href={"/register?exam="+encodeURIComponent(exam.code)}>Start preparing <Icon name="arrow-right" size={18}/></Link></div>
-          <p className="tp-small tp-muted">Choose your level and daily schedule in your account. Full mocks follow verified patterns when the reviewed question bank covers every section; shorter practice sets are clearly labelled.</p>
+          <p className="tp-small tp-muted">Choose your level and schedule in Dream Book. Before you start a paper, check its length, time limit and marking rules.</p>
         </div>
       </section>
 
@@ -111,7 +111,7 @@ export default async function ExamDetailPage({ params }: { params: Promise<{ cod
               )) : (
                 <div className="tp-empty">
                   <h3>Syllabus is being mapped</h3>
-                  <p>Topics for this exam have not been published yet. The daily paper uses the existing reviewed question bank.</p>
+                  <p>Check the exam authority’s latest syllabus for the topics to study.</p>
                 </div>
               )}
             </div>

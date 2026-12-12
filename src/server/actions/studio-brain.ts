@@ -1,4 +1,5 @@
 "use server";
+import { publicMessage } from "@/server/platform/public-message";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireStudyUser } from "@/server/platform/study-access";
@@ -23,7 +24,7 @@ export async function startChallenge(_: string, form: FormData) {
       await lockAccount(tx,user.id);
       const started=await tx.brainSession.updateMany({where:{...key,startedAt:null},data:{startedAt:new Date(), difficulty:gameLevels.indexOf(level) + 1}});
       if(started.count) await chargeActivity(tx,user.id,"challenge/"+s.day,activityPrices.game);
-    }); } catch(error) {return error instanceof Error?error.message:"Unable to start this challenge."}
+    }); } catch(error) {return publicMessage(error, "Unable to start this challenge.")}
   }
   revalidatePath("/app","layout");
   redirect("/app/brain?view=challenge");

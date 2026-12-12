@@ -49,7 +49,7 @@ export default async function CalendarPage() {
           <h1>Exam calendar</h1>
           <p>Verified events for every exam in your plan. Dates appear only when an official source has been recorded.</p>
         </div>
-        <span className="tp-pill"><Icon name="shield" size={14} /> No guessed dates</span>
+        <span className="tp-pill"><Icon name="shield" size={14} /> Official notices</span>
       </div>
 
       <div className="tp-grid tp-grid-2" style={{ alignItems: "start" }}>
@@ -105,8 +105,7 @@ export default async function CalendarPage() {
               <span className="tp-feature-icon" style={{ margin: 0 }}><Icon name="calendar" /></span>
               <h3>No verified upcoming date</h3>
               <p>
-                No official event has been recorded for your exams in this cycle. The platform does not publish
-                guessed dates. Check the official website and ask an administrator to record a confirmed event.
+                We don’t have a confirmed date for your exam yet. Check the exam authority’s website for the latest notice.
               </p>
               {exam.officialUrl ? (
                 <a className="tp-btn tp-btn-soft tp-btn-sm" href={exam.officialUrl} target="_blank" rel="noopener noreferrer">
@@ -137,9 +136,7 @@ export default async function CalendarPage() {
       ) : null}
 
       <div className="tp-note tp-mt-24">
-        <strong>How dates are verified.</strong> An administrator records each event with its official URL and marks
-        it confirmed or tentative. There is no free official API that publishes every Indian exam date, so this
-        curated record is maintained deliberately and reviewed before it is shown.
+        <strong>Planning ahead.</strong> Tentative dates can change. Check the official notice before making travel plans.
       </div>
     </>
   );

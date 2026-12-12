@@ -1,3 +1,4 @@
+import { StudyMessage } from "./public-message";
 import { createHash, randomUUID } from "node:crypto";
 import { prisma } from "@/server/db";
 import { logger } from "@/server/logger";
@@ -82,13 +83,13 @@ export async function scheduleRanking(now = new Date()) {
 
 export async function purchasePaper(userId:string, exam:CandidateExam, slot:number, day:string, expectedKey:string, quote:number) {
   const now=new Date(), date=new Date(day+"T00:00:00Z");
-  if(day!==localDateKey(now) && day!==localDateKey(new Date(+now+300000))) throw new Error("Refresh Training Arena for today's schedule.");
+  if(day!==localDateKey(now) && day!==localDateKey(new Date(+now+300000))) throw new StudyMessage("Refresh Training Arena for today's schedule.");
   const schedule=await getPaperSchedule(userId,exam,date), sitting=schedule[slot], part=partForSlot(exam,date,slot);
   if(!exam.monthlyUntil || exam.monthlyUntil<=now || !sitting || !supportsFullPaper(part,exam.code) || sitting.status!=="SCHEDULED" || sitting.hasPaper ||
-     +sitting.startsAt>+now+300000 || (slot>0 && schedule[slot-1]?.status!=="SUBMITTED")) throw new Error("This sitting is unavailable. Refresh your schedule.");
+     +sitting.startsAt>+now+300000 || (slot>0 && schedule[slot-1]?.status!=="SUBMITTED")) throw new StudyMessage("This sitting is unavailable. Refresh your schedule.");
   const key=sittingKey(exam.targetId,day,slot,sitting.startsAt,exam.level,part);
   const cost=dailyPaperCost(part.totalQuestions);
-  if(key!==expectedKey || cost!==quote) throw new Error("Your schedule or credit quote changed. Refresh Training Arena.");
+  if(key!==expectedKey || cost!==quote) throw new StudyMessage("Your schedule or credit quote changed. Refresh Training Arena.");
   const jobs:Job[]=[];
   part.sections.forEach((section,index)=>{
     if(!section.subjectCode || /subjective|drawing|sketch/i.test(section.note ?? "") || !section.questionCount || (section.marksPerQuestion===0 && !section.mcqCount && !section.numericalCount)) return;
@@ -103,11 +104,11 @@ export async function purchasePaper(userId:string, exam:CandidateExam, slot:numb
     await lockAccount(tx,userId);
     const operation="prepare/"+key, where={userId_operation:{userId,operation}};
     const existing=await tx.activityCharge.findUnique({where});
-    if(existing?.paperState==="refunded") throw new Error("This sitting was refunded. Choose a new schedule to prepare it again.");
+    if(existing?.paperState==="refunded") throw new StudyMessage("This sitting was refunded. Choose a new schedule to prepare it again.");
     if(existing) return;
-    if(await tx.paperPreparation.count({where:{sittingKey:key}})) throw new Error("This paper already has a preparation request.");
+    if(await tx.paperPreparation.count({where:{sittingKey:key}})) throw new StudyMessage("This paper already has a preparation request.");
     const debit=await chargeActivity(tx,userId,operation,cost);
-    if(!debit) throw new Error("The wallet could not reserve credits.");
+    if(!debit) throw new StudyMessage("The wallet could not reserve credits.");
     await tx.activityCharge.update({where,data:{examId:exam.examId,paperState:"pending",paperDebit:{...debit,day,slot,targetId:exam.targetId,cycle:exam.monthlyUntil!.toISOString()}}});
     await tx.paperPreparation.createMany({data:jobs});
   });

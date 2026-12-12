@@ -7,12 +7,16 @@ import { hasPro } from "@/server/platform/pro";
 export async function GET() {
   const user = await getCurrentUser();
   if (!user) return new Response(null, { status: 401 });
-  const [unread, latest, paid] = await Promise.all([
+  const [unread, latest, paid, achievements] = await Promise.all([
     prisma.notification.count({ where: { userId: user.id, readAt: null } }),
     prisma.notification.findFirst({ where: { userId: user.id }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], select: { id: true, readAt: true } }),
     hasPro(user.id),
+    prisma.notification.findMany({
+      where: { userId:user.id, type:"ACHIEVEMENT", readAt:null, createdAt:{ gte:new Date(Date.now()-120_000) } },
+      orderBy: [{ createdAt:"desc" }, { id:"desc" }], take:16, select: { id:true,title:true,body:true },
+    }),
   ]);
-  return Response.json({ paid, unread, latest: latest?.id, newUnread: latest?.readAt === null }, { headers: { "Cache-Control": "private, no-store" } });
+  return Response.json({ paid, unread, achievements, latest: latest?.id, newUnread: latest?.readAt === null }, { headers: { "Cache-Control": "private, no-store" } });
 }
 
 export async function POST(request: Request) {

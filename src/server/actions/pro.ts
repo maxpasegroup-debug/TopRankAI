@@ -1,4 +1,5 @@
 "use server";
+import { publicMessage } from "@/server/platform/public-message";
 
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
@@ -43,7 +44,7 @@ export async function buildCustomTest(raw: unknown): Promise<CustomTestActionRes
     revalidatePath("/app/daily");
     return { ok: true, data: result };
   } catch (error) {
-    return { ok: false, message: error instanceof Error ? error.message : "Could not build the custom test." };
+    return { ok: false, message: publicMessage(error, "Could not build the custom test.") };
   }
 }
 
@@ -61,6 +62,6 @@ export async function protectStreak(code: string) {
     revalidatePath("/app/daily");
     return { ok: true as const, data: result };
   } catch (error) {
-    return { ok: false as const, message: error instanceof Error ? error.message : "Could not protect yesterday." };
+    return { ok: false as const, message: publicMessage(error, "Could not protect yesterday.") };
   }
 }

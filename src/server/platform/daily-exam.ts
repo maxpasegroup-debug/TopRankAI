@@ -1,3 +1,4 @@
+import { StudyMessage } from "./public-message";
 import { dailyPaperCost } from "@/shared/activity-prices";
 import { chargeActivity, featureObject, settlePreparation } from "./training-wallet";
 import { frozenQuestions } from "./frozen-paper";
@@ -312,7 +313,7 @@ async function buildDailyPaper(input: {
   slot: number;
 }) {
   const { userId, exam, part, pool, today } = input;
-  if (!supportsFullPaper(part, exam.code)) throw new Error("The official format and marking rules for this paper are awaiting verification.");
+  if (!supportsFullPaper(part, exam.code)) throw new StudyMessage("The official format and marking rules for this paper are awaiting verification.");
   const officialTotal = part.totalQuestions;
   const officialDuration = part.durationMinutes;
   const officialMarksTotal = part.totalMarks;
@@ -334,7 +335,7 @@ async function buildDailyPaper(input: {
 
   const { picks, coverage } = selectPaperQuestions(ordered, part, recent, Math.floor(officialTotal / 5));
   if (picks.length !== officialTotal || coverage.some(s => s.selected !== s.required)) {
-    throw new Error("Your full paper is still being prepared. Every official section must be complete before it can open.");
+    throw new StudyMessage("Your full paper is still being prepared. Every official section must be complete before it can open.");
   }
   const mode = "FULL_MOCK" as const;
   const durationMinutes = officialDuration;
@@ -529,11 +530,11 @@ export async function ensureDailyExam(userId: string, exam: CandidateExam, slot 
   let runKey:string|undefined;
   if(paid) {
     const schedule=await getPaperSchedule(userId,exam,today), sitting=schedule[slot];
-    if(!sitting || !part) throw new Error("Choose a daily schedule for this exam in Training Arena.");
+    if(!sitting || !part) throw new StudyMessage("Choose a daily schedule for this exam in Training Arena.");
     runKey=sittingKey(exam.targetId,localDateKey(today),slot,sitting.startsAt,exam.level,part);
     const jobs=await prisma.paperPreparation.findMany({where:{sittingKey:runKey},select:{state:true,written:true,quantity:true}});
-    if(!jobs.length) throw new Error("Choose Prepare exam in Training Arena to order your paper.");
-    if(jobs.some(j=>j.state!=="ready" || j.written!==j.quantity)) throw new Error("Your paper will open after EVA finishes generating it and Claude verifies every answer.");
+    if(!jobs.length) throw new StudyMessage("Select Prepare exam in Training Arena to get started.");
+    if(jobs.some(j=>j.state!=="ready" || j.written!==j.quantity)) throw new StudyMessage("EVA is preparing your paper. We’ll let you know when it’s ready.");
   }
   const pool = await prisma.questionExam.findMany({
     where: {
@@ -553,7 +554,7 @@ export async function ensureDailyExam(userId: string, exam: CandidateExam, slot 
   });
 
   if (!pool.length) {
-    throw new Error("A reviewed paper is not available yet. Check your schedule in Training Arena.");
+    throw new StudyMessage("A reviewed paper is not available yet. Check your schedule in Training Arena.");
   }
 
   const plan = await buildDailyPaper({
@@ -574,7 +575,7 @@ export async function ensureDailyExam(userId: string, exam: CandidateExam, slot 
   });
 
   if (!plan.picks.length) {
-    throw new Error("Today's paper could not be assembled from the reviewed bank. Please retry.");
+    throw new StudyMessage("We couldn’t prepare your paper. Please try again.");
   }
 
   const missed = await prisma.dailyExam.updateMany({
@@ -602,7 +603,7 @@ export async function ensureDailyExam(userId: string, exam: CandidateExam, slot 
       await lockAccount(tx,userId);
       if(runKey) {
         const target=await tx.candidateExamTarget.findFirst({where:{id:exam.targetId,active:true},select:{preparationLevel:true,dailyStartMinutes:true,paperGapMinutes:true,examParts:true,dailyPaperCount:true}});
-        if(!target || target.preparationLevel!==exam.level || target.dailyStartMinutes!==exam.dailyStartMinutes || target.paperGapMinutes!==(exam.paperGapMinutes ?? 45) || (target.dailyPaperCount!==null && slot>=target.dailyPaperCount) || (target.examParts.length && !target.examParts.includes(part!.code))) throw new Error("The paper schedule changed.");
+        if(!target || target.preparationLevel!==exam.level || target.dailyStartMinutes!==exam.dailyStartMinutes || target.paperGapMinutes!==(exam.paperGapMinutes ?? 45) || (target.dailyPaperCount!==null && slot>=target.dailyPaperCount) || (target.examParts.length && !target.examParts.includes(part!.code))) throw new StudyMessage("The paper schedule changed.");
       }
       return tx.dailyExam.create({
       data: {
@@ -643,7 +644,7 @@ export async function ensureDailyExam(userId: string, exam: CandidateExam, slot 
       where: { userId, examId: exam.examId, scheduledDate: today, slot },
       include: { attempt: true },
     });
-    if (!fallback) throw new Error("Could not prepare today's exam. Please retry.");
+    if (!fallback) throw new StudyMessage("Could not prepare today's exam. Please retry.");
     await ensureGoals(userId, exam, fallback.questionIds.length || plan.picks.length, revisionDue);
     return fallback;
   }
@@ -654,22 +655,22 @@ export async function startDailyExam(userId: string, dailyExamId: string) {
     where: { id: dailyExamId, userId },
     include: { attempt: true },
   });
-  if (!dailyExam) throw new Error("Daily exam not found.");
+  if (!dailyExam) throw new StudyMessage("Daily exam not found.");
   if (dailyExam.attempt?.status === "SUBMITTED") return dailyExam.attempt.id;
   if (dailyExam.attempt) return dailyExam.attempt.id;
   if (dailyExam.status === "MISSED" || dailyExam.status === "EXPIRED" || dailyExam.status === "SUBMITTED") {
-    throw new Error("This daily exam is closed.");
+    throw new StudyMessage("This daily exam is closed.");
   }
   if (dailyExam.scheduledDate.getTime() < todayDate().getTime() && !readPaperMeta(dailyExam.configSnapshot)?.trainingLabel) {
     await prisma.dailyExam.update({ where: { id: dailyExam.id }, data: { status: "MISSED", missedAt: new Date() } });
-    throw new Error("This daily exam belongs to a previous day and is now closed.");
+    throw new StudyMessage("This daily exam belongs to a previous day and is now closed.");
   }
 
   const exam = (await getCandidateExams(userId)).find((entry) => entry.examId === dailyExam.examId);
-  if (!exam) throw new Error("This exam is outside your active plan.");
+  if (!exam) throw new StudyMessage("This exam is outside your active plan.");
   const prepaid = featureObject(dailyExam.configSnapshot).preparationPaid === true;
   if (!prepaid && !isCustomPaper(dailyExam.configSnapshot) && !matchesOfficialPaper(dailyExam, partForSlot(exam,dailyExam.scheduledDate,dailyExam.slot),exam.code))
-    throw new Error("This paper has been replaced. Open Training Arena for your complete scheduled paper.");
+    throw new StudyMessage("This paper has been replaced. Open Training Arena for your complete scheduled paper.");
   if (!prepaid && await hasPro(userId) && !isCustomPaper(dailyExam.configSnapshot)) {
     await checkPaperSlot(userId, exam, dailyExam.slot, dailyExam.scheduledDate);
   }
@@ -699,7 +700,7 @@ export async function getAttemptPaper(userId: string, dailyExamId: string) {
     where: { id: dailyExamId, userId },
     include: { attempt: true, exam: { select: { code: true, name: true } } },
   });
-  if (!dailyExam) throw new Error("Daily exam not found.");
+  if (!dailyExam) throw new StudyMessage("Daily exam not found.");
   const meta = readPaperMeta(dailyExam.configSnapshot);
   if (!dailyExam.attempt) return { state: "NOT_STARTED" as const, dailyExam, meta };
   if (dailyExam.attempt.status === "SUBMITTED") return { state: "SUBMITTED" as const, attemptId: dailyExam.attempt.id, dailyExam, meta };
@@ -727,11 +728,11 @@ export async function submitDailyExam(userId: string, attemptId: string, rawAnsw
     where: { id: attemptId, userId },
     include: { dailyExam: true, exam: { select: { name: true, code: true } } },
   });
-  if (!attempt) throw new Error("Attempt not found.");
+  if (!attempt) throw new StudyMessage("Attempt not found.");
   if (attempt.status === "SUBMITTED") return { attemptId, alreadySubmitted: true };
   const expired = attempt.deadline.getTime() <= Date.now();
   if (!expired && revision !== undefined && revision !== attempt.draftRevision)
-    throw new Error("Your paper was updated in another session. Reload before submitting.");
+    throw new StudyMessage("Your paper was updated in another session. Reload before submitting.");
   const answers = expired
     ? answerSchema.parse(attempt.draftAnswers) : inputAnswers;
 
@@ -848,7 +849,7 @@ export async function submitDailyExam(userId: string, attemptId: string, rawAnsw
     const claimed = await tx.examAttempt.updateMany({ where: { id: attemptId, status: "IN_PROGRESS", ...(!expired && revision !== undefined ? { draftRevision: revision } : {}) }, data: { status: "SUBMITTED" } });
     if (!claimed.count) {
       if (revision !== undefined && await tx.examAttempt.count({ where: { id: attemptId, status: "IN_PROGRESS" } }))
-        throw new Error("Your saved answers changed. Reload before submitting.");
+        throw new StudyMessage("Your saved answers changed. Reload before submitting.");
       return false;
     }
     await tx.userAnswer.deleteMany({ where: { attemptId } });
@@ -994,8 +995,8 @@ export async function getAttemptResult(userId: string, attemptId: string) {
       answers: { orderBy: { position: "asc" } },
     },
   });
-  if (!attempt) throw new Error("Result not found.");
-  if (attempt.status !== "SUBMITTED") throw new Error("This attempt has not been submitted yet.");
+  if (!attempt) throw new StudyMessage("Result not found.");
+  if (attempt.status !== "SUBMITTED") throw new StudyMessage("This attempt has not been submitted yet.");
 
   const questions = await frozenQuestions(attempt.dailyExam);
   const byId = new Map(questions.map((question) => [question.id, question]));

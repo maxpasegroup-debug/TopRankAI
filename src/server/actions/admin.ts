@@ -1,4 +1,5 @@
 "use server";
+import { publicMessage } from "@/server/platform/public-message";
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/server/db";
@@ -39,7 +40,7 @@ export type AiDraftActionResult = { ok: true; message: string; created: number }
 const adminRoles = ["PLATFORM_ADMIN"] as const;
 
 function failure(error: unknown, fallback: string): { ok: false; message: string } {
-  return { ok: false, message: error instanceof Error ? error.message : fallback };
+  return { ok: false, message: publicMessage(error, fallback) };
 }
 
 export async function createCategoryAction(raw: unknown): Promise<AdminActionResult> {

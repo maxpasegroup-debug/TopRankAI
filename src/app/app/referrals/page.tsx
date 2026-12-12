@@ -43,7 +43,7 @@ export default async function Page() {
             <InviteLink url={new URL("/invite/" + invite.code, origin).href} />
           ) : (
             <p>
-              Invite sharing opens when the public app address is configured.
+              Your invite link is temporarily unavailable. Please try again later.
             </p>
           )}
         </section>

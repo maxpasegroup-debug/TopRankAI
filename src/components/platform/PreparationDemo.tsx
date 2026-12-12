@@ -77,7 +77,7 @@ export function PreparationDemo({ initialFamily }: { initialFamily?: string }) {
           {!submitted ? <><p>Answer the sample question first to see your feedback here.</p><button type="button" className="tp-btn" onClick={()=>go(1,true)}>Try the question<Icon name="arrow-right" size={17}/></button></> : <>
             <div className="tp-demo-result" data-correct={correct}><span><Icon name={correct?"check":"book"} size={24}/></span><div><strong>{correct?"Correct answer":"Correct answer: "+family.answers[family.correct]}</strong><p>Your answer: {answer!==null && family.answers[answer]} · Sample only</p></div></div>
             <div className="tp-demo-explanation"><span>THE WORKING</span><strong>{family.lesson}</strong><p>{family.explanation}</p></div>
-            <p className="tp-demo-small">In a real paper, marks and penalties follow the stored answer key. AI does not decide your score.</p>
+            <p className="tp-demo-small">Each exam has its own marking rules. Check yours before you start. AI does not decide your score.</p>
             <button type="button" className="tp-btn" onClick={()=>go(3,true)}>See the next step<Icon name="arrow-right" size={17}/></button>
           </>}
         </section>

@@ -1,3 +1,4 @@
+import { StudyMessage } from "./public-message";
 import { cache } from "react";
 import { prisma } from "@/server/db";
 import { addDays, formatDate, todayDate } from "./utils";
@@ -69,17 +70,17 @@ export async function protectYesterday(userId: string, examId: string) {
   const { plan, active } = await getActivePlan(userId);
   const allowance = plan.limits.freezesPerMonth;
   if (!active || allowance === 0) {
-    throw new Error("Streak freezes start on Standard. Choose a plan in Subscriptions first.");
+    throw new StudyMessage("Streak freezes start on Standard. Choose a plan in Subscriptions first.");
   }
   const state = await getFreezeState(userId, examId);
   if (!state.canProtectYesterday) {
-    throw new Error(state.reason ?? "Yesterday cannot be protected right now.");
+    throw new StudyMessage(state.reason ?? "Yesterday cannot be protected right now.");
   }
   const monthKey = freezeMonthKey();
   await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
     const used = await tx.streakFreeze.count({ where: { userId, monthKey } });
-    if (used >= allowance) throw new Error("This month's freezes are used.");
+    if (used >= allowance) throw new StudyMessage("This month's freezes are used.");
     await tx.streakFreeze.create({
       data: { userId, examId, freezeDate: state.yesterday, monthKey },
     });

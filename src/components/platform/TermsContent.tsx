@@ -50,8 +50,7 @@ const sections: PolicySection[] = [
         The platform calculates objective scores from its answer keys and
         marking rules. EVA and other AI-assisted features can help explain
         topics or suggest what to study next. Their responses can contain
-        errors. AI-generated practice questions enter the published question
-        bank after administrator review.
+        errors. Practice questions prepared by EVA go through automated checks. If you spot a mistake, please report it to us.
       </p>
     ),
   },

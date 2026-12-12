@@ -194,8 +194,7 @@ export function TrainingWallet({
       )}
       {mode === "closed" && (
         <p role="status">
-          Paid checkout is being set up. You can continue using your current
-          study plan.
+          Payments are temporarily unavailable. You can keep using your current plan.
         </p>
       )}
       {subscriptions.map((item) => (
@@ -204,7 +203,7 @@ export function TrainingWallet({
           <p>
             {item.state === "created"
               ? "Unfinished checkout. You can continue here or choose a different plan below."
-              : "Subscription status · " + item.state}
+              : "Subscription status · " + item.state.replace(/_/g, " ").toLowerCase()}
           </p>
           {item.state === "created" &&
             (item.plan === "STANDARD_MONTHLY" ||

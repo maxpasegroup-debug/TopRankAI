@@ -51,13 +51,13 @@ export const metadata: Metadata = {
     template: "%s · TopRank AI",
   },
   description:
-    "Choose your exams, sit a real daily paper, and get deterministic scoring, syllabus tracking and honest readiness analytics. Built for Indian competitive exams.",
+    "Prepare for Indian competitive exams with timed practice papers, clear explanations and a study plan that fits your goals.",
   applicationName: "TopRank AI",
   metadataBase: new URL(process.env.APP_URL ?? "http://localhost:3000"),
   openGraph: {
     title: "TopRank AI — Daily exam preparation for India",
     description:
-      "A daily preparation loop for Indian competitive exams: real papers, deterministic scoring and honest progress analytics.",
+      "Practise for Indian competitive exams, review your answers and track your progress with EVA.",
     type: "website",
   },
 };

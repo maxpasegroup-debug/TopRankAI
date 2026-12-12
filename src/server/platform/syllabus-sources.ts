@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import manifest from "../../../syllabus/sources.json";
 import { prisma } from "@/server/db";
+import { newerEdition } from "./official-syllabus";
 import { matchingSection } from "./syllabus-sections";
 
 type Document = { label: string; url: string; content: string; contentHash?: string | null; note?: string; syllabusUrl?: string };
@@ -12,7 +13,7 @@ export const getSyllabusDocuments = cache(async (examId: string, subjectId: stri
     where: { examId, kind: "SYLLABUS", status: "IMPORTED", content: { not: null },
       ...(subjectId ? { OR: [{ subjectId: null }, { subjectId }] } : {}) },
     select: { label: true, url: true, content: true, contentHash: true },
-    orderBy: { fetchedAt: "desc" },
+    orderBy: { fetchedAt: {sort:"desc",nulls:"last"} },
   });
   const documents = new Map<string, Document>();
   for (const row of imported) if (row.content) documents.set(row.url, { ...row, content: row.content });
@@ -22,9 +23,11 @@ export const getSyllabusDocuments = cache(async (examId: string, subjectId: stri
     const slug = source.label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80);
     const archive = await readFile(join(process.cwd(), "syllabus", source.examCode, slug + ".txt"), "utf8").catch(()=>"");
     const stored = documents.get(source.url);
-    if (stored || archive) documents.set(source.url, { ...source, content: stored && (stored.contentHash || stored.content.length >= archive.length) ? stored.content : archive });
+    if (stored?.contentHash || (stored && stored.content.length >= archive.length)) continue;
+    if (archive) documents.set(source.url, { ...source, content: archive });
   }
-  return [...documents.values()];
+  const available = [...documents.values()];
+  return available.filter(doc => newerEdition(doc, available) === doc);
 });
 
 export type SyllabusExcerpt = { text: string; sources: { label: string; url: string }[] };

@@ -16,7 +16,7 @@ function executeStep(executable, args, options) {
       resolveExit(code);
     }
     child.once("error", () => {
-      console.error("Unable to launch the production command.");
+      process.stderr.write("Unable to launch the production command." + "\n");
       finish(1);
     });
     child.once("exit", (code, signal) => finish(code ?? (signal === "SIGINT" ? 130 : signal === "SIGTERM" ? 143 : 1)));
@@ -27,7 +27,7 @@ export async function runProduction(command, { execute = executeStep, env = proc
   if (!["build", "start"].includes(command)) throw new Error("Expected build or start");
   const steps = command === "build"
     ? [[prisma, "generate", "--config", "prisma7.config.ts"], [next, "build"]]
-    : [[next, "start", "--hostname", "0.0.0.0"]];
+    : [[resolve(root, "scripts/live-server.mjs")]];
   // Set this before either CLI loads dotenv or React; setting it in next.config is too late.
   const options = { cwd: root, stdio: "inherit", env: { ...env, NODE_ENV: "production" } };
   for (const args of steps) {
@@ -39,5 +39,5 @@ export async function runProduction(command, { execute = executeStep, env = proc
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try { process.exitCode = await runProduction(process.argv[2]); }
-  catch { console.error("Production launcher failed. Expected build or start."); process.exitCode = 1; }
+  catch { process.stderr.write("Production launcher failed. Expected build or start." + "\n"); process.exitCode = 1; }
 }

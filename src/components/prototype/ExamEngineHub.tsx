@@ -116,7 +116,7 @@ export function ExamEngineHub({
           </div>
           <div className="practice-question-preview">
             <p>{displayMission.subject} - {displayMission.chapter}</p>
-            <h2>Today's placeholder mission is ready from your saved preparation profile.</h2>
+            <h2>Your study plan for today is ready.</h2>
           </div>
           <div className="practice-options-preview">
             <span>L</span>

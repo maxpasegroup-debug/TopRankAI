@@ -1,4 +1,5 @@
 "use server";
+import { publicMessage } from "@/server/platform/public-message";
 import {activityPrices} from "@/shared/activity-prices";
 import {chargeActivity} from "@/server/platform/training-wallet";
 
@@ -25,7 +26,7 @@ export async function startGame(_:string,form:FormData) {
     await lockAccount(tx,user.id);
     if (!await tx.brainGameResult.count({where:{userId:user.id, day, game}}))
       await chargeActivity(tx,user.id,"game/"+day+"/"+game,activityPrices.game, { gameDifficulty: difficulty });
-  }); } catch(error) {return error instanceof Error?error.message:"The game could not be opened."}
+  }); } catch(error) {return publicMessage(error, "The game could not be opened.")}
   revalidatePath("/app","layout");
   redirect("/app/brain/games/" + game);
 }

@@ -1,3 +1,5 @@
+import { deliverBadgeAlerts } from "./badge-alerts";
+import { logger } from "@/server/logger";
 import { sendNotification } from "web-push";
 import { prisma } from "@/server/db";
 import { getCandidateExams, partForSlot } from "./candidate";
@@ -82,11 +84,11 @@ export function startNotificationDelivery() {
     const run = async () => {
       if (busy) return;
       busy = true;
-      try { await task(); } catch { console.error("Scheduled notification processing failed."); }
+      try { await task(); } catch { logger.warn("Scheduled notification processing failed."); }
       finally { busy = false; }
     };
     void run();
     return setInterval(run, interval).unref();
   }
-  timers = [schedule(prepareDuePapers, 10000), schedule(deliverPush, 10000)];
+  timers = [schedule(deliverBadgeAlerts, 3000), schedule(prepareDuePapers, 10000), schedule(deliverPush, 10000)];
 }

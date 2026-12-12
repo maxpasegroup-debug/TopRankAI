@@ -60,5 +60,5 @@ export const FREE_CARD_POINTS = [
   "Daily papers set by your preparation level",
   "Official-pattern mocks and practice sets",
   "Learning centre, planner, revision and analytics",
-  "Deterministic scoring and full paper history",
+  "Instant scores and full paper history",
 ];

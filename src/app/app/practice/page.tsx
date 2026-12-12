@@ -35,7 +35,7 @@ export default async function PracticePage() {
         <div className="tp-page-head"><div><div className="tp-eyebrow">Practice</div><h1>Choose an exam first</h1></div></div>
         <div className="tp-empty">
           <h3>No exam in your plan</h3>
-          <p>Custom tests are drawn from the reviewed bank of an exam in your plan.</p>
+          <p>Choose an exam from Dream Book to build a custom test.</p>
           <Link className="tp-btn" href="/app/exams">Choose exams</Link>
         </div>
       </>
@@ -58,7 +58,7 @@ export default async function PracticePage() {
         </div>
         <ProUpsell
           title="Custom tests start on Standard"
-          body="Pick the subjects and difficulty, set the question count and clock, and practise exactly what you need. Five a day on Standard and ten on Pro, marked with the same deterministic scoring as every daily paper."
+          body="Pick the subjects and difficulty, set the question count and clock, and practise exactly what you need. Five a day on Standard and ten on Pro, scored just like your daily papers."
           points={["Choose subjects, topic and difficulty", "5 to 50 questions at a time", "5 a day on Standard, 10 on Pro", "Results and explanations in the normal review flow"]}
         />
         <section className="tp-card tp-card-pad tp-mt-24">
@@ -88,7 +88,7 @@ export default async function PracticePage() {
         <div>
           <div className="tp-eyebrow">{exam.shortName ?? exam.name} Â· {options.remainingToday} of {plan.limits.customTestsPerDay} left today</div>
           <h1>Custom tests</h1>
-          <p>Pick what to practise. The server selects the questions and marks the paper deterministically.</p>
+          <p>Choose your subjects and difficulty. You’ll see your score as soon as you submit.</p>
         </div>
         <div className="tp-row tp-gap-8 tp-wrap">
           <span className="tp-pro-badge"><Icon name="crown" size={13} /> {plan.name}</span>

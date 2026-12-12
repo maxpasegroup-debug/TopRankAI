@@ -1,7 +1,7 @@
 import { prisma } from "@/server/db";
 import { computeStreak } from "./candidate";
 import { mockMonthlyActive } from "@/shared/daily-workload";
-import { notify } from "./notifications";
+import { logger } from "@/server/logger";
 
 export type AchievementProgress = {
   code: string;
@@ -65,13 +65,21 @@ export async function evaluateAchievements(userId: string) {
     const definition = await prisma.achievementDefinition.findUnique({ where: { code: item.code } });
     if (!definition) continue;
     try {
-      await prisma.userAchievement.create({
-        data: { userId, achievementId: definition.id, progress: item.value },
+      const earned = await prisma.$transaction(async tx => {
+        const result = await tx.userAchievement.createMany({
+          data: [{ userId, achievementId: definition.id, progress: item.value }], skipDuplicates: true,
+        });
+        if (!result.count) return false;
+        await tx.notification.create({ data: {
+          userId, type:"ACHIEVEMENT", title: "Achievement unlocked · " + definition.title,
+          body: definition.description + (definition.xp ? " You earned " + definition.xp + " XP." : ""),
+          href: "/app/achievements",
+        } });
+        return true;
       });
-      await notify(userId, "ACHIEVEMENT", `Achievement unlocked: ${definition.title}`, `${definition.description} You earned ${definition.xp} XP.`, "/app/achievements");
-      newlyEarned.push({ ...item, earned: true, earnedAt: new Date() });
+      if (earned) newlyEarned.push({ ...item, earned: true, earnedAt: new Date() });
     } catch {
-      // Another request may have awarded it first; the unique constraint protects us.
+      logger.warn("Unable to award a training badge");
     }
   }
   return newlyEarned;
