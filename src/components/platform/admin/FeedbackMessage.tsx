@@ -42,7 +42,7 @@ export function FeedbackMessage({ id, seen, category, sender, email, sentAt, pre
         <span className="inbox-sender"><strong>{sender}</strong><span>{email}</span></span>
         {!open && <span className="inbox-preview">{preview || (imageCount ? imageLabel + " attached" : "View message")}</span>}
       </span>
-      <span className="inbox-side"><time dateTime={sentAt}>{date.format(new Date(sentAt))} IST</time>
+      <span className="inbox-side"><time dateTime={sentAt}>Sent {date.format(new Date(sentAt))} IST</time>
         {imageCount > 0 && (preview || open) && <span><Icon name="paperclip" size={15} />{imageLabel}</span>}
       </span>
       <Icon name={open ? "chevron-down" : "chevron-right"} size={18} />
@@ -53,7 +53,6 @@ export function FeedbackMessage({ id, seen, category, sender, email, sentAt, pre
         <a key={image.id} href={"/api/admin/feedback/images/" + image.id} target="_blank" rel="noopener noreferrer">
           <img src={"/api/admin/feedback/images/" + image.id} loading="lazy" alt={"Open attachment " + (index + 1) + " full size"} />
         </a>)}</div>}
-      <small>First opened by {detail.reviewer || "a former administrator"}{detail.readAt && <> · <time dateTime={detail.readAt}>{date.format(new Date(detail.readAt))} IST</time></>}</small>
     </>}</div>
   </article>;
 }

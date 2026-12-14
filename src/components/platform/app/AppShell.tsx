@@ -14,6 +14,7 @@ import { logoutUser } from "@/server/actions/auth";
 import { UnreadBell } from "./UnreadBell";
 import { WorkspaceSearch } from "./WorkspaceSearch";
 import { WorkspaceFlow } from "./WorkspaceFlow";
+import { WorkspaceTour } from "./WorkspaceTour";
 
 export type ShellExam = { code: string; label: string; level: string };
 
@@ -71,7 +72,13 @@ export function AppShell({
 }: AppShellProps) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
   const menuTrigger = useRef<HTMLButtonElement>(null);
+
+  function openTour() {
+    setOpen(false);
+    setTourOpen(true);
+  }
 
   useEffect(() => {
     setOpen(false);
@@ -194,6 +201,9 @@ export function AppShell({
               ))}
             </nav>
             <nav className="tp-side-account" aria-label="Workspace help">
+              <button type="button" className="tp-side-link workspace-guide-menu" aria-haspopup="dialog" onClick={openTour}>
+                <Icon name="compass" /><span>Workspace guide</span>
+              </button>
               {studentTools.filter(item => item.href !== "/app/eva").map((item) => (
                 <Link
                   key={item.href}
@@ -241,6 +251,9 @@ export function AppShell({
             pages={[...studentPages, ...studentTools]}
           />
           <div className="tp-topbar-actions">
+            <button type="button" className="tp-btn tp-btn-ghost tp-btn-sm workspace-guide-button" aria-haspopup="dialog" onClick={openTour}>
+              <Icon name="compass" size={17} />Guide
+            </button>
             <Link
               className="tp-theme"
               href="/app/subscriptions"
@@ -338,6 +351,7 @@ export function AppShell({
           <WorkspaceFlow>{trainingSetup && !pathname.startsWith("/app/settings/") && !["/app/intro", "/app/settings", "/app/subscriptions", "/app/achievements"].includes(pathname) ? trainingSetup : children}</WorkspaceFlow>
         </main>
       </div>
+      {tourOpen && <WorkspaceTour onFinishAction={() => setTourOpen(false)} />}
     </div>
   );
 }

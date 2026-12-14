@@ -2,7 +2,6 @@
 
 import { useLayoutEffect, useRef, useState, useTransition } from "react";
 import { EvaPortrait } from "@/components/eva/eva-companion";
-import { dismissWorkspaceTour } from "@/server/actions/welcome-plans";
 import { studentPages, studentTools } from "@/shared/student-navigation";
 import { Icon } from "../Icon";
 import "./workspace-tour.css";
@@ -31,7 +30,7 @@ const stops = [
   ] },
 ] as const;
 
-export function WorkspaceTour() {
+export function WorkspaceTour({ onFinishAction }: { onFinishAction: () => void | Promise<void> }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const [step, setStep] = useState(0);
@@ -48,7 +47,7 @@ export function WorkspaceTour() {
     if (pending) return;
     setError("");
     start(async () => {
-      try { await dismissWorkspaceTour(); }
+      try { await onFinishAction(); }
       catch { setError("Your tour progress couldn’t be saved. Please try again."); }
     });
   }
