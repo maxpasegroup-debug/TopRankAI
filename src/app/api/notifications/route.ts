@@ -1,6 +1,7 @@
 import { getCurrentUser } from "@/server/auth/session";
 import { prisma } from "@/server/db";
 import { markNotificationRead } from "@/server/platform/notifications";
+import { notificationDestination } from "@/shared/notification-destination";
 
 import { hasPro } from "@/server/platform/pro";
 
@@ -29,6 +30,6 @@ export async function POST(request: Request) {
   const notice = await prisma.notification.findFirst({ where: { userId: user.id, id: input.id }, select: { href: true } });
   if (!notice) return new Response(null, { status: 404 });
   await markNotificationRead(user.id, input.id);
-  const href = notice.href && /^\/app(?:\/|\?|#|$)/.test(notice.href) && !notice.href.includes("\\") ? notice.href : "/app/notifications";
+  const href = notificationDestination(notice.href);
   return Response.json({ href }, { headers: { "Cache-Control": "no-store" } });
 }

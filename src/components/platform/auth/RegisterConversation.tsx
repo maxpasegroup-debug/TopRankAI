@@ -26,10 +26,10 @@ type Level = "BEGINNER" | "INTERMEDIATE" | "ADVANCED" | "EXTREME";
 type Selected = { examId: string; partCode?: string; partCodes?: string[]; level: Level; targetDate?: string; targetYear: number; dailyMinutes: number };
 
 const levels: { value: Level; label: string; minutes: number; hint: string }[] = [
-  { value: "BEGINNER", label: "Beginner", minutes: 30, hint: "1 full paper a day" },
-  { value: "INTERMEDIATE", label: "Intermediate", minutes: 45, hint: "2 full papers a day" },
-  { value: "ADVANCED", label: "Advanced", minutes: 90, hint: "3 full papers a day" },
-  { value: "EXTREME", label: "Extreme", minutes: 120, hint: "4 full papers a day" },
+  { value: "BEGINNER", label: "Beginner", minutes: 30, hint: "Build your foundation" },
+  { value: "INTERMEDIATE", label: "Intermediate", minutes: 45, hint: "Apply familiar concepts" },
+  { value: "ADVANCED", label: "Advanced", minutes: 90, hint: "Solve multi-step questions" },
+  { value: "EXTREME", label: "Extreme", minutes: 120, hint: "Tackle complex problems" },
 ];
 
 const genders = [

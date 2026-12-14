@@ -11,7 +11,7 @@ export function Settings() {
           eyebrow="Settings"
           title="Keep TopRank comfortable"
           subtitle="A simple preview of the preferences students may manage later."
-          action={<Button href="/home">Save preview</Button>}
+          action={<Button href="/app">Save preview</Button>}
         />
         <div className="grid grid-2">
           <Card>

@@ -17,7 +17,7 @@ describe("mock initial SSR shells, not browser acceptance", () => {
   });
   it("connects the directory to revision and progress", () => {
     const html = renderToStaticMarkup(<MockDirectory />);
-    expect(html).toContain('href="/practice/revision"'); expect(html).toContain('href="/progress"');
+    expect(html).toContain('href="/app/training/mocks/revision"'); expect(html).toContain('href="/app/evolution"');
     expect(html).toContain("Loading mock exams...");
   });
 });

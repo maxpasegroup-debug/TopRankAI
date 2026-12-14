@@ -17,7 +17,7 @@ export function ReflectionCard() {
           One thing to improve tomorrow?
           <textarea placeholder="Revise formulas before practice." />
         </label>
-        <Button href="/practice">Start Tomorrow's Practice</Button>
+        <Button href="/app/training">Start Tomorrow's Practice</Button>
       </div>
     </Card>
   );

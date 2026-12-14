@@ -50,7 +50,7 @@ export function ChapterPractice({ subject, chapter, questions }: ChapterPractice
             ))}
           </div>
         ) : (
-          <EmptyState title="No questions available" text="Published practice questions for this area will appear here." actionLabel="Back to Practice" actionHref="/practice" />
+          <EmptyState title="No questions available" text="Published practice questions for this area will appear here." actionLabel="Back to Practice" actionHref="/app/training" />
         )}
       </div>
     </PageContainer>

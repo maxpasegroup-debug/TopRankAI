@@ -10,7 +10,6 @@ import { journeySchema, learningProgressSchema, planSchema, sessionSchema, taskS
 import type { z } from "zod";
 import { assertDailyCapacity, assertFutureStudyDate } from "./schedule";
 import { targetWorkload } from "@/server/platform/target-workload";
-import { levelForPapers, mockMonthlyActive, paperCount } from "@/shared/daily-workload";
 import { calendarDay } from "@/shared/study-calendar";
 
 const published = { status: "PUBLISHED" as const, active: true };
@@ -23,16 +22,13 @@ export async function getJourney(user: AuthUser) {
   const [exams, targets] = await Promise.all([
     prisma.exam.findMany({ where: { active: true }, orderBy: [{ category: "asc" }, { name: "asc" }],
       select: { id: true, name: true, code: true, category: true, description: true, officialUrl: true, status: true } }),
-    prisma.candidateExamTarget.findMany({ where: { userId: user.id, active: true }, include: { user: { select: { subscription: { select: { plan: true, status: true, endsAt: true } } } }, exam: { select: { id: true, name: true, code: true, category: true } } }, orderBy: [{ createdAt: "asc" }, { id: "asc" }] }),
+    prisma.candidateExamTarget.findMany({ where: { userId: user.id, active: true }, include: { exam: { select: { id: true, name: true, code: true, category: true } } }, orderBy: [{ createdAt: "asc" }, { id: "asc" }] }),
   ]);
   const subjects = profile?.targetExamId ? await prisma.examSubject.findMany({
     where: { examId: profile.targetExamId, ...published, subject: published }, orderBy: { order: "asc" },
     select: { subject: { select: { id: true, name: true } } },
   }) : [];
-  const effectiveTargets = targets.map(({ user: owner, ...target }) => ({
-    ...target, preparationLevel: levelForPapers(paperCount(target.preparationLevel, target.dailyPaperCount, mockMonthlyActive(owner.subscription))),
-  }));
-  return { profile, exams, targets: effectiveTargets, subjects: subjects.map((row) => row.subject) };
+  return { profile, exams, targets, subjects: subjects.map((row) => row.subject) };
 }
 
 export async function saveJourney(user: AuthUser, input: z.infer<typeof journeySchema>) {

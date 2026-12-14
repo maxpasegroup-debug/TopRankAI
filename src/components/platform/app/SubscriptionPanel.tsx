@@ -10,26 +10,25 @@ const offers = {
   "My Evolution": { title: "See how your scores change", benefit: "Follow your accuracy and pace from your first paper, and see where to focus next.", art: "evolution" },
   "My Rank": { title: "Take your place on the leaderboard", benefit: "Join the weekly ranking test and compare your performance.", art: "trophy" },
   "Talk to EVA": { title: "Work through your doubts with EVA", benefit: "Ask about a question, a note or your latest result while you study.", art: "training-view" },
-  "Achievements": { title: "Celebrate your study milestones", benefit: "Collect achievements as you practise and see what you can earn next.", art: "trophy" },
-  "AI Wallet": { title: "Choose your monthly study plan", benefit: "Compare your credit allowance and the practice included with each plan.", art: "journey" },
   "Refer & Earn": { title: "Invite a study partner", benefit: "Share your referral link and track the rewards you earn.", art: "summit" },
 } as const;
 type MemberFeature = keyof typeof offers;
 
 export function SubscriptionPanel({ name }: { name: MemberFeature }) {
   const { title, benefit, art } = offers[name];
-  return <section className="subscription-panel" aria-labelledby="subscription-heading">
+  return <div className="subscription-gate-stage"><section className="subscription-panel subscription-gate" aria-labelledby="subscription-heading">
+    <img className="subscription-gate-art" src={`/brand/studio-art/${art}.svg`} alt="" draggable={false} width={240} height={170} />
     <div className="subscription-copy">
-      <p className="subscription-tiers">Standard &amp; Pro</p>
+      <p className="subscription-tiers">{name}</p>
       <h1 id="subscription-heading">{title}</h1>
       <p className="subscription-benefit">{benefit}</p>
+      <p className="subscription-access">Choose Standard or Pro to unlock {name}.</p>
       <div className="subscription-actions">
-        <Link className="tp-btn" href="/app/subscriptions?view=plans">Compare plans <Icon name="arrow-right" size={18} /></Link>
+        <Link className="tp-btn" href="/app/subscriptions">View subscription plans <Icon name="arrow-right" size={18} /></Link>
         {name === "Training Arena" && <Link className="subscription-intro" href="/app/intro">My introductory mock</Link>}
       </div>
     </div>
-    <img className="subscription-art" src={`/brand/studio-art/${art}.svg`} alt="" width={240} height={190} decoding="async" />
-  </section>;
+  </section></div>;
 }
 
 export async function lockedFeature(name: MemberFeature) {

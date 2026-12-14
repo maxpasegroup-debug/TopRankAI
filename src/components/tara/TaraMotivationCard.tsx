@@ -7,7 +7,7 @@ export function TaraMotivationCard() {
       <p className="eyebrow">Daily Motivation</p>
       <h2 className="tara-quote">One honest hour today is stronger than a perfect plan tomorrow.</h2>
       <p className="card-copy">Keep the promise small. Finish one practice set.</p>
-      <Button href="/practice">Start Today's Practice</Button>
+      <Button href="/app/training">Start Today's Practice</Button>
     </Card>
   );
 }

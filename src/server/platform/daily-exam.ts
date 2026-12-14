@@ -575,7 +575,7 @@ export async function ensureDailyExam(userId: string, exam: CandidateExam, slot 
     data: { status: "MISSED", missedAt: new Date() },
   });
   if (missed.count > 0) {
-    await notify(userId, "MISSED_EXAM", "A previous daily exam was missed", `${missed.count} earlier daily exam${missed.count === 1 ? "" : "s"} expired without a submission. Start today's paper to keep the rhythm.`, "/app/daily");
+    await notify(userId, "MISSED_EXAM", "A previous daily exam was missed", `${missed.count} earlier daily exam${missed.count === 1 ? "" : "s"} expired without a submission. Start today's paper to keep the rhythm.`, "/app/training");
   }
 
   const freshDay = "day:" + today.toISOString().slice(0, 10);

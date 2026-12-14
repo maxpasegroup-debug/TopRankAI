@@ -16,7 +16,7 @@ export async function getSiaGuidance(user: AuthUser, timezoneValue = "Asia/Kolka
   const plan = await getMissionBoard(user);
   const base = { source: "deterministic" as const, externalProviderConnected: false, aiStatus: "DISABLED_PENDING_APPROVAL" as const,
     goal: journey.profile?.dreamCollege ?? null, asOf: now.toISOString(), timezone };
-  if (!plan || !journey.profile?.targetExamId) return { ...base, reason: "ONBOARDING", suggestion: "Save your goals and review a seven-day mission plan.", href: "/onboarding" };
+  if (!plan || !journey.profile?.targetExamId) return { ...base, reason: "ONBOARDING", suggestion: "Save your goals and review a seven-day mission plan.", href: "/app/dream-book" };
   const tasks = plan.examId === journey.profile.targetExamId ? plan.tasks.filter(task => task.status === "TODO") : [];
   const due = tasks.filter(task => task.dueDate.toISOString().slice(0, 10) <= today).slice(0, 20);
   let skippedUnavailable = 0;
@@ -26,15 +26,15 @@ export async function getSiaGuidance(user: AuthUser, timezoneValue = "Asia/Kolka
     skippedUnavailable++;
   }
   const practice = (await getPracticeRevision(user)).entries.find(entry => entry.available && entry.incorrect && !entry.reviewed);
-  if (practice) return { ...base, reason: "PRACTICE_REVISION", skippedUnavailable, suggestion: "Review your latest incorrect practice answer, then retry when ready.", href: "/practice/revision" };
+  if (practice) return { ...base, reason: "PRACTICE_REVISION", skippedUnavailable, suggestion: "Review your latest incorrect practice answer, then retry when ready.", href: "/app/training/mocks/revision" };
   const revision = (await getMockRevision(user)).find(entry => !entry.reviewedAt);
-  if (revision) return { ...base, reason: "MOCK_REVISION", skippedUnavailable, suggestion: `Review ${revision.subject} from your saved mock attempt (${revision.reasons.join(", ").toLowerCase()}).`, href: "/practice/revision" };
+  if (revision) return { ...base, reason: "MOCK_REVISION", skippedUnavailable, suggestion: `Review ${revision.subject} from your saved mock attempt (${revision.reasons.join(", ").toLowerCase()}).`, href: "/app/training/mocks/revision" };
   const future = tasks.find(task => task.dueDate.toISOString().slice(0, 10) > today);
-  if (future) return { ...base, reason: "FUTURE_PLAN", skippedUnavailable, suggestion: `Your next scheduled mission is on ${future.dueDate.toISOString().slice(0, 10)}. Review your board before adding work today.`, href: "/home" };
+  if (future) return { ...base, reason: "FUTURE_PLAN", skippedUnavailable, suggestion: `Your next scheduled mission is on ${future.dueDate.toISOString().slice(0, 10)}. Review your board before adding work today.`, href: "/app" };
   const lesson = await nextAccessibleLesson(user, journey.profile.targetExamId);
   if (lesson) return { ...base, reason: "LESSON", skippedUnavailable, suggestion: `Continue with ${lesson.title}, an available lesson not yet marked complete.`, href: lesson.href };
   const availablePractice = await nextAvailablePractice(journey.profile.targetExamId);
   if (availablePractice) return { ...base, reason: "PRACTICE", skippedUnavailable, suggestion: `Practice ${availablePractice.title} with available reviewed questions.`, href: availablePractice.href };
   return { ...base, reason: "NO_AVAILABLE_ACTION", skippedUnavailable,
-    suggestion: "No available due mission, pending revision, unfinished lesson or reviewed practice was found. Review your study board or ask for help.", href: "/home" };
+    suggestion: "No available due mission, pending revision, unfinished lesson or reviewed practice was found. Review your study board or ask for help.", href: "/app" };
 }

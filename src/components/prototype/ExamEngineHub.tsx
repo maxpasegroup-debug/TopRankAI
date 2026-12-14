@@ -35,13 +35,13 @@ const supportTools = [
     title: "Real Progress",
     copy: "See effort, streak, accuracy, and chapters completed.",
     action: "Check Progress",
-    href: "/progress",
+    href: "/app/evolution",
   },
   {
     title: "Leaderboard",
     copy: "Friendly rank view when your practice group is ready.",
     action: "Preview",
-    href: "/progress",
+    href: "/app/evolution",
   },
 ];
 
@@ -73,7 +73,7 @@ export function ExamEngineHub({
               Your real Mission Control appears after exam, target year, goal, and study hours are saved.
             </p>
             <div className="exam-primary-action">
-              <Button href="/onboarding">Finish Onboarding</Button>
+              <Button href="/app/dream-book">Finish Onboarding</Button>
             </div>
           </div>
         </section>

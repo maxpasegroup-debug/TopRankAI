@@ -30,7 +30,7 @@ export default async function Page() {
               <p>
                 {r.topic} · {r.language} · {r.published ? "Published" : "Draft"}
               </p>
-              <audio controls preload="none" src={r.url} />
+              <audio controls preload="none" src={"/api/brain/audio/" + r.id} />
               <OpsAction action={publishRecording}>
                 <input type="hidden" name="id" value={r.id} />
                 <input

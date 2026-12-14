@@ -25,7 +25,7 @@ export default async function PlannerPage() {
         <div className="tp-empty">
           <h3>No exam in your plan</h3>
           <p>Goals, revision and study plans are built per exam.</p>
-          <Link className="tp-btn" href="/app/exams">Choose exams</Link>
+          <Link className="tp-btn" href="/app/dream-book">Choose exams</Link>
         </div>
       </>
     );
@@ -55,8 +55,8 @@ export default async function PlannerPage() {
         <ProUpsell
           compact
           title="Plan further with a paid plan"
-          body="Run up to eight papers a day, build custom tests and protect a missed day with streak freezes."
-          points={["Up to 8 daily papers per exam", "Custom tests and report cards", "Up to 4 streak freezes a month"]}
+          body="Set your daily paper count, build custom tests and protect a missed day with streak freezes."
+          points={["Your choice of daily papers per exam", "Custom tests and report cards", "Up to 4 streak freezes a month"]}
         />
       ) : null}
 
@@ -68,7 +68,7 @@ export default async function PlannerPage() {
                 <h3 style={{ fontSize: 17 }}>Today&apos;s goals</h3>
                 <p className="tp-xs tp-faint" style={{ marginTop: 3 }}>{goalsDone} of {plan.goals.length} complete</p>
               </div>
-              <Link className="tp-btn tp-btn-ghost tp-btn-sm" href="/app/daily">Daily paper</Link>
+              <Link className="tp-btn tp-btn-ghost tp-btn-sm" href="/app/training">Daily paper</Link>
             </div>
             {plan.goals.length ? (
               plan.goals.map((goal) => (

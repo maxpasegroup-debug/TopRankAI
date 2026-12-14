@@ -168,7 +168,7 @@ export function AppShell({
             <Icon name="x" size={18} />
           </button>
           <Link
-            className="tp-brand"
+            draggable={false} className="tp-brand"
             href="/app"
             aria-label="TopRank AI workspace"
           >
@@ -334,7 +334,7 @@ export function AppShell({
         </div>
 
         <main className="tp-page" id="main">
-          <WorkspaceFlow>{trainingSetup && !["/app/intro", "/app/settings", "/app/subscriptions"].includes(pathname) ? trainingSetup : children}</WorkspaceFlow>
+          <WorkspaceFlow>{trainingSetup && !["/app/intro", "/app/settings", "/app/subscriptions", "/app/achievements"].includes(pathname) ? trainingSetup : children}</WorkspaceFlow>
         </main>
       </div>
     </div>

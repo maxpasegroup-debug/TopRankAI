@@ -1,3 +1,4 @@
+import { MAX_STORED_PAPERS } from "@/shared/daily-workload";
 import { z } from "zod";
 export const walletAgreementVersion = "2026-12-09.1";
 export const livePurchaseConsent = z.object({
@@ -20,7 +21,7 @@ export const walletPurchase = z.discriminatedUnion("kind", [
     schedule: z
       .object({
         targetId: z.string(),
-        count: z.number().int().min(1).max(8),
+        count: z.number().int().min(1).max(MAX_STORED_PAPERS),
         startMinutes: z.number().int().min(0).max(1439),
       })
       .optional(),

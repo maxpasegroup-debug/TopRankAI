@@ -44,7 +44,7 @@ export default async function NotificationsPage() {
       </div>
 
       <NotificationPreferences publicKey={pushKeys()?.publicKey ?? null} />
-      {exams.map((exam, index) => <NextPaperNotice key={exam.targetId} name={exam.shortName ?? exam.name} schedule={schedules[index]} startMinutes={exam.dailyStartMinutes} />)}
+      {exams.map((exam, index) => <NextPaperNotice key={exam.targetId} name={exam.shortName ?? exam.name} schedule={schedules[index]} papersPerDay={exam.papersPerDay} startMinutes={exam.dailyStartMinutes} />)}
       <div className="tp-card tp-card-pad">
         {items.length ? (
           items.map((item) => (
@@ -75,7 +75,7 @@ export default async function NotificationsPage() {
             <span className="tp-feature-icon" style={{ margin: 0 }}><Icon name="bell" /></span>
             <h3>Nothing yet</h3>
             <p>Notifications appear when a daily paper is prepared, a badge unlocks or a result is recorded.</p>
-            <Link className="tp-btn tp-btn-soft" href="/app/daily">Go to daily papers</Link>
+            <Link className="tp-btn tp-btn-soft" href="/app/training">Go to daily papers</Link>
           </div>
         )}
       </div>

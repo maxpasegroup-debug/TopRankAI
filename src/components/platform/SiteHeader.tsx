@@ -49,7 +49,7 @@ export function SiteHeader() {
   return (
     <header ref={header} className="tp-site-header" onKeyDown={event => { if (event.key === "Escape" && open) { setOpen(false); menuButton.current?.focus(); } }}>
       <div className="tp-header-inner">
-        <Link className="tp-brand" href="/" aria-label="TopRank AI home">
+        <Link draggable={false} className="tp-brand" href="/" aria-label="TopRank AI home">
           <Logo />
         </Link>
 

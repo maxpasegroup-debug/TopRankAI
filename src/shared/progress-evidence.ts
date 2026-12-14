@@ -37,11 +37,11 @@ export function summarizeEvidence(rows: EvidenceRows, timezone: string, now: Dat
     value.attempts++; value.correct += Number(r.correct); value.questions.add(r.questionId); subjectMap.set(s.id, value); }
   const subjects = [...subjectMap.values()].map(s => ({ id: s.id, name: s.name, attempts: s.attempts, uniqueQuestions: s.questions.size, accuracy: accuracy(s.correct, s.attempts) })).sort((a, b) => b.attempts - a.attempts || a.id.localeCompare(b.id));
   const events = [
-    ...missions.map(r => ({ id: `mission:${r.id}`, kind: "Mission completed", title: r.title, at: r.completedAt!.toISOString(), href: "/home" })),
+    ...missions.map(r => ({ id: `mission:${r.id}`, kind: "Mission completed", title: r.title, at: r.completedAt!.toISOString(), href: "/app" })),
     ...lessons.map(r => ({ id: `lesson:${r.lessonId}`, kind: "Lesson marked complete", title: r.lesson.title, at: r.completedAt!.toISOString(), href: "/app/notes" })),
-    ...sessions.map(r => ({ id: `session:${r.id}`, kind: "Study session recorded", title: r.topic, at: r.endedAt!.toISOString(), href: "/home" })),
-    ...practice.map(r => ({ id: `practice:${r.id}`, kind: "Practice submitted", title: r.question.subject.name, at: r.submittedAt.toISOString(), href: "/practice/review" })),
-    ...mocks.map(r => ({ id: `mock:${r.id}`, kind: r.status === "EXPIRED" ? "Mock expired" : "Mock submitted", title: r.title, at: r.finalizedAt, href: `/practice/mock-attempts?attemptId=${encodeURIComponent(r.id)}` })),
+    ...sessions.map(r => ({ id: `session:${r.id}`, kind: "Study session recorded", title: r.topic, at: r.endedAt!.toISOString(), href: "/app" })),
+    ...practice.map(r => ({ id: `practice:${r.id}`, kind: "Practice submitted", title: r.question.subject.name, at: r.submittedAt.toISOString(), href: "/app/training?view=history" })),
+    ...mocks.map(r => ({ id: `mock:${r.id}`, kind: r.status === "EXPIRED" ? "Mock expired" : "Mock submitted", title: r.title, at: r.finalizedAt, href: `/app/training/mocks/attempt?attemptId=${encodeURIComponent(r.id)}` })),
   ].sort((a, b) => b.at.localeCompare(a.at) || a.id.localeCompare(b.id));
   return { start, today, timezone, weeks, subjects, mocks: mocks.slice(0, 10), timeline: events.slice(0, 30), invalidMockResults: finalized.length - mocks.length,
     practice: { attempts: practice.length, uniqueQuestions: new Set(practice.map(r => r.questionId)).size, accuracy: accuracy(practice.filter(r => r.correct).length, practice.length) },

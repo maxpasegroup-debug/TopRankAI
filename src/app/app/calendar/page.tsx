@@ -29,7 +29,7 @@ export default async function CalendarPage() {
         <div className="tp-empty">
           <h3>No exam in your plan</h3>
           <p>The calendar shows events for the exams you are preparing for.</p>
-          <Link className="tp-btn" href="/app/exams">Choose exams</Link>
+          <Link className="tp-btn" href="/app/dream-book">Choose exams</Link>
         </div>
       </>
     );
@@ -56,7 +56,7 @@ export default async function CalendarPage() {
         <section className="tp-card tp-card-pad">
           <div className="tp-row-between" style={{ marginBottom: 12 }}>
             <h3 style={{ fontSize: 17 }}>Your target dates</h3>
-            <Link className="tp-btn tp-btn-ghost tp-btn-sm" href="/app/exams">Edit plan</Link>
+            <Link className="tp-btn tp-btn-ghost tp-btn-sm" href="/app/dream-book">Edit plan</Link>
           </div>
           <div className="tp-stack tp-gap-12">
             {data.exams.map((item) => (

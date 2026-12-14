@@ -1,15 +1,13 @@
 import { BadgeCollection } from "@/components/platform/app/BadgeCollection";
-import { lockedFeature } from "@/components/platform/app/SubscriptionPanel";
-import { requireStudyUser } from "@/server/platform/study-access";
+import { requireRole } from "@/server/auth/session";
+import { candidateRoles } from "@/server/auth/roles";
 import { getAchievementProgress, getMembershipBadges, getActivityBadges } from "@/server/platform/achievements";
 import "./badges.css";
 
 export const metadata = { title: "Achievements" };
 
 export default async function AchievementsPage() {
-  const locked = await lockedFeature("Achievements");
-  if (locked) return locked;
-  const user = await requireStudyUser();
+  const user = await requireRole(candidateRoles);
   const [training, membership, activities] = await Promise.all([
     getAchievementProgress(user.id), getMembershipBadges(user.id), getActivityBadges(user.id),
   ]);

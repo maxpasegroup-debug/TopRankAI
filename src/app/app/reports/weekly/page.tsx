@@ -32,7 +32,7 @@ export default async function WeeklyReportPage() {
         <div className="tp-empty">
           <h3>No exam in your plan</h3>
           <p>The weekly report card is calculated per exam from submitted papers.</p>
-          <Link className="tp-btn" href="/app/exams">Choose exams</Link>
+          <Link className="tp-btn" href="/app/dream-book">Choose exams</Link>
         </div>
       </>
     );
@@ -88,7 +88,7 @@ export default async function WeeklyReportPage() {
         </div>
         <div className="tp-row tp-gap-8 tp-wrap">
           <PrintButton />
-          <Link className="tp-btn tp-btn-ghost" href="/app/analytics">Full analytics</Link>
+          <Link className="tp-btn tp-btn-ghost" href="/app/evolution">Full analytics</Link>
         </div>
       </div>
 

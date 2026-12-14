@@ -15,13 +15,13 @@ import { isPaid, planForSubscription } from "@/shared/plans";
 import { selectedPapers } from "@/shared/paper-choices";
 import { levels, goalTitle } from "@/shared/studio-plan";
 import { startingPoints, intensities, type SetupAnswers } from "@/shared/training-setup";
-import { MAX_DAILY_PAPERS } from "@/shared/daily-workload";
+import { MAX_STORED_PAPERS } from "@/shared/daily-workload";
 
 const schema = z.object({
   startingPoint: z.enum(startingPoints), intensity: z.enum(intensities), firstExam: z.string().min(1),
   routines: z.array(z.object({
     code: z.string().min(1), level: z.enum(levels), minutes: z.number().int().min(15).max(1440),
-    papers: z.number().int().min(1).max(MAX_DAILY_PAPERS), start: z.number().int().min(0).max(1439), gap: z.number().int().min(5).max(1440).default(45),
+    papers: z.number().int().min(1).max(MAX_STORED_PAPERS), start: z.number().int().min(0).max(1439), gap: z.number().int().min(5).max(1440).default(45),
   })).min(1).max(250),
 });
 
@@ -47,8 +47,6 @@ export async function finishTrainingSetup(raw: SetupAnswers) {
     if (!isPaid(tier)) return "Your subscription is no longer active. Refresh to open your wallet.";
     const profile = await tx.studentProfile.findUnique({ where: { userId: user.id }, select: { trainingSetupCompletedAt: true, examGoalCodes: true } });
     if (profile?.trainingSetupCompletedAt) return null;
-    if (routines.some(r => r.papers > tier.limits.dailyPapers))
-      return "Reduce the daily paper count to fit your subscription.";
     for (const routine of routines) {
       const exam = options.get(routine.code)!;
       const dream = dreams.get(routine.code);

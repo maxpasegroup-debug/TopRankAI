@@ -10,25 +10,20 @@ export function examTime(minutes: number) {
 }
 
 export const DAILY_PAPERS = { BEGINNER: 1, INTERMEDIATE: 2, ADVANCED: 3, EXTREME: 4 } as const;
-// Extra papers above the level allowance need the mock Pro plan. This is a
-// product limit, not a physical "fits in 24 hours" calculation.
-export const MAX_DAILY_PAPERS = 8;
+// Storage bound for the PostgreSQL Int preference. Credits apply to each preparation.
+export const MAX_STORED_PAPERS = 2_147_483_647;
+export const validPaperCount = (count: number) => Number.isInteger(count) && count >= 1 && count <= MAX_STORED_PAPERS;
 
 export function includedPapers(level: DailyLevel) {
   return DAILY_PAPERS[level];
-}
-
-export function levelForPapers(count: number) {
-  return levels[Math.min(Math.max(count, 1), levels.length) - 1];
 }
 
 export function mockMonthlyActive(plan: { plan: string; status: string; endsAt: Date | null } | null, now = new Date()) {
   return isPaid(planForSubscription(plan, now));
 }
 
-export function paperCount(level: DailyLevel, requested: number | null, monthly: boolean) {
-  const included = includedPapers(level);
-  return monthly ? requested ?? included : Math.min(included, requested ?? included);
+export function paperCount(level: DailyLevel, requested: number | null) {
+  return requested ?? includedPapers(level);
 }
 
 export type ScheduledPaper = {

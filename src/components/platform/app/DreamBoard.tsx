@@ -40,6 +40,9 @@ export function DreamBoard({
               <span aria-hidden="true">•••</span>
             </button>
             <div>
+              {book.active?.code === d.code && (
+                <small className="dream-current"><Icon name="check" size={13} /> Current dream</small>
+              )}
               <p className="dream-category">{d.exam.categoryName}</p>
               <h2>{d.title}</h2>
               <p>{d.exam.shortName || d.exam.name}</p>
@@ -75,12 +78,6 @@ export function DreamBoard({
                 >
                   Create my Top Rank Plan
                 </button>
-              )}
-              {book.active?.code === d.code && (
-                <small className="dream-current">
-                  <Icon name="check" size={13} />
-                  Current dream
-                </small>
               )}
             </div>
           </article>

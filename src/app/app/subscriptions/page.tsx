@@ -1,4 +1,4 @@
-import { lockedFeature } from "@/components/platform/app/SubscriptionPanel";
+import { validPaperCount } from "@/shared/daily-workload";
 import { monthStart } from "@/server/platform/pro";
 import { WalletActivityDisclosure } from "@/components/platform/app/WalletActivityDisclosure";
 import { isTrainingPlan } from "@/shared/training-wallet";
@@ -31,10 +31,6 @@ export default async function WalletPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const [user, params] = await Promise.all([requireAuth(), searchParams]);
-  if (!params.plan && params.view !== "plans" && !params.checkout && !params.razorpay_payment_link_id && !params.target) {
-    const locked = await lockedFeature("AI Wallet");
-    if (locked) return locked;
-  }
   const [subscription, exams, mandates, rewards] = await Promise.all([
     getSubscription(user.id),
     typeof params.target === "string" ? getCandidateExams(user.id) : [],
@@ -94,9 +90,7 @@ export default async function WalletPage({
   const startMinutes = Number(params.start ?? target?.dailyStartMinutes ?? 480);
   const schedule =
     target &&
-    Number.isInteger(count) &&
-    count >= 1 &&
-    count <= 8 &&
+    validPaperCount(count) &&
     Number.isInteger(startMinutes) &&
     startMinutes >= 0 &&
     startMinutes < 1440
@@ -129,7 +123,7 @@ export default async function WalletPage({
           </small>
         </div>
       </header>
-      <nav className="wallet-actions" aria-label="Wallet actions">
+      {wallet.current && <nav className="wallet-actions" aria-label="Wallet actions">
         <a href="#manage-subscription">
           <Icon name="layers" />
           <span>{wallet.current ? "Membership details" : "View plans"}</span>
@@ -145,7 +139,7 @@ export default async function WalletPage({
           <span>Rewards wallet</span>
           <Icon name="chevron-right" size={16} />
         </Link>
-      </nav>
+      </nav>}
       <TrainingWallet
         expiry={wallet.current && subscription?.endsAt ? date(subscription.endsAt) : undefined}
         initialPlan={

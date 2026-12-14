@@ -4,7 +4,7 @@ export const trainingPlans = {
     credits: 100,
     rupees: 1649,
     points: [
-      "Up to 8 daily papers and 5 custom tests a day",
+      "Choose your daily paper count and take up to 5 custom tests a day",
       "Level-based practice and revision",
       "Topic notes and study plans",
       "Performance analytics",

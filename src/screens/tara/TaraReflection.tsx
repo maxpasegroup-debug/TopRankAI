@@ -11,7 +11,7 @@ export function TaraReflection() {
           eyebrow="Daily Reflection"
           title="End the day with clarity"
           subtitle="Nothing is saved in this prototype. This is a preview of Tara's reflection flow."
-          action={<Button href="/practice">Practice Tomorrow</Button>}
+          action={<Button href="/app/training">Practice Tomorrow</Button>}
         />
         <ReflectionCard />
       </div>

@@ -28,6 +28,7 @@ export default async function ExamDetailPage({ params }: { params: Promise<{ cod
     return <ExamOverview exam={entry} related={related}/>;
   }
   const { exam, subjects, topicCount } = data;
+  const verifiedParts = exam.parts.filter(part => part.verified);
   const entry = await getDirectoryExam(code);
   if (!entry) notFound();
 
@@ -38,25 +39,22 @@ export default async function ExamDetailPage({ params }: { params: Promise<{ cod
       <section id="practice-details" className="tp-exam-section tp-practice-detail">
         <div className="tp-shell">
           <span className="tp-section-label">AVAILABLE ON TOPRANK</span>
-          <div className="tp-guide-section-head"><div><h2>Put your preparation into practice.</h2><p className="tp-small tp-muted">{topicCount.toLocaleString("en-IN")} syllabus topics · {exam.questionCount} reviewed questions · {exam.parts.length || 1} paper variants</p></div>
+          <div className="tp-guide-section-head"><div><h2>Put your preparation into practice.</h2><p className="tp-small tp-muted">{topicCount.toLocaleString("en-IN")} syllabus topics · {exam.questionCount} reviewed questions{verifiedParts.length > 0 && ` · ${verifiedParts.length} paper ${verifiedParts.length === 1 ? "variant" : "variants"}`}</p></div>
           <Link className="tp-btn" href={"/register?exam="+encodeURIComponent(exam.code)}>Start preparing <Icon name="arrow-right" size={18}/></Link></div>
           <p className="tp-small tp-muted">Choose your level and schedule in Dream Book. Before you start a paper, check its length, time limit and marking rules.</p>
         </div>
       </section>
 
-      {exam.parts.length ? (
+      {verifiedParts.length ? (
         <section className="tp-exam-section">
           <div className="tp-shell">
             <span className="tp-eyebrow">Paper pattern</span>
             <h2 style={{ fontSize: 28, margin: "12px 0 18px", letterSpacing: "-0.03em" }}>Choose the paper that matches your goal</h2>
             <div className="tp-paper-variants tp-pattern-list">
-              {exam.parts.map((part) => (
+              {verifiedParts.map((part) => (
                 <article className="tp-pattern-row grid gap-6 py-7 md:grid-cols-2" key={part.code}>
                   <div className="tp-row-between tp-wrap tp-gap-8">
                     <h3 style={{ fontSize: 17 }}>{part.name}</h3>
-                    <span className={`tp-pill ${part.verified ? "tp-pill-ok" : "tp-pill-warn"}`}>
-                      {part.verified ? "Verified pattern" : "Needs verification"}
-                    </span>
                   </div>
                   <p className="tp-xs tp-faint" style={{ marginTop: 4 }}>
                     {part.totalQuestions} questions · {part.totalMarks} marks · {part.durationMinutes} minutes

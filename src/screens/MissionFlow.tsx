@@ -47,7 +47,7 @@ const steps = {
     eyebrow: "Question 1",
     title: "Which exam is your mission?",
     subtitle: "Pick one goal for now. You can change it later.",
-    previous: "/onboarding",
+    previous: "/app/dream-book",
     next: "/mission/year",
   },
   missionYear: {
@@ -243,7 +243,7 @@ export function MissionReady() {
           eyebrow="Mission Created"
           title="Your journey starts today."
           subtitle="Your preparation profile is saved. Mission Control will now use your real student data."
-          action={<Button href="/home">Enter Mission Control</Button>}
+          action={<Button href="/app">Enter Mission Control</Button>}
         />
       </div>
     </PageContainer>

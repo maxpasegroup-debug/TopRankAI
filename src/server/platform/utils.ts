@@ -6,10 +6,10 @@ export const LEVEL_LABELS: Record<string, string> = {
 };
 
 export const LEVEL_DESCRIPTIONS: Record<string, string> = {
-  BEGINNER: "One daily full mock when the reviewed bank covers your paper.",
-  INTERMEDIATE: "Two daily papers with a study break between sittings.",
-  ADVANCED: "Three daily papers with time to review between sittings.",
-  EXTREME: "Four daily papers with time to review between sittings.",
+  BEGINNER: "Build confidence with core concepts and direct questions.",
+  INTERMEDIATE: "Apply familiar concepts in a variety of exam questions.",
+  ADVANCED: "Practise multi-step questions that connect several concepts.",
+  EXTREME: "Work through the most demanding questions in your exam pattern.",
 };
 
 export const levelMinutes: Record<string, number> = {

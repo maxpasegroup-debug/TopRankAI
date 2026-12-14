@@ -65,9 +65,9 @@ it("rejects another user's or inactive exam before recording a payment", async (
   expect((await mockCheckout(input)).ok).toBe(false);
   expect(mocks.tx.mockPayment.create).not.toHaveBeenCalled();
 });
-it("rejects a schedule above the chosen tier's paper cap", async () => {
-  expect((await mockCheckout({ ...input, plan: "RISER_MONTHLY" })).ok).toBe(false);
-  expect(mocks.tx.mockPayment.create).not.toHaveBeenCalled();
+it("saves a paper preference above the old tier allowance", async () => {
+  expect((await mockCheckout({ ...input, plan: "RISER_MONTHLY", schedule: { ...input.schedule, count: 21 } })).ok).toBe(true);
+  expect(mocks.tx.candidateExamTarget.update).toHaveBeenCalledWith({where:{id:"target"},data:{dailyPaperCount:21,dailyStartMinutes:600}});
 });
 it("preserves unexpired time when renewing or switching tiers", async () => {
   mocks.tx.subscription.findUnique.mockResolvedValue({ plan: "RISER_MONTHLY", status: "ACTIVE", startsAt: new Date("2026-11-01"), endsAt: new Date("2026-12-01T09:00Z") });
@@ -75,7 +75,7 @@ it("preserves unexpired time when renewing or switching tiers", async () => {
   expect(mocks.tx.mockPayment.create).toHaveBeenCalledWith({ data: expect.objectContaining({ endsAt: new Date("2027-01-01T09:00Z") }) });
 });
 it("rejects forged plans, excess paper counts and invalid start times", async () => {
-  for (const invalid of [{ ...input, plan: "FREE" }, { ...input, schedule: { ...input.schedule, count: 9 } }, { ...input, schedule: { ...input.schedule, startMinutes: 1440 } }]) expect((await mockCheckout(invalid)).ok).toBe(false);
+  for (const invalid of [{ ...input, plan: "FREE" }, { ...input, schedule: { ...input.schedule, count: 2147483648 } }, { ...input, schedule: { ...input.schedule, startMinutes: 1440 } }]) expect((await mockCheckout(invalid)).ok).toBe(false);
   expect(mocks.transaction).not.toHaveBeenCalled();
 });
 it("does not replace unknown paid plans", async () => {
@@ -87,9 +87,9 @@ it("clamps calendar renewals at month end and leap years", () => {
   expect(renewalEnd(new Date("2027-01-31T12:00Z"), 1).toISOString()).toBe("2027-02-28T12:00:00.000Z");
   expect(renewalEnd(new Date("2028-02-29T12:00Z"), 12).toISOString()).toBe("2029-02-28T12:00:00.000Z");
 });
-it("restores the level allowance exactly when a paid plan expires", () => {
+it("preserves the preferred count when a paid plan expires", () => {
   const plan = { plan: "SCHOLAR_MONTHLY", status: "ACTIVE", endsAt: new Date("2026-11-18T12:00Z") };
-  expect(paperCount("BEGINNER", 8, mockMonthlyActive(plan))).toBe(1);
+  expect(paperCount("BEGINNER", 8)).toBe(8);
   expect(mockMonthlyActive(plan, new Date("2026-11-18T11:59Z"))).toBe(true);
   expect(mockMonthlyActive({ ...plan, status: "CANCELLED" })).toBe(false);
   expect(mockMonthlyActive({ plan: "MOCK_YEARLY", status: "ACTIVE", endsAt: new Date("2026-11-18T12:00Z") }, new Date("2026-11-18T11:59Z"))).toBe(true);

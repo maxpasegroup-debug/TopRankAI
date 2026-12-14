@@ -11,7 +11,7 @@ export type TaraChatKey = keyof typeof conversations;
 
 const nextActions: Record<TaraChatKey, { label: string; href: string }> = {
   study: { label: "Continue Physics", href: "/learn/physics" },
-  motivate: { label: "Start Today's Practice", href: "/practice" },
+  motivate: { label: "Start Today's Practice", href: "/app/training" },
   plan: { label: "Continue Physics", href: "/learn/physics" },
   revise: { label: "Revise Biology", href: "/learn/biology" },
   concept: { label: "Open Motion Lesson", href: "/learn/physics/motion" },

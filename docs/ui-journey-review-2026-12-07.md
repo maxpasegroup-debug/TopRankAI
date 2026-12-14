@@ -22,4 +22,4 @@ A preview-fixture Vitest configuration initially merged the base include list an
 
 ## References
 
-Carousel interaction choices were checked against the [W3C carousel tutorial](https://www.w3.org/WAI/tutorials/carousels/). Image prompts, filenames and provenance are recorded in [exam-journey-imagery.md](./exam-journey-imagery.md).
+Carousel interaction choices were checked against the [W3C carousel tutorial](https://www.w3.org/WAI/tutorials/carousels/).

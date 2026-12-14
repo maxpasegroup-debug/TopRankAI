@@ -1,9 +1,8 @@
 import { detectImageType, AVATAR_MAX_BYTES } from "@/server/storage/image";
 import { getCurrentUser } from "@/server/auth/session";
 import { requireAuthOrigin } from "@/server/auth/request-security";
-import { activeProvider } from "@/server/storage";
-import { uploadToR2 } from "@/server/storage/r2";
-import { uploadToCloudinary } from "@/server/storage/cloudinary";
+import { storageStatus } from "@/server/storage";
+import { removeMedia, uploadToR2 } from "@/server/storage/r2";
 import { prisma } from "@/server/db";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -72,8 +71,7 @@ export async function POST(req: Request) {
   const coverBytes = new Uint8Array(await cover.arrayBuffer());
   const type = detectImageType(coverBytes);
   if (!type) return Response.json({message:"Use a JPEG, PNG or WebP cover."},{status:400});
-  const provider = activeProvider();
-  if (!provider)
+  if (!storageStatus().configured)
     return Response.json(
       {
         message:
@@ -81,14 +79,14 @@ export async function POST(req: Request) {
       },
       { status: 503 },
     );
+  const uploaded: { key: string; url: string }[] = [];
   try {
     const object = { bytes, extension: media[0], contentType: media[1] };
-    const stored =
-      provider === "r2"
-        ? await uploadToR2({ ...object, folder: "brain-audio" })
-        : await uploadToCloudinary({ ...object, audio: true });
+    const stored = await uploadToR2({...object,folder:"brain-audio"});
+    uploaded.push(stored);
     const image = {bytes:coverBytes,extension:type.extension,contentType:type.mime};
-    const thumbnail = provider==="r2" ? await uploadToR2({...image,folder:"brain-covers"}) : await uploadToCloudinary({...image,cover:true});
+    const thumbnail = await uploadToR2({...image,folder:"brain-covers"});
+    uploaded.push(thumbnail);
     await prisma.studioRecording.create({
       data: {
         ...input.data,
@@ -97,10 +95,15 @@ export async function POST(req: Request) {
         published: data.get("published") === "on",
       },
     });
+    uploaded.length = 0;
     revalidatePath("/admin/brain");
     revalidatePath("/app/brain");
     return Response.json({ ok: true });
   } catch {
+    await Promise.allSettled(uploaded.map(async item => {
+      const row = await prisma.studioRecording.findFirst({ where: { OR: [{ url: item.url }, { thumbnailUrl: item.url }] }, select: { id: true } });
+      if (!row) await removeMedia(item.key);
+    }));
     return Response.json(
       {
         message:

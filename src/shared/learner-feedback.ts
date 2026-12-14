@@ -1,0 +1,9 @@
+export const feedbackCategories = ["FEEDBACK", "BUG_REPORT", "SUGGESTION"] as const;
+export type FeedbackCategory = typeof feedbackCategories[number];
+export const maxFeedbackImages = 3;
+export const maxFeedbackImageBytes = 5 * 1024 * 1024;
+export const feedbackCopy = {
+  FEEDBACK: { label: "Feedback", prompt: "What’s working well, or what could feel better?", thanks: "Thank you for your feedback! I’ve shared it with the TopRank team." },
+  BUG_REPORT: { label: "Bug report", prompt: "What happened and what did you expect?", thanks: "Thank you for reporting the bug. Our team will look into it." },
+  SUGGESTION: { label: "Suggestion", prompt: "What would you like to see on TopRank?", thanks: "Thank you for your suggestion! I’ve passed your idea on to the team." },
+} as const;

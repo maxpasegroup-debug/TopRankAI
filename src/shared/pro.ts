@@ -20,7 +20,7 @@ export const PRO_FEATURES: ProFeature[] = [
   {
     icon: "layers",
     title: "More papers every day",
-    body: "Standard and Pro support eight papers a day — every exam in your plan, same official pattern.",
+    body: "Choose how many papers to schedule for each exam. Credits apply when you prepare a paper.",
   },
   {
     icon: "target",
@@ -50,7 +50,7 @@ export const PRO_FEATURES: ProFeature[] = [
 ];
 
 export const PRO_CARD_POINTS = [
-  "Up to 8 papers a day for every exam",
+  "Choose your daily paper count for each exam",
   "Custom tests, report cards and revision sheets",
   "Advanced analytics and streak freezes",
   "Everything included with a free account",

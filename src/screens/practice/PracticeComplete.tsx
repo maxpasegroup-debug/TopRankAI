@@ -12,14 +12,14 @@ export function PracticeComplete() {
           eyebrow="Practice Finished"
           title="You finished today's practice."
           subtitle="These results are mock values for the prototype."
-          action={<Button href="/practice/review">Review Answers</Button>}
+          action={<Button href="/app/training?view=history">Review Answers</Button>}
         />
         <div className="grid grid-3">
           <ResultCard value="40" label="Questions attempted" />
           <ResultCard value="78%" label="Accuracy" />
           <ResultCard value="48m" label="Time" />
         </div>
-        <Button href="/practice" variant="secondary">
+        <Button href="/app/training" variant="secondary">
           Back to Practice
         </Button>
       </div>

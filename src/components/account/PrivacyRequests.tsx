@@ -1,5 +1,5 @@
 "use client";
-import {confirmAction} from "@/components/platform/AppToaster";
+import { confirmAction } from "@/components/platform/AppToaster";
 import { useEffect, useState } from "react";
 import { StudentRequestError, studentRequest } from "@/components/journey/client";
 
@@ -47,7 +47,7 @@ export function PrivacyRequests({ operator = false, guardian = false, workspace 
       setError(e instanceof Error ? e.message : "Response unavailable");
     } finally { setBusy(false); }
   }
-  return <main className={workspace ? "studio-panel studio-stack" : "journey-shell"}><h1>{operator ? "Account privacy queue" : workspace ? "Manage my data" : "Account support & privacy"}</h1>
+  return <section className={workspace ? "studio-panel studio-stack" : "journey-shell"}><h1>{operator ? "Account privacy queue" : workspace ? "Manage my data" : "Account support & privacy"}</h1>
     {workspace ? <nav className="studio-tabs"><a href="/app/settings">Settings &amp; Help</a><a href="/app/settings/privacy">Privacy notice</a></nav> : <nav className="mock-links"><a href={operator ? "/admin/accounts" : "/account/consent"}>{operator ? "Account operations" : "Account consent"}</a><a href="/account/privacy">Privacy Notice</a><a href="/workspace">Workspace</a></nav>}
     <p>Deletion, access and correction requests are reviewed by an authorized operator. Submitting a request does not immediately erase or export account records.</p>
     {error && <p role="alert">{error}</p>}{busy && <p role="status">Please wait...</p>}
@@ -57,7 +57,7 @@ export function PrivacyRequests({ operator = false, guardian = false, workspace 
       <label>Request details<textarea name="message" rows={4} minLength={10} maxLength={1000} required disabled={busy || !!pending} /></label>
       <p>Do not include passwords, authorization codes, payment details or identity documents.</p>
       <button className="button button-primary" disabled={busy}>{pending ? "Retry request" : "Submit request"}</button>
-      {pending && <button className="button button-secondary" type="button" disabled={busy} onClick={event => { if (window.confirm("Discard this local draft? Any request already received by the server remains recorded.")) { setPending(null); event.currentTarget.form?.reset(); } }}>Discard local draft</button>}
+      {pending && <button className="button button-secondary" type="button" disabled={busy} onClick={async event => { const form = event.currentTarget.form; if ((await confirmAction({ title: "Discard this local draft? Any request already received by the server remains recorded.", confirmLabel: "Discard draft", tone: "danger" }))) { setPending(null); form?.reset(); } }}>Discard local draft</button>}
     </form></section>}
     <section><h2>{operator ? "Requests" : "Your requests"}</h2>{operator && data && !data.processingEnabled && <p role="status">Privacy closure is disabled pending policy and processing approval. Account-support responses and review remain available.</p>}<button className="button button-secondary" disabled={busy} onClick={() => { setBusy(true); void reload().catch((e: Error) => setError(e.message)).finally(() => setBusy(false)); }}>Refresh</button>
       {!busy && data && !data.records.length && <p>No requests recorded.</p>}
@@ -72,9 +72,9 @@ export function PrivacyRequests({ operator = false, guardian = false, workspace 
             <label><input name="verified" type="checkbox" disabled={busy} /> Required identity/authority checks and manual processing outcome verified.</label>
           </> : <label>Follow-up<textarea name="message" minLength={10} maxLength={1000} rows={3} required disabled={busy || !!pendingReplies[row.id]} /></label>}
           <button className="button button-secondary" disabled={busy}>{operator ? "Record decision" : pendingReplies[row.id] ? "Retry follow-up" : "Send follow-up"}</button>
-          {!operator && pendingReplies[row.id] && <button className="button button-secondary" type="button" disabled={busy} onClick={() => { if (window.confirm("Discard this local follow-up? Server records are unchanged.")) setPendingReplies(current => { const next = { ...current }; delete next[row.id]; return next; }); }}>Discard local follow-up</button>}
+          {!operator && pendingReplies[row.id] && <button className="button button-secondary" type="button" disabled={busy} onClick={async () => { if ((await confirmAction({ title: "Discard this local follow-up? Server records are unchanged.", confirmLabel: "Discard draft", tone: "danger" }))) setPendingReplies(current => { const next = { ...current }; delete next[row.id]; return next; }); }}>Discard local follow-up</button>}
         </form>}
       </li>)}</ul>
       <div className="journey-actions"><button disabled={busy || page <= 1} onClick={() => setPage(value => value - 1)}>Previous</button><span>Page {page}</span><button disabled={busy || !data?.hasNext} onClick={() => setPage(value => value + 1)}>Next</button></div>
-    </section></main>;
+    </section></section>;
 }

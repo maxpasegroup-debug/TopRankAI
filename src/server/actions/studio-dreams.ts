@@ -14,8 +14,7 @@ import { todayDate } from "@/server/platform/utils";
 import { lockAccount } from "@/server/platform/training-wallet";
 import { ACTIVE_EXAM_COOKIE } from "@/server/platform/cookies";
 import { canonicalExamCode } from "@/shared/exam-directory";
-import { isPaid, planForSubscription } from "@/shared/plans";
-import { includedPapers, MAX_DAILY_PAPERS, validPaperGap } from "@/shared/daily-workload";
+import { validPaperCount, validPaperGap } from "@/shared/daily-workload";
 import { defaultPlan, levels, sessionMinutes } from "@/shared/studio-plan";
 import { selectedPapers, validPaperCodes } from "@/shared/paper-choices";
 
@@ -117,9 +116,7 @@ export async function saveDream(_: string, form: FormData) {
   const gap = Number(form.get("gap") ?? dream?.target?.paperGapMinutes ?? dream?.plan?.paperGapMinutes ?? 45);
   if (!validPaperGap(gap)) return "Choose a gap between 5 and 1440 minutes.";
   if (
-    (!Number.isInteger(count) ||
-      count < 1 ||
-      count > MAX_DAILY_PAPERS ||
+    (!validPaperCount(count) ||
       !Number.isInteger(start) ||
       start < 0 ||
       start > 1439)
@@ -127,21 +124,6 @@ export async function saveDream(_: string, form: FormData) {
     return "Choose a valid daily paper count and start time.";
   const problem = await prisma.$transaction(async (tx) => {
     await lockAccount(tx, user.id);
-    {
-      const subscription = await tx.subscription.findUnique({
-        where: { userId: user.id },
-      });
-      const tier = planForSubscription(subscription);
-      const limit = isPaid(tier)
-        ? tier.limits.dailyPapers
-        : Math.min(tier.limits.dailyPapers, includedPapers(level.data));
-      if (count > limit)
-        return (
-          "Your current plan and level allow up to " +
-          limit +
-          " papers per day."
-        );
-    }
     const fields = {
       aspiration: title,
       level: level.data,
@@ -262,36 +244,7 @@ export async function removeDream(code: string) {
   return { ok: true, message: "Dream removed." };
 }
 
-export async function enterRankChallenge(form: FormData) {
-  const user = await learner();
-  const { requireStudyAccess } = await import("@/server/platform/study-access");
-  await requireStudyAccess(user.id);
-  const book = await getDreamBook(user.id),
-    exam = book.active?.target;
-  if (!exam) redirect("/app/dream-book");
-  const mock = await prisma.mockExam.findFirst({
-    where: {
-      id: String(form.get("mock")),
-      examId: exam.examId,
-      status: "PUBLISHED",
-      revealPolicy: "AFTER_SUBMISSION",
-    },
-    select: { id: true },
-  });
-  if (!mock) redirect("/app/rank");
-  await prisma.studentProfile.update({
-    where: { userId: user.id },
-    data: { targetExamId: exam.examId },
-  });
-  redirect("/practice/mock-tests?mockId=" + encodeURIComponent(mock.id));
-}
-
 export async function dreamEditorData() {
   const user = await learner();
-  const [book, subscription] = await Promise.all([
-    getDreamBook(user.id),
-    prisma.subscription.findUnique({ where: { userId: user.id } }),
-  ]);
-  const tier = planForSubscription(subscription);
-  return { book, cap: tier.limits.dailyPapers, paid: isPaid(tier) };
+  return { book: await getDreamBook(user.id) };
 }

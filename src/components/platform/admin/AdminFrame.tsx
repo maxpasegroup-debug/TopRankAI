@@ -13,6 +13,7 @@ import { logoutUser } from "@/server/actions/auth";
 const pages: { href: string; label: string; icon: IconName }[] = [
   { href: "/admin", label: "Overview", icon: "chart" },
   { href: "/admin/users", label: "Users", icon: "user" },
+  { href: "/admin/feedback", label: "Feedback", icon: "mail" },
   { href: "/admin/subscriptions", label: "Subscriptions", icon: "layers" },
   { href: "/admin/finance", label: "Finance", icon: "wallet" },
   { href: "/admin/ai", label: "AI usage", icon: "cpu" },
@@ -68,7 +69,7 @@ export function AdminFrame({ user, children }: AdminFrameProps) {
       ) : null}
       <aside id="admin-navigation" className="tp-sidebar" data-open={open}>
         <Link
-          className="tp-brand"
+          draggable={false} className="tp-brand"
           href="/admin"
           aria-label="TopRank AI administration"
         >
@@ -172,9 +173,9 @@ export function AdminFrame({ user, children }: AdminFrameProps) {
             <ThemeCycle className="tp-theme" />
           </div>
         </div>
-        <div className="tp-page" id="main">
+        <main className="tp-page" id="main">
           {children}
-        </div>
+        </main>
       </div>
     </div>
   );

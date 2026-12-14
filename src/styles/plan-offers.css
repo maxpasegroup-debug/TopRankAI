@@ -40,6 +40,30 @@
   .subscription-panel .subscription-tiers { min-height: 1.75rem; padding-inline-end: 3.75rem; }
 }
 
+.subscription-gate-stage {
+  display: grid;
+  place-items: center;
+  min-block-size: calc(100svh - 9rem);
+}
+.subscription-panel.subscription-gate {
+  width: min(100%, 68rem);
+  min-block-size: clamp(24rem, 68svh, 46rem);
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  align-content: center;
+  gap: clamp(1rem, 3vh, 2rem);
+  padding: clamp(1.25rem, 4vw, 3.5rem);
+  text-align: center;
+}
+.subscription-gate-art {
+  width: min(100%, 15rem);
+  height: clamp(5rem, 19svh, 11rem);
+  object-fit: contain;
+}
+.subscription-gate .subscription-tiers { min-height: 0; padding: 0; }
+.subscription-gate .subscription-benefit { margin: 1rem auto .5rem; }
+.subscription-gate .subscription-access { margin: 0 auto 1.5rem; color: #ffdf9b; }
+.subscription-gate .subscription-actions { justify-content: center; }
 .tp-student-workspace {
   --wallet-rose: linear-gradient(135deg, color-mix(in srgb, var(--tp-brand) 20%, var(--tp-surface)), var(--tp-brand-soft) 75%);
   --wallet-burgundy: linear-gradient(145deg, #7a123e, #360d27);

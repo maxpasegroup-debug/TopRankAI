@@ -270,7 +270,7 @@ export async function mutateMockRevision(user: AuthUser, raw: z.infer<typeof rev
      if (answer.revisionTaskId) return { taskId: answer.revisionTaskId };
      const plan = await tx.studyPlan.findFirst({ where: { userId: user.id, active: true }, select: { id: true, dailyMinutes: true } });
      if (!plan) throw new ValidationApiError("Save a mission plan first");
-     let href = "/practice/revision";
+     let href = "/app/training/mocks/revision";
      if (question.lessonId) { const lesson = await tx.lesson.findFirst({ where: { id: question.lessonId, ...published, chapter: { ...published, subject: published } },
        select: { slug: true, chapter: { select: { slug: true, subject: { select: { slug: true } } } } } });
        if (lesson) href = `/learn/${lesson.chapter.subject.slug}/${lesson.chapter.slug}/${lesson.slug}`; }

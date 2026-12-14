@@ -6,13 +6,13 @@ import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { requireAuth } from "@/server/auth/session";
 import { prisma } from "@/server/db";
-import { MAX_DAILY_PAPERS, mockMonthlyActive } from "@/shared/daily-workload";
+import { MAX_STORED_PAPERS, mockMonthlyActive } from "@/shared/daily-workload";
 import { MOCK_PLANS, renewalEnd } from "@/shared/subscriptions";
 import { planForCode } from "@/shared/plans";
 
 const scheduleSchema = z.object({
   targetId: z.string().min(1),
-  count: z.number().int().min(1).max(MAX_DAILY_PAPERS),
+  count: z.number().int().min(1).max(MAX_STORED_PAPERS),
   startMinutes: z.number().int().min(0).max(1439),
 });
 
@@ -66,10 +66,6 @@ export async function mockCheckout(raw: unknown) {
         throw new Error("Your existing plan cannot be replaced here.");
       }
       const plan = planForCode(input.plan);
-      const cap = plan.limits.dailyPapers;
-      if (input.schedule && input.schedule.count > cap) {
-        throw new Error(`${plan.name} includes up to ${cap} papers a day. Lower the schedule or choose a higher plan.`);
-      }
       if (input.schedule && !await tx.candidateExamTarget.findFirst({ where: { id: input.schedule.targetId, userId: user.id, active: true, exam: { active: true } } })) {
         throw new Error("That exam is no longer active. Reopen Subscriptions from Daily exams.");
       }
@@ -98,7 +94,7 @@ export async function mockCheckout(raw: unknown) {
         },
       });
       if (endsAt) {
-        const data = { plan: input.plan, status: "ACTIVE" as const, startsAt: mockMonthlyActive(subscription, now) ? subscription!.startsAt : now, endsAt, features: { ...featureObject(subscription?.features), mockPayment: true, planId: plan.id, maxDailyPapers: cap } };
+        const data = { plan: input.plan, status: "ACTIVE" as const, startsAt: mockMonthlyActive(subscription, now) ? subscription!.startsAt : now, endsAt, features: { ...featureObject(subscription?.features), mockPayment: true, planId: plan.id } };
         await tx.subscription.upsert({ where: { userId: user.id }, create: { userId: user.id, ...data }, update: data });
         if (input.schedule) await tx.candidateExamTarget.update({ where: { id: input.schedule.targetId }, data: { dailyPaperCount: input.schedule.count, dailyStartMinutes: input.schedule.startMinutes } });
       }
@@ -109,7 +105,7 @@ export async function mockCheckout(raw: unknown) {
           href: "/app/subscriptions",
           title: endsAt ? `${plan.name} is now active` : "Payment declined",
           body: endsAt
-            ? `Your plan runs until ${endsAt.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}. You can now schedule up to ${cap} papers a day and use every ${plan.name} tool.`
+            ? `Your plan runs until ${endsAt.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}. You can now choose your daily paper count and use every ${plan.name} tool.`
             : "Your plan was not changed and nothing was charged. Retry the payment from Subscriptions with another card or UPI ID.",
         },
       });

@@ -29,7 +29,7 @@ export default async function ProfilePage() {
           <h1>Your profile</h1>
           <p>Signed in as {profile.email}. Member since {formatDate(profile.createdAt, { month: "long", year: "numeric" })}.</p>
         </div>
-        <Link className="tp-btn tp-btn-ghost" href="/app/exams">Manage exams</Link>
+        <Link className="tp-btn tp-btn-ghost" href="/app/dream-book">Manage exams</Link>
       </div>
 
       <div className="profile-layout">
@@ -65,7 +65,7 @@ export default async function ProfilePage() {
                 </div>
               )) : <p className="tp-small tp-muted">No exam added yet.</p>}
             </div>
-            <Link className="tp-btn tp-btn-soft tp-btn-sm tp-btn-block tp-mt-16" href="/app/exams">Change exams and levels</Link>
+            <Link className="tp-btn tp-btn-soft tp-btn-sm tp-btn-block tp-mt-16" href="/app/dream-book">Change exams and levels</Link>
           </section>
 
           <section className="tp-card tp-card-pad">

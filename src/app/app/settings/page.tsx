@@ -1,4 +1,5 @@
 import { InstallButton } from "@/components/platform/AppInstall";
+import { LearnerFeedback } from "@/components/platform/app/LearnerFeedback";
 import Link from "next/link";
 import { Icon, type IconName } from "@/components/platform/Icon";
 
@@ -73,6 +74,7 @@ export default function Settings() {
           </div>
         </section>
       ))}
+      <LearnerFeedback />
     </div>
   );
 }

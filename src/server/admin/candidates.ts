@@ -1,4 +1,3 @@
-import { levelForPapers, mockMonthlyActive, paperCount } from "@/shared/daily-workload";
 import { Prisma } from "@/generated/prisma/client";
 import type { AuthUser } from "@/server/auth/session";
 import { prisma } from "@/server/db";
@@ -28,6 +27,6 @@ export async function candidateMonitor(_admin: AuthUser, options: { page: number
     joinedAt: candidate.createdAt, ageBand: candidate.accountConsent?.ageBand ?? "NOT RECORDED", country: candidate.accountConsent?.country ?? "—",
     consentCurrent: Boolean(candidate.accountConsent && !candidate.accountConsent.revokedAt), onboarded: Boolean(candidate.studentProfile?.onboardingCompletedAt),
     attempts: candidate._count.practiceAttempts, targets: candidate.candidateExamTargets.map((target) => ({ code: target.exam.code, name: target.exam.name,
-      category: target.exam.category, status: target.exam.status, targetYear: target.targetYear, preparationLevel: levelForPapers(paperCount(target.preparationLevel, target.dailyPaperCount, mockMonthlyActive(candidate.subscription))), dailyMinutes: target.dailyMinutes })),
+      category: target.exam.category, status: target.exam.status, targetYear: target.targetYear, preparationLevel: target.preparationLevel, dailyMinutes: target.dailyMinutes })),
   })) };
 }

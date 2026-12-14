@@ -36,7 +36,7 @@ export default async function PracticePage() {
         <div className="tp-empty">
           <h3>No exam in your plan</h3>
           <p>Choose an exam from Dream Book to build a custom test.</p>
-          <Link className="tp-btn" href="/app/exams">Choose exams</Link>
+          <Link className="tp-btn" href="/app/dream-book">Choose exams</Link>
         </div>
       </>
     );
@@ -92,7 +92,7 @@ export default async function PracticePage() {
         </div>
         <div className="tp-row tp-gap-8 tp-wrap">
           <span className="tp-pro-badge"><Icon name="crown" size={13} /> {plan.name}</span>
-          <Link className="tp-btn tp-btn-ghost tp-btn-sm" href="/app/daily">Daily exams</Link>
+          <Link className="tp-btn tp-btn-ghost tp-btn-sm" href="/app/training">Daily exams</Link>
         </div>
       </div>
 

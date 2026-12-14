@@ -1,0 +1,83 @@
+import { z } from "zod";
+import { getCurrentUser } from "@/server/auth/session";
+import { candidateRoles, canAccessRole } from "@/server/auth/roles";
+import { requireAuthOrigin } from "@/server/auth/request-security";
+import { prisma } from "@/server/db";
+import { logger } from "@/server/logger";
+import { feedbackCategories, feedbackCopy, maxFeedbackImages, maxFeedbackImageBytes } from "@/shared/learner-feedback";
+import { normaliseFeedbackImage } from "@/server/storage/feedback-images";
+
+import { randomUUID } from "node:crypto";
+import { removeMedia, writeMedia } from "@/server/storage/r2";
+
+const fields = z.object({ category: z.enum(feedbackCategories), requestKey: z.uuid(), message: z.string().trim().max(2000) });
+const bodyLimit = maxFeedbackImages * maxFeedbackImageBytes + 32_768;
+const fail = (message: string, status: number) => Response.json({ message }, { status });
+
+async function readForm(request: Request) {
+  const reader = request.body?.getReader();
+  if (!reader || Number(request.headers.get("content-length")) > bodyLimit) return null;
+  const chunks: Uint8Array[] = [];
+  let length = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    length += value.length;
+    if (length > bodyLimit) { await reader.cancel(); return null; }
+    chunks.push(value);
+  }
+  return new Response(Buffer.concat(chunks), { headers: { "Content-Type": request.headers.get("content-type") || "" } }).formData();
+}
+
+export async function POST(request: Request) {
+  const user = await getCurrentUser();
+  if (!user || !canAccessRole(user.role, candidateRoles)) return fail("Sign in with a student account.", user ? 403 : 401);
+  try { requireAuthOrigin(request); } catch { return fail("Reopen Settings and try again.", 403); }
+  if (!request.headers.get("content-type")?.startsWith("multipart/form-data")) return fail("Use the feedback form to send a message.", 415);
+  const form = await readForm(request).catch(() => null);
+  if (!form) return fail("The upload could not be read. Choose up to three images of 5 MB each.", 413);
+  const input = fields.safeParse(Object.fromEntries(["category", "requestKey", "message"].map(key => [key, form.get(key)])));
+  const files = form.getAll("images");
+  if (!input.success || files.length > maxFeedbackImages || files.some(file => !(file instanceof File)) ||
+      (!input.data.message && !files.length)) return fail("Choose a category and add a message or up to three images.", 400);
+  const images: Awaited<ReturnType<typeof normaliseFeedbackImage>>[] = [];
+  try {
+    for (const file of files) images.push(await normaliseFeedbackImage(file as File));
+  } catch { return fail("Choose a readable JPG, PNG or WebP image up to 5 MB.", 400); }
+  const { category, message, requestKey } = input.data;
+  const uploadedKeys: string[] = [];
+  try {
+    const outcome = await prisma.$transaction(async tx => {
+      await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${user.id} FOR UPDATE`;
+      const previous = await tx.helpRequest.findUnique({ where: { userId_requestKey: { userId: user.id, requestKey } },
+        select: { category: true, message: true, images: { orderBy: { position: "asc" }, select: { digest: true } } } });
+      if (previous) {
+        if (previous.category !== category || previous.message !== message || previous.images.length !== images.length ||
+            previous.images.some((image, i) => image.digest !== images[i].digest)) return { status: 409 as const };
+        return { status: 200 as const };
+      }
+      const recent = await tx.helpRequest.count({ where: { userId: user.id, category: { not: null }, createdAt: { gt: new Date(Date.now() - 3_600_000) } } });
+      if (recent >= 20) return { status: 429 as const };
+      const attachments = [];
+      for (const [position, image] of images.entries()) {
+        const objectKey = "feedback/" + randomUUID().replace(/-/g, "") + ".webp";
+        uploadedKeys.push(objectKey);
+        await writeMedia(objectKey, image.bytes, "image/webp");
+        attachments.push({ objectKey, digest: image.digest, position });
+      }
+      await tx.helpRequest.create({ data: { userId: user.id, requestKey, category, subject: feedbackCopy[category].label,
+        message, images: { create: attachments } } });
+      return { status: 201 as const };
+    }, { timeout: 70_000 });
+    if (outcome.status === 409) return fail("This submission has already been used for another message.", 409);
+    if (outcome.status === 429) return fail("You’ve sent several messages recently. Please try again in an hour.", 429);
+    return Response.json({ received: true }, { status: outcome.status });
+  } catch {
+    // A connection can drop after commit. Only clean up objects confirmed to have no database reference.
+    await Promise.allSettled(uploadedKeys.map(async key => {
+      if (!await prisma.feedbackImage.findFirst({where: {objectKey:key}, select:{id:true}})) await removeMedia(key);
+    }));
+    logger.warn("Learner feedback could not be confirmed");
+    return fail("Your submission couldn’t be confirmed. Please try again.", 503);
+  }
+}

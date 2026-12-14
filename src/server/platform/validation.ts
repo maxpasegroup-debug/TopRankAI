@@ -33,7 +33,14 @@ const baseProfile = {
   education: z.enum(educationStages),
   preferredLanguage: z.enum(languages),
   phone: z.string().trim().regex(/^[+]?[0-9 -]{7,16}$/).optional().or(z.literal("")),
-  avatarUrl: z.string().url().max(500).optional().or(z.literal("")),
+  avatarUrl: z.url().max(500).refine(value => {
+    try {
+      const url = new URL(value);
+      const origin = typeof window === "undefined" ? process.env.APP_URL : window.location.origin;
+      return !!origin && url.origin === new URL(origin).origin && !url.search && !url.hash &&
+        /^\/api\/media\/avatars\/(?:import\/)?[a-f0-9]{32,64}\.(?:png|webp|jpe?g)$/i.test(url.pathname);
+    } catch { return false; }
+  }, "Upload your profile picture again to save it.").optional().or(z.literal("")),
 };
 
 /** Rejects a district that does not belong to the selected state. */

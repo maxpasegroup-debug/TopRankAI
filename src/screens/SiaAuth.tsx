@@ -1,4 +1,5 @@
 "use client";
+import { confirmAction } from "@/components/platform/AppToaster";
 import { EvaCompanion } from "@/components/eva/eva-companion";
 import { useEffect, useRef, useState } from "react";
 import { Brand } from "@/components/layout/Brand";
@@ -85,9 +86,9 @@ export function SiaAuth({ mode }: { mode: "signup" | "login" }) {
   const pinField = (confirm = false) => <label>{confirm ? "Confirm six-digit PIN" : "Six-digit PIN"}<input className={styles.digits} name={confirm ? "confirmPin" : "pin"} type={visiblePin ? "text" : "password"} inputMode="numeric" autoComplete={step === "login" ? "current-password" : "new-password"} value={confirm ? confirmation : pin} onChange={e => (confirm ? setConfirmation : setPin)(e.target.value.replace(/\D/g, "").slice(0, 6))} minLength={6} maxLength={6} pattern="[0-9]{6}" required /><span className={styles.check}><input type="checkbox" checked={visiblePin} onChange={e => setVisiblePin(e.target.checked)} /> Show PIN</span></label>;
   return <main className={styles.stage}>
     <header className={styles.brand}><Brand /><a href="/">Back to TopRank</a></header>
-    <dialog ref={dialog} className={styles.dialog} aria-labelledby="eva-auth-title" aria-describedby="eva-auth-description" onCancel={event => { event.preventDefault(); if (!busy && window.confirm("Leave signup or login? Your unsaved details will be cleared.")) window.location.assign("/"); }}>
+    <dialog ref={dialog} className={styles.dialog} aria-labelledby="eva-auth-title" aria-describedby="eva-auth-description" onCancel={async event => { event.preventDefault(); if (!busy && (await confirmAction({ title: "Leave signup or login? Your unsaved details will be cleared.", confirmLabel: "Leave setup", tone: "danger" }))) window.location.assign("/"); }}>
       <div className={styles.toolbar}><span className={styles.companion}><EvaCompanion compact context={{ phase: busy ? "saving" : "question", selectionKey: step }} /><span><strong>EVA</strong><small>Your study companion</small></span></span>
-        <button type="button" className={styles.iconButton} aria-label="Close" title="Close" disabled={busy} onClick={() => { if (window.confirm("Leave this account setup?")) window.location.assign("/"); }}>&times;</button></div>
+        <button type="button" className={styles.iconButton} aria-label="Close" title="Close" disabled={busy} onClick={async () => { if ((await confirmAction({ title: "Leave this account setup?", confirmLabel: "Leave setup", tone: "danger" }))) window.location.assign("/"); }}>&times;</button></div>
       <div className={styles.content}><div className={styles.step}><span>{flow === "signup" ? "YOUR TOPRANK JOURNEY" : flow === "reset" ? "RECOVER YOUR PIN" : "YOUR NEXT STUDY DAY"}</span><span>{Math.max(1, number)} / {total}</span></div>
         <progress value={Math.max(1, number)} max={total} aria-label="Account setup progress" />
         <div key={step} className={styles.introduction}><h1 id="eva-auth-title">{prompts[step][0]}</h1><p id="eva-auth-description">{prompts[step][1]}</p></div>

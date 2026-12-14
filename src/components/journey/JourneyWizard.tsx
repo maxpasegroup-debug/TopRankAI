@@ -106,7 +106,7 @@ export function JourneyWizard() {
         await studentRequest("/api/student/missions", "POST", { requestKey, title: "My daily exam preparation", previewToken: draft.previewToken });
         setStep(4); return;
       }
-      router.push("/home"); router.refresh();
+      router.push("/app"); router.refresh();
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to save your plan"); }
     finally { setBusy(false); }
   }

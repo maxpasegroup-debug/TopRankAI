@@ -39,8 +39,6 @@ export type AiAllowance = {
 };
 
 export type PlanLimits = {
-  /** Hard cap on daily papers per exam. */
-  dailyPapers: number;
   customTestsPerDay: number;
   freezesPerMonth: number;
   ai: AiAllowance;
@@ -66,7 +64,6 @@ const free: Plan = {
   pricePaise: 0,
   icon: "book",
   limits: {
-    dailyPapers: 4,
     customTestsPerDay: 0,
     freezesPerMonth: 0,
     ai: {
@@ -93,7 +90,6 @@ const riser: Plan = {
   pricePaise: 9900,
   icon: "pulse",
   limits: {
-    dailyPapers: 6,
     customTestsPerDay: 2,
     freezesPerMonth: 1,
     ai: {
@@ -110,7 +106,7 @@ const riser: Plan = {
     },
   },
   points: [
-    "Up to 6 papers a day for every exam",
+    "Choose your daily paper count",
     "2 custom tests a day",
     "Advanced analytics and printable report card",
     "Revision sheet and 1 streak freeze a month",
@@ -127,7 +123,6 @@ const scholar: Plan = {
   icon: "cap",
   highlight: true,
   limits: {
-    dailyPapers: 8,
     customTestsPerDay: 5,
     freezesPerMonth: 2,
     ai: {
@@ -144,7 +139,7 @@ const scholar: Plan = {
     },
   },
   points: [
-    "Up to 8 papers a day for every exam",
+    "Choose your daily paper count",
     "5 custom tests a day",
     "Weekly report card with last week beside it",
     "2 streak freezes a month",
@@ -160,7 +155,6 @@ const topper: Plan = {
   pricePaise: 59900,
   icon: "crown",
   limits: {
-    dailyPapers: 8,
     customTestsPerDay: 10,
     freezesPerMonth: 4,
     ai: {
@@ -177,7 +171,7 @@ const topper: Plan = {
     },
   },
   points: [
-    "8 papers a day with priority paper preparation",
+    "Choose your daily paper count",
     "10 custom tests a day",
     "4 streak freezes a month",
     "Weekly report card with a 4-week trend",
@@ -223,9 +217,6 @@ export function isPaid(plan: Plan | PlanId) {
   return (typeof plan === "string" ? plan : plan.id) !== "FREE";
 }
 
-export function planDailyPaperCap(plan: Plan | PlanId) {
-  return (typeof plan === "string" ? PLANS[plan] : plan).limits.dailyPapers;
-}
 
 /** Rows rendered in the AI allowance table on the pricing page. */
 export const AI_ALLOWANCE_ROWS: { key: keyof AiAllowance; label: string; unit: string }[] = [

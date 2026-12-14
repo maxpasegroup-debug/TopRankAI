@@ -6,19 +6,19 @@ const successCopy = {
     title: "Lesson Completed",
     text: "Nice work. You showed up and finished one more concept.",
     actionLabel: "Start Practice",
-    actionHref: "/practice",
+    actionHref: "/app/training",
   },
   practice: {
     title: "Practice Finished",
     text: "Your effort is recorded in this prototype moment.",
     actionLabel: "Review Answers",
-    actionHref: "/practice/review",
+    actionHref: "/app/training?view=history",
   },
   week: {
     title: "Weekly Goal Complete",
     text: "Consistency is the real win this week.",
     actionLabel: "View Progress",
-    actionHref: "/progress",
+    actionHref: "/app/evolution",
   },
   streak: {
     title: "7-Day Streak",
@@ -30,13 +30,13 @@ const successCopy = {
     title: "First Mock Test",
     text: "A big step toward exam readiness.",
     actionLabel: "Review Answers",
-    actionHref: "/practice/review",
+    actionHref: "/app/training?view=history",
   },
   milestone: {
     title: "Mission Milestone",
     text: "Your daily actions are turning into visible progress.",
     actionLabel: "Enter Mission Control",
-    actionHref: "/home",
+    actionHref: "/app",
   },
 };
 

@@ -8,7 +8,6 @@ import { requiredPapers, selectedPapers, type StudyExam as CatalogueExam, type S
 import { PaperChoices } from "../PaperChoices";
 import { Icon } from "../Icon";
 import { confirmAction, toast } from "../AppToaster";
-import { includedPapers } from "@/shared/daily-workload";
 import { updateExamPlan } from "@/server/actions/platform";
 
 type Level = "BEGINNER" | "INTERMEDIATE" | "ADVANCED" | "EXTREME";
@@ -160,7 +159,7 @@ export function ExamPlanEditor({ groups, initial, currentYear, initialSearch }: 
                           data-active={item.level === level.value}
                           onClick={() => setLevel(item.examId, level.value)}
                         >
-                          {level.label} · {includedPapers(level.value)}/day
+                          {level.label}
                         </button>
                       ))}
                     </div>
@@ -262,15 +261,14 @@ export function ExamPlanEditor({ groups, initial, currentYear, initialSearch }: 
           <h3 style={{ fontSize: 16, marginBottom: 10 }}>Preparation levels</h3>
           <div className="tp-stack tp-gap-12">
             {[
-              ["Beginner", "1 full paper/day", "Build the foundation with one complete official paper."],
-              ["Intermediate", "2 full papers/day", "Balance learning with consistent full-paper practice."],
-              ["Advanced", "3 full papers/day", "Push speed and accuracy under exam conditions."],
-              ["Extreme", "4 full papers/day", "Peak-intensity preparation with the maximum daily papers."],
-            ].map(([label, minutes, body]) => (
+              ["Beginner", "Practise core concepts and direct questions."],
+              ["Intermediate", "Apply familiar concepts to different exam questions."],
+              ["Advanced", "Connect concepts to solve multi-step questions."],
+              ["Extreme", "Tackle the most demanding questions in your exam pattern."],
+            ].map(([label, body]) => (
               <div key={label}>
                 <div className="tp-row-between tp-small">
                   <span style={{ fontWeight: 600 }}>{label}</span>
-                  <span className="tp-xs tp-faint">{minutes}</span>
                 </div>
                 <div className="tp-xs tp-muted" style={{ marginTop: 2 }}>{body}</div>
               </div>
@@ -281,7 +279,7 @@ export function ExamPlanEditor({ groups, initial, currentYear, initialSearch }: 
         <section className="tp-card tp-card-pad">
           <h3 style={{ fontSize: 16, marginBottom: 10 }}>How this affects today</h3>
           <p className="tp-small tp-muted">
-            The active exam drives today&apos;s paper. The level sets how many full official papers you sit each day.
+            Your active exam sets the paper pattern. Your level sets the question difficulty. Choose your daily paper count in Dream Book.
             Budget these minutes for reviewing mistakes after your papers. Each paper keeps its own timer and question count.
             Paper size and marking always follow the official exam configuration.
           </p>

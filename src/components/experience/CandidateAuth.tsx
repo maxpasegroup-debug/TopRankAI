@@ -37,7 +37,7 @@ export function CandidateAuth({ mode, admin = false }: { mode: "signup" | "login
       if (step === 1) { const result = await studentRequest<{ proof: string }>("/api/auth/pin", "POST", { action: "verify", challenge, code }); setProof(result.proof); setStep(2); return; }
       if (pin !== confirmPin) throw new Error("Your PINs do not match.");
       await studentRequest("/api/auth/pin", "POST", { action: "signup", registration, challenge, proof, pin, confirmPin });
-      window.location.assign("/onboarding");
+      window.location.assign("/app/dream-book");
     } catch (failure) { setError(failure instanceof Error ? failure.message : "Unable to continue. Please try again."); }
     finally { inFlight.current = false; setBusy(false); }
   }

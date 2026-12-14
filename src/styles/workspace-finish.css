@@ -217,7 +217,7 @@
   box-shadow: 0 2px 10px #35102014;
 }
 .dream-current {
-  left: 10px;
+  margin-bottom: 8px;
   padding: 5px 10px;
   font-size: 0.7rem;
   font-weight: 650;
@@ -228,6 +228,11 @@
   height: 36px;
   letter-spacing: 2px;
   cursor: pointer;
+}
+.dream-tile .dream-current {
+  position: static;
+  background: var(--tp-brand-soft);
+  width: fit-content;
 }
 .dream-tile dl {
   row-gap: 7px;

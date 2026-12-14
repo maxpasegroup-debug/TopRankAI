@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { io } from "socket.io-client";
 import { toast } from "../AppToaster";
 import { Icon } from "../Icon";
+import { EvaPortrait } from "@/components/eva/eva-companion";
 
 type Unlock = { id:string; title:string; body:string };
 const displayed = new Set<string>();
@@ -18,7 +19,7 @@ function showBadges(badges: Unlock[]) {
   for (const b of fresh) displayed.add(b.id);
   try { localStorage.setItem("toprank-shown-badges",JSON.stringify([...fresh.map(b=>b.id),...seen].slice(0,64))); } catch { /* Tab memory is enough. */ }
   toast.custom(t => <div className="tp-toast-card" data-visible={t.visible} role="status">
-    <h4 style={{display:"flex",alignItems:"center",gap:12}}><span aria-hidden="true" style={{display:"grid",placeItems:"center",width:36,height:36,borderRadius:"50%",background:"#fff1cb",color:"#865000",flexShrink:0}}><Icon name="trophy" size={20} /></span> {fresh.length === 1 ? fresh[0].title : fresh.length + " achievements unlocked!"}</h4>
+    <h4 className="eva-alert-heading"><EvaPortrait decorative mood="success" />{fresh.length === 1 ? fresh[0].title : fresh.length + " achievements unlocked!"}</h4>
     <p>{fresh.length === 1 ? fresh[0].body : fresh.map(b => b.title.replace(/^Achievement unlocked[ ·:]+/,"")).join(" · ")}</p>
     <div className="tp-toast-actions">
       <button type="button" className="tp-btn tp-btn-ghost tp-btn-sm" onClick={()=>toast.dismiss(t.id)}>Close</button>

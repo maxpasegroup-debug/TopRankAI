@@ -19,7 +19,7 @@ export function RankCard() {
       </div>
       <ProgressBar value={56} />
       <p className="card-copy">Estimated Improvement: Stronger with consistency.</p>
-      <Button href="/practice">Practice next</Button>
+      <Button href="/app/training">Practice next</Button>
     </Card>
   );
 }

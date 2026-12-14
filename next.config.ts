@@ -12,7 +12,9 @@ const nextConfig: NextConfig = {
     const destinations = [
       ["/learn/:path*", "/app/notes"],
       ["/home", "/app"], ["/onboarding", "/app/dream-book"], ["/practice", "/app/training"],
-      ["/practice/review", "/practice/revision"], ["/progress", "/app/evolution"],
+      ["/practice/review", "/app/training/mocks/revision"],
+      ["/practice/mock-tests", "/app/training/mocks"], ["/practice/mock-attempts", "/app/training/mocks/attempt"],
+      ["/practice/revision", "/app/training/mocks/revision"], ["/progress", "/app/evolution"],
       ["/me", "/app/profile"], ["/settings", "/app/settings"], ["/get-help", "/app/settings"],
     ];
     return destinations.map(([source, destination]) => ({ source, destination, permanent: false }));

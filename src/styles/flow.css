@@ -88,6 +88,16 @@
   user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; -webkit-user-drag:none;
 }
 img[data-illustration] { pointer-events:none; }
+:where(button, summary, [role="button"], [role="tab"], [role="option"], .tp-btn, .tp-brand, .brand-lockup, .rank-logo, .tp-logo-plate, nav a, .tp-side-link, .tp-pill, [aria-hidden="true"] svg) {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+:where(.tp-brand, .brand-lockup, .rank-logo, .tp-logo-plate) { -webkit-touch-callout: none; }
+:where(input:not([type="button"], [type="submit"], [type="reset"]), textarea, [contenteditable="true"]) {
+  -webkit-user-select: text;
+  user-select: text;
+}
 .account-art { padding: .75rem; border: 1px solid #ffffff71; border-radius: 1.35rem; background: linear-gradient(125deg,#fff2f5,#ead0db); }
 .account-art::before { display:none; }
 .control-press { position:fixed; pointer-events:none; z-index:140; opacity:0; border: 2px solid var(--tp-brand); box-shadow: inset 0 0 0 1px #fff6; }

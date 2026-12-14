@@ -16,8 +16,7 @@ import { todayDate } from "@/server/platform/utils";
 import { readExamPattern } from "@/server/platform/patterns";
 import { profileUpdateSchema, attemptAnswerSchema, examSelectionSchema } from "@/server/platform/validation";
 import { ACTIVE_EXAM_COOKIE } from "@/server/platform/cookies";
-import { includedPapers, MAX_DAILY_PAPERS } from "@/shared/daily-workload";
-import { isPaid, planForSubscription } from "@/shared/plans";
+import { validPaperCount } from "@/shared/daily-workload";
 import { targetWorkload } from "@/server/platform/target-workload";
 import { isExamFeedbackPending } from "@/server/platform/exam-feedback";
 import { ValidationApiError } from "@/server/api/errors";
@@ -212,21 +211,12 @@ export async function saveDailyWorkload(targetId: string, count: number, startMi
   const user = await requireStudyUser();
   const exam = (await getCandidateExams(user.id)).find((item) => item.targetId === targetId);
   const start = startMinutes ?? exam?.dailyStartMinutes ?? 480;
-  if (!exam || !Number.isInteger(count) || count < 1 || count > MAX_DAILY_PAPERS || !Number.isInteger(start) || start < 0 || start > 1439) {
+  if (!exam || !validPaperCount(count) || !Number.isInteger(start) || start < 0 || start > 1439) {
     return { ok: false, message: "Choose a valid number of daily papers and a start time." };
   }
   return prisma.$transaction(async (tx) => {
     const target = await tx.candidateExamTarget.findFirst({ where: { id: targetId, userId: user.id, active: true } });
     if (!target) return { ok: false, message: "Choose an active exam first." };
-    const subscription = await tx.subscription.findUnique({ where: { userId: user.id } });
-    const plan = planForSubscription(subscription);
-    const cap = plan.limits.dailyPapers;
-    if (count > cap) {
-      return { ok: false, message: `${plan.name} includes up to ${cap} papers a day. Choose a higher plan in Subscriptions to add more.` };
-    }
-    if (count > includedPapers(target.preparationLevel) && !isPaid(plan)) {
-      return { ok: false, message: "Choose a paid plan in Subscriptions to add extra papers." };
-    }
     await tx.candidateExamTarget.update({
       where: { id: target.id },
       data: { dailyPaperCount: count, dailyStartMinutes: start },
@@ -234,7 +224,7 @@ export async function saveDailyWorkload(targetId: string, count: number, startMi
     return {
       ok: true,
       message: "Daily schedule saved.",
-      data: { mockPayment: isPaid(plan), monthlyUntil: isPaid(plan) ? subscription!.endsAt : null },
+      data: { mockPayment: Boolean(exam.monthlyUntil), monthlyUntil: exam.monthlyUntil },
     };
   });
 }

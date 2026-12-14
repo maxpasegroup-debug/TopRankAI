@@ -21,7 +21,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
   const user = await getCurrentUser(true);
   if (user) {
     if (user.requiresLegalConsent || user.role === "PARENT") redirect("/account/consent");
-    redirect(user.role === "PLATFORM_ADMIN" ? "/admin" : exam ? "/app/exams?exam=" + encodeURIComponent(exam) : "/app");
+    redirect(user.role === "PLATFORM_ADMIN" ? "/admin" : exam ? "/app/dream-book?goal=" + encodeURIComponent(exam) : "/app");
   }
   const verifyEmail = requiresVerifiedSignup();
   const credential = await registrationPassword();

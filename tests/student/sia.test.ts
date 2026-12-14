@@ -16,19 +16,19 @@ describe("SIA deterministic guidance", () => {
     expect(result.suggestion).toContain("Cells"); expect(result.suggestion).toContain("45"); expect(JSON.stringify(result)).not.toContain(user.email);
     expect(mocks.journey).toHaveBeenCalledWith(user); expect(mocks.board).toHaveBeenCalledWith(user);
   });
-  it("recommends onboarding when no plan exists", async () => { mocks.board.mockResolvedValue(null); expect(await getSiaGuidance(user)).toMatchObject({ href: "/onboarding", externalProviderConnected: false }); });
-  it("does not fabricate a mission after all tasks are complete", async () => { mocks.board.mockResolvedValue({ tasks: [{ status: "COMPLETED", title: "Cells", minutes: 45 }] }); expect(await getSiaGuidance(user)).toMatchObject({ href: "/home" }); });
+  it("recommends onboarding when no plan exists", async () => { mocks.board.mockResolvedValue(null); expect(await getSiaGuidance(user)).toMatchObject({ href: "/app/dream-book", externalProviderConnected: false }); });
+  it("does not fabricate a mission after all tasks are complete", async () => { mocks.board.mockResolvedValue({ tasks: [{ status: "COMPLETED", title: "Cells", minutes: 45 }] }); expect(await getSiaGuidance(user)).toMatchObject({ href: "/app" }); });
   it("uses saved mock revision when missions are finished", async () => {
     mocks.board.mockResolvedValue({ tasks: [] }); mocks.revision.mockResolvedValue([{ reviewedAt: null, subject: "Physics", reasons: ["Incorrect"] }]);
-    expect(await getSiaGuidance(user)).toMatchObject({ href: "/practice/revision", suggestion: expect.stringContaining("Physics") });
+    expect(await getSiaGuidance(user)).toMatchObject({ href: "/app/training/mocks/revision", suggestion: expect.stringContaining("Physics") });
   });
   it("skips unavailable due content", async () => {
     mocks.board.mockResolvedValue({ examId: "exam", tasks: [{ status: "TODO", dueDate: new Date("2000-01-01"), href: "/learn/old", title: "Old" }] }); mocks.available.mockResolvedValue(false);
-    expect(await getSiaGuidance(user)).toMatchObject({ href: "/home", skippedUnavailable: 1 });
+    expect(await getSiaGuidance(user)).toMatchObject({ href: "/app", skippedUnavailable: 1 });
   });
   it("does not recommend future missions prematurely", async () => {
     mocks.board.mockResolvedValue({ examId: "exam", tasks: [{ status: "TODO", dueDate: new Date("2099-01-01"), href: "/learn/future" }] });
-    expect(await getSiaGuidance(user)).toMatchObject({ reason: "FUTURE_PLAN", href: "/home" }); expect(mocks.available).not.toHaveBeenCalled();
+    expect(await getSiaGuidance(user)).toMatchObject({ reason: "FUTURE_PLAN", href: "/app" }); expect(mocks.available).not.toHaveBeenCalled();
   });
   it("uses available practice revision before mock revision", async () => {
     mocks.board.mockResolvedValue({ tasks: [] }); mocks.practice.mockResolvedValue({ entries: [{ available: true, incorrect: true, reviewed: false }] });

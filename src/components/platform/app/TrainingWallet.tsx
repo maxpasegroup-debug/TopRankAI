@@ -1,4 +1,5 @@
 "use client";
+import { EvaPortrait } from "@/components/eva/eva-companion";
 import {confirmAction} from "@/components/platform/AppToaster";
 
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -356,7 +357,7 @@ export function TrainingWallet({
         <span className="tp-section-label">
           {mode === "live" ? "Payment review" : "Demo checkout"}
         </span>
-        <h2 id="demo-review">
+        <EvaPortrait decorative mood={busy ? "thinking" : "curious"} /><h2 id="demo-review">
           {order?.kind === "plan"
             ? trainingPlans[order.plan].name + " membership"
             : "Credit top-up"}

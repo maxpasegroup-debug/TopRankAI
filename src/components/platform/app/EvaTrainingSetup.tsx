@@ -7,7 +7,7 @@ import { finishTrainingSetup } from "@/server/actions/training-setup";
 import { levels } from "@/shared/studio-plan";
 import { startingPoints, startingAdvice, intensities, type SetupExam } from "@/shared/training-setup";
 import { PaperGapField } from "./PaperGapField";
-import { validPaperGap } from "@/shared/daily-workload";
+import { validPaperGap, validPaperCount } from "@/shared/daily-workload";
 import { Icon } from "../Icon";
 import "./training-setup.css";
 
@@ -15,8 +15,8 @@ const paceNotes = { Light: "A short review after each exam", Balanced: "Time for
 const stageNames = ["Starting point", "Coaching pace", "Daily routine", "First exam"];
 const formatTime = (n: number) => [Math.floor(n / 60), n % 60].map(v => String(v).padStart(2, "0")).join(":");
 
-export function EvaTrainingSetup({ saved, alternatives, currentCode, initialIntensity, cap, firstName }: {
-  saved: SetupExam[]; alternatives: SetupExam[]; currentCode: string; initialIntensity: (typeof intensities)[number]; cap: number; firstName: string;
+export function EvaTrainingSetup({ saved, alternatives, currentCode, initialIntensity, firstName }: {
+  saved: SetupExam[]; alternatives: SetupExam[]; currentCode: string; initialIntensity: (typeof intensities)[number]; firstName: string;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -52,7 +52,7 @@ export function EvaTrainingSetup({ saved, alternatives, currentCode, initialInte
     if (step >= 2) {
       if (!first) { setError("Choose an exam with daily practice to continue."); return; }
       const invalid = practice.find(e => !Number.isInteger(e.minutes) || e.minutes < 15 || e.minutes > 1440 ||
-        !Number.isInteger(e.start) || e.start < 0 || e.start > 1439 || (e.papers > 1 && !validPaperGap(e.gap ?? 45)) || !Number.isInteger(e.papers) || e.papers < 1 || e.papers > cap);
+        !Number.isInteger(e.start) || e.start < 0 || e.start > 1439 || (e.papers > 1 && !validPaperGap(e.gap ?? 45)) || !validPaperCount(e.papers));
       if (invalid) { setEditing(invalid.code); setStep(2); setError("Check the daily revision time, paper count and start time for " + invalid.name + "."); return; }
     }
     if (step < 3) { setStep(step + 1); return; }
@@ -86,7 +86,7 @@ export function EvaTrainingSetup({ saved, alternatives, currentCode, initialInte
         {exams.length > 1 && <label>Exam to review<select value={editing} onChange={e => setEditing(e.target.value)}>{exams.map(e => <option key={e.code} value={e.code}>{e.name}</option>)}</select></label>}
         {exam && <fieldset><legend>{exam.name}</legend><div className="eva-field-grid">
           <label>Preparation level<select value={exam.level} onChange={e => update({ level: e.target.value as SetupExam["level"] })}>{levels.map(l => <option value={l} key={l}>{l[0] + l.slice(1).toLowerCase()}</option>)}</select></label>
-          <label>Papers per day<PaperCountInput value={exam.papers} max={cap} onChange={papers => update({ papers })} /></label>
+          <label>Papers per day<PaperCountInput value={exam.papers} onChange={papers => update({ papers })} /></label>
           <label>Daily revision time (minutes)<small>Review mistakes outside timed papers.</small><input type="number" min={15} max={1440} step={1} value={exam.minutes || ""} required onChange={e => update({ minutes: Number(e.target.value) })} /></label>
           <label>Daily exam start time (IST)<input type="time" required value={Number.isFinite(exam.start) ? formatTime(exam.start) : ""} onChange={e => { const [h, m] = e.target.value.split(":").map(Number); update({ start: h * 60 + m }); }} /></label>
           {exam.papers > 1 && <PaperGapField value={exam.gap ?? 45} onChange={gap=>update({gap})} />}

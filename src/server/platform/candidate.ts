@@ -1,5 +1,5 @@
 import { includedPapers, paperCount } from "@/shared/daily-workload";
-import { isPaid, planDailyPaperCap, planForSubscription } from "@/shared/plans";
+import { isPaid, planForSubscription } from "@/shared/plans";
 import { cache } from "react";
 import { prisma } from "@/server/db";
 import { selectedPapers } from "@/shared/paper-choices";
@@ -70,7 +70,7 @@ export const getCandidateExams = cache(async (userId: string): Promise<Candidate
     const firstStudyDay = dateFromKey(localDateKey(target.createdAt)).getTime();
     const part = partForSlot({ parts, firstStudyDay, part: null }, todayDate(), 0) ?? null;
     const duration = part?.durationMinutes ?? target.exam.configuration?.durationMinutes ?? 60;
-    const count = Math.min(planDailyPaperCap(plan), paperCount(target.preparationLevel, target.dailyPaperCount, monthly));
+    const count = paperCount(target.preparationLevel, target.dailyPaperCount);
     return {
       targetId: target.id,
       examId: target.examId,

@@ -19,7 +19,7 @@ export default async function AdminLoginPage() {
   return (
     <div className="tp-register-stage">
       <header className="mx-auto flex w-full max-w-page items-center justify-between gap-4 px-[clamp(16px,4vw,34px)] py-4">
-        <Link className="tp-brand" href="/" aria-label="TopRank AI home">
+        <Link draggable={false} className="tp-brand" href="/" aria-label="TopRank AI home">
           <Logo />
         </Link>
         <div className="flex items-center gap-2">

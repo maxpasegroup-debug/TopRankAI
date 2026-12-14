@@ -13,9 +13,9 @@ export function AttemptHistory() {
     setAttempts(old => next ? [...(old ?? []), ...data.records] : data.records); setCursor(data.nextCursor);
   } catch (e) { setError((e as Error).message); } finally { setBusy(false); } }
   useEffect(() => { void load(); }, []);
-  return <main className="journey-shell"><h1>Practice history</h1><Link href="/practice">Back to practice</Link>
+  return <main className="journey-shell"><h1>Practice history</h1><Link href="/app/training">Back to practice</Link>
     {error && <p role="alert" className="journey-error">{error}<button disabled={busy} onClick={() => void load(cursor ?? undefined)}>Retry</button></p>}
-    {!attempts ? <p role="status">{error ? "History unavailable" : "Loading attempts..."}</p> : attempts.length ? <ul className="journey-task-list">{attempts.map((a) => <li key={a.id}><div><strong>{a.questionText}</strong><span>{new Date(a.submittedAt).toLocaleString()} / {a.correct ? "Correct" : "Review needed"} / {a.score} of {a.maximumScore}</span>{a.explanation && <p>{a.explanation}</p>}</div><Link href={`/practice/questions/${a.questionId}`}>Retry</Link></li>)}</ul> : <p>No submitted answers yet.</p>}
+    {!attempts ? <p role="status">{error ? "History unavailable" : "Loading attempts..."}</p> : attempts.length ? <ul className="journey-task-list">{attempts.map((a) => <li key={a.id}><div><strong>{a.questionText}</strong><span>{new Date(a.submittedAt).toLocaleString()} / {a.correct ? "Correct" : "Review needed"} / {a.score} of {a.maximumScore}</span>{a.explanation && <p>{a.explanation}</p>}</div><Link href="/app/training?view=redo">Practise again</Link></li>)}</ul> : <p>No submitted answers yet.</p>}
     {cursor && <button disabled={busy} onClick={() => void load(cursor)}>Load earlier attempts</button>}
   </main>;
 }

@@ -10,7 +10,7 @@ export function QuestionExperience({ question, ownerId }: { question?: StudentQu
   if (!question) {
     return (
       <PageContainer>
-        <EmptyState title="No question available" text="Published practice questions are being prepared." actionLabel="Back to Practice" actionHref="/practice" />
+        <EmptyState title="No question available" text="Published practice questions are being prepared." actionLabel="Back to Practice" actionHref="/app/training" />
       </PageContainer>
     );
   }
@@ -25,7 +25,7 @@ export function QuestionExperience({ question, ownerId }: { question?: StudentQu
           <Button href={`/practice/subjects/${question.subject.slug}/questions`} variant="secondary">
             Back to Questions
           </Button>
-          <Button href="/practice" variant="ghost">
+          <Button href="/app/training" variant="ghost">
             Practice Home
           </Button>
         </div>

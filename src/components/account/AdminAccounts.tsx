@@ -16,7 +16,7 @@ export function AdminAccounts() {
     try { await studentRequest("/api/admin/accounts", "POST", { action: "verifyAdult", studentId: data.get("studentId"), verificationReference: data.get("verificationReference"), adultIdentityVerified: data.get("verified") === "on" }); form.reset(); setMessage("Age verification recorded. Renewed account consent is required."); }
     catch (e) { setError(e instanceof Error ? e.message : "Verification unavailable"); } finally { setBusy(false); }
   }
-  return <main className="journey-shell"><h1>Account operations</h1><nav className="mock-links"><a href="/admin">Operations workspace</a><a href="/admin/privacy-requests">Account privacy queue</a></nav>{error && <p role="alert">{error}</p>}
+  return <section className="journey-shell"><h1>Account operations</h1><nav className="mock-links"><a href="/admin">Operations workspace</a><a href="/admin/privacy-requests">Account privacy queue</a></nav>{error && <p role="alert">{error}</p>}
     <section><h2>Verified guardian authorization</h2><form className="commerce-form" onSubmit={issue}>
       <label>Verified guardian account ID<input name="guardianId" maxLength={100} required /></label><label>Authorized student email<input name="childEmail" type="email" autoComplete="off" required /></label>
       <label>Country<select name="country"><option value="IN">India</option></select></label>
@@ -30,5 +30,5 @@ export function AdminAccounts() {
       <label><input name="verified" type="checkbox" required /> Student identity and adulthood verified.</label><button className="button button-secondary" disabled={busy}>Record verification</button>
     </form></section>
     <section><h2>Queued recovery delivery</h2><button className="button button-secondary" disabled={busy} onClick={() => void deliver()}>Process five queued messages</button><button className="button button-secondary" disabled={busy} onClick={() => void clearExpired()}>Clear expired recovery payloads</button>{message && <p role="status">{message}</p>}</section>
-  </main>;
+  </section>;
 }

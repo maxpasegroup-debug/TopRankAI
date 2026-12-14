@@ -19,7 +19,7 @@ export function ExamGuideBody({ exam, workspace = false }: { exam: DirectoryExam
      <div className="tp-guide-subjects">{guide.syllabus.map((subject,index)=><article id={"guide-subject-" + (index + 1)} key={subject.title}><div><span className="tp-guide-subject-number">{String(index+1).padStart(2,"0")}</span><Icon name="book" size={22}/></div><h3>{subject.title}</h3><ul>{subject.topics.map(topic=><li key={topic}>{topic}</li>)}</ul></article>)}</div>
    </section>
    <section id="guide-plan" className="tp-guide-section tp-guide-plan">
-     <div><h2>Your study plan</h2><Link className="tp-btn" href={(workspace ? "/app/exams?exam=" : "/register?exam=")+encodeURIComponent(exam.code)}>{workspace ? "Manage my exam plan" : exam.preparation ? "Build my preparation plan" : "Save this exam goal"}<Icon name="arrow-right" size={18}/></Link></div>
+     <div><h2>Your study plan</h2><Link className="tp-btn" href={(workspace ? "/app/dream-book?goal=" : "/register?exam=")+encodeURIComponent(exam.code)}>{workspace ? "Manage my exam plan" : exam.preparation ? "Build my preparation plan" : "Save this exam goal"}<Icon name="arrow-right" size={18}/></Link></div>
      <ol>{guide.studyPlan.map((step,index)=><li key={step.title}><span>{index+1}</span><div><h3>{step.title}</h3><p>{step.body}</p></div></li>)}</ol>
    </section>
    <section id="guide-questions" className="tp-guide-section tp-guide-faq">

@@ -1,16 +1,12 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { dailySchedule, includedPapers, levelForPapers, mockMonthlyActive, paperCount } from "@/shared/daily-workload";
+import { dailySchedule, includedPapers, paperCount } from "@/shared/daily-workload";
 
 afterEach(() => vi.useRealTimers());
-it("assigns a distinct workload to each level and restores the allowance at expiry", () => {
-  expect([1, 2, 3, 4, 6].map(levelForPapers)).toEqual(["BEGINNER", "INTERMEDIATE", "ADVANCED", "EXTREME", "EXTREME"]);
+it("uses the difficulty default until the student chooses a paper count", () => {
   expect(includedPapers("EXTREME")).toBe(4);
-  const endsAt = new Date("2026-12-01T10:00Z");
-  const sub = { plan: "MOCK_MONTHLY", status: "ACTIVE", endsAt };
-  expect(paperCount("BEGINNER", 3, mockMonthlyActive(sub, new Date(endsAt.getTime() - 1)))).toBe(3);
-  expect(paperCount("BEGINNER", 3, mockMonthlyActive(sub, endsAt))).toBe(1);
-  expect(paperCount("ADVANCED", null, false)).toBe(3);
-  expect(paperCount("ADVANCED", 2, false)).toBe(2);
+  expect(paperCount("ADVANCED", null)).toBe(3);
+  expect(paperCount("BEGINNER", 250)).toBe(250);
+  expect(paperCount("ADVANCED", 2)).toBe(2);
 });
 
 it("opens the next sitting only after submission and a full break", () => {

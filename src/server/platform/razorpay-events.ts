@@ -1,3 +1,4 @@
+import { MAX_STORED_PAPERS } from "@/shared/daily-workload";
 import { z } from "zod";
 import { prisma } from "@/server/db";
 import { lockAccount, featureObject } from "./training-wallet";
@@ -48,7 +49,7 @@ const states = new Set([
 ]);
 const scheduleSchema = z.object({
   targetId: z.string(),
-  count: z.number().int(),
+  count: z.number().int().min(1).max(MAX_STORED_PAPERS),
   startMinutes: z.number().int(),
 });
 

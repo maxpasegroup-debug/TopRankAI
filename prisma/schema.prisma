@@ -211,7 +211,8 @@ model User {
   practiceRevisions    PracticeRevisionState[]
   candidateExamTargets CandidateExamTarget[]
   mockAttempts         MockAttempt[]
-  helpRequests         HelpRequest[]
+  helpRequests         HelpRequest[] @relation("HelpSender")
+  reviewedFeedback     HelpRequest[] @relation("HelpReviewer")
   auditEvents          AuditEvent[]
   accountConsent AccountConsent?
   guardianRegistrationGrants GuardianRegistrationGrant[] @relation("RegistrationGuardian")
@@ -827,16 +828,38 @@ model HelpRequest {
   userId    String
   requestKey String
   subject   String
+  category  FeedbackCategory?
+  firstReadAt DateTime?
+  firstReadById String?
+  firstReadBy User? @relation("HelpReviewer", fields: [firstReadById], references: [id], onDelete: SetNull)
+  images FeedbackImage[]
   message   String
   status    HelpRequestStatus @default(OPEN)
   response  String?
   version   Int @default(0)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-  user      User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      User @relation("HelpSender", fields: [userId], references: [id], onDelete: Cascade)
   @@unique([userId, requestKey])
   @@index([userId, createdAt])
   @@index([status, createdAt])
+  @@index([category, createdAt])
+}
+
+enum FeedbackCategory {
+  FEEDBACK
+  BUG_REPORT
+  SUGGESTION
+}
+
+model FeedbackImage {
+  id String @id @default(cuid())
+  requestId String
+  request HelpRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  position Int
+  digest String
+  objectKey String @unique
+  @@unique([requestId, position])
 }
 
 model AccountPrivacyRequest {

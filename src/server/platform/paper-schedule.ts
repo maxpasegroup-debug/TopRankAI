@@ -1,12 +1,12 @@
 import { matchesOfficialPaper } from "./patterns";
 import { featureObject } from "./training-wallet";
 import { prisma } from "@/server/db";
-import { dailySchedule, EXAM_BREAK_MINUTES } from "@/shared/daily-workload";
+import { dailySchedule, EXAM_BREAK_MINUTES, validPaperGap } from "@/shared/daily-workload";
 import { partForSlot, type CandidateExam } from "./candidate";
 import { formatDateTime, todayDate } from "./utils";
 
 export async function getPaperSchedule(userId: string, exam: CandidateExam, day = todayDate()) {
-  const gap = exam.paperGapMinutes ?? EXAM_BREAK_MINUTES;
+  const gap = exam.paperGapMinutes != null && validPaperGap(exam.paperGapMinutes) ? exam.paperGapMinutes : EXAM_BREAK_MINUTES;
   const [papers, lastSubmission] = await Promise.all([
     prisma.dailyExam.findMany({
       where: { userId, examId: exam.examId, scheduledDate: day },
@@ -18,9 +18,11 @@ export async function getPaperSchedule(userId: string, exam: CandidateExam, day 
       orderBy: { submittedAt: "desc" }, select: { submittedAt: true },
     }),
   ]);
-  const durations = Array.from({ length: exam.papersPerDay }, (_, slot) =>
+  // Even immediate submissions must observe the gap. Only allocate slots that can open this study day.
+  const slotsToday = Math.min(exam.papersPerDay, 1 + Math.floor(1439 / gap));
+  const durations = Array.from({ length: slotsToday }, (_, slot) =>
     papers.find(paper => paper.slot === slot)?.durationMinutes ?? partForSlot(exam, day, slot)?.durationMinutes ?? exam.durationMinutes);
-  return dailySchedule(day, exam.papersPerDay, durations, papers, lastSubmission?.submittedAt, exam.dailyStartMinutes, gap).map(sitting=>{
+  return dailySchedule(day, slotsToday, durations, papers, lastSubmission?.submittedAt, exam.dailyStartMinutes, gap).map(sitting=>{
     const paper = papers.find(p => p.slot === sitting.slot);
     const paid = paper && featureObject(paper.configSnapshot).preparationPaid === true;
     return {...sitting, available:sitting.available || !!paid, hasPaper: !!paper && (!!paper.attempt || paid || matchesOfficialPaper(paper,partForSlot(exam,day,paper.slot),exam.code))};

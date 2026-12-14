@@ -15,7 +15,7 @@ export function WelcomeBanner({ demo = false }: WelcomeBannerProps) {
         <h1>Good morning, {demoStudent.name}</h1>
         <p>You are on a {demoStudent.streak}. One small action keeps the mission alive.</p>
       </div>
-      <Button href="/practice">Start Today's Practice</Button>
+      <Button href="/app/training">Start Today's Practice</Button>
     </section>
   );
 }

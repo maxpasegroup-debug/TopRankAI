@@ -11,7 +11,7 @@ import {
   type StudioPlan,
 } from "@/shared/studio-plan";
 import { PaperGapField } from "./PaperGapField";
-import { validPaperGap, includedPapers } from "@/shared/daily-workload";
+import { validPaperGap, validPaperCount } from "@/shared/daily-workload";
 import {
   selectedPapers,
   validPaperCodes,
@@ -32,8 +32,6 @@ export function DreamEditor({
   count,
   startMinutes,
   gapMinutes,
-  paid,
-  cap,
   planning,
   onDone,
 }: {
@@ -47,8 +45,6 @@ export function DreamEditor({
   count: number;
   startMinutes: number;
   gapMinutes: number;
-  paid: boolean;
-  cap: number;
   planning: boolean;
   onDone: () => void;
 }) {
@@ -72,7 +68,6 @@ export function DreamEditor({
   const [step, setStep] = useState(0),
     [error, setError] = useState(""),
     [pending, submit] = useTransition();
-  const limit = paid ? cap : Math.min(cap, includedPapers(difficulty));
   const steps = [
     "Dream details",
     ...(exam.parts.length && !exam.guideOnly ? ["Exam papers"] : []),
@@ -101,7 +96,7 @@ export function DreamEditor({
     )
       issue =
         "Allow enough daily time for your practice session and review.";
-    if (current === "Dream details" && (!Number.isInteger(papers) || papers < 1 || papers > limit)) issue = `Enter a whole number from 1 to ${limit} for papers per day.`;
+    if (current === "Dream details" && !validPaperCount(papers)) issue = "Enter a positive whole number for papers per day.";
     if (current === "Dream details" && papers > 1 && !validPaperGap(gap)) issue = "Enter a gap between 5 and 1440 minutes.";
     if ((needsReplacement && !target) || (target && target < earliestExamDate())) issue = targetDateHint;
     setError(issue);
@@ -173,12 +168,7 @@ export function DreamEditor({
                   value: l,
                   label: l[0] + l.slice(1).toLowerCase(),
                 }))}
-                onChange={(v) => {
-                  const next = v as typeof difficulty;
-                  setDifficulty(next);
-                  if (!paid)
-                    setPapers(Math.min(papers, cap, includedPapers(next)));
-                }}
+                onChange={v => setDifficulty(v as typeof difficulty)}
               />
               <label>
                 Target date
@@ -195,7 +185,7 @@ export function DreamEditor({
             </div>
             <div className="studio-pair">
                 <label>Papers per day
-                  <PaperCountInput value={papers} max={limit} onChange={setPapers} />
+                  <PaperCountInput value={papers} onChange={setPapers} />
                 </label>
                 <label>
                   Daily exam start time (IST)

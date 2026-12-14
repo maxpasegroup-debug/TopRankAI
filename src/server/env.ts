@@ -19,19 +19,11 @@ const envSchema = z.object({
   OPENAI_EXAM_MODEL: blankAsUndefined(z.string().default("gpt-6.2-sol")),
   ANTHROPIC_REVIEW_MODEL: blankAsUndefined(z.string().default("claude-sonnet-5-5")),
   AI_FEATURES_ENABLED: blankAsUndefined(z.string().optional()),
-  // Image storage. Cloudinary is the active provider; R2 stays available for
-  // production. Every value is optional so the app boots without storage and
-  // uploads report that they are not configured.
-  STORAGE_PROVIDER: blankAsUndefined(z.enum(["cloudinary", "r2"]).optional()),
-  CLOUDINARY_CLOUD_NAME: blankAsUndefined(z.string().min(1).optional()),
-  CLOUDINARY_API_KEY: blankAsUndefined(z.string().min(1).optional()),
-  CLOUDINARY_API_SECRET: blankAsUndefined(z.string().min(1).optional()),
-  // Cloudflare R2 (S3-compatible), optional production alternative.
+  // Private object storage. Credentials are used only by the server.
   R2_ACCOUNT_ID: blankAsUndefined(z.string().min(1).optional()),
   R2_ACCESS_KEY_ID: blankAsUndefined(z.string().min(1).optional()),
   R2_SECRET_ACCESS_KEY: blankAsUndefined(z.string().min(1).optional()),
-  R2_BUCKET: blankAsUndefined(z.string().min(1).optional()),
-  R2_PUBLIC_BASE_URL: blankAsUndefined(z.string().url().optional()),
+  R2_PRIVATE_BUCKET: blankAsUndefined(z.string().min(1).optional()),
 });
 
 export type AppEnv = z.infer<typeof envSchema>;

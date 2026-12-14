@@ -1,5 +1,4 @@
-/* Shared navigation, photographic exam guides and the preparation journey. */
-.tp-journey-picture img { width: 100%; height: 100%; position: absolute; inset: 0; }
+/* Shared navigation and exam guides. */
 .tp-register-stage > .tp-site-header { width: 100%; max-width: none; padding: 0; margin: 0; }
 .tp-header-inner { width: 100%; }
 @media(min-width:901px) {
@@ -23,14 +22,6 @@
 
 .tp-guide-hero { padding-top: 18px; background: var(--tp-bg); }
 .tp-guide-breadcrumb { margin-bottom: 18px; }
-.tp-exam-photo { margin: 0 calc(-1 * var(--page-gutter)); position: relative; isolation: isolate; height: clamp(300px,32vw,510px); overflow: hidden; background: #22282a; color: #fff; }
-.tp-exam-photo-image { object-fit: cover; object-position: center 43%; }
-.tp-exam-photo-shade { position: absolute; inset: 0; background: linear-gradient(0deg,#111820d9,transparent 70%),linear-gradient(90deg,#17131a59,transparent 70%); }
-.tp-exam-photo figcaption { position: absolute; left: var(--page-gutter); bottom: 35px; right: var(--page-gutter); display: grid; justify-items: start; gap: 10px; }
-.tp-exam-photo-location { display: inline-flex; align-items: center; gap: 7px; font-size: 11px; font-weight: 550; color: #f5e6eb; }
-.tp-exam-photo strong { font: 600 clamp(36px,5vw,78px)/1.08 var(--tp-display); letter-spacing: -.035em; max-width: 900px; text-wrap: balance; }
-.tp-exam-photo figcaption > span:last-child { font-size: clamp(13px,1.2vw,18px); color: #f9ecf0; }
-.tp-exam-photo-note { position: absolute; right: 20px; top: 18px; padding: 6px 10px; border-radius: 30px; background: #11182085; color: #fff; font-size: 9px; }
 .tp-guide-hero-grid { display: block; padding-block: 34px 28px; }
 .tp-guide-intro { display: grid; grid-template-columns: minmax(0,1.65fr) minmax(260px,1fr); gap: 0 60px; }
 .tp-guide-intro > .tp-section-label,.tp-guide-intro h1,.tp-guide-intro > p:not(.tp-guide-availability),.tp-guide-authority { grid-column: 1; }
@@ -40,39 +31,7 @@
 .tp-guide-actions { grid-column: 2; grid-row: 2; align-content: start; margin: 12px 0; flex-direction: column; align-items: flex-start; gap: 10px; }
 .tp-guide-intro .tp-guide-availability { grid-column: 2; grid-row: 3 / span 2; padding-top: 12px; max-width: 360px; }
 .tp-guide-facts { border-top-color: var(--tp-line); padding-block: 23px; }
-
-.tp-journey-carousel { background: #201a22; }
-.tp-journey-stage { position: relative; isolation: isolate; min-height: clamp(560px,calc(100svh - 170px),760px); color: #fff; }
-.tp-journey-picture { position: absolute; inset: 0; z-index: -2; animation: tp-photo-in .5s ease-out; }
-.tp-journey-picture img { object-fit: cover; object-position: 70% 50%; }
-.tp-journey-shade { position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg,#15131aed 0%,#21151bd1 27%,#21151b60 52%,transparent 75%),linear-gradient(0deg,#21151b66,transparent 35%); }
-.tp-journey-copy { min-height: inherit; display: flex; align-items: center; padding: 55px var(--page-gutter); }
-.tp-journey-copy-inner { max-width: 650px; animation: tp-copy-in .35s ease-out; }
-.tp-journey-eyebrow { display: flex; align-items: center; gap: 9px; color: #f4cbd9; font-size: 10px; font-weight: 650; letter-spacing: .13em; line-height: 1.8; }
-.tp-journey-eyebrow > span { height: 6px; width: 6px; flex: none; background: #f4a7c1; border-radius: 50%; }
-.tp-journey-copy h1 { color: #fff9f7; font: 600 clamp(42px,5vw,78px)/1.08 var(--tp-display); letter-spacing: -.045em; margin: 28px 0 23px; text-wrap: balance; }
-.tp-journey-copy h1 em { display: block; font-style: normal; color: #f2acc5; }
-.tp-journey-copy p { color: #f1e7e9; max-width: 440px; font-size: clamp(14px,1.15vw,17px); line-height: 1.8; margin: 0; }
-.tp-journey-actions { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; margin: 32px 0 26px; }
-.tp-journey-actions .tp-btn { background: #9c1a47; border-color: #b13a62; color: #fff; box-shadow: 0 8px 26px #1c071a24; min-height: 52px; }
-.tp-journey-actions .tp-btn:hover { background: #b42858; }
-.tp-journey-actions > a:last-child { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; font-size: 12px; font-weight: 650; color: #fff; }
-.tp-journey-links { display: flex; flex-wrap: wrap; gap: 9px; }
-.tp-journey-links a { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 8px 13px; border: 1px solid #ffffff50; border-radius: 30px; font-size: 11px; background: #20131b66; color: #fff; transition: background .2s,border-color .2s; }
-.tp-journey-links a:hover { background: #800b30; border-color: #f2acc5; }
-.tp-journey-controls { display: flex; align-items: center; gap: 24px; padding: 0 var(--page-gutter); color: var(--tp-ink); background: var(--tp-surface); border-bottom: 1px solid var(--tp-line); }
-.tp-journey-picker { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); flex: 1; }
-.tp-journey-picker button { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 77px; padding: 15px 12px; font: 600 12px/1.5 var(--tp-font); color: var(--tp-muted); border: 0; border-top: 3px solid transparent; background: transparent; cursor: pointer; transition: color .2s,background .2s; }
-.tp-journey-picker button span { color: var(--tp-faint); font-size: 10px; }
-.tp-journey-picker button[aria-pressed=true] { color: var(--tp-brand); background: var(--tp-brand-soft); border-top-color: var(--tp-brand); }
-.tp-journey-picker button:hover { color: var(--tp-brand); }
-.tp-journey-arrows { display: flex; align-items: center; gap: 8px; }
-.tp-journey-arrows > span { font-size: 10px; color: var(--tp-muted); padding-right: 12px; white-space: nowrap; }
-.tp-journey-arrows button { display: grid; place-items: center; width: 44px; height: 44px; color: var(--tp-ink); background: var(--tp-surface); border: 1px solid var(--tp-line-strong); border-radius: 50%; cursor: pointer; transition: background .2s; }
-.tp-journey-arrows button:hover { background: var(--tp-brand-soft); color: var(--tp-brand); }
-.tp-journey-stage :is(a,button):focus-visible { outline-color: #fff; }
 @keyframes tp-copy-in { from { opacity: .4; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-@keyframes tp-photo-in { from { opacity: .5; } to { opacity: 1; } }
 
 /* One document scroll for dashboard content; navigation stays available. */
 .tp-app.tp-student-workspace .tp-sidebar { position: sticky; top: 0; align-self: start; height: 100dvh; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; scrollbar-width: none; border: 0; padding-block: 18px; }
@@ -105,9 +64,6 @@
 @media(max-width:1200px) {
  .tp-student-workspace .tp-dash { grid-template-columns: minmax(0,1fr); }
  .tp-app.tp-student-workspace .tp-dash > aside { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
- .tp-journey-controls { gap: 12px; }
- .tp-journey-picker button { gap: 7px; padding-inline: 8px; font-size: 11px; }
- .tp-journey-arrows > span { display: none; }
 }
 @media(max-width:900px) {
  .tp-app.tp-student-workspace .tp-sidebar { position: fixed; top: 0; }
@@ -115,37 +71,17 @@
  .tp-student-workspace .tp-sidebar .tp-brand { justify-content: flex-start; padding-top: 5px; }
  .tp-student-workspace .tp-sidebar .tp-logo-image { width: 155px; }
  .tp-guide-intro { gap: 0 30px; grid-template-columns: minmax(0,1.3fr) minmax(230px,1fr); }
- .tp-journey-copy-inner { max-width: 540px; }
 }
 @media(max-width:767px) {
  .tp-guide-intro { display: block; }
  .tp-guide-actions { margin-block: 24px 10px; }
  .tp-guide-intro .tp-guide-availability { max-width: 100%; }
- .tp-exam-photo { height: 320px; }
- .tp-exam-photo figcaption { bottom: 25px; gap: 9px; }
  .tp-guide-facts { gap: 22px 16px; }
- .tp-journey-stage { min-height: 0; display: flex; flex-direction: column; }
- .tp-journey-picture { position: relative; z-index: 0; height: clamp(230px,58vw,390px); order: 0; }
- .tp-journey-picture img { object-position: 75% 47%; }
- .tp-journey-shade { display: none; }
- .tp-journey-copy { min-height: 0; padding: 30px var(--page-gutter) 32px; order: 1; background: linear-gradient(135deg,#261923,#371c29); }
- .tp-journey-copy h1 { font-size: clamp(36px,8.3vw,57px); margin-block: 16px; }
- .tp-journey-copy p { font-size: 13px; line-height: 1.8; }
- .tp-journey-eyebrow { font-size: 8px; letter-spacing: .1em; }
- .tp-journey-actions { margin-block: 22px 16px; gap: 16px; }
- .tp-journey-actions .tp-btn { min-height: 48px; font-size: 12px; padding-inline: 16px; }
- .tp-journey-links a { min-height: 44px; padding-inline: 11px; font-size: 10px; }
- .tp-journey-controls { flex-wrap: wrap; padding: 0; gap: 0; }
- .tp-journey-picker { flex-basis: 100%; grid-template-columns: 1fr 1fr; }
- .tp-journey-picker button { justify-content: flex-start; padding-inline: 22px; min-height: 55px; border-top-width: 2px; border-bottom: 1px solid var(--tp-line); font-size: 11px; }
- .tp-journey-arrows { width: 100%; justify-content: flex-end; padding: 10px 22px; }
- .tp-journey-arrows > span { display: block; margin-right: auto; }
  .tp-app.tp-student-workspace .tp-dash > aside { display: flex; flex-direction: column; }
  .tp-app.tp-student-workspace .tp-card-pad:not(.tp-question):not(.tp-plan-card),.tp-app.tp-student-workspace .tp-dash > aside > .tp-card { padding: 20px; }
 }
 @media(prefers-reduced-motion:reduce) {
- .tp-journey-picture,.tp-journey-copy-inner { animation: none; }
- .tp-journey-carousel *, .tp-student-workspace .tp-side-link { transition: none; }
+ .tp-student-workspace .tp-side-link { transition: none; }
 }
 
 /* The method page shows the product through a working, clearly labelled sample. */
@@ -266,25 +202,3 @@
  .tp-method-accordions details { padding-inline: 18px; }
 }
 @media(prefers-reduced-motion:reduce) { .tp-demo-panel { animation: none; } .tp-walkthrough-tabs button { transition: none; } }
-
-/* Preload the small responsive renditions and crossfade without an empty frame. */
-.tp-journey-media { position: absolute; inset: 0; z-index: -2; }
-.tp-journey-picture { z-index: 0; opacity: 0; animation: none; transition: opacity .4s ease; }
-.tp-journey-picture[data-active=true] { opacity: 1; }
-@media(max-width:767px) {
- .tp-journey-media { position: relative; inset: auto; height: clamp(230px,58vw,390px); z-index: 0; order: 0; }
- .tp-journey-picture { position: absolute; height: auto; }
-}
-@media(prefers-reduced-motion:reduce) { .tp-journey-picture { transition: none; } }
-/* Show complete exam photographs, without cropping faces. */
-.tp-exam-photo { height: auto; }
-.tp-exam-photo-image { display: block; width: 100%; height: auto; object-fit: contain; }
-@media(max-width:767px) {
- .tp-exam-photo figcaption { position: relative; left: auto; right: auto; bottom: auto; padding: 20px var(--page-gutter); background: #211820; }
- .tp-exam-photo-shade { display: none; }
- .tp-exam-photo strong { font-size: clamp(25px,7vw,36px); overflow-wrap: anywhere; }
-}
-.tp-carousel-progress { width: min(140px, 24vw); height: 5px; margin: 0 auto 14px; overflow: hidden; border-radius: 999px; background: color-mix(in srgb, var(--tp-ink) 24%, transparent); }
-.tp-carousel-progress > span { display: block; width: 25%; height: 100%; border-radius: inherit; background: var(--tp-brand); animation: tp-carousel-sweep 6.5s linear forwards; }
-@keyframes tp-carousel-sweep { from { transform: translateX(-100%); } to { transform: translateX(400%); } }
-@media(prefers-reduced-motion:reduce) { .tp-carousel-progress > span { animation: none; transform: translateX(300%); } }

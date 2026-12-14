@@ -9,6 +9,7 @@ import {
 import { canonicalExamCode } from "@/shared/exam-directory";
 import { defaultPlan, goalTitle } from "@/shared/studio-plan";
 import { toast } from "../AppToaster";
+import { EvaPortrait } from "@/components/eva/eva-companion";
 import { Icon } from "../Icon";
 import dynamic from "next/dynamic";
 const DreamEditor = dynamic(
@@ -32,7 +33,7 @@ export function DreamDialog({
   initial: DreamAction;
   close: () => void;
 }) {
-  const { book, cap, paid } = data,
+  const { book } = data,
     ref = useRef<HTMLDialogElement>(null),
     heading = useId();
   const [mode, setMode] = useState(initial.mode),
@@ -140,6 +141,7 @@ export function DreamDialog({
       )}
       {mode === "remove" && (
         <>
+          <EvaPortrait decorative mood="concerned" />
           <p>
             Remove <strong>{dream?.title}</strong> and its schedule from Dream
             Book? Your completed papers and results stay in your history.
@@ -190,8 +192,6 @@ export function DreamDialog({
           count={dream?.target?.papersPerDay ?? dream?.plan?.preferredPapers ?? 1}
           gapMinutes={dream?.target?.paperGapMinutes ?? dream?.plan?.paperGapMinutes ?? 45}
           startMinutes={dream?.target?.dailyStartMinutes ?? dream?.plan?.preferredStartMinutes ?? 480}
-          cap={cap}
-          paid={paid}
           planning={mode === "plan" && !exam.guideOnly}
           onDone={done}
         />

@@ -9,7 +9,7 @@ import { moodResponses } from "../../data/tara";
 export type TaraMoodKey = keyof typeof moodResponses;
 
 const moodActions: Record<TaraMoodKey, { label: string; href: string }> = {
-  great: { label: "Start Today's Practice", href: "/practice" },
+  great: { label: "Start Today's Practice", href: "/app/training" },
   okay: { label: "Continue Physics", href: "/learn/physics" },
   stressed: { label: "Start Easy Practice", href: "/practice/question" },
   tired: { label: "Revise Biology", href: "/learn/biology" },

@@ -1,4 +1,5 @@
 "use client";
+import { EvaPortrait } from "@/components/eva/eva-companion";
 
 import { useActionState, useRef } from "react";
 import { unlockAudioPass } from "@/server/actions/audio-pass";
@@ -13,7 +14,7 @@ export function AudioUnlock({ empty }: { empty: boolean }) {
       Unlock Audio Library <Icon name="arrow-right" size={16}/>
     </button>
     <dialog ref={ref} className="audio-unlock-dialog" aria-labelledby="audio-unlock-title" onCancel={event => { if (pending) event.preventDefault(); }}>
-      <header><Icon name="headphones" size={30}/>
+      <header><EvaPortrait decorative mood={pending ? "thinking" : "curious"} />
         <button type="button" aria-label="Close audio pass confirmation" disabled={pending} onClick={() => ref.current?.close()}><Icon name="x"/></button>
       </header>
       <h2 id="audio-unlock-title">Unlock Brain Audio Library?</h2>

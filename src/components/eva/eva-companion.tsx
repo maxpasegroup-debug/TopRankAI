@@ -58,9 +58,9 @@ function EvaFace() {
   );
 }
 
-export function EvaPortrait({ decorative = false }: { decorative?: boolean }) {
+export function EvaPortrait({ decorative = false, mood }: { decorative?: boolean; mood?: EvaState | "concerned" }) {
   return (
-    <span className="eva-clay eva-portrait" data-state="idle" data-visible="false"
+    <span className="eva-clay eva-portrait" data-state={mood ?? "idle"} data-visible={Boolean(mood)}
       role={decorative ? undefined : "img"} aria-label={decorative ? undefined : "EVA"} aria-hidden={decorative || undefined}>
       <EvaFace />
     </span>

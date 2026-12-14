@@ -24,7 +24,7 @@ The UI is an original indigo/violet and coral design, not the previous green/lim
 - **Authentication:** first-party session cookies, `bcryptjs` password hashing, role-gated server components and server actions. Candidate and administrator authentication are separate.
 - **UI:** CSS design tokens and components in `src/styles/platform.css`; Bricolage Grotesque + Plus Jakarta Sans, vendored under `src/app/fonts/` so builds and requests do not depend on Google Fonts being reachable; GSAP reveal motion on public pages with reduced-motion support.
 - **Tailwind CSS v4:** installed alongside the existing tokens and used for new components, with a staged migration in progress. Preflight is intentionally skipped so the current look is unchanged; `src/styles/tailwind.css` sets the layer order and imports the legacy stylesheet into `components`, which lets utilities override `tp-*` classes.
-- **File storage:** Cloudinary signed uploads for images, with Cloudflare R2 (`@aws-sdk/client-s3`) kept as the production alternative. Both are proxied through a Next.js route handler, so credentials never reach the browser; `STORAGE_PROVIDER` pins the active backend, otherwise Cloudinary is preferred and R2 is used when only R2 is configured.
+- **File storage:** Uploaded media is stored in a private Cloudflare R2 bucket and delivered through the app.
 - **Validation:** Zod schemas shared by UI payloads, server actions and importers. State → District choices are validated server-side against a generated district dataset.
 - **AI:** Google Gemini through the REST API (`src/server/ai/gemini.ts`), with JSON response schemas, bounded retries and timeouts, and an `AIUsageLog` audit trail.
 
@@ -39,11 +39,7 @@ DATABASE_URL="postgresql://..."
 # GEMINI_API_KEY="..."
 # GEMINI_MODEL="gemini-3.5-flash"
 # AI_FEATURES_ENABLED="true"
-# Optional file uploads (Cloudinary). Leave blank to disable uploads:
-# CLOUDINARY_CLOUD_NAME="..."
-# CLOUDINARY_API_KEY="..."
-# CLOUDINARY_API_SECRET="..."
-# STORAGE_PROVIDER="cloudinary"   # or "r2" once an R2 bucket exists
+# File uploads use the private R2 bucket configured in .env.example.
 
 npm run prisma:generate
 npm run prisma:deploy     # apply forward migrations
@@ -262,6 +258,8 @@ Migrations `20261115000100_ai_exam_platform`, `20261115000200_exam_category_comp
 
 ## Verification performed
 
+- Public route checks covered the landing page, login, registration, exam catalogue and admin sign-in, including theme colours and toast notifications.
+
 - `npm run typecheck` passes.
 - `npm run db:seed` is idempotent and completes against the Neon testing database.
 - Public pages return 200: `/`, `/exams`, `/exams/[code]`, `/about`, `/how-it-works`, `/faq`, `/contact`, `/register`, `/login`, `/terms`, `/privacy`.
@@ -277,7 +275,6 @@ Migrations `20261115000100_ai_exam_platform`, `20261115000200_exam_category_comp
 - The toast flow was verified on the deployed site with a 75-question fixture: the palette showed 25 numbers, page 2 showed 26–50, selecting 26 moved the player to question 26, and Submit paper raised a confirmation toast with the answered/flagged counts and Keep working / Submit and score actions. Cancelling dismissed the toast and left the paper open; the old inline card is gone. A compact Submit action also sits beside the timer, so the confirmation is reachable without scrolling to the palette on a phone.
 - Removing an exam now asks for confirmation on the Remove click. Cancelling "Keep it" kept both NEET and JEE Main in the editor and no target changed. Saving showed a loading toast immediately (the toast container contained "Saving your exam plan…" within 0.5 s) and then a success toast.
 - Route skeletons were added for My exams, analytics, calendar, achievements, notifications, profile, the daily player and the public exam catalogue/detail pages; the existing dashboard, daily list, result, learning, topic and planner skeletons remain.
-- The deployed build was rebuilt and verified after these changes: `/`, `/login`, `/register`, `/exams` and `/login/admin` returned 200, the palette and toasts worked, and Cloudinary uploads reported the active provider.
 - The restyled `/login` and `/login/admin` were captured at 1440 × 900 and 393 × 852 in both themes: shared header, masked grid backdrop, compact card, no horizontal overflow and no clipped form fields.
 - Responsive checks used same-origin iframes at 320, 375, 768 and 1024 px for `/`, `/exams`, `/register`, `/login`, `/login/admin`, `/app`, `/app/daily`, `/app/learn`, `/app/learn/[topicId]`, the result review, `/app/planner`, `/app/exams`, `/app/analytics`, `/app/profile`, `/app/notifications`, `/app/calendar` and `/app/achievements`. No page exceeded its viewport; the 320 px admin login overflow was fixed with `min-width: 0` and input caps.
 - Date rollover checked on 16 Nov: the candidate's 15 Nov CAT result stayed in history, the dashboard correctly showed that today's paper was not prepared, and preparing created a new “CAT full mock · 16 Nov” paper while `/app/daily` listed both days.
@@ -297,11 +294,12 @@ Migrations `20261115000100_ai_exam_platform`, `20261115000200_exam_category_comp
 - Syllabus and calendar importers were exercised directly, including duplicate-calendar skipping and cleanup.
 - The guided registration was driven end-to-end in the browser: intro → name → email → password → skip phone → DOB → gender → Kerala → Ernakulam → education → language → skip picture → exam selection → plan → review → account created; the new candidate landed on `/app` and `/app/profile` showed "14 districts in Kerala".
 - The district rule was checked against the Zod schema: Kerala + Ernakulam passes, Kerala + Mumbai fails with "Choose a district from the selected state.", and an unknown state is rejected.
-- `/api/uploads/avatar` reports the active provider and its missing variables: it returned `{"configured":false,...,"missing":["CLOUDINARY_CLOUD_NAME","CLOUDINARY_API_KEY","CLOUDINARY_API_SECRET"]}` with Cloudinary pinned and no credentials, and the uploader shows the matching notice instead of failing silently.
-- The Cloudinary signature rule was checked against an independently computed SHA-1 of the sorted parameter string, so the signed server upload matches Cloudinary's documented scheme.
 - `npm run db:reset-candidates` reported exactly the single test candidate, then deleted it; only the administrator remained and a second run reported "Nothing to remove."
 
 ## Known limitations and pending work
+
+- The avatar upload throttle is per process.
+- A historical Vercel deployment from `feature/ai-exam-platform` uses a separate Neon database. Railway hosts the production site.
 
 - **Full mocks now cover 15 of 16 exams, and every paper of the defence and JEE Advanced pathways.** NEET, JEE Main Paper 1, JEE Advanced Paper 1 + Paper 2, KEAM, CLAT, CUET, CAT, GATE CS, SSC CGL, IBPS PO, UPSC CSE, NDA Paper 1 + Paper 2, NIFT, NATA and UCEED build their complete objective paper with exact section quotas. UGC NET remains a practice set because Paper 2 is subject-specific and no subject is selected in the plan. JEE Main Paper 2A/2B remain practice sets because their Aptitude and Planning sections have no topic map yet; filling them with Mathematics would misrepresent the paper.
 - **Subjective design sections are excluded from objective mocks.** NATA A1–A3, UCEED Part B and NIFT Creative Ability cannot be scored from a stored key. The paper engine now omits them and records "subjective — not auto-scored" in section coverage, so a drawing slot is never filled with an unrelated MCQ. NATA therefore runs 50 objective questions, UCEED 57 and NIFT 100.
@@ -317,7 +315,6 @@ Migrations `20261115000100_ai_exam_platform`, `20261115000200_exam_category_comp
 - **Some result-page topic links are inferred.** Seeded questions are not all linked to a syllabus topic, and GATE official-mode questions have no curated topic ID. The closest-topic resolver labels inferred matches honestly and falls back to a subject-level label rather than inventing a mapping.
 - **Email verification and OTP delivery are not active.** Accounts work, but email ownership is not proven. Do not treat the email field as verified.
 - **Self-registration is 18+ only.** Guardian-consent onboarding exists in the legacy schema but is not enabled for this product flow.
-- **File uploads need Cloudinary credentials.** The upload route, signature, validation, dropzone and profile wiring are complete, but `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET` are not set, so uploads answer `503` and the dropzone explains why. Nothing else depends on storage. The R2 values in the local `.env` are placeholders and R2 additionally needs a billing method on the Cloudflare account; switch with `STORAGE_PROVIDER=r2` once both are real. The per-IP upload throttle is per process, not a shared limiter.
 - **Uploaded images are not moderated.** Only JPEG/PNG/WebP bytes under 2 MB are accepted and the type is sniffed from the file itself, but there is no human or automated content review.
 - **No paid plans or checkout.** Every new account receives a `FREE` subscription record; payment integration is not implemented.
 - **Calendar coverage is empty by design.** Real dates must be added by an administrator or imported from a verified source. No date is guessed.
@@ -325,7 +322,6 @@ Migrations `20261115000100_ai_exam_platform`, `20261115000200_exam_category_comp
 - **Admin editing is intentionally narrow.** Admins can add categories/exam shells, edit exam configuration, generate patterns with AI, add syllabus topics, import bundles, inspect official sources, add/import calendar events, approve/archive questions and suspend candidates. Deleting or renaming categories, editing individual syllabus topics, editing calendar events and deleting candidates are not exposed.
 - **Legacy routes and screens remain.** Some older `/workspace`, `/practice/*`, `/learn/*`, `/progress-method` and `/admin/*` pages still exist for compatibility but are not linked from the new navigation. They may use the old design.
 - **Remote Neon latency is high in local development.** Page loads and submit actions can take seconds because each query is a network round trip. This is an environment characteristic, not a scoring shortcut; a local PostgreSQL instance would be faster for development.
-- **A Vercel deployment exists for this branch.** It was deployed with the Vercel CLI from `feature/ai-exam-platform`, so it is separate from `main` and from the Railway deployment, and uses the Neon database plus Cloudinary uploads. The CLI-created project needed the Next.js framework preset and SSO protection turned off before the link was public; security headers now come from `next.config.ts` because Next 16's legacy `middleware.ts` entry failed on Vercel. `DEPLOYMENT.md` records the reproducible steps.
 - **The Tailwind migration is staged.** The public header, footer and shell plus the new registration, profile and upload components use Tailwind utilities; most existing screens still rely on the `tp-*` stylesheet. Both systems share the same design tokens, so the look is unchanged, but a full migration is still pending.
 - **A design pass is still pending.** The light theme is heavier and the public pages are more card-heavy than intended; functionality was prioritised first.
 

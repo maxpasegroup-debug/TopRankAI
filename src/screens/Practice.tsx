@@ -16,7 +16,7 @@ type PracticeProps = {
 
 export function Practice({ exam, subjects }: PracticeProps) {
   if (subjects) return <PageContainer><main className="journey-shell"><span className="journey-kicker">PRACTICE</span><h1>{exam?.name ?? "Your practice bank"}</h1>
-    <div className="journey-actions"><Button href="/practice/mock-tests" variant="secondary">Mock exams</Button><Button href="/practice/revision" variant="secondary">Revision</Button><Button href="/practice/review" variant="secondary">Attempt history</Button><Button href="/learn" variant="secondary">Back to learning</Button></div>
+    <div className="journey-actions"><Button href="/app/training/mocks" variant="secondary">Mock exams</Button><Button href="/app/training/mocks/revision" variant="secondary">Revision</Button><Button href="/app/training?view=history" variant="secondary">Attempt history</Button><Button href="/learn" variant="secondary">Back to learning</Button></div>
     {subjects.length ? <ul className="journey-task-list">{subjects.map((subject) => <li key={subject.slug}><div><strong>{subject.title}</strong><span>{subject.questions} published questions</span></div><Button href={subject.href} variant="secondary">Open questions</Button></li>)}</ul> : <p>No published questions are available for your exam yet.</p>}
   </main></PageContainer>;
   const hasRealSubjects = false;
@@ -41,7 +41,7 @@ export function Practice({ exam, subjects }: PracticeProps) {
             ))}
           </div>
         ) : (
-          <EmptyState title="No practice questions yet" text="Practice questions are being prepared for your selected exam." actionLabel="Back to Mission Control" actionHref="/home" />
+          <EmptyState title="No practice questions yet" text="Practice questions are being prepared for your selected exam." actionLabel="Back to Mission Control" actionHref="/app" />
         )}
         <SectionHeader eyebrow="Practice Categories" title="Choose a practice mode" />
         <div className="grid grid-3">
@@ -51,7 +51,7 @@ export function Practice({ exam, subjects }: PracticeProps) {
         </div>
         <div className="grid grid-3">
           <EmptyState title="No completed practice" text="Completed sets will appear here later." actionLabel="Start Practice" actionHref="/practice/question" />
-          <EmptyState title="No mock history" text="Mock test attempts will appear here later." actionLabel="Take Mock Test" actionHref="/practice/mock-tests" />
+          <EmptyState title="No mock history" text="Mock test attempts will appear here later." actionLabel="Take Mock Test" actionHref="/app/training/mocks" />
           <EmptyState title="No saved questions" text="Saved questions will appear here later." actionLabel="Continue Practice" actionHref="/practice/question" />
         </div>
       </div>

@@ -36,7 +36,7 @@ export function SiteFooter() {
         <div className="tp-footer-top"><p>A little more prepared. Every single day.</p><div className="tp-footer-focus"><Link href="/exams">Explore exam families →</Link><Link href="/how-it-works">How preparation works →</Link></div></div>
         <div className="grid grid-cols-1 gap-10 pt-[clamp(36px,5vw,60px)] pb-7 min-[901px]:grid-cols-2 min-[1081px]:grid-cols-[1.5fr_repeat(3,1fr)]">
           <div>
-            <Link className="tp-brand" href="/" aria-label="TopRank AI home">
+            <Link draggable={false} className="tp-brand" href="/" aria-label="TopRank AI home">
               <Logo />
             </Link>
             <p className="mt-3.5 max-w-[300px] text-[13px] leading-[1.65] text-muted">

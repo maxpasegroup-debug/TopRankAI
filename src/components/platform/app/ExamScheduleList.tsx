@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Icon } from "../Icon";
 import { toast } from "../AppToaster";
 import { saveDailyWorkload } from "@/server/actions/platform";
-import { MAX_DAILY_PAPERS } from "@/shared/daily-workload";
+import { validPaperCount } from "@/shared/daily-workload";
 
 export type ExamScheduleRow = {
   targetId: string;
@@ -51,7 +51,6 @@ function ScheduleRow({ row, active }: { row: ExamScheduleRow; active: boolean })
   const [start, setStart] = useState(timeValue(row.startMinutes));
   const [pending, startTransition] = useTransition();
   const router = useRouter();
-  const needsMonthly = count > row.included && !row.monthlyUntil;
   const changed = count !== row.count || minutesValue(start) !== row.startMinutes;
 
   return (
@@ -64,13 +63,12 @@ function ScheduleRow({ row, active }: { row: ExamScheduleRow; active: boolean })
         </div>
         <div className="tp-xs tp-faint" style={{ marginTop: 3 }}>
           {row.durationMinutes} min official paper · starts {start} IST
-          {row.monthlyUntil ? ` · extra papers until ${row.monthlyUntil}` : ""}
         </div>
       </div>
       <div className="tp-stack tp-gap-6 tp-schedule-controls">
         <div className="tp-row tp-gap-8 tp-wrap">
           <label className="tp-xs tp-muted" htmlFor={`papers-${row.targetId}`}>Papers</label>
-          <PaperCountInput id={`papers-${row.targetId}`} value={count} max={MAX_DAILY_PAPERS} onChange={setCount} />
+          <PaperCountInput id={`papers-${row.targetId}`} value={count} onChange={setCount} />
           <label className="tp-xs tp-muted" htmlFor={`start-${row.targetId}`}>Start</label>
           <input
             id={`start-${row.targetId}`}
@@ -86,12 +84,8 @@ function ScheduleRow({ row, active }: { row: ExamScheduleRow; active: boolean })
           <button
             type="button"
             className="tp-btn tp-btn-sm"
-            disabled={pending || !Number.isInteger(count) || count < 1 || count > MAX_DAILY_PAPERS || (!changed && !needsMonthly)}
+            disabled={pending || !validPaperCount(count) || !changed}
             onClick={() => {
-              if (needsMonthly) {
-                router.push(`/app/subscriptions?target=${encodeURIComponent(row.targetId)}&papers=${count}&start=${minutesValue(start)}`);
-                return;
-              }
               const toastId = toast.loading("Saving schedule…");
               startTransition(async () => {
                 const result = await saveDailyWorkload(row.targetId, count, minutesValue(start));
@@ -104,12 +98,9 @@ function ScheduleRow({ row, active }: { row: ExamScheduleRow; active: boolean })
               });
             }}
           >
-            {pending ? "Saving…" : needsMonthly ? "View subscriptions" : "Save"}
+            {pending ? "Saving…" : "Save"}
           </button>
         </div>
-        {needsMonthly ? (
-          <span className="tp-xs tp-faint">Extra papers across all your exams, activated from Subscriptions.</span>
-        ) : null}
       </div>
     </div>
   );

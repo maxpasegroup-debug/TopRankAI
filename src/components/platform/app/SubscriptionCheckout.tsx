@@ -1,4 +1,5 @@
 "use client";
+import { EvaPortrait } from "@/components/eva/eva-companion";
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
@@ -79,9 +80,7 @@ export function SubscriptionCheckout({ currentPlanId, currentEndsAt, schedule, p
   const price = formatPrice(MOCK_PLANS[plan].amountPaise);
   const planId = plan === "RISER_MONTHLY" ? "RISER" : plan === "TOPPER_MONTHLY" ? "TOPPER" : "SCHOLAR";
   const planName = PLANS[planId].name;
-  const cap = PLANS[planId].limits.dailyPapers;
-  const requestedCount = schedule?.count ?? 0;
-  const scheduleCount = requestedCount > cap ? cap : requestedCount;
+  const scheduleCount = schedule?.count ?? 0;
   const projectedEnd = useMemo(() => renewalEnd(currentEndsAt ? new Date(currentEndsAt) : new Date(), 1), [currentEndsAt]);
 
   useEffect(() => {
@@ -198,7 +197,7 @@ export function SubscriptionCheckout({ currentPlanId, currentEndsAt, schedule, p
         <div className="tp-note tp-mt-16">
           After activation, <strong>{schedule.name}</strong> will run <strong>{scheduleCount} paper{scheduleCount === 1 ? "" : "s"} a day</strong> starting at{" "}
           {String(Math.floor(schedule.startMinutes / 60)).padStart(2, "0")}:{String(schedule.startMinutes % 60).padStart(2, "0")} IST.
-          {requestedCount > cap ? ` ${planName} tops out at ${cap} papers a day.` : ""} Your requested schedule is saved only when the plan is activated.
+           Your requested schedule is saved only when the plan is activated.
         </div>
       ) : null}
 
@@ -276,7 +275,7 @@ export function SubscriptionCheckout({ currentPlanId, currentEndsAt, schedule, p
               </svg>
               {[0, 1, 2, 3, 4, 5].map((spark) => <span key={spark} style={{ ["--spark" as string]: spark }} />)}
             </div>
-            <h2>Payment successful</h2>
+            <EvaPortrait decorative mood="success" /><h2>Payment successful</h2>
             <p className="tp-small tp-muted">
               {result?.message ?? `${planName} is active.`} Your receipt is in Billing history.
             </p>
@@ -287,7 +286,7 @@ export function SubscriptionCheckout({ currentPlanId, currentEndsAt, schedule, p
               <div><span>Valid until</span><strong>{result?.endsAt ?? projectedEnd.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</strong></div>
             </div>
             <div className="tp-pay-actions">
-              <Link href="/app/daily" className="tp-btn" onClick={close}>Start a paper <Icon name="arrow-right" size={15} /></Link>
+              <Link href="/app/training" className="tp-btn" onClick={close}>Start a paper <Icon name="arrow-right" size={15} /></Link>
               <button type="button" className="tp-btn tp-btn-ghost" onClick={close}>Done</button>
             </div>
           </div>
@@ -299,7 +298,7 @@ export function SubscriptionCheckout({ currentPlanId, currentEndsAt, schedule, p
                 <path d="M18 18l16 16M34 18L18 34" />
               </svg>
             </div>
-            <h2>Payment declined</h2>
+            <EvaPortrait decorative mood="concerned" /><h2>Payment declined</h2>
             <p className="tp-small tp-muted">{result?.message ?? "The payment could not be completed."}</p>
             <div className="tp-pay-receipt">
               <div><span>Plan</span><strong>{planName} · monthly</strong></div>

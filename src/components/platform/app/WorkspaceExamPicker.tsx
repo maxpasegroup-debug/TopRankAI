@@ -90,7 +90,7 @@ export function WorkspaceExamPicker({
               {exam.code === active.code && <Icon name="check" size={16} />}
             </button>
           ))}
-          <Link href="/app/exams">
+          <Link href="/app/dream-book">
             Manage exams
             <Icon name="arrow-right" size={15} />
           </Link>

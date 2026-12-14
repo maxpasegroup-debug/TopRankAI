@@ -1,0 +1,33 @@
+.eva-alert-heading { display:flex; align-items:center; gap:.7rem; }
+.eva-alert-heading h2 { margin:0; font-size:1.2rem; line-height:1.35; }
+dialog.eva-confirm { position:fixed; inset:0; margin:auto; max-block-size:85svh; overflow:auto; }
+dialog.eva-confirm::backdrop { background:rgb(32 13 24 / 55%); }
+.eva-clay[data-state="concerned"] { --turn:-4deg; --lift:-2%; --cycle:2.1s; }
+.eva-clay[data-state="concerned"] .eva-eyes i:first-child { rotate:-12deg; }
+.eva-clay[data-state="concerned"] .eva-eyes i:last-child { rotate:12deg; }
+p[role="alert"]:not(:empty):not(:has(.eva-clay))::before,
+.wallet-notice[role="status"]:not(:empty)::before {
+  content:""; display:inline-block; vertical-align:middle; width:2rem; height:2rem; margin-inline-end:.45rem;
+  background:center / contain no-repeat url("/brand/eva-still.webp");
+  animation:eva-notice-nod .65s ease-in-out 2;
+}
+@keyframes eva-notice-nod { 50% { transform:rotate(-7deg) translateY(-2px); } }
+@media(prefers-reduced-motion:reduce) {
+  p[role="alert"]::before,.wallet-notice[role="status"]::before { animation:none!important; }
+}
+.feedback-form .studio-form { display:grid; gap:.65rem; }
+.feedback-form fieldset { padding:0; border:0; margin:0 0 .4rem; min-width:0; }
+.feedback-form legend { margin-bottom:.6rem; font-weight:600; }
+.feedback-kinds { display:flex; gap:.5rem; flex-wrap:wrap; }
+.feedback-form .feedback-kinds label { display:inline-flex; align-items:center; gap:.45rem; border:1px solid var(--tp-line);
+  padding:.55rem .8rem; border-radius:1rem; cursor:pointer; }
+.feedback-kinds label:has(:checked) { background:var(--tp-brand-soft); border-color:var(--tp-brand); }
+.feedback-form .feedback-kinds input { width:1rem; height:1rem; accent-color:var(--tp-brand); }
+.feedback-form textarea { width:100%; height:auto; resize:vertical; }
+.feedback-form input[type="file"] { max-width:100%; }
+.feedback-form .tp-btn { justify-self:start; }
+.feedback-file-list li { overflow-wrap:anywhere; }
+.feedback-file-list button { margin-inline-start:.75rem; text-decoration:underline; }
+.feedback-body { white-space:pre-wrap; overflow-wrap:anywhere; margin:1rem 0; }
+.feedback-images { display:flex; flex-wrap:wrap; gap:1rem; margin:1rem 0; }
+.feedback-images img { display:block; max-width:100%; width:12rem; height:8rem; object-fit:contain; background:var(--tp-brand-soft); border-radius:.65rem; }
