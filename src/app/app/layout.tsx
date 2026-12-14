@@ -1,5 +1,6 @@
 import "@/styles/plan-offers.css";
 import { WelcomePlans } from "@/components/platform/app/PlanOffer";
+import { WorkspaceTour } from "@/components/platform/app/WorkspaceTour";
 import "@/styles/student-studio.css";
 import "@/styles/workspace-finish.css";
 import "@/styles/arcade.css";
@@ -24,9 +25,10 @@ export default async function CandidateLayout({ children }: { children: React.Re
   if (user.role === "PLATFORM_ADMIN") redirect("/admin");
   if (user.role !== "CANDIDATE" && user.role !== "STUDENT") redirect("/account/consent");
 
-  const [subscription,unread,rewards,profile]=await Promise.all([getSubscription(user.id),getUnreadNotificationCount(user.id),rewardsWallet(user.id),prisma.studentProfile.findUnique({ where: { userId: user.id }, select: { trainingSetupCompletedAt: true, welcomePlansPending: true } })]);
+  const [subscription,unread,rewards,profile]=await Promise.all([getSubscription(user.id),getUnreadNotificationCount(user.id),rewardsWallet(user.id),prisma.studentProfile.findUnique({ where: { userId: user.id }, select: { trainingSetupCompletedAt: true, welcomePlansPending: true, welcomeTourPending: true } })]);
   const paid = mockMonthlyActive(subscription);
-  const setup = paid && !profile?.trainingSetupCompletedAt ? await getSetupExams(user.id) : null;
+  const tourPending = profile?.welcomeTourPending;
+  const setup = paid && !tourPending && !profile?.trainingSetupCompletedAt ? await getSetupExams(user.id) : null;
   return (
     <AppShell
       user={{ name: user.name, email: user.email, avatarUrl: user.avatarUrl ?? null }}
@@ -36,7 +38,7 @@ export default async function CandidateLayout({ children }: { children: React.Re
       planName={mockMonthlyActive(subscription) ? planForSubscription(subscription).name : null}
       trainingSetup={setup && <EvaTrainingSetup {...setup} firstName={user.name.trim().split(/\s+/)[0]} />}
     >
-      {!paid && profile?.welcomePlansPending && <WelcomePlans />}
+      {tourPending ? <WorkspaceTour /> : !paid && profile?.welcomePlansPending && <WelcomePlans />}
       {children}
     </AppShell>
   );

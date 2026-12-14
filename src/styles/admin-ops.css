@@ -13,6 +13,16 @@
   color: var(--tp-ink);
   font-variant-numeric: tabular-nums;
 }
+.admin-feedback-count {
+  margin-inline-start: auto;
+  padding: .1rem .5rem;
+  border-radius: 2rem;
+  background: var(--tp-action);
+  color: white;
+  font-size: .78rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
 .ops h1 {
   font-size: clamp(30px, 3.5vw, 51px);
   line-height: 1.1;

@@ -343,6 +343,7 @@ model StudentProfile {
   userId         String   @unique
   examGoalCodes  String[] @default([])
   welcomePlansPending Boolean @default(true)
+  welcomeTourPending Boolean @default(false)
   trainingSetupCompletedAt DateTime?
   trainingPreferences Json?
   targetExamId   String?

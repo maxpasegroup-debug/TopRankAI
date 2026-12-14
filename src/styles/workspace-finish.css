@@ -198,7 +198,6 @@
   font-weight: 650;
   margin: 0 0 5px;
 }
-.dream-tile .dream-current,
 .dream-more {
   position: absolute;
   top: 10px;
@@ -212,12 +211,6 @@
   color: var(--tp-brand);
   box-shadow: 0 2px 10px #35102014;
 }
-.dream-current {
-  margin-bottom: 8px;
-  padding: 5px 10px;
-  font-size: 0.7rem;
-  font-weight: 650;
-}
 .dream-more {
   right: 10px;
   min-width: 40px;
@@ -225,11 +218,11 @@
   letter-spacing: 2px;
   cursor: pointer;
 }
-.dream-tile .dream-current {
-  position: static;
-  background: var(--tp-brand-soft);
-  width: fit-content;
-}
+.dream-title-row { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(48%); align-items: baseline; gap: .65rem; }
+.dream-title-row h2, .dream-exam-name { overflow-wrap: anywhere; }
+.dream-exam-name { justify-self: end; text-align: end; color: var(--tp-muted); font-size: .83rem; line-height: 1.4; }
+.dream-exam-name[data-current="true"] { color: var(--tp-brand); font-weight: 700; }
+.dream-exam-name svg { display: inline-block; vertical-align: -.14em; margin-inline-end: .2rem; }
 .dream-tile dl {
   row-gap: 7px;
   column-gap: 12px;
@@ -423,9 +416,11 @@
   font-size: 0.84rem;
   padding: 4px 0;
 }
-.world-hero-tools > .studio-select {
-  min-width: min(225px, 100%);
-}
+.dream-picker { width: fit-content; max-width: 100%; min-width: 0; margin-inline-start: auto; }
+.dream-picker .studio-select > span { display: none; }
+.dream-picker .studio-select button > span { overflow-wrap: anywhere; }
+.dream-picker .studio-select > button { color: var(--tp-ink); }
+.dream-picker-name { display: block; padding: .35rem 0; font-weight: 650; text-align: end; overflow-wrap: anywhere; }
 .settings-page header h1 {
   font-size: clamp(2rem, 4vw, 3.5rem);
   letter-spacing: -0.055em;

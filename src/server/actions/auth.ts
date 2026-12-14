@@ -163,6 +163,7 @@ export async function registerCandidate(raw: unknown, verification?: unknown, cr
         data: {
           userId: user.id,
           examGoalCodes: input.examGoals,
+          welcomeTourPending: true,
           targetExamId: first?.examId,
           targetYear: first?.targetYear,
           dailyStudyMins: dailyMinutes,

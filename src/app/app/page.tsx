@@ -47,15 +47,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
         art="journey"
       >
         <div className="world-hero-tools">
-          <GoalPicker book={book} to="/app" />
-          {book.dreams.length === 1 && (
-            <span>{book.active?.exam.shortName || book.active?.exam.name}</span>
-          )}
           {targetDays !== null && targetDays >= 0 && (
             <span>
               {targetDays ? targetDays + " days to target" : "Target day"}
             </span>
           )}
+          <GoalPicker book={book} />
         </div>
       </StudioHero>
       <MyWorldDashboard book={book} userId={user.id} paid={!!sub} />

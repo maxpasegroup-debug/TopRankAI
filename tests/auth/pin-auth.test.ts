@@ -87,7 +87,7 @@ describe("email OTP and mobile/PIN service (mocked persistence and mail)", () =>
     const { start, proof } = await verified(); const result = await finishPinSignup({ action: "signup", challenge: start.challenge, proof, registration, pin: "482619", confirmPin: "482619" });
     expect(db.user.create).toHaveBeenCalledWith({ data: expect.objectContaining({ role: "CANDIDATE", email: registration.email, phone: registration.phone, pinHash: "hashed:482619", emailVerifiedAt: expect.any(Date) }) });
     expect(db.user.create.mock.calls[0][0].data.passwordHash).not.toBe("hashed:482619");
-    expect(db.studentProfile.create).toHaveBeenCalledWith({ data: { userId: "student-1" } }); expect(db.accountConsent.upsert).toHaveBeenCalledOnce();
+    expect(db.studentProfile.create).toHaveBeenCalledWith({ data: { userId: "student-1", welcomeTourPending: true } }); expect(db.accountConsent.upsert).toHaveBeenCalledOnce();
     expect(db.session.create).toHaveBeenCalledOnce(); expect(result.user).toEqual({ id: "student-1", name: "Student", role: "CANDIDATE" });
   });
   it("rejects changed registration details after email verification", async () => {

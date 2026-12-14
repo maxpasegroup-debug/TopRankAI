@@ -91,7 +91,7 @@ export async function finishPinSignup(input: Extract<z.infer<typeof pinRequestSc
     const saveConsent = await prepareAccountConsent(tx, row.email, input.registration);
     const user = await tx.user.create({ data: { name: input.registration.name, email: row.email, phone: input.registration.phone,
       passwordHash, pinHash, emailVerifiedAt: new Date(), role: "CANDIDATE" } });
-    await tx.studentProfile.create({ data: { userId: user.id } }); await saveConsent(user.id);
+    await tx.studentProfile.create({ data: { userId: user.id, welcomeTourPending: true } }); await saveConsent(user.id);
     const session = await createSession(user.id, tx);
     return { user: { id: user.id, name: user.name, role: user.role }, session };
   });

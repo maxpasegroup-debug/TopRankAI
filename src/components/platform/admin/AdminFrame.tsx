@@ -13,7 +13,7 @@ import { logoutUser } from "@/server/actions/auth";
 const pages: { href: string; label: string; icon: IconName }[] = [
   { href: "/admin", label: "Overview", icon: "chart" },
   { href: "/admin/users", label: "Users", icon: "user" },
-  { href: "/admin/feedback", label: "Feedback", icon: "mail" },
+  { href: "/admin/feedback", label: "Feedback inbox", icon: "message" },
   { href: "/admin/subscriptions", label: "Subscriptions", icon: "layers" },
   { href: "/admin/finance", label: "Finance", icon: "wallet" },
   { href: "/admin/ai", label: "AI usage", icon: "cpu" },
@@ -22,11 +22,12 @@ const pages: { href: string; label: string; icon: IconName }[] = [
 ];
 
 export type AdminFrameProps = {
+  unreadFeedback: number;
   user: { name: string; email: string; avatarUrl: string | null };
   children: React.ReactNode;
 };
 
-export function AdminFrame({ user, children }: AdminFrameProps) {
+export function AdminFrame({ user, unreadFeedback, children }: AdminFrameProps) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
@@ -94,6 +95,8 @@ export function AdminFrame({ user, children }: AdminFrameProps) {
             >
               <Icon name={page.icon} />
               <span>{page.label}</span>
+              {page.href === "/admin/feedback" && unreadFeedback > 0 &&
+                <span className="admin-feedback-count" aria-label={unreadFeedback + " unread messages"}>{unreadFeedback}</span>}
             </Link>
           ))}
         </nav>

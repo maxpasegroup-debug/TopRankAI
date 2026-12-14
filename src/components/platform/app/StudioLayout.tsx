@@ -37,8 +37,11 @@ export function StudioHero({
   );
 }
 export function GoalPicker({ book }: { book: Book; to?: string }) {
-  if (book.dreams.length < 2) return null;
-  return <DreamSwitcher value={book.active?.code || ""} options={book.dreams.map(d=>({value:d.code,label:d.exam.shortName || d.exam.name}))}/>;
+  if (!book.active) return null;
+  return <div className="dream-picker">{book.dreams.length === 1
+    ? <span className="dream-picker-name">{book.active.exam.shortName || book.active.exam.name}</span>
+    : <DreamSwitcher value={book.active.code} options={book.dreams.map(d => ({ value: d.code, label: d.exam.shortName || d.exam.name }))} />}
+  </div>;
 }
 export function StudioLink({
   href,

@@ -41,7 +41,7 @@ export default async function NotesPage({ searchParams }: { searchParams: Promis
   });
   const source=book.active && await officialSyllabus(book.active.exam.code,book.active.exam.id);
   return <div className="studio-stack">
-    <header className="tp-page-head"><div><h1>Notes</h1><p>Your question notes for {book.active?.exam.name ?? "your selected exam"}.</p><GoalPicker book={book} /></div></header>
+    <header className="tp-page-head"><div><h1>Notes</h1><p>Review the questions you saved.</p></div><GoalPicker book={book} /></header>
     {notes.length ? <div className="tp-grid tp-grid-2">{notes.map(n =>
       <Link className="studio-panel exam-note-card" key={n.id} href={"/app/notes?note=" + n.id}>
         <small>{n.examName} · {n.updatedAt.toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: book.timezone })}</small>

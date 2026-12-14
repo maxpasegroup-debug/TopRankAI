@@ -1,0 +1,21 @@
+.workspace-tour {
+  position: fixed; inset: 0; margin: auto; width: min(32rem, calc(100% - 1.5rem));
+  max-height: calc(100dvh - 1.5rem); overflow-y: auto; overscroll-behavior: contain;
+  padding: 0; border: 1px solid var(--tp-line); border-radius: 1.35rem;
+  background: var(--tp-surface); color: var(--tp-ink); box-shadow: var(--tp-shadow-lg);
+}
+.workspace-tour::backdrop { background: rgb(30 16 24 / 64%); }
+.workspace-tour-head, .workspace-tour footer { display: flex; align-items: center; gap: .65rem; padding: .85rem clamp(1rem, 4vw, 1.5rem); }
+.workspace-tour-head { background: var(--tp-brand-soft); font-weight: 700; }
+.workspace-tour-head .eva-portrait { width: 2.4rem; height: 2.4rem; flex: none; }
+.workspace-tour-head button, .workspace-tour footer button:last-child { margin-inline-start: auto; }
+.workspace-tour-body { padding: 1.25rem clamp(1rem, 4vw, 1.5rem) .85rem; }
+.workspace-tour-body > small { color: var(--tp-muted); }
+.workspace-tour-body h2 { margin: .2rem 0 .85rem; font-size: clamp(1.4rem, 4vw, 1.85rem); line-height: 1.2; }
+.workspace-tour-body h2:focus { outline: none; }
+.workspace-tour-body ul { list-style: none; padding: 0; margin: 0; }
+.workspace-tour-body li { display: flex; gap: .75rem; padding-block: .8rem; }
+.workspace-tour-body li + li { border-top: 1px solid var(--tp-line); }
+.workspace-tour-symbol { display: grid; place-items: center; flex: none; width: 2.45rem; height: 2.45rem; color: var(--tp-brand); background: var(--tp-brand-soft); border-radius: .7rem; }
+.workspace-tour-body li p { margin: .15rem 0 0; color: var(--tp-muted); line-height: 1.45; font-size: .92rem; }
+.workspace-tour footer { border-top: 1px solid var(--tp-line); }

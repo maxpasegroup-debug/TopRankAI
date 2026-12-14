@@ -3,9 +3,11 @@ import { requireRole } from "@/server/auth/session";
 import { prisma } from "@/server/db";
 import { feedbackCategories, feedbackCopy } from "@/shared/learner-feedback";
 import { FeedbackMessage } from "@/components/platform/admin/FeedbackMessage";
+import { Icon } from "@/components/platform/Icon";
 import { Pager, pageNumber } from "@/components/platform/admin/Reports";
+import "./inbox.css";
 
-export const metadata = { title: "Learner feedback" };
+export const metadata = { title: "Feedback inbox" };
 
 export default async function FeedbackPage({ searchParams }: {
   searchParams: Promise<{ kind?: string; p?: string }>;
@@ -17,22 +19,30 @@ export default async function FeedbackPage({ searchParams }: {
   const size = 25;
   const count = await prisma.helpRequest.count({ where });
   const page = Math.min(pageNumber(params.p), Math.max(1, Math.ceil(count / size)));
-  const rows = await prisma.helpRequest.findMany({ where, orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-    skip: (page - 1) * size, take: size, select: { id: true, category: true, createdAt: true,
-      firstReadAt: true, user: { select: { name: true, email: true } } } });
-  return <section className="tp-stack tp-gap-20"><header><h1>Learner feedback</h1>
-    <p>Feedback, bug reports and suggestions sent from Settings &amp; Help.</p></header>
-    <nav className="ops-period" aria-label="Filter feedback">
-      <Link href="/admin/feedback" aria-current={!kind ? "page" : undefined}>All</Link>
-      {feedbackCategories.map(value => <Link key={value} href={"/admin/feedback?kind=" + value}
-        aria-current={kind === value ? "page" : undefined}>{feedbackCopy[value].label}</Link>)}
-    </nav>
-    {rows.length ? rows.map(row => <article key={row.id} className="tp-card tp-card-pad tp-stack tp-gap-12">
-      <span className="tp-section-label">{row.category && feedbackCopy[row.category].label}</span>
-      <h2>{row.user.name}</h2><span>{row.user.email}</span>
-      <time dateTime={row.createdAt.toISOString()}>{row.createdAt.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST</time>
-      <FeedbackMessage id={row.id} seen={Boolean(row.firstReadAt)} />
-    </article>) : <p>No messages in this category yet.</p>}
+  const rows = await prisma.helpRequest.findMany({
+    where, orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip: (page - 1) * size, take: size,
+    select: { id: true, category: true, createdAt: true, message: true, firstReadAt: true,
+      user: { select: { name: true, email: true } }, _count: { select: { images: true } } },
+  });
+  return <section className="ops feedback-inbox">
+    <header><div><h1>Feedback inbox</h1><p>Messages from your learners.</p></div></header>
+    <div className="inbox-list">
+      <div className="inbox-toolbar">
+        <nav className="ops-period" aria-label="Filter messages by type">
+          <Link href="/admin/feedback" aria-current={!kind ? "page" : undefined}>All messages</Link>
+          {feedbackCategories.map(value => <Link key={value} href={"/admin/feedback?kind=" + value}
+            aria-current={kind === value ? "page" : undefined}>{feedbackCopy[value].label}</Link>)}
+        </nav>
+        <span>{count} {count === 1 ? "message" : "messages"}</span>
+      </div>
+      {rows.length ? rows.map(row => row.category && <FeedbackMessage key={row.id} id={row.id} category={row.category}
+        sender={row.user.name} email={row.user.email} seen={Boolean(row.firstReadAt)}
+        sentAt={row.createdAt.toISOString()} imageCount={row._count.images}
+        preview={row.message.trim().slice(0, 160) + (row.message.trim().length > 160 ? "…" : "")} />)
+        : <div className="inbox-empty"><Icon name="message" size={26} />
+          <h2>{kind ? "No messages in this category" : "Your inbox is empty"}</h2>
+          <p>{kind ? "Choose All messages to see the rest of the inbox." : "Feedback, bug reports and suggestions will appear here when a learner sends one."}</p></div>}
+    </div>
     <Pager page={page} count={count} size={size} href={n => "/admin/feedback?p=" + n + (kind ? "&kind=" + kind : "")} />
   </section>;
 }
