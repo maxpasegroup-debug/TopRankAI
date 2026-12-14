@@ -40,14 +40,14 @@ export function DreamBoard({
               <span aria-hidden="true">•••</span>
             </button>
             <div>
-              <p className="dream-category">{d.exam.categoryName}</p>
-              <div className="dream-title-row">
-                <h2>{d.title}</h2>
-                <span className="dream-exam-name" data-current={book.active?.code === d.code}>
-                  {book.active?.code === d.code && <><Icon name="check" size={15} /><span className="sr-only">Current dream </span></>}
-                  {d.exam.shortName || d.exam.name}
-                </span>
+              <div className="dream-card-meta">
+                {book.active?.code === d.code && <small className="dream-current">
+                  <Icon name="check" size={13} />Current dream
+                </small>}
+                <p className="dream-category">{d.exam.categoryName}</p>
               </div>
+              <h2>{d.title}</h2>
+              <p>{d.exam.shortName || d.exam.name}</p>
               <dl>
                 <dt>Difficulty</dt>
                 <dd>{d.level[0] + d.level.slice(1).toLowerCase()}</dd>

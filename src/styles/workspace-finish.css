@@ -198,11 +198,35 @@
     transparent 82%
   );
 }
+.dream-card-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .65rem;
+  margin-bottom: .4rem;
+}
+.dream-card-meta .dream-current {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: .3rem;
+  padding: .25rem .55rem;
+  border: 1px solid var(--studio-edge);
+  border-radius: 99px;
+  background: var(--tp-brand-soft);
+  color: var(--tp-brand);
+  font-size: .7rem;
+  font-weight: 650;
+}
 .dream-tile .dream-category {
   font-size: 0.74rem;
   color: var(--tp-brand);
   font-weight: 650;
-  margin: 0 0 5px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.dream-current + .dream-category {
+  text-align: end;
 }
 .dream-more {
   position: absolute;
@@ -224,11 +248,7 @@
   letter-spacing: 2px;
   cursor: pointer;
 }
-.dream-title-row { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(48%); align-items: baseline; gap: .65rem; }
-.dream-title-row h2, .dream-exam-name { overflow-wrap: anywhere; }
-.dream-exam-name { justify-self: end; text-align: end; color: var(--tp-muted); font-size: .83rem; line-height: 1.4; }
-.dream-exam-name[data-current="true"] { color: var(--tp-brand); font-weight: 700; }
-.dream-exam-name svg { display: inline-block; vertical-align: -.14em; margin-inline-end: .2rem; }
+.dream-tile h2, .dream-tile h2 + p { overflow-wrap: anywhere; }
 .dream-tile dl {
   row-gap: 7px;
   column-gap: 12px;
