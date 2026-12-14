@@ -48,14 +48,17 @@
 }
 .feedback-topics button[aria-pressed="true"] { background: var(--tp-brand-soft); border-color: var(--tp-line); color: var(--tp-ink); font-weight: 650; }
 .feedback-topics button:hover, .feedback-attach:hover { background: var(--tp-surface-2); }
-.feedback-input { border: 1px solid var(--tp-line); background: var(--tp-bg); border-radius: 1rem; padding: .35rem; min-width: 0; }
+.feedback-input { border: 1px solid var(--tp-line); background: var(--tp-surface-2); border-radius: 1rem; padding: .35rem; min-width: 0; }
 .feedback-input:focus-within { border-color: var(--tp-brand); }
-.feedback-controls { display: flex; align-items: end; gap: .25rem; }
+.feedback-input:has(textarea:focus-visible) { outline: 2px solid var(--tp-brand); outline-offset: -2px; }
+.feedback-controls { display: flex; align-items: center; gap: .25rem; }
 .feedback-controls input[hidden] { display: none; }
-.feedback-controls textarea {
-  flex: 1; min-width: 0; align-self: center; font: inherit; font-size: 1rem; line-height: 1.45;
-  padding: .35rem 0; border: 0; outline: none; background: transparent; color: var(--tp-ink); resize: none;
+.feedback-input .feedback-controls textarea {
+  flex: 1; min-width: 0; font: inherit; font-size: 1rem; line-height: 1.5;
+  field-sizing: content; max-block-size: calc(4lh + 1.25rem); overflow-y: auto;
+  padding: .625rem 0; border: 0; outline: none; background: transparent; color: var(--tp-ink); resize: none;
 }
+.feedback-input .feedback-controls textarea:focus-visible { outline: none; }
 .feedback-controls textarea::placeholder { color: var(--tp-muted); opacity: 1; }
 .feedback-attach, .feedback-send, .feedback-lightbox button {
   display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border-radius: 50%; border: none;

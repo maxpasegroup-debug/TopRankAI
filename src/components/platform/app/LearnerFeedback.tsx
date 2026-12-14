@@ -156,7 +156,7 @@ export function LearnerFeedback({ initial }: { initial: FeedbackHistory }) {
             onChange={e => { attach(Array.from(e.target.files || [])); e.target.value = ""; }} />
           <button className="feedback-attach" type="button" title="Attach images" aria-label="Attach images" disabled={busy || files.length >= maxFeedbackImages}
             onClick={() => picker.current?.click()}><Icon name="paperclip" size={21} /></button>
-          <textarea ref={editor} aria-label="Message" aria-describedby="feedback-limit" rows={2} maxLength={2000} disabled={busy} placeholder={feedbackCopy[category].prompt}
+          <textarea ref={editor} aria-label="Message" aria-describedby="feedback-limit" rows={1} maxLength={2000} disabled={busy} placeholder={feedbackCopy[category].prompt}
             value={message} onChange={e => { setMessage(e.target.value); draftChanged(); }}
             onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} />
           <button className="feedback-send" type="submit" title={busy ? "Sending…" : "Send message"} aria-label={busy ? "Sending…" : "Send message"}

@@ -1321,15 +1321,8 @@
   .studio-rail-scroll
   .tp-side-account
   .tp-side-link {
-  color: #ffe8ea;
   font-size: 13px;
   min-height: 38px;
-}
-.tp-app.tp-student-workspace
-  .studio-rail-scroll
-  .tp-side-account
-  .tp-side-link[data-active="true"] {
-  color: var(--tp-ink);
 }
 .tp-app.tp-student-workspace
   .studio-rail-scroll

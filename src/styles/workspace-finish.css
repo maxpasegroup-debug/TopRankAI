@@ -39,11 +39,7 @@
   .tp-logo-image {
   filter: none;
 }
-.tp-app.tp-student-workspace .tp-sidebar .tp-side-link,
-.tp-app.tp-student-workspace
-  .studio-rail-scroll
-  .tp-side-account
-  .tp-side-link {
+.tp-app.tp-student-workspace .tp-sidebar .tp-side-link {
   color: var(--tp-ink-soft);
   border-radius: 12px;
 }
