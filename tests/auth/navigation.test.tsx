@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SiteHeader } from "@/components/platform/SiteHeader";
 import { AppShell } from "@/components/platform/app/AppShell";
+import { studentPages, studentTools } from "@/shared/student-navigation";
 import { GET as getViewer } from "@/app/api/auth/viewer/route";
 import { redirectSignedInVisitor } from "@/components/platform/PublicShell";
 import Workspace from "@/app/workspace/page";
@@ -85,6 +86,8 @@ describe("workspace stays within preparation", () => {
     const hrefs = [...html.matchAll(/<a\b[^>]*href="([^"]+)"/g)].map(match => match[1]);
     expect(hrefs.length).toBeGreaterThan(10);
     expect(hrefs.every(href => href === "/app" || href.startsWith("/app/"))).toBe(true);
+    const tourTargets = [...html.matchAll(/data-tour-stop="([^"]+)"/g)].map(match => match[1]);
+    expect(tourTargets).toEqual([...studentPages, ...studentTools].map(item => item.href));
     expect(html).toContain('aria-label="TopRank AI workspace"');
     expect(html).toContain("Sign out");
   });

@@ -1,6 +1,5 @@
 import "@/styles/plan-offers.css";
 import { WelcomePlans } from "@/components/platform/app/PlanOffer";
-import { WorkspaceTour } from "@/components/platform/app/WorkspaceTour";
 import { dismissWorkspaceTour } from "@/server/actions/welcome-plans";
 import "@/styles/student-studio.css";
 import "@/styles/workspace-finish.css";
@@ -37,9 +36,10 @@ export default async function CandidateLayout({ children }: { children: React.Re
       unread={unread}
       pro={mockMonthlyActive(subscription)}
       planName={mockMonthlyActive(subscription) ? planForSubscription(subscription).name : null}
+      finishWelcomeTourAction={tourPending ? dismissWorkspaceTour : undefined}
       trainingSetup={setup && <EvaTrainingSetup {...setup} firstName={user.name.trim().split(/\s+/)[0]} />}
     >
-      {tourPending ? <WorkspaceTour onFinishAction={dismissWorkspaceTour} /> : !paid && profile?.welcomePlansPending && <WelcomePlans />}
+      {!tourPending && !paid && profile?.welcomePlansPending && <WelcomePlans />}
       {children}
     </AppShell>
   );

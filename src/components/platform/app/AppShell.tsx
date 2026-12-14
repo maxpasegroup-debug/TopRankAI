@@ -59,6 +59,7 @@ export type AppShellProps = {
   planName?: string | null;
   children: React.ReactNode;
   trainingSetup?: React.ReactNode;
+  finishWelcomeTourAction?: () => Promise<void>;
 };
 
 export function AppShell({
@@ -68,12 +69,24 @@ export function AppShell({
   pro,
   planName,
   trainingSetup,
+  finishWelcomeTourAction,
   children,
 }: AppShellProps) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
+  const touring = Boolean(finishWelcomeTourAction) || tourOpen;
   const menuTrigger = useRef<HTMLButtonElement>(null);
+  const desktopGuide = useRef<HTMLButtonElement>(null);
+  const wasReplaying = useRef(false);
+
+  useLayoutEffect(() => {
+    if (wasReplaying.current && !tourOpen) {
+      const trigger = window.matchMedia("(min-width: 901px)").matches ? desktopGuide : menuTrigger;
+      trigger.current?.focus({ preventScroll: true });
+    }
+    wasReplaying.current = tourOpen;
+  }, [tourOpen]);
 
   function openTour() {
     setOpen(false);
@@ -151,7 +164,8 @@ export function AppShell({
         ref={sidebar}
         id="student-menu"
         className="tp-sidebar"
-        data-open={open}
+        data-open={open || touring}
+        data-touring={touring || undefined}
         role={open ? "dialog" : undefined}
         aria-modal={open || undefined}
         aria-label="Workspace navigation"
@@ -189,6 +203,7 @@ export function AppShell({
                   key={item.href}
                   className="tp-side-link"
                   href={item.href}
+                  data-tour-stop={item.href}
                   onClick={() => setOpen(false)}
                   data-active={item.href === destination?.href}
                   aria-current={
@@ -209,6 +224,7 @@ export function AppShell({
                   key={item.href}
                   className="tp-side-link"
                   href={item.href}
+                  data-tour-stop={item.href}
                   onClick={() => setOpen(false)}
                   data-active={item.href === destination?.href}
                   aria-current={item.href === destination?.href ? "page" : undefined}
@@ -218,7 +234,7 @@ export function AppShell({
                 </Link>
               ))}
             </nav>
-            <div className="rail-eva-cta">
+            <div className="rail-eva-cta" data-tour-stop="/app/eva">
               <span inert aria-hidden="true"><EVA compact state="encouraging" /></span>
               <Link href="/app/eva" onClick={() => setOpen(false)} aria-current={pathname === "/app/eva" ? "page" : undefined}><strong>Talk to EVA</strong><small>Your training companion</small></Link>
               <Icon name="chevron-right" size={15} />
@@ -251,7 +267,7 @@ export function AppShell({
             pages={[...studentPages, ...studentTools]}
           />
           <div className="tp-topbar-actions">
-            <button type="button" className="tp-btn tp-btn-ghost tp-btn-sm workspace-guide-button" aria-haspopup="dialog" onClick={openTour}>
+            <button ref={desktopGuide} type="button" className="tp-btn tp-btn-ghost tp-btn-sm workspace-guide-button" aria-haspopup="dialog" onClick={openTour}>
               <Icon name="compass" size={17} />Guide
             </button>
             <Link
@@ -351,7 +367,7 @@ export function AppShell({
           <WorkspaceFlow>{trainingSetup && !pathname.startsWith("/app/settings/") && !["/app/intro", "/app/settings", "/app/subscriptions", "/app/achievements"].includes(pathname) ? trainingSetup : children}</WorkspaceFlow>
         </main>
       </div>
-      {tourOpen && <WorkspaceTour onFinishAction={() => setTourOpen(false)} />}
+      {touring && <WorkspaceTour onFinishAction={finishWelcomeTourAction ?? (() => setTourOpen(false))} />}
     </div>
   );
 }
