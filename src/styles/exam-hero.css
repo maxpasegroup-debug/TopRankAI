@@ -5,7 +5,7 @@
   display: grid;
   grid-template-rows: minmax(min-content, 1fr) auto;
   min-height: calc(100vh - var(--masthead-size));
-  min-height: calc(100dvh - var(--masthead-size));
+  min-height: min(58rem, calc(100dvh - var(--masthead-size)));
   background:
     radial-gradient(
       ellipse at 87% 63%,
@@ -488,6 +488,18 @@
   .exam-marquee-control {
     margin-left: 4px;
   }
+}
+@media (min-width: 37.5rem) and (max-width: 75rem) and (orientation: portrait) {
+  .exam-hero { min-height: 0; grid-template-rows: auto auto; }
+  .exam-hero-stage {
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(1.5rem, 3.5vw, 3rem);
+    padding-block: clamp(1.75rem, 4vw, 3.5rem);
+  }
+  .exam-family-intro h1 { font-size: clamp(2.8rem, 6vw, 4.25rem); }
+  .exam-family-intro > p { max-width: 57ch; }
+  .hero-inventory { margin-block-start: 1rem; padding-block-start: .75rem; }
+  .portrait-gallery { height: clamp(14rem, 34vw, 23rem); }
 }
 @media (max-width: 380px) {
   .exam-family-intro > p {

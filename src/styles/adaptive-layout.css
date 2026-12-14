@@ -68,8 +68,52 @@ main details:not([open]) > summary:not(:has(input,button,a))::before {
 .install-button,.install-help { margin-block-start: .8rem; }
 .install-help p { max-width: 38ch; font-size: .9rem; line-height: 1.5; }
 
+/* Paint the document canvas once, including any area exposed by mobile browser chrome. */
+html:has(.tp-register-stage) {
+  background: radial-gradient(ellipse 90% min(26rem, 55vh) at 90% 0%,
+    color-mix(in srgb, var(--tp-brand) 12%, transparent), transparent), var(--tp-bg);
+}
+html[data-theme] body.body-platform:has(.tp-register-stage),
+.tp-register-stage {
+  background: transparent;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+.tp-register-stage .tp-auth-layout > section.tp-auth-form-surface { margin-block: 0; }
+
+@media (min-width: 64rem) {
+  .tp-register-stage .tp-auth-layout {
+    align-content: safe center;
+    align-items: start;
+  }
+  .tp-register-stage .tp-signup-layout { align-content: start; }
+}
+
+@media (min-width: 48.01rem) and (max-width: 75rem) and (orientation: portrait) {
+  .tp-register-stage .tp-auth-main.tp-auth-layout {
+    grid-template-columns: minmax(0, 1fr);
+    width: min(100%, 46rem);
+    align-content: start;
+    gap: 1.25rem;
+    padding-block: clamp(1.25rem, 3vw, 2.25rem);
+  }
+  .tp-register-stage .tp-auth-layout > .account-story {
+    display: grid;
+    max-inline-size: none;
+    grid-template-columns: minmax(0, 1fr) minmax(8rem, 32%);
+    align-items: center;
+    gap: 1rem;
+    padding: clamp(1.25rem, 3vw, 2rem);
+    position: static;
+  }
+  .tp-register-stage .tp-auth-layout .account-story h2 { font-size: clamp(1.65rem, 3.8vw, 2.5rem); }
+  .tp-register-stage .tp-auth-layout .account-story .study-loop { margin: 0; }
+  .tp-register-stage .tp-auth-layout.tp-signup-layout > .account-story { display: none; }
+  .tp-register-stage .tp-auth-layout > section.tp-auth-form-surface { justify-self: stretch; }
+}
+
 @media (max-width: 48rem) {
-  .tp-register-stage.student-auth { min-height: 100vh; min-height: 100dvh; }
+  .tp-register-stage .tp-site-header { position: static; }
   .student-auth .tp-auth-main.tp-auth-layout {
     flex: 1 0 auto;
     min-block-size: 0;
