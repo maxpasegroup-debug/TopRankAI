@@ -10,6 +10,7 @@ import { observeViewerSession, signedInDestination } from "./session-navigation"
 
 const links = [
   { href: "/exams", label: "Exams" },
+  { href: "/exam-dates", label: "Exam dates" },
   { href: "/how-it-works", label: "How it works" },
   { href: "/about", label: "About" },
   { href: "/contact", label: "Contact" },

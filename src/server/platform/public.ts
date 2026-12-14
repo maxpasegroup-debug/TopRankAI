@@ -107,7 +107,6 @@ export const getPublicExam = cache(async (code: string) => {
     where: { code: code.toUpperCase(), active: true, status: "PUBLISHED" },
     include: {
       ...examInclude,
-      calendarEvents: { where: { status: { in: ["CONFIRMED", "TENTATIVE"] } }, orderBy: { startDate: "asc" } },
       syllabusUnits: {
         where: { active: true },
         orderBy: [{ subjectId: "asc" }, { order: "asc" }],
@@ -137,16 +136,6 @@ export const getPublicExam = cache(async (code: string) => {
       else acc.push({ name: unit.subject.name, units: [row] });
       return acc;
     }, []),
-    dates: exam.calendarEvents.map((event) => ({
-      id: event.id,
-      title: event.title,
-      eventType: event.eventType,
-      startDate: event.startDate,
-      endDate: event.endDate,
-      status: event.status,
-      sourceUrl: event.sourceUrl,
-      sourceLabel: event.sourceLabel,
-    })),
   };
 });
 

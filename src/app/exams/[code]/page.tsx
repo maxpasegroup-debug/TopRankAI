@@ -9,7 +9,6 @@ import { Icon } from "@/components/platform/Icon";
 import { PublicShell } from "@/components/platform/PublicShell";
 import { getPublicExam } from "@/server/platform/public";
 import { sectionMarkLabel } from "@/server/platform/patterns";
-import { formatDate } from "@/server/platform/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -28,7 +27,7 @@ export default async function ExamDetailPage({ params }: { params: Promise<{ cod
     const related = (await getExamDirectory()).exams.filter(item => item.category === entry.category && item.code !== entry.code).sort((a,b) => Number(Boolean(b.preparation))-Number(Boolean(a.preparation))).slice(0,3);
     return <ExamOverview exam={entry} related={related}/>;
   }
-  const { exam, subjects, dates, topicCount } = data;
+  const { exam, subjects, topicCount } = data;
   const entry = await getDirectoryExam(code);
   if (!entry) notFound();
 
@@ -88,8 +87,7 @@ export default async function ExamDetailPage({ params }: { params: Promise<{ cod
 
       <section className="tp-exam-section">
         <div className="tp-shell">
-          <div className="tp-grid tp-grid-2" style={{ alignItems: "start" }}>
-            <div>
+          <div>
               <span className="tp-eyebrow">Syllabus</span>
               <h2 style={{ fontSize: 28, margin: "12px 0 18px", letterSpacing: "-0.03em" }}>What this paper covers</h2>
               {subjects.length ? subjects.map((subject) => (
@@ -114,37 +112,6 @@ export default async function ExamDetailPage({ params }: { params: Promise<{ cod
                   <p>Check the exam authority’s latest syllabus for the topics to study.</p>
                 </div>
               )}
-            </div>
-
-            <div>
-              <span className="tp-eyebrow">Dates</span>
-              <h2 style={{ fontSize: 28, margin: "12px 0 18px", letterSpacing: "-0.03em" }}>Official calendar</h2>
-              {dates.length ? (
-                <div className="tp-card">
-                  {dates.map((event) => (
-                    <div className="tp-list-item" style={{ padding: "16px 20px" }} key={event.id}>
-                      <div className="tp-activity-badge"><Icon name="calendar" size={17} /></div>
-                      <div className="tp-grow">
-                        <div className="tp-activity-title">{event.title}</div>
-                        <div className="tp-activity-meta">
-                          {formatDate(event.startDate)}{event.endDate ? ` – ${formatDate(event.endDate)}` : ""} · {event.eventType.replace(/_/g, " ").toLowerCase()}
-                        </div>
-                      </div>
-                      <span className={`tp-pill ${event.status === "CONFIRMED" ? "tp-pill-ok" : "tp-pill-warn"}`}>{event.status}</span>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="tp-card tp-card-pad tp-stack tp-gap-12 tp-calendar-summary">
-                  <h3>Awaiting verified dates</h3>
-                  <p className="tp-small tp-muted">Candidates preparing for {exam.shortName ?? exam.name} receive a workspace notification when a date is confirmed.</p>
-                  {exam.officialUrl ? (
-                    <a className="tp-btn tp-btn-soft" href={exam.officialUrl} target="_blank" rel="noopener noreferrer">Check official website</a>
-                  ) : null}
-                </div>
-              )}
-
-            </div>
           </div>
         </div>
       </section>

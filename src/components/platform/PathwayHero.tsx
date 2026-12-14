@@ -20,7 +20,9 @@ export function PathwayHero({
   startLabel,
   exams,
   categoryCount,
+  children,
 }: {
+  children?: React.ReactNode;
   startHref: string;
   startLabel: string;
   exams: MarqueeExam[];
@@ -55,6 +57,7 @@ export function PathwayHero({
         categoryCount={categoryCount}
         onStudy={(path) => selectFamily(path, true)}
       />
+      {children}
       <section
         id="family-guides"
         className="family-library page-pad"

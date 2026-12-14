@@ -2,6 +2,7 @@ import { ChapterNav } from "@/components/platform/ChapterNav";
 import Link from "next/link";
 import { Icon } from "./Icon";
 import { ExamIdentity } from "./ExamIdentity";
+import { GuideDates } from "./ExamDates";
 import { getExamGuide } from "@/data/exam-guides";
 import { directoryHref, type DirectoryExam } from "@/shared/exam-directory";
 
@@ -22,6 +23,7 @@ export function ExamGuideHero({ exam }: { exam: DirectoryExam }) {
 
       </div>
       <dl className="tp-guide-facts">{guide.keyFacts.slice(0,4).map(fact=><div key={fact.label}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}</dl>
+      <GuideDates code={exam.code} />
     </header>
     <ChapterNav label="On this exam page" chapters={[
       { id: "guide-overview", label: "Overview" }, { id: "guide-stages", label: "Selection stages" },

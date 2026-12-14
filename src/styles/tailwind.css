@@ -29,6 +29,7 @@
 @import "./flow.css" layer(components);
 @import "./study-motion.css" layer(components);
 @import "./responsive.css" layer(components);
+@import "./exam-dates.css" layer(components);
 
 /* The surrounding card provides the surface. Keep native select arrows and
    keyboard indicators while removing field fills from route-specific themes. */

@@ -28,7 +28,7 @@ export default async function ExamsPage({ searchParams }: { searchParams: Promis
         <label><span className="tp-sr">State or union territory</span><select name="state" className="tp-select" defaultValue={filters.state ?? ""}><option value="">All India & all states</option>{directory.states.map(state=><option key={state} value={state}>{state}</option>)}</select></label>
         <button className="tp-btn" type="submit">Find my exam <Icon name="arrow-right" size={18}/></button>
       </form>
-      <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs"><span className="text-muted">Popular starting points</span><Link className="tp-directory-quick" href="/exams?category=civil-services-psc">PSC & civil services</Link><Link className="tp-directory-quick" href="/exams/nda">NDA</Link><Link className="tp-directory-quick" href="/exams?mode=preparation">Available practice</Link></div>
+      <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs"><span className="text-muted">Popular starting points</span><Link className="tp-directory-quick" href="/exams?category=civil-services-psc">PSC & civil services</Link><Link className="tp-directory-quick" href="/exams/nda">NDA</Link><Link className="tp-directory-quick" href="/exams?mode=preparation">Available practice</Link><Link className="tp-directory-quick" href="/exam-dates"><Icon name="calendar" size={15}/> Official exam dates</Link></div>
     </header>
     <DirectoryFlow key={JSON.stringify(filters)}>
       <aside>

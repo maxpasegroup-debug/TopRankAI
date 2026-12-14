@@ -1,5 +1,6 @@
 import { examHref } from "@/shared/exam-directory";
 import { PathwayHero } from "@/components/platform/PathwayHero";
+import { ExamDates } from "@/components/platform/ExamDates";
 import { ExamSymbol } from "@/components/platform/ExamIdentity";
 import Link from "next/link";
 import { Icon } from "@/components/platform/Icon";
@@ -124,7 +125,9 @@ export default async function HomePage() {
           startLabel={startLabel}
           exams={marqueeExams}
           categoryCount={directory.categories.length}
-        />
+        >
+          <ExamDates preview />
+        </PathwayHero>
         <section
           className="qualification-route page-pad"
           aria-labelledby="journey-title"
