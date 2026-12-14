@@ -224,6 +224,7 @@ export function DreamActionLink({
     <>
       <Link
         href={href}
+        prefetch={false}
         className={className}
         aria-busy={pending}
         onClick={(e) => {

@@ -100,7 +100,7 @@ export function UnreadBell({ initial, paid }: { initial: number; paid: boolean }
       navigator.serviceWorker?.removeEventListener("message", message);
     };
   }, [paid, router]);
-  return <Link className="tp-theme inbox-bell" href="/app/notifications" aria-label={`Notifications, ${count} unread`}>
+  return <Link className="tp-theme inbox-bell" href="/app/notifications" prefetch={false} aria-label={`Notifications, ${count} unread`}>
     <Icon name="bell" />{count > 0 && <span>{count > 99 ? "99+" : count}</span>}
   </Link>;
 }

@@ -8,6 +8,6 @@ export function WorkspaceLink(props: {
   return props.href.startsWith("/app/dream-book?") ? (
     <DreamActionLink {...props} />
   ) : (
-    <Link {...props} />
+    <Link {...props} prefetch={false} />
   );
 }

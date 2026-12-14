@@ -191,6 +191,7 @@ export function AppShell({
           <Link
             draggable={false} className="tp-brand"
             href="/app"
+            prefetch={false}
             aria-label="TopRank AI workspace"
           >
             <Logo />
@@ -203,6 +204,7 @@ export function AppShell({
                   key={item.href}
                   className="tp-side-link"
                   href={item.href}
+                  prefetch={false}
                   data-tour-stop={item.href}
                   onClick={() => setOpen(false)}
                   data-active={item.href === destination?.href}
@@ -224,6 +226,7 @@ export function AppShell({
                   key={item.href}
                   className="tp-side-link"
                   href={item.href}
+                  prefetch={false}
                   data-tour-stop={item.href}
                   onClick={() => setOpen(false)}
                   data-active={item.href === destination?.href}
@@ -236,7 +239,7 @@ export function AppShell({
             </nav>
             <div className="rail-eva-cta" data-tour-stop="/app/eva">
               <span inert aria-hidden="true"><EVA compact state="encouraging" /></span>
-              <Link href="/app/eva" onClick={() => setOpen(false)} aria-current={pathname === "/app/eva" ? "page" : undefined}><strong>Talk to EVA</strong><small>Your training companion</small></Link>
+              <Link href="/app/eva" prefetch={false} onClick={() => setOpen(false)} aria-current={pathname === "/app/eva" ? "page" : undefined}><strong>Talk to EVA</strong><small>Your training companion</small></Link>
               <Icon name="chevron-right" size={15} />
             </div>
           </div>
@@ -273,6 +276,7 @@ export function AppShell({
             <Link
               className="tp-theme"
               href="/app/subscriptions"
+              prefetch={false}
               aria-label="Wallet, plans and credits"
               title="Wallet"
             >

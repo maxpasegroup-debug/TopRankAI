@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import styles from "./StudyMotion.module.css";
+import { StudyMotionSurface } from "./StudyMotionSurface";
 
 const phases = [
   ["Choose.", "Find the exam you want to take."],
@@ -12,7 +13,7 @@ const position = (index: number) => ({ "--index": index } as CSSProperties);
 
 export function PreparationCycle() {
   return (
-    <div className={styles.cycle} aria-hidden="true">
+    <StudyMotionSurface className={styles.cycle}>
       <span className={styles.cycleLabel}>The preparation cycle</span>
       <div className={styles.window}>
         <div className={styles.drum}>
@@ -24,13 +25,13 @@ export function PreparationCycle() {
         </div>
       </div>
       <div className={styles.reelTrack}>{phases.map(([title], index) => <i key={title} style={position(index)} />)}</div>
-    </div>
+    </StudyMotionSurface>
   );
 }
 
 export function DailyPaperLoop() {
   return (
-    <div className={styles.paperStage} aria-hidden="true">
+    <StudyMotionSurface className={styles.paperStage}>
       <div className={styles.paper}>
         <span className={styles.sheetLabel}>Daily practice</span>
         <strong>Which number is prime?</strong>
@@ -39,13 +40,13 @@ export function DailyPaperLoop() {
         </div>
         <div className={styles.marker} />
       </div>
-    </div>
+    </StudyMotionSurface>
   );
 }
 
 export function StudyWeekLoop() {
   return (
-    <div className={styles.week} aria-hidden="true">
+    <StudyMotionSurface className={styles.week}>
       <div className={styles.binding} />
       <span className={styles.sheetLabel}>Your study week</span>
       <div className={styles.days}>
@@ -55,6 +56,6 @@ export function StudyWeekLoop() {
           </div>
         ))}
       </div>
-    </div>
+    </StudyMotionSurface>
   );
 }

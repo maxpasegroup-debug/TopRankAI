@@ -84,6 +84,22 @@
   .face:not(:first-child) { visibility: hidden; }
   .reelTrack i:first-child::after { transform: scaleX(1); }
 }
+@keyframes showPhase { 0% { opacity: 1; } 25%, 100% { opacity: 0; } }
+@media (pointer: coarse) and (prefers-reduced-motion: no-preference) {
+  .cycle::before { inset: 0; }
+  .window { perspective: none; }
+  .drum { animation: none; transform-style: flat; }
+  .face { transform: none; backface-visibility: visible; }
+  .reelTrack i::after { transform: none; }
+  .face, .reelTrack i::after {
+    animation: showPhase 12s steps(1, end) infinite;
+    animation-delay: calc(var(--index) * 3s - 12s);
+  }
+}
+.cycle:not([data-playing]) :is(.drum, .face),
+.cycle:not([data-playing]) .reelTrack i::after,
+.paperStage:not([data-playing]) :is(.paper, .marker, .correct),
+.week:not([data-playing]) .days b { animation-play-state: paused; }
 @media (max-width:760px) {
   :global(.tp-register-stage) :global(.account-story):has(.paperStage, .week) { grid-template-columns: minmax(0,1fr) minmax(0,1.05fr); }
   .paperStage,.week { margin: .3rem 0; width: 100%; }
