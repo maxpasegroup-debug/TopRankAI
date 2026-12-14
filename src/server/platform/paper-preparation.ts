@@ -338,7 +338,7 @@ async function finishClaim(job:PaperPreparation) {
     const failures=job.failures+1;
     const detail=error instanceof Error && /^(Exam section|Verified syllabus|Question author:|Answer reviewer:|No questions|No unique|Figure provider HTTP)/.test(error.message) ? error.message : "Provider or storage temporarily unavailable";
     await prisma.paperPreparation.updateMany({where:{id:job.id,lease},data:{lease:null,failures,detail,state:failures>=6?"failed":"pending",availableAt:new Date(Date.now()+Math.min(300,10*2**(failures-1))*1000)}});
-    logger.warn({job:job.id,detail,failures},"Scheduled exam preparation deferred");
+    logger.warn({kind:job.kind,failures},"Scheduled exam preparation deferred");
   }
 }
 export function startPaperPreparation() {

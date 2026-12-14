@@ -10,7 +10,15 @@ const app = next({ dev: false, hostname: host, port });
 const handle = app.getRequestHandler();
 process.env.TOPRANK_LIVE_SECRET = randomBytes(32).toString("hex");
 await app.prepare();
-const origin = new URL(process.env.APP_URL || "http://localhost:" + port).origin;
+function configuredUrl(value, setting) {
+  try {
+    return new URL(value);
+  } catch {
+    // A native URL error includes the unparsed input, which can contain credentials.
+    throw new Error("Invalid " + setting + " configuration.");
+  }
+}
+const origin = configuredUrl(process.env.APP_URL || "http://localhost:" + port, "APP_URL").origin;
 const server = createServer(handle);
 const io = new Server(server, {
   transports: ["websocket"], serveClient: false, maxHttpBufferSize: 2048,
@@ -50,10 +58,16 @@ io.on("connection", socket => {
 let stopping = false, listener, reconnect, retry = 1000;
 async function listen() {
   if (stopping || !process.env.DATABASE_URL) return;
-  const url = new URL(process.env.DATABASE_URL);
-  if (!url.searchParams.has("sslmode")) url.searchParams.set("sslmode", "require");
-  if (!url.searchParams.has("uselibpqcompat")) url.searchParams.set("uselibpqcompat", "true");
-  const db = new pg.Client({ connectionString:url.toString(), connectionTimeoutMillis:8000, keepAlive:true });
+  let db;
+  try {
+    const url = new URL(process.env.DATABASE_URL);
+    if (!url.searchParams.has("sslmode")) url.searchParams.set("sslmode", "require");
+    if (!url.searchParams.has("uselibpqcompat")) url.searchParams.set("uselibpqcompat", "true");
+    db = new pg.Client({ connectionString:url.toString(), connectionTimeoutMillis:8000, keepAlive:true });
+  } catch {
+    process.stderr.write("Live updates could not start. Check the database configuration.\n");
+    return;
+  }
   listener = db;
   let ended = false;
   function retryLater() {

@@ -26,8 +26,8 @@
 .contact-cover address { display: flex; align-items: start; gap: .65rem; color: var(--tp-muted); font-size: .9rem; line-height: 1.65; font-style: normal; }
 .contact-cover address svg { flex: none; margin-top: .2rem; color: var(--tp-brand); }
 .office-map { margin: 0; overflow: hidden; }
-.office-map-canvas { position: relative; isolation: isolate; height: clamp(230px,22vw,360px); background: #e9e8dc url("/brand/palarivattom-map.webp") center / cover; }
-.office-map-canvas iframe { display: block; width: 100%; height: 100%; border: 0; }
+.office-map-canvas { position: relative; isolation: isolate; height: 100%; background: #e9e8dc; }
+.office-map-canvas img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .office-map-marker { position: absolute; display: flex; align-items: center; flex-direction: column; left: 50%; top: 50%; transform: translate(-50%,-100%); color: #840d38; filter: drop-shadow(0 3px 3px #39242a45); }
 .office-map-marker svg { fill: #840d38; stroke: white; stroke-width: 1.8; }
 .office-map-marker span { border-radius: 10px; background: #fff; padding: .4rem .85rem; font-size: .86rem; font-weight: 750; }

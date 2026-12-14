@@ -204,6 +204,8 @@ img[data-illustration] { pointer-events:none; }
 @media (hover: none), (pointer: coarse) {
   .tp-site-header .tp-header-inner,
   .tp-site-header #tp-mobile-nav[data-open="true"],
+  .office-map,
+  .tp-app.tp-admin-workspace .tp-topbar,
   .tp-public-site :is(.tp-directory-entry, .tp-directory-rail, .tp-directory-search, .tp-walkthrough, .audience-guides),
   .tp-register-stage .tp-auth-layout > .tp-auth-form-surface,
   .tp-app .tp-mobile-dock, .rank-workspace-bar, .chapter-nav,
@@ -213,11 +215,18 @@ img[data-illustration] { pointer-events:none; }
     backdrop-filter: none;
   }
   .tp-app.tp-student-workspace .tp-card:not(.tp-question):not(.tp-plan-card),
+  .tp-public-site :is(.portrait-pill, .portrait-caption, .family-opportunities, .exam-marquee, .family-browser, .studio-sheet, .eva-chat),
+  .tp-app :is(.ws-results, .ws-profile-menu, .study-context-menu),
   .tp-public-site :is(.tp-guide-stages, .tp-method-accordions details, .tp-demo-workspace),
   .wallet-history, .wallet-plan:not(.wallet-pro), .wallet-packs {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
+  .portrait-gallery::before {
+    background: radial-gradient(ellipse, var(--tp-brand-soft), transparent 70%);
+    filter: none;
+  }
+  .portrait-gallery .portrait-pill { background-color: var(--wash); }
   .contact-answer { transition: none; }
 }
 @keyframes site-reading-progress {

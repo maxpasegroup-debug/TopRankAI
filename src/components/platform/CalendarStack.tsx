@@ -2,8 +2,54 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "./Icon";
+import { desktopScrollQuery } from "./desktopScrollMotion";
 
 type Card = { name: string; stage: string; date: string; url: string };
+
+function measureDeck(track: HTMLElement, deck: HTMLElement, steps: number) {
+  const header = document.querySelector<HTMLElement>(".tp-site-header")?.offsetHeight ?? 0;
+  const space = window.innerHeight - header - deck.offsetHeight;
+  const top = header + space / 2;
+  const distance = space >= 0 ? steps * Math.min(320, window.innerHeight * .38) : 0;
+  track.style.setProperty("--dates-top", top + "px");
+  track.style.setProperty("--dates-run", distance + "px");
+  return { start: track.getBoundingClientRect().top + window.scrollY - top, distance };
+}
+
+function watchTouchDeck(track: HTMLElement, deck: HTMLElement, steps: number, advance: (by: number) => void) {
+  let geometry = measureDeck(track, deck, steps);
+  let step = 0;
+  const sync = () => {
+    if (!geometry.distance) return;
+    const progress = Math.max(0, Math.min(1, (window.scrollY - geometry.start) / geometry.distance));
+    const next = Math.round(progress * steps);
+    if (next !== step) advance(next - step);
+    step = next;
+  };
+  const visibility = new IntersectionObserver(([entry]) => {
+    window.removeEventListener("scroll", sync);
+    if (entry.isIntersecting) window.addEventListener("scroll", sync, { passive: true });
+    sync();
+  });
+  visibility.observe(track);
+  const measure = () => {
+    geometry = measureDeck(track, deck, steps);
+    sync();
+  };
+  const resize = new ResizeObserver(measure);
+  resize.observe(deck);
+  resize.observe(document.body);
+  resize.observe(document.documentElement);
+  window.addEventListener("resize", measure);
+  return () => {
+    resize.disconnect();
+    visibility.disconnect();
+    window.removeEventListener("scroll", sync);
+    window.removeEventListener("resize", measure);
+    track.style.removeProperty("--dates-top");
+    track.style.removeProperty("--dates-run");
+  };
+}
 
 export function CalendarStack({ cards }: { cards: Card[] }) {
   const root = useRef<HTMLDivElement>(null);
@@ -24,32 +70,36 @@ export function CalendarStack({ cards }: { cards: Card[] }) {
     if (!container || !(panel instanceof HTMLElement) || count < 2) return;
     let disposed = false;
     let cleanup = () => {};
+    const steps = Math.min(4, count - 1);
+    const touch = matchMedia("(hover: none) and (prefers-reduced-motion: no-preference), (pointer: coarse) and (prefers-reduced-motion: no-preference)");
+    let stopTouch = () => {};
+    const syncTouch = () => {
+      stopTouch();
+      stopTouch = touch.matches ? watchTouchDeck(container, panel, steps, advance) : () => {};
+    };
+    syncTouch();
+    touch.addEventListener("change", syncTouch);
 
     async function animate(track: HTMLElement, deck: HTMLElement) {
       const [{ gsap }, { ScrollTrigger }] = await Promise.all([import("gsap"), import("gsap/ScrollTrigger")]);
       if (disposed) return;
       gsap.registerPlugin(ScrollTrigger);
       const media = gsap.matchMedia();
-      media.add("(prefers-reduced-motion: no-preference)", () => {
+      media.add(desktopScrollQuery, () => {
         // Keep the scroll preview short. The picker and arrows reach every sitting.
-        const steps = Math.min(4, count - 1);
-        const header = document.querySelector(".tp-site-header");
         let step = 0;
+        let distance = 0;
         const measure = () => {
-          const top = header?.getBoundingClientRect().height ?? 0;
-          const space = window.innerHeight - top - deck.offsetHeight;
-          const distance = space >= 0 ? steps * Math.min(320, window.innerHeight * .38) : 0;
-          track.style.setProperty("--dates-top", (top + space / 2) + "px");
-          track.style.setProperty("--dates-run", distance + "px");
+          distance = measureDeck(track, deck, steps).distance;
         };
         measure();
         const trigger = ScrollTrigger.create({
           trigger: track,
           start: () => "top " + track.style.getPropertyValue("--dates-top"),
-          end: () => "+=" + Math.max(1, track.offsetHeight - deck.offsetHeight),
+          end: () => "+=" + Math.max(1, distance),
           onRefreshInit: measure,
           onUpdate: self => {
-            if (track.offsetHeight === deck.offsetHeight) return;
+            if (!distance) return;
             const next = Math.round(self.progress * steps);
             if (next !== step) advance(next - step);
             step = next;
@@ -66,7 +116,7 @@ export function CalendarStack({ cards }: { cards: Card[] }) {
       });
       cleanup = () => media.revert();
     }
-    const motion = matchMedia("(prefers-reduced-motion: no-preference)");
+    const motion = matchMedia(desktopScrollQuery);
     let nearby = false;
     let started = false;
     const start = () => {
@@ -84,6 +134,8 @@ export function CalendarStack({ cards }: { cards: Card[] }) {
     motion.addEventListener("change", start);
     return () => {
       disposed = true;
+      touch.removeEventListener("change", syncTouch);
+      stopTouch();
       visibility.disconnect();
       motion.removeEventListener("change", start);
       cleanup();
