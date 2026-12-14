@@ -2,25 +2,19 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 import { animateFlowRow } from "./animateFlowRow";
+import { withDesktopScrollMotion } from "./desktopScrollMotion";
 
 export function DirectoryFlow({ children }: { children: ReactNode }) {
   const root = useRef<HTMLElement>(null);
   useEffect(() => {
     const node = root.current;
     if (!node) return;
-    let disposed = false;
-    let stop = () => {};
-    void Promise.all([import("gsap"), import("gsap/ScrollTrigger")]).then(([{ gsap }, { ScrollTrigger }]) => {
-      if (disposed) return;
-      gsap.registerPlugin(ScrollTrigger);
+    return withDesktopScrollMotion((gsap) => {
+      for (const row of node.querySelectorAll(".tp-directory-entry")) {
+        animateFlowRow(gsap, row, row.children, 24);
+      }
       const media = gsap.matchMedia();
-      media.add("(prefers-reduced-motion: no-preference)", () => {
-        for (const row of node.querySelectorAll(".tp-directory-entry")) {
-          // Only the contents move. The hit area and native scrolling stay stable.
-          animateFlowRow(gsap, row, row.children, 24);
-        }
-      });
-      media.add("(min-width: 1024px) and (prefers-reduced-motion: no-preference)", () => {
+      media.add("(min-width: 1024px)", () => {
         const rail = node.querySelector<HTMLElement>(".tp-directory-rail");
         if (!rail) return;
         for (const option of rail.querySelectorAll(".tp-category-option")) {
@@ -30,9 +24,8 @@ export function DirectoryFlow({ children }: { children: ReactNode }) {
             .to(option.children, { x: 9, opacity: .84, duration: .26, ease: "sine.in" });
         }
       });
-      stop = () => media.revert();
+      return () => media.revert();
     });
-    return () => { disposed = true; stop(); };
   }, []);
   return <section className="directory-flow grid gap-8 px-[var(--page-gutter)] pt-8 pb-14 lg:grid-cols-[230px_minmax(0,1fr)] lg:gap-12" ref={root}>{children}</section>;
 }

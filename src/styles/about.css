@@ -81,7 +81,14 @@
 .tp-about-company-links { display: flex; flex-wrap: wrap; gap: 9px 25px; margin-top: 25px; }
 .tp-about-company-links > a { display: inline-flex; gap: 9px; align-items: center; min-height: 44px; color: #f5c4d5; font-size: 12px; font-weight: 650; text-underline-offset: 5px; }
 .tp-about-company-links > a:hover { text-decoration: underline; }
-.tp-about-next { border-left: 1px solid #ffffff29; padding-left: clamp(30px, 5vw, 75px); }
+.tp-about-next {
+  align-self: center;
+  min-inline-size: 0;
+  padding: clamp(22px, 3.5vw, 46px);
+  border: 1px solid #ffffff29;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #45122d, #27141d);
+}
 .tp-about-next-icon { display: grid; place-items: center; height: 47px; width: 47px; color: #f5bed0; background: #ffffff09; border: 1px solid #ffffff29; border-radius: 50%; margin-bottom: 19px; }
 .tp-about-next h3 { font-size: clamp(25px, 2.4vw, 34px); font-weight: 550; letter-spacing: -.035em; line-height: 1.2; color: inherit; }
 .tp-about-next > p { max-width: 350px; color: #decbd3; font-size: 13px; line-height: 1.8; margin-top: 15px; }
@@ -150,8 +157,7 @@
   .tp-about-company { grid-template-columns: 1fr; gap: 30px; }
   .tp-about-company h2 { font-size: 29px; }
   .tp-about-company-copy > p { font-size: 13px; }
-  .tp-about-next { padding: 29px 0 0; border-left: 0; border-top: 1px solid #ffffff29; }
-  .tp-about-next h3 { font-size: 30px; }
+  .tp-about-next h3 { font-size: clamp(24px, 6vw, 30px); }
   .tp-about-next > p { max-width: none; }
 }
 @media (prefers-reduced-motion: reduce) {

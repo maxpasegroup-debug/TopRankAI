@@ -60,7 +60,7 @@ main details:not([open]) > summary:not(:has(input,button,a))::before {
 .contact-topic h3 { border-radius: inherit; }
 .contact-topic button[aria-expanded="true"] { color: var(--tp-brand); background: var(--tp-brand-soft); }
 .contact-topic .contact-answer > div { padding-inline: 1.1rem; }
-.contact-topic:focus-within { outline: 2px solid var(--tp-brand); outline-offset: 2px; }
+.contact-topic:has(:focus-visible) { outline: 2px solid var(--tp-brand); outline-offset: 2px; }
 @media (hover: hover) {
   .contact-topic button:hover, .tp-method-accordions summary:hover { background: var(--tp-brand-soft); }
 }
@@ -69,7 +69,7 @@ main details:not([open]) > summary:not(:has(input,button,a))::before {
 .install-help p { max-width: 38ch; font-size: .9rem; line-height: 1.5; }
 
 @media (max-width: 48rem) {
-  .tp-register-stage.student-auth { min-height: 100svh; }
+  .tp-register-stage.student-auth { min-height: 100vh; min-height: 100dvh; }
   .student-auth .tp-auth-main.tp-auth-layout {
     flex: 1 0 auto;
     min-block-size: 0;

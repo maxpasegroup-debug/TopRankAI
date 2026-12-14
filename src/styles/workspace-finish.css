@@ -125,6 +125,13 @@
   background: var(--rail-glass);
   backdrop-filter: blur(12px);
 }
+@media (hover: none), (pointer: coarse) {
+  .tp-app.tp-student-workspace .tp-topbar {
+    background: var(--tp-surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
 .tp-app.tp-student-workspace .tp-topbar .ws-search input,
 .tp-app.tp-student-workspace .tp-topbar .ws-search input:focus-visible {
   outline: 0 !important;

@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
+import { desktopScrollQuery } from "./desktopScrollMotion";
 
 const surfaces = [
   ".support-topic",
@@ -55,15 +56,14 @@ export function RevealProvider() {
   useEffect(() => {
     // WorkspaceFlow owns student route motion and persists across workspace navigation.
     if (pathname === "/app" || pathname.startsWith("/app/")) return;
-    const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-    const mouse = matchMedia("(hover: hover) and (pointer: fine)");
+    const motion = matchMedia(desktopScrollQuery);
     let version = 0;
     let clean = () => {};
 
     async function start(generation: number) {
-      if (reduce.matches) return;
+      if (!motion.matches) return;
       const [{ gsap }, { ScrollTrigger }] = await Promise.all([import("gsap"), import("gsap/ScrollTrigger")]);
-      if (generation !== version || reduce.matches) return;
+      if (generation !== version || !motion.matches) return;
 
       gsap.registerPlugin(ScrollTrigger);
       const progress = gsap.fromTo(".site-scroll-progress", { scaleX: 0 }, {
@@ -159,7 +159,7 @@ export function RevealProvider() {
       }
       function paint() {
         frame = 0;
-        if (!pointer || !mouse.matches) {
+        if (!pointer) {
           clearLight();
           return;
         }
@@ -176,7 +176,7 @@ export function RevealProvider() {
         el.style.setProperty("--light-y", pointer.clientY - rect.top + "px");
       }
       function move(event: PointerEvent) {
-        if (event.pointerType !== "mouse" || !mouse.matches) return;
+        if (event.pointerType !== "mouse") return;
         pointer = event;
         if (!frame) frame = requestAnimationFrame(paint);
       }
@@ -229,12 +229,13 @@ export function RevealProvider() {
       void start(++version).catch(() => {});
     };
     enable();
-    reduce.addEventListener("change", enable);
+    motion.addEventListener("change", enable);
     return () => {
       version++;
-      reduce.removeEventListener("change", enable);
+      motion.removeEventListener("change", enable);
       clean();
     };
   }, [pathname]);
+  if (pathname === "/app" || pathname.startsWith("/app/")) return null;
   return <div aria-hidden="true" className="site-scroll-progress" />;
 }

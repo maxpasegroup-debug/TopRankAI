@@ -21,7 +21,6 @@
 .tp-auth-form-surface,
 .tp-public-site .tp-directory-entry,
 .tp-public-site .tp-guide-stages,
-.tp-public-site .tp-about-next,
 .tp-public-site .tp-method-accordions details {
   background-color: var(--glass-panel);
   border-color: var(--glass-edge);
