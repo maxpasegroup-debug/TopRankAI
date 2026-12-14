@@ -1,6 +1,9 @@
 import type { SVGProps } from "react";
 
 export type IconName =
+  | "message"
+  | "paperclip"
+  | "send"
   | "headphones"
   | "wallet"
   | "spark"
@@ -59,6 +62,9 @@ export type IconName =
   | "crown";
 
 const paths: Record<IconName, string> = {
+  message: "M20 15a3 3 0 0 1-3 3H8l-5 3V6a3 3 0 0 1 3-3h11a3 3 0 0 1 3 3zM7 8h9M7 12h6",
+  paperclip: "m21 11-9 9a6 6 0 0 1-8.5-8.5l9-9a4 4 0 0 1 5.7 5.7l-9 9a2 2 0 0 1-2.8-2.8l8.2-8.2",
+  send: "m21 3-6.8 18-3.5-7.7L3 9.8 21 3zM10.7 13.3 21 3",
   headphones: "M4 14v-3a8 8 0 0 1 16 0v3M4 12.5h2a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2v-3a2 2 0 0 1 1-2zm16 0h-2a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-1-2z",
   spark: "M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1M7.7 16.3l-2.1 2.1M12 8.5 13.4 11l2.6.6-1.8 2 .3 2.6-2.5-1.2-2.5 1.2.3-2.6-1.8-2 2.6-.6z",
   "arrow-right": "M5 12h14M13 6l6 6-6 6",

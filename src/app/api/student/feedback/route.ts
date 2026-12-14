@@ -6,6 +6,7 @@ import { prisma } from "@/server/db";
 import { logger } from "@/server/logger";
 import { feedbackCategories, feedbackCopy, maxFeedbackImages, maxFeedbackImageBytes } from "@/shared/learner-feedback";
 import { normaliseFeedbackImage } from "@/server/storage/feedback-images";
+import { feedbackHistory, feedbackMessage, feedbackMessageSelect } from "@/server/platform/feedback-history";
 
 import { randomUUID } from "node:crypto";
 import { removeMedia, writeMedia } from "@/server/storage/r2";
@@ -29,6 +30,14 @@ async function readForm(request: Request) {
   return new Response(Buffer.concat(chunks), { headers: { "Content-Type": request.headers.get("content-type") || "" } }).formData();
 }
 
+export async function GET(request: Request) {
+  const user = await getCurrentUser();
+  if (!user || !canAccessRole(user.role, candidateRoles)) return fail("Sign in with a student account.", user ? 403 : 401);
+  const before = new URL(request.url).searchParams.get("before") ?? undefined;
+  if (before !== undefined && (!before.length || before.length > 128)) return fail("Invalid message.", 400);
+  return Response.json(await feedbackHistory(user.id, before), { headers: { "Cache-Control": "private, no-store" } });
+}
+
 export async function POST(request: Request) {
   const user = await getCurrentUser();
   if (!user || !canAccessRole(user.role, candidateRoles)) return fail("Sign in with a student account.", user ? 403 : 401);
@@ -50,11 +59,11 @@ export async function POST(request: Request) {
     const outcome = await prisma.$transaction(async tx => {
       await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${user.id} FOR UPDATE`;
       const previous = await tx.helpRequest.findUnique({ where: { userId_requestKey: { userId: user.id, requestKey } },
-        select: { category: true, message: true, images: { orderBy: { position: "asc" }, select: { digest: true } } } });
+        select: { ...feedbackMessageSelect, images: { orderBy: { position: "asc" }, select: { id: true, digest: true } } } });
       if (previous) {
         if (previous.category !== category || previous.message !== message || previous.images.length !== images.length ||
             previous.images.some((image, i) => image.digest !== images[i].digest)) return { status: 409 as const };
-        return { status: 200 as const };
+        return { status: 200 as const, entry: feedbackMessage(previous) };
       }
       const recent = await tx.helpRequest.count({ where: { userId: user.id, category: { not: null }, createdAt: { gt: new Date(Date.now() - 3_600_000) } } });
       if (recent >= 20) return { status: 429 as const };
@@ -65,13 +74,13 @@ export async function POST(request: Request) {
         await writeMedia(objectKey, image.bytes, "image/webp");
         attachments.push({ objectKey, digest: image.digest, position });
       }
-      await tx.helpRequest.create({ data: { userId: user.id, requestKey, category, subject: feedbackCopy[category].label,
-        message, images: { create: attachments } } });
-      return { status: 201 as const };
+      const saved = await tx.helpRequest.create({ data: { userId: user.id, requestKey, category, subject: feedbackCopy[category].label,
+        message, images: { create: attachments } }, select: feedbackMessageSelect });
+      return { status: 201 as const, entry: feedbackMessage(saved) };
     }, { timeout: 70_000 });
     if (outcome.status === 409) return fail("This submission has already been used for another message.", 409);
     if (outcome.status === 429) return fail("You’ve sent several messages recently. Please try again in an hour.", 429);
-    return Response.json({ received: true }, { status: outcome.status });
+    return Response.json({ received: true, entry: outcome.entry }, { status: outcome.status, headers: { "Cache-Control": "private, no-store" } });
   } catch {
     // A connection can drop after commit. Only clean up objects confirmed to have no database reference.
     await Promise.allSettled(uploadedKeys.map(async key => {

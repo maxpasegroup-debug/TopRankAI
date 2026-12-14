@@ -201,6 +201,7 @@ export function AppShell({
                   href={item.href}
                   onClick={() => setOpen(false)}
                   data-active={item.href === destination?.href}
+                  aria-current={item.href === destination?.href ? "page" : undefined}
                 >
                   <Icon name={item.icon} />
                   <span>{item.label}</span><NavigationHint />
@@ -334,7 +335,7 @@ export function AppShell({
         </div>
 
         <main className="tp-page" id="main">
-          <WorkspaceFlow>{trainingSetup && !["/app/intro", "/app/settings", "/app/subscriptions", "/app/achievements"].includes(pathname) ? trainingSetup : children}</WorkspaceFlow>
+          <WorkspaceFlow>{trainingSetup && !pathname.startsWith("/app/settings/") && !["/app/intro", "/app/settings", "/app/subscriptions", "/app/achievements"].includes(pathname) ? trainingSetup : children}</WorkspaceFlow>
         </main>
       </div>
     </div>

@@ -1,0 +1,87 @@
+.feedback-page {
+  width: min(100%, 58rem);
+  min-width: 0;
+  margin-inline: auto;
+  color: var(--tp-ink);
+}
+.feedback-back { display: inline-flex; align-items: center; gap: .45rem; min-height: 36px; color: var(--tp-muted); font-size: .9rem; }
+.feedback-back:hover { color: var(--tp-ink); }
+.feedback-page h1 { font-size: clamp(1.7rem, 4vw, 2.65rem); line-height: 1.12; margin: .3rem 0 1.2rem; }
+.feedback-chat {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: clamp(27rem, calc(100dvh - 15rem), 49rem);
+  min-width: 0;
+  border: 1px solid var(--tp-line);
+  background: var(--tp-surface);
+  border-radius: 1.25rem;
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--tp-ink) 7%, transparent);
+  overflow: hidden;
+}
+.feedback-chat-head { display: flex; align-items: center; gap: .7rem; padding: .9rem 1.3rem; border-bottom: 1px solid var(--tp-line); }
+.feedback-chat-head .eva-portrait { width: 2.6rem; height: 2.6rem; flex: none; }
+.feedback-chat-head h2 { margin: 0; color: var(--tp-ink); font-size: 1.1rem; line-height: 1.3; }
+.feedback-chat-head p { margin: .12rem 0 0; color: var(--tp-muted); font-size: .82rem; }
+.feedback-chat-head > svg { margin-left: auto; color: var(--tp-muted); }
+.feedback-thread {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 1rem;
+  padding: 1.15rem clamp(.8rem, 3vw, 1.65rem); min-height: 0; overflow-y: auto;
+  overscroll-behavior-y: contain; overflow-anchor: none;
+  background: linear-gradient(160deg, var(--tp-surface-2), var(--tp-surface));
+}
+.feedback-exchange { width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: .75rem; }
+.feedback-reply, .feedback-sent { max-width: min(85%, 36rem); padding: .7rem .95rem; border-radius: 1rem; overflow-wrap: anywhere; }
+.feedback-reply { background: var(--tp-surface); border: 1px solid var(--tp-line); border-bottom-left-radius: .25rem; }
+.feedback-reply > span { font-size: .8rem; font-weight: 700; color: var(--tp-brand); }
+.feedback-chat .feedback-reply p, .feedback-chat .feedback-sent p { margin: .25rem 0 0; color: inherit; font-size: .97rem; line-height: 1.5; white-space: pre-wrap; }
+.feedback-sent { align-self: flex-end; color: #fff; background: var(--tp-action); border-bottom-right-radius: .25rem; }
+.feedback-meta { display: flex; align-items: baseline; flex-wrap: wrap; gap: .55rem; font-size: .78rem; }
+.feedback-sent time { display: block; font-size: .72rem; margin-top: .4rem; text-align: right; color: #fff; }
+.feedback-chat button, .feedback-lightbox button { font: inherit; cursor: pointer; }
+.feedback-chat button:disabled { cursor: default; }
+.feedback-older { align-self: center; color: var(--tp-ink); background: var(--tp-surface); padding: .5rem .85rem; border-radius: 2rem; border: 1px solid var(--tp-line); }
+.feedback-compose { display: grid; gap: .5rem; padding: .8rem clamp(.75rem, 3vw, 1.4rem); border-top: 1px solid var(--tp-line); }
+.feedback-topics { display: flex; flex-wrap: wrap; gap: .35rem; }
+.feedback-topics button {
+  display: inline-flex; align-items: center; justify-content: center; gap: .35rem; min-height: 38px;
+  background: transparent; border: 1px solid transparent; color: var(--tp-muted); border-radius: 2rem; font-size: .85rem; padding: .3rem .65rem;
+}
+.feedback-topics button[aria-pressed="true"] { background: var(--tp-brand-soft); border-color: var(--tp-line); color: var(--tp-ink); font-weight: 650; }
+.feedback-topics button:hover, .feedback-attach:hover { background: var(--tp-surface-2); }
+.feedback-input { border: 1px solid var(--tp-line); background: var(--tp-bg); border-radius: 1rem; padding: .35rem; min-width: 0; }
+.feedback-input:focus-within { border-color: var(--tp-brand); }
+.feedback-controls { display: flex; align-items: end; gap: .25rem; }
+.feedback-controls input[hidden] { display: none; }
+.feedback-controls textarea {
+  flex: 1; min-width: 0; align-self: center; font: inherit; font-size: 1rem; line-height: 1.45;
+  padding: .35rem 0; border: 0; outline: none; background: transparent; color: var(--tp-ink); resize: none;
+}
+.feedback-controls textarea::placeholder { color: var(--tp-muted); opacity: 1; }
+.feedback-attach, .feedback-send, .feedback-lightbox button {
+  display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border-radius: 50%; border: none;
+}
+.feedback-attach { color: var(--tp-ink); background: transparent; }
+.feedback-send { color: #fff; background: var(--tp-action); }
+.feedback-send:disabled { color: var(--tp-muted); background: var(--tp-surface-2); }
+.feedback-compose > small { color: var(--tp-muted); font-size: .77rem; }
+.feedback-error { margin: 0; color: var(--tp-ink); }
+.feedback-thumbs { display: flex; flex-wrap: wrap; gap: .5rem; margin: .45rem 0; }
+.feedback-thumbs button { display: block; border: 1px solid var(--tp-line); border-radius: .6rem; padding: 0; overflow: hidden; background: var(--tp-bg); }
+.feedback-thumbs img { display: block; max-width: 100%; object-fit: cover; }
+.feedback-drafts { padding: 0 .4rem; }
+.feedback-drafts > div { position: relative; }
+.feedback-thumbs .feedback-remove { position: absolute; right: -.25rem; top: -.25rem; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; color: var(--tp-ink); background: var(--tp-surface); }
+.feedback-lightbox { position: fixed; inset: 0; margin: auto; border: 0; padding: 0; max-width: 94vw; max-height: 92dvh; background: transparent; }
+.feedback-lightbox::backdrop { background: rgb(19 11 17 / 86%); }
+.feedback-lightbox > div { display: grid; justify-items: end; gap: .5rem; }
+.feedback-lightbox img { display: block; max-width: 92vw; max-height: 78dvh; object-fit: contain; border-radius: .6rem; }
+.feedback-lightbox button { background: var(--tp-surface); color: var(--tp-ink); }
+@media (max-width: 540px) {
+  .feedback-page h1 { margin-bottom: .75rem; }
+  .feedback-chat { border-radius: .9rem; height: clamp(24rem, calc(100dvh - 11rem), 45rem); }
+  .feedback-chat-head { padding: .65rem .8rem; }
+  .feedback-reply, .feedback-sent { max-width: 92%; }
+  .feedback-topics { gap: .15rem; }
+  .feedback-topics button { min-height: 40px; padding-inline: .5rem; }
+  .feedback-topics button svg { display: none; }
+}

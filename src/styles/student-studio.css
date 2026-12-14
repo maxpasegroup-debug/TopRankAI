@@ -1329,7 +1329,7 @@
   .studio-rail-scroll
   .tp-side-account
   .tp-side-link[data-active="true"] {
-  color: #661029;
+  color: var(--tp-ink);
 }
 .tp-app.tp-student-workspace
   .studio-rail-scroll

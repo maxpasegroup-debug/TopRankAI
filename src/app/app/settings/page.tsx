@@ -1,5 +1,4 @@
 import { InstallButton } from "@/components/platform/AppInstall";
-import { LearnerFeedback } from "@/components/platform/app/LearnerFeedback";
 import Link from "next/link";
 import { Icon, type IconName } from "@/components/platform/Icon";
 
@@ -34,6 +33,12 @@ const groups: {
     title: "Help & privacy",
     cards: [
       {
+        href: "/app/settings/feedback",
+        title: "Feedback & suggestions",
+        detail: "Share feedback, report a bug or suggest an idea.",
+        icon: "message",
+      },
+      {
         href: "mailto:hello@toprankai.online",
         title: "Email support",
         detail: "hello@toprankai.online",
@@ -60,7 +65,7 @@ export default function Settings() {
           <h2>{group.title}</h2>
           <div className="settings-grid">
             {group.cards.map((card) => (
-              <Link className="settings-card" href={card.href} key={card.href}>
+              <Link className="settings-card" href={card.href} key={card.href} id={card.href === "/app/settings/feedback" ? "feedback" : undefined}>
                 <span className="settings-symbol">
                   <Icon name={card.icon} />
                 </span>
@@ -74,7 +79,6 @@ export default function Settings() {
           </div>
         </section>
       ))}
-      <LearnerFeedback />
     </div>
   );
 }

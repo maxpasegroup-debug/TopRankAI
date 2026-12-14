@@ -1,6 +1,6 @@
 export function notificationDestination(href: string | null) {
   const fallback = "/app/notifications";
-  if (href === "/account/contact") return "/app/settings#feedback";
+  if (href === "/account/contact" || href === "/app/settings#feedback") return "/app/settings/feedback";
   if (!href || !/^\/app(?:\/|\?|#|$)/.test(href) || /[\\\u0000-\u001f]/.test(href)) return fallback;
   const url = new URL(href, "https://toprank.invalid");
   const path = url.pathname;

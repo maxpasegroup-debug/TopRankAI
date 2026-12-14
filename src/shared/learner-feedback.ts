@@ -1,5 +1,15 @@
 export const feedbackCategories = ["FEEDBACK", "BUG_REPORT", "SUGGESTION"] as const;
 export type FeedbackCategory = typeof feedbackCategories[number];
+export type FeedbackMessage = {
+  id: string;
+  category: FeedbackCategory | null;
+  subject: string;
+  response: string | null;
+  message: string;
+  createdAt: string;
+  images: { id: string }[];
+};
+export type FeedbackHistory = { messages: FeedbackMessage[]; hasOlder: boolean };
 export const maxFeedbackImages = 3;
 export const maxFeedbackImageBytes = 5 * 1024 * 1024;
 export const feedbackCopy = {
