@@ -126,7 +126,7 @@ export default async function HomePage() {
           exams={marqueeExams}
           categoryCount={directory.categories.length}
         >
-          <ExamDates preview />
+          <ExamDates />
         </PathwayHero>
         <section
           className="qualification-route page-pad"

@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { examAnnouncements } from "@/data/exam-announcements";
 import { directoryRecords } from "@/data/exam-directory";
-import { calendarMonths, sittingLabel, upcomingExams, verifiedOn } from "@/server/platform/announced-dates";
+import { sittingLabel, upcomingExams, verifiedOn } from "@/server/platform/announced-dates";
 import { ExamDates, GuideDates } from "@/components/platform/ExamDates";
 
 const events = upcomingExams(new Date("2026-12-14T00:00:00Z"));
@@ -38,28 +38,34 @@ describe("announced exam days", () => {
   });
 
   it("distinguishes split sessions, revised PSC dates and start-only notices", () => {
-    const find = (query: string) => calendarMonths(events, query)[0].rows[0];
-    expect(sittingLabel(find("GATE")).days).toBe("6–7, 13–14, 20–21");
-    expect(sittingLabel(find("JEE main")).days).toBe("20–24, 28");
-    expect(find("JEE main session 2").dates.slice(-1)).toEqual(["2027-04-07"]);
-    expect(find("Kerala PSC Fisheries").dates).toEqual(["2027-02-25"]);
-    expect(find("UPSC CSE Main").startOnly).toBe(true);
+    const find = (code: string, stage = "") => events.find(e => e.code === code && e.stage.includes(stage))!;
+    expect(sittingLabel(find("GATE"))).toBe("6–7, 13–14, 20–21 Feb 2027");
+    expect(sittingLabel(find("JEE_MAIN"))).toBe("20–24, 28 Jan 2027");
+    expect(sittingLabel(find("JEE_MAIN", "Session 2"))).toBe("2–7 Apr 2027");
+    expect(sittingLabel(find("KERALA_PSC", "Fisheries"))).toBe("25 Feb 2027");
+    expect(sittingLabel(find("UPSC_CSE", "Main"))).toBe("Starts 20 Aug 2027");
   });
 
-  it("limits the homepage, provides source links, and keeps unconfirmed dates out of guides", () => {
+  it("fans out five distinct exams, includes every sitting and links directly to the authority", () => {
     vi.useFakeTimers().setSystemTime(new Date(verifiedOn));
-    const home = renderToStaticMarkup(<ExamDates preview />);
-    expect(home.match(/class="dates-sheet"/g)).toHaveLength(3);
-    expect(home).toContain("/exam-dates?month=2027-01");
-    expect(home).toContain("Kerala PSC");
-    const filtered = renderToStaticMarkup(<ExamDates search="KERALA_PSC" month="2027-02" />);
-    expect(filtered).toContain("Fisheries Extension Officer");
-    expect(filtered).not.toContain("Junior Clerk");
-    expect(filtered).toContain("after_confirmation_january.pdf");
-    expect(renderToStaticMarkup(<GuideDates code="JEE_MAIN" />)).toContain("20–24, 28 Jan 2027");
+    const home = renderToStaticMarkup(<ExamDates />);
+    expect(home.match(/class="dates-card"/g)).toHaveLength(5);
+    expect(home.match(/data-position="0"/g)).toHaveLength(1);
+    expect(home.match(/<option /g)).toHaveLength(events.length);
+    expect(home).not.toContain('href="/');
+    expect(home).toContain('href="' + events[0].sourceUrl + '"');
+    expect(home).toContain("Fisheries Extension Officer");
+    expect(home).toContain("Junior Clerk");
+    const guide = renderToStaticMarkup(<GuideDates code="JEE_MAIN" />);
+    expect(guide).toContain("20–24, 28 Jan 2027");
+    expect(guide).toContain('href="' + events.find(e => e.code === "JEE_MAIN")!.sourceUrl + '"');
+    expect(guide).not.toContain("/exam-dates");
+  });
+
+  it("hides dates when they are unconfirmed or expired", () => {
+    vi.useFakeTimers().setSystemTime(new Date(verifiedOn));
     expect(renderToStaticMarkup(<GuideDates code="NEET" />)).toBe("");
     vi.setSystemTime(new Date("2030-01-01"));
-    expect(renderToStaticMarkup(<ExamDates preview />)).toEqual("");
-    expect(renderToStaticMarkup(<ExamDates />)).toContain("No upcoming dates");
+    expect(renderToStaticMarkup(<ExamDates />)).toEqual("");
   });
 });

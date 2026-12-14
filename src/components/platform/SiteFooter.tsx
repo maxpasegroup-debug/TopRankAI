@@ -6,7 +6,6 @@ const groups = [
     title: "Prepare",
     links: [
       { href: "/exams", label: "Exam catalogue" },
-      { href: "/exam-dates", label: "Exam dates" },
       { href: "/how-it-works", label: "How it works" },
       { href: "/register", label: "Create an account" },
       { href: "/login", label: "Sign in" },

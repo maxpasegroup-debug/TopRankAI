@@ -1,64 +1,131 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Icon } from "./Icon";
 
-export function CalendarStack({ children }: { children: ReactNode }) {
+type Card = { name: string; stage: string; date: string; url: string };
+
+export function CalendarStack({ cards }: { cards: Card[] }) {
   const root = useRef<HTMLDivElement>(null);
+  const count = cards.length;
+  const [position, setPosition] = useState({ index: 0, direction: 0 });
+  const { index, direction } = position;
+
+  const advance = useCallback((by: number) => {
+    setPosition(current => ({
+      index: (current.index + by + count) % count,
+      direction: Math.sign(by),
+    }));
+  }, [count]);
+
   useEffect(() => {
     const container = root.current;
-    if (!container || container.children.length < 2) return;
-    const sheets = Array.from(container.children) as HTMLElement[];
-    const header = document.querySelector(".tp-site-header");
-    const headerOffset = () => (header?.getBoundingClientRect().height ?? 0) + 16;
+    const panel = container?.firstElementChild;
+    if (!container || !(panel instanceof HTMLElement) || count < 2) return;
     let disposed = false;
     let cleanup = () => {};
 
-    async function animate() {
+    async function animate(track: HTMLElement, deck: HTMLElement) {
       const [{ gsap }, { ScrollTrigger }] = await Promise.all([import("gsap"), import("gsap/ScrollTrigger")]);
       if (disposed) return;
       gsap.registerPlugin(ScrollTrigger);
       const media = gsap.matchMedia();
       media.add("(prefers-reduced-motion: no-preference)", () => {
-        // The wrapper stays in normal flow so the next sheet scrolls over it.
-        // Wait until the last row of a tall month can be read before holding it.
-        sheets.slice(0, -1).forEach((sheet, index) => {
-          const distance = () => Math.round(.92 * Math.min(sheet.offsetHeight, sheets[index + 1].offsetHeight));
-          gsap.to(sheet.firstElementChild, {
-            y: distance, scale: .946, transformOrigin: "top center", ease: "none",
-            scrollTrigger: {
-              trigger: sheet,
-              start: () => "top " + Math.min(headerOffset(), window.innerHeight - sheet.offsetHeight - 18) + "px",
-              end: () => "+=" + distance(),
-              scrub: true, invalidateOnRefresh: true,
-            },
-          });
-        });
-
-        // Shift+Tab can return to a row that the following month now covers.
-        const showFocused = (event: FocusEvent) => {
-          const target = event.target;
-          if (!(target instanceof HTMLElement) || !target.matches(":focus-visible")) return;
-          const sheet = sheets.find(el => el.contains(target));
-          if (!sheet) return;
-          const rect = target.getBoundingClientRect();
-          if (rect.top < headerOffset() || rect.bottom > (sheet.nextElementSibling?.getBoundingClientRect().top ?? innerHeight)) {
-            const translation = Number(gsap.getProperty(sheet.firstElementChild, "y"));
-            window.scrollBy({ top: rect.top - translation - headerOffset() - 32, behavior: "instant" });
-          }
+        // Keep the scroll preview short. The picker and arrows reach every sitting.
+        const steps = Math.min(4, count - 1);
+        const header = document.querySelector(".tp-site-header");
+        let step = 0;
+        const measure = () => {
+          const top = header?.getBoundingClientRect().height ?? 0;
+          const space = window.innerHeight - top - deck.offsetHeight;
+          const distance = space >= 0 ? steps * Math.min(320, window.innerHeight * .38) : 0;
+          track.style.setProperty("--dates-top", (top + space / 2) + "px");
+          track.style.setProperty("--dates-run", distance + "px");
         };
-        container!.addEventListener("focusin", showFocused);
-        const resize = new ResizeObserver(() => ScrollTrigger.refresh());
-        sheets.forEach(el => resize.observe(el));
+        measure();
+        const trigger = ScrollTrigger.create({
+          trigger: track,
+          start: () => "top " + track.style.getPropertyValue("--dates-top"),
+          end: () => "+=" + Math.max(1, track.offsetHeight - deck.offsetHeight),
+          onRefreshInit: measure,
+          onUpdate: self => {
+            if (track.offsetHeight === deck.offsetHeight) return;
+            const next = Math.round(self.progress * steps);
+            if (next !== step) advance(next - step);
+            step = next;
+          },
+        });
+        const observer = new ResizeObserver(() => ScrollTrigger.refresh());
+        observer.observe(deck);
         return () => {
-          resize.disconnect();
-          container!.removeEventListener("focusin", showFocused);
+          observer.disconnect();
+          trigger.kill();
+          track.style.removeProperty("--dates-top");
+          track.style.removeProperty("--dates-run");
         };
       });
       cleanup = () => media.revert();
     }
-    void animate().catch(() => { /* The calendar remains readable without motion. */ });
+    void animate(container, panel).catch(() => { /* Manual navigation still works. */ });
     return () => { disposed = true; cleanup(); };
-  }, [children]);
+  }, [count, advance]);
 
-  return <div ref={root} className="dates-stack">{children}</div>;
+  const offsets = [0, 1, -1, 2, -2].slice(0, count);
+  const choices = cards.map((card, i) => ({ i, label: [card.name, card.stage, card.date].join(" · ") }))
+    .sort((a, b) => a.label.localeCompare(b.label, "en-IN"));
+
+  return (
+    <div ref={root} id="exam-dates" className="dates-track">
+      <div className="dates-panel" role="region" aria-labelledby="dates-title" aria-roledescription="carousel">
+        <h2 id="dates-title">Official exam dates</h2>
+        <div className="dates-fan" data-direction={direction} aria-live="polite" aria-atomic="true">
+          {offsets.map(offset => {
+            const i = (index + offset + count) % count;
+            const card = cards[i];
+            return (
+              <a className="dates-card" key={i} data-position={offset} data-colour={i % 5}
+                href={card.url} target="_blank" rel="noopener noreferrer"
+                inert={offset !== 0} aria-hidden={offset !== 0}>
+                <span className="dates-stamp">
+                  <Icon name="calendar" size={21} />
+                  {card.date}
+                </span>
+                <span className="dates-identity">
+                  <strong data-long={card.name.length > 16}>{card.name}</strong>
+                  <span>{card.stage}</span>
+                </span>
+                <span className="dates-bottom">
+                  <span>Official notice <Icon name="arrow-right" size={17} /></span>
+                  <span className="tp-sr">(opens in a new tab)</span>
+                  <span>{i + 1} / {count}</span>
+                </span>
+              </a>
+            );
+          })}
+        </div>
+        {count > 1 && (
+          <div className="dates-controls">
+            <button type="button" aria-label="Previous exam" onClick={() => advance(-1)}>
+              <Icon name="arrow-left" />
+            </button>
+            <label>
+              Choose an exam <Icon name="chevron-down" size={16} />
+              <select aria-label="Choose an exam" value={index}
+                onChange={e => advance(Number(e.target.value) - index)}>
+                {choices.map(({ i, label }) => <option key={i} value={i}>{label}</option>)}
+              </select>
+            </label>
+            <button type="button" aria-label="Next exam" onClick={() => advance(1)}>
+              <Icon name="arrow-right" />
+            </button>
+          </div>
+        )}
+        <noscript>
+          <ul>
+            {choices.map(({ i, label }) => <li key={i}><a href={cards[i].url}>{label}</a></li>)}
+          </ul>
+        </noscript>
+      </div>
+    </div>
+  );
 }
