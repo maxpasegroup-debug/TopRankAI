@@ -7,7 +7,7 @@ import { dismissWelcomePlans } from "@/server/actions/welcome-plans";
 
 export function PlanChoices({ onChoose }: { onChoose?: () => void }) {
   return <div className="tp-plan-choice-grid">{Object.entries(trainingPlans).map(([code, plan]) => (
-    <article className="plan-offer tp-card tp-card-pad tp-stack tp-gap-12" data-plan={code} key={code}>
+    <article className="plan-offer tp-plan-card tp-card tp-card-pad tp-stack tp-gap-12" data-plan={code} key={code}>
       <h3>{plan.name}</h3>
       <strong>₹{plan.rupees.toLocaleString("en-IN")} / month</strong>
       <p>{plan.credits} credits each month</p>

@@ -82,7 +82,7 @@ const free: Plan = {
       voiceMinutesPerMonth: 0,
     },
   },
-  points: ["Profile and exam setup", "One introductory mock across all exams", "Scored answers and review"],
+  points: ["Profile and exam setup", "One introductory mock in a selected exam", "Subscribe to view your score and answers"],
 };
 
 const riser: Plan = {

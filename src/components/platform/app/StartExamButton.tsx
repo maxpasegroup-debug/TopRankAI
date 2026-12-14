@@ -13,6 +13,7 @@ export function StartExamButton({ dailyExamId, paid, prepaid, cost }: { dailyExa
   const [pending, startTransition] = useTransition();
 
   function start() {
+    if (!paid && !prepaid) { router.push("/app/intro"); return; }
     const toastId = toast.loading("Opening the paper…");
     startTransition(async () => {
       const result = await beginDailyExam(dailyExamId);
@@ -33,7 +34,7 @@ export function StartExamButton({ dailyExamId, paid, prepaid, cost }: { dailyExa
   return (
     <div className="tp-stack tp-gap-8">
       <button type="button" className="tp-btn tp-btn-lg" onClick={start} disabled={pending}>
-        {pending ? "Starting…" : prepaid ? "Start paper" : paid ? "Start paper · "+cost+" credits" : "Start introductory mock · Free"} {pending ? null : <Icon name="play" size={15} />}
+        {pending ? "Starting…" : prepaid ? "Start paper" : paid ? "Start paper · "+cost+" credits" : "Open free introductory mock"} {pending ? null : <Icon name="play" size={15} />}
       </button>
     </div>
   );

@@ -9,7 +9,13 @@ const nextConfig: NextConfig = {
   // extensionless `next/server` import. Static headers keep the same policy
   // without a request-time proxy.
   async redirects() {
-    return [{ source: "/learn/:path*", destination: "/app/notes", permanent: false }];
+    const destinations = [
+      ["/learn/:path*", "/app/notes"],
+      ["/home", "/app"], ["/onboarding", "/app/dream-book"], ["/practice", "/app/training"],
+      ["/practice/review", "/practice/revision"], ["/progress", "/app/evolution"],
+      ["/me", "/app/profile"], ["/settings", "/app/settings"], ["/get-help", "/app/settings"],
+    ];
+    return destinations.map(([source, destination]) => ({ source, destination, permanent: false }));
   },
   async headers() {
     return [
@@ -25,7 +31,7 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        source: "/brand/studio-art/:asset*",
+        source: "/brand/:asset*",
         headers: [{ key: "cache-control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
       },
       {

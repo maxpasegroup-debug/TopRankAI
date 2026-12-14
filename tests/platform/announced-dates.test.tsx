@@ -16,7 +16,8 @@ describe("announced exam days", () => {
       expect(codes.has(event.code)).toBe(true);
       const link = new URL(event.sourceUrl);
       expect(link.protocol).toBe("https:");
-      expect(link.hostname).toMatch(/(?:^|\.)(?:gov\.in|ac\.in|icai\.org|snaptest\.org|nid\.edu|xatonline\.in)$/);
+      expect(link.pathname).not.toMatch(/\.pdf$/i);
+      expect(link.hostname).toMatch(/(?:^|\.)(?:gov\.in|nic\.in|ac\.in|icai\.org|snaptest\.org|nid\.edu|xatonline\.in)$/);
       expect(event.dates.length).toBeGreaterThan(0);
       expect(event.dates).toEqual([...new Set(event.dates)].sort());
       for (const date of event.dates) {

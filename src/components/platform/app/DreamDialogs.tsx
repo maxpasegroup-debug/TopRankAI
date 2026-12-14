@@ -122,16 +122,10 @@ export function DreamDialog({
       </header>
       {mode === "manage" && dream && (
         <div className="dream-menu">
-          <button onClick={() => setMode("edit")}>
+          <button onClick={() => setMode(dream.exam.guideOnly ? "edit" : "plan")}>
             <Icon name="edit" />
-            Edit dream &amp; difficulty
+            {dream.exam.guideOnly ? "Edit dream" : "Edit dream and study plan"}
           </button>
-          {!dream.exam.guideOnly && (
-            <button onClick={() => setMode("plan")}>
-              <Icon name="calendar" />
-              Edit study plan
-            </button>
-          )}
           {book.active?.code !== code && (
             <button onClick={() => change("select")} disabled={pending}>
               <Icon name="target" />

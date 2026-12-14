@@ -30,7 +30,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
   const initialExam = findRegistrationExam(groups, typeof exam === "string" ? exam : undefined);
 
   return (
-    <div className="tp-register-stage">
+    <div className="tp-register-stage student-auth">
       <SiteHeader />
 
       <main className="tp-auth-main tp-auth-layout tp-signup-layout" id="main">

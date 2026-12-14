@@ -33,4 +33,5 @@ export async function checkPaperSlot(userId: string, exam: CandidateExam, slot: 
   if (!sitting) throw new Error("This paper is outside your daily plan.");
   if (slot && schedule[slot - 1].status !== "SUBMITTED") throw new Error("Submit the preceding paper to start your break.");
   if (!sitting.available) throw new Error(`Your next paper opens at ${formatDateTime(sitting.startsAt)} IST after a ${exam.paperGapMinutes ?? EXAM_BREAK_MINUTES}-minute break.`);
+  return sitting;
 }

@@ -4,6 +4,7 @@ import localFont from "next/font/local";
 import { RevealProvider } from "@/components/platform/RevealProvider";
 import { ThemeSync } from "@/components/theme/ThemeSync";
 import { AppToaster } from "@/components/platform/AppToaster";
+import { AppInstallProvider } from "@/components/platform/AppInstall";
 import "./../styles/tailwind.css";
 import "@/styles/choices.css";
 
@@ -19,6 +20,7 @@ const jakarta = localFont({
 });
 
 const jakartaExt = localFont({
+  preload: false,
   src: [
     { path: "./fonts/plus-jakarta-sans-latin-ext.woff2", weight: "200 800", style: "normal" },
   ],
@@ -37,6 +39,7 @@ const bricolage = localFont({
 });
 
 const bricolageExt = localFont({
+  preload: false,
   src: [
     { path: "./fonts/bricolage-grotesque-latin-ext.woff2", weight: "200 800", style: "normal" },
   ],
@@ -53,6 +56,8 @@ export const metadata: Metadata = {
   description:
     "Prepare for Indian competitive exams with timed practice papers, clear explanations and a study plan that fits your goals.",
   applicationName: "TopRank AI",
+  appleWebApp: { capable: true, title: "TopRank AI", statusBarStyle: "default" },
+  icons: { apple: "/brand/apple-touch-icon.png" },
   metadataBase: new URL(process.env.APP_URL ?? "http://localhost:3000"),
   openGraph: {
     title: "TopRank AI — Daily exam preparation for India",
@@ -89,7 +94,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     >
       <body className="body-platform">
         <a className="tp-skip" href="#main">Skip to content</a>
-        {children}
+        <AppInstallProvider>{children}</AppInstallProvider>
         <ThemeSync />
         <RevealProvider />
         <AppToaster />

@@ -1,4 +1,5 @@
 import { requireAuth } from "@/server/auth/session";
+import { redirect } from "next/navigation";
 import { getProSubscription } from "@/server/platform/pro";
 import { getDreamBook } from "@/server/platform/studio-dreams";
 import { GoalPicker, StudioHero } from "@/components/platform/app/StudioLayout";
@@ -6,17 +7,13 @@ import { MyWorldDashboard } from "@/components/platform/app/MyWorldDashboard";
 import { localDateKey } from "@/server/platform/utils";
 import { IntroTraining } from "@/components/platform/app/IntroTraining";
 export const metadata = { title: "My World" };
-export default async function Page({
-  searchParams,
-}: {
-  searchParams: Promise<{ plans?: string }>;
-}) {
+export default async function Page({ searchParams }: { searchParams: Promise<{ plans?: string }> }) {
   const user = await requireAuth(),
-    [book, sub, q] = await Promise.all([
+    [book, sub] = await Promise.all([
       getDreamBook(user.id),
       getProSubscription(user.id),
-      searchParams,
     ]);
+  if (!sub && (await searchParams).plans === "required") redirect("/app/subscriptions?view=plans");
   const first = user.name.split(/\s+/)[0],
     tz = book.timezone;
   const hour = Number(
@@ -62,7 +59,7 @@ export default async function Page({
         </div>
       </StudioHero>
       <MyWorldDashboard book={book} userId={user.id} paid={!!sub} />
-      {!sub && <IntroTraining book={book} userId={user.id} prompt={q.plans} />}
+      <IntroTraining userId={user.id} paid={!!sub} />
     </div>
   );
 }

@@ -60,6 +60,10 @@ const stepOrder = [
 
 type Step = (typeof stepOrder)[number];
 
+const reviewDate = new Intl.DateTimeFormat("en-IN", {
+  day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
+});
+
 const prompts: Record<Step, { question: string; detail: string }> = {
   intro: {
     question: "Let's get to know you.",
@@ -146,13 +150,18 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
       setPhoneCountry(phone.country);
       setAccount({name:draft.name,email:draft.email,phone:phone.number,password:"",confirm:""});
       setProfile(draft.profile);
-      setSelected(draft.selected.filter(item => examById.has(item.examId)).map(item =>
-        item.targetDate && item.targetDate < earliestExamDate() ? {...item, targetDate:undefined} : item));
+      const minimum = earliestExamDate();
+      const choices = draft.selected.filter(item => examById.has(item.examId)).map(item =>
+        item.targetDate && item.targetDate < minimum ? {...item, targetDate:undefined} : item);
+      setSelected(choices);
       setAccepted(draft.accepted);
       setCredential(resumed);
       setVerification(draft.verification && draft.verification.expiresAt > Date.now() ? draft.verification : null);
       setResendAt(draft.resendAt);
-      setIndex(Math.max(0, stepOrder.findIndex(item => item === draft.step)));
+      let resumeStep = draft.step;
+      if (resumeStep === "review" && !choices.length) resumeStep = "exams";
+      if (resumeStep === "review" && choices.some(item => !item.targetDate)) resumeStep = "plan";
+      setIndex(Math.max(0, stepOrder.findIndex(item => item === resumeStep)));
     }
     setDraftReady(true);
     // Read once on entry. Server actions can refresh the surrounding page in place.
@@ -336,44 +345,6 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
         toast.error("Unable to create your account. Please try again.", { id: toastId });
       }
     });
-  }
-
-  function answerFor(id: Step): string {
-    switch (id) {
-      case "name": return account.name.trim();
-      case "email": return account.email.trim();
-      case "password": return "••••••••";
-      case "phone": return internationalPhone(account.phone, phoneCountry) || "Skipped";
-      case "dob": return profile.dateOfBirth
-        ? new Date(`${profile.dateOfBirth}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })
-        : "";
-      case "gender": return genders.find((gender) => gender.value === profile.gender)?.label ?? profile.gender;
-      case "state": return profile.state;
-      case "district": return profile.district;
-      case "education": return profile.education;
-      case "language": return profile.preferredLanguage;
-      case "photo": return profile.avatarUrl ? "Picture added" : "Skipped";
-      case "exams": return selected.map(item => {
-        const exam = examById.get(item.examId);
-        const name = exam?.shortName ?? exam?.name ?? "Exam";
-        const papers = exam && selectedPapers(exam.code, exam.parts, item);
-        return papers?.length ? `${name} · ${papers.map(paper => paper.name).join(", ")}` : name;
-      }).join("\n");
-      case "plan": return `${selected.length} exam${selected.length === 1 ? "" : "s"} set`;
-      default: return "";
-    }
-  }
-
-  function planSummary(): string {
-    return selected
-      .map((item) => {
-        const exam = examById.get(item.examId);
-        const label = exam?.shortName ?? exam?.name ?? "Exam";
-        if (exam?.guideOnly) return label + " · Saved exam";
-        const level = levels.find((entry) => entry.value === item.level)?.label ?? item.level;
-        return `${label}: ${level}, ${item.targetDate || item.targetYear}, ${item.dailyMinutes} min/day`;
-      })
-      .join(" · ");
   }
 
   const query = examSearch.trim().toLowerCase();
@@ -658,12 +629,12 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
                     ))}
                   </div>
                   <div className="mt-2 flex flex-wrap items-center gap-3">
-                    <div className="w-full"><PaperChoices exam={exam} codes={selectedPapers(exam.code, exam.parts, item).map(paper => paper.code)}
-                      onChange={codes => selectPapers(exam.id, codes)}/></div>
-                    <label className="exam-target-year">Target exam date<input type="date" required min={earliestExamDate()} max={`${currentYear+8}-12-31`} value={item.targetDate || ""} onChange={event => {
+                    {!exam.guideOnly && <div className="w-full"><PaperChoices exam={exam} codes={selectedPapers(exam.code, exam.parts, item).map(paper => paper.code)}
+                      onChange={codes => selectPapers(exam.id, codes)}/></div>}
+                    <label className="exam-target-year"><span>Target exam date</span><input type="date" required aria-describedby={`target-help-${item.examId}`} min={earliestExamDate()} max={`${currentYear+8}-12-31`} value={item.targetDate || ""} onChange={event => {
                       const date = event.target.value;
                       setSelected(current => current.map(entry => entry.examId === item.examId ? {...entry, targetDate:date, targetYear:date ? Number(date.slice(0,4)) : entry.targetYear} : entry));
-                    }} /><small>{targetDateHint}</small></label>
+                    }} /><small id={`target-help-${item.examId}`}>{targetDateHint}</small></label>
                   </div>
                 </div>
               );
@@ -678,13 +649,11 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
                 ["Name", account.name],
                 ["Email", account.email],
                 ["Phone", internationalPhone(account.phone, phoneCountry) || "Not added"],
-                ["Date of birth", answerFor("dob")],
-                ["Gender", answerFor("gender")],
+                ["Date of birth", profile.dateOfBirth && reviewDate.format(new Date(profile.dateOfBirth))],
+                ["Gender", genders.find(gender => gender.value === profile.gender)?.label ?? profile.gender],
                 ["Location", [profile.district, profile.state].filter(Boolean).join(", ")],
                 ["Stage", profile.education],
                 ["Language", profile.preferredLanguage],
-                ["Exams", answerFor("exams")],
-                ["Plan", planSummary() || "Not set"],
               ].map(([label, value]) => (
                 <div key={label} className="flex justify-between gap-4 border-b border-line pb-1.5 last:border-0">
                   <dt className="text-muted">{label}</dt>
@@ -692,6 +661,33 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
                 </div>
               ))}
             </dl>
+            <div className="grid gap-2">
+              {selected.map(item => {
+                const exam = examById.get(item.examId);
+                if (!exam) return null;
+                const papers = selectedPapers(exam.code, exam.parts, item);
+                const level = levels.find(entry => entry.value === item.level)?.label ?? item.level;
+                return (
+                  <section key={item.examId} className="grid gap-2 rounded-sm border border-line p-3 text-[13px]">
+                    <h3 className="font-semibold text-ink">{exam.shortName ?? exam.name}</h3>
+                    <dl className="grid gap-2">
+                      <div className="flex flex-wrap justify-between gap-x-3">
+                        <dt className="text-muted">Target date</dt>
+                        <dd className="font-semibold text-ink">{item.targetDate && <time dateTime={item.targetDate}>{reviewDate.format(new Date(item.targetDate))}</time>}</dd>
+                      </div>
+                      {papers.length > 0 && <div className="flex justify-between gap-3">
+                        <dt className="text-muted">Papers</dt>
+                        <dd className="text-right">{papers.map(paper => paper.name).join(", ")}</dd>
+                      </div>}
+                      {!exam.guideOnly && <div className="flex justify-between gap-3">
+                        <dt className="text-muted">Study plan</dt>
+                        <dd className="text-right">{level} · {item.dailyMinutes} min/day</dd>
+                      </div>}
+                    </dl>
+                  </section>
+                );
+              })}
+            </div>
             <label className="tp-check">
               <input type="checkbox" checked={accepted} onChange={(event) => setAccepted(event.target.checked)} />
               <span>

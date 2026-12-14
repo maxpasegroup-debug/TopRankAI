@@ -147,17 +147,15 @@ export async function mutateMock(user: AuthUser, raw: z.infer<typeof mockMutatio
      if (count >= mock.maxAttempts) { if (expired) return attemptDto(expired); throw new ValidationApiError("Attempt limit reached"); }
      await requireMockReview(tx, mock);
      const subscription = await tx.subscription.findUnique({ where: { userId: user.id } });
-     if (!mockMonthlyActive(subscription) && (await tx.examAttempt.count({ where: { userId: user.id } }) || await tx.mockAttempt.count({ where: { userId: user.id } }))) {
-       throw new ValidationApiError("Your introductory mock has been used. Choose a subscription to start another exam.");
+     if (!mockMonthlyActive(subscription)) {
+       throw new ValidationApiError("Open your free introductory mock in My World, or subscribe to start this exam.");
      }
      const snapshot = await freeze(tx, blueprintOf(mock)); const startedAt = new Date();
      const attempt = await tx.mockAttempt.create({ data: { userId: user.id, mockExamId: mock.id, requestKey: input.requestKey,
        startedAt, deadline: new Date(startedAt.getTime() + mock.durationSeconds * 1000), snapshot: snapshot as unknown as Prisma.InputJsonValue,
        answers: { create: snapshot.questions.map((_, position) => ({ position, answer: {} })) } }, include: includeAnswers });
-     if (mockMonthlyActive(subscription)) {
-       try { await chargeActivity(tx, user.id, "mock/" + attempt.id, activityPrices.exam); }
-       catch (error) { if (error instanceof TrainingAllowanceError) throw new ValidationApiError(error.message); throw error; }
-     }
+     try { await chargeActivity(tx, user.id, "mock/" + attempt.id, activityPrices.exam); }
+     catch (error) { if (error instanceof TrainingAllowanceError) throw new ValidationApiError(error.message); throw error; }
      return attemptDto(attempt);
    }
    const attempt = await ownerAttempt(tx, user, input.attemptId); const now = new Date();

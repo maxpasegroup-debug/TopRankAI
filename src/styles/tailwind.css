@@ -8,7 +8,7 @@
 @layer theme, base, components, utilities;
 
 @import "tailwindcss/theme.css" layer(theme);
-@import "tailwindcss/utilities.css" layer(utilities);
+@import "tailwindcss/utilities.css" layer(utilities) source("../");
 
 @import "./global.css" layer(components);
 @import "./experience.css" layer(components);
@@ -30,6 +30,7 @@
 @import "./study-motion.css" layer(components);
 @import "./responsive.css" layer(components);
 @import "./exam-dates.css" layer(components);
+@import "./adaptive-layout.css" layer(components);
 
 /* The surrounding card provides the surface. Keep native select arrows and
    keyboard indicators while removing field fills from route-specific themes. */

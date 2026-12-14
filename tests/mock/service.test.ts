@@ -10,6 +10,9 @@ const db = vi.hoisted(() => ({ $transaction: vi.fn(), $queryRaw: vi.fn(), subscr
  questionExam: { findMany: vi.fn() }, question: { findMany: vi.fn() }, lesson: { findMany: vi.fn(), findFirst: vi.fn() },
  contentEditorialRecord: { findUnique: vi.fn(), findMany: vi.fn(), create: vi.fn(), update: vi.fn(), upsert: vi.fn() },
  studyPlan: { findFirst: vi.fn() }, missionTask: { create: vi.fn(), aggregate: vi.fn() }, auditEvent: { create: vi.fn() } }));
+vi.mock("@/server/platform/training-wallet", async importOriginal => ({
+ ...await importOriginal<typeof import("@/server/platform/training-wallet")>(), chargeActivity: vi.fn(),
+}));
 vi.mock("@/server/db", () => ({ prisma: db }));
 import { mutateMock, getMockAttempt, listStudentMocks, mutateAdminMock, getMockRevision, mutateMockRevision, adminMocks } from "@/server/mock/service";
 import { editorialFingerprint } from "@/server/content/editorial";
@@ -30,7 +33,7 @@ let attempt: ReturnType<typeof record>;
 afterEach(() => vi.useRealTimers());
 beforeEach(() => {
  vi.resetAllMocks(); vi.useFakeTimers(); vi.setSystemTime(now); attempt = record();
- db.subscription.findUnique.mockResolvedValue(null); db.examAttempt.count.mockResolvedValue(0);
+ db.subscription.findUnique.mockResolvedValue({ plan: "PRO_MONTHLY", status: "ACTIVE", endsAt: new Date("2035-01-01") }); db.examAttempt.count.mockResolvedValue(0);
  db.missionTask.aggregate.mockResolvedValue({ _sum: { minutes: 0 } });
  db.contentEditorialRecord.findMany.mockResolvedValue([]);
  db.contentEditorialRecord.findUnique.mockResolvedValue({ authorId: "author", reviewerId: "reviewer", revision: 0, reviewedRevision: 0,
@@ -58,8 +61,8 @@ describe("timed mock lifecycle (mocked database only)", () => {
    expect(JSON.stringify(value)).not.toContain("998.75"); expect(JSON.stringify(value)).not.toContain("numericalAnswer");
    expect(db.mockAttempt.create.mock.calls[0][0].data.answers.create).toEqual([{ position: 0, answer: {} }]);
  });
- it("requires a subscription for a new mock when the learner used their free paper in Training Arena",async()=>{
-   db.examAttempt.count.mockResolvedValue(1);await expect(mutateMock(user,startInput)).rejects.toThrow("introductory mock");expect(db.mockAttempt.create).not.toHaveBeenCalled();
+ it("sends unpaid learners to the dedicated introductory mock even on their first attempt",async()=>{
+   db.subscription.findUnique.mockResolvedValue(null);await expect(mutateMock(user,startInput)).rejects.toThrow("introductory mock");expect(db.mockAttempt.create).not.toHaveBeenCalled();
  });
  it("replays the same start without inserting a second attempt", async () => { db.mockAttempt.findUnique.mockResolvedValue(attempt); await mutateMock(user, startInput); expect(db.mockAttempt.create).not.toHaveBeenCalled(); });
  it("rejects reuse of a start key for a different mock", async () => { db.mockAttempt.findUnique.mockResolvedValue({ ...attempt, mockExamId: "other" }); await expect(mutateMock(user, startInput)).rejects.toBeInstanceOf(ConflictApiError); });

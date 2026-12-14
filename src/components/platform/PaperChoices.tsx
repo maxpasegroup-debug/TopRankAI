@@ -3,7 +3,7 @@ import { requiredPapers, selectedPapers, type StudyExam } from "@/shared/paper-c
 export function PaperChoices({ exam, codes, onChange }: {
   exam: StudyExam; codes: string[]; onChange?: (codes: string[]) => void;
 }) {
-  if (exam.guideOnly) return <p className="text-sm text-muted">Saved exam goal · Exam guide available. Daily practice has not been published yet.</p>;
+  if (exam.guideOnly) return null;
   if (!exam.parts.length) return <p className="text-sm text-muted">{exam.subjectNames.join(" · ")}</p>;
   const required = requiredPapers(exam.code, exam.parts);
   const selected = selectedPapers(exam.code, exam.parts, { partCodes: codes });

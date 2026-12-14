@@ -19,7 +19,7 @@ export default async function LoginPage() {
   }
 
   return (
-    <div className="tp-register-stage">
+    <div className="tp-register-stage student-auth">
       <SiteHeader />
 
       <main className="tp-auth-main tp-auth-layout" id="main">
@@ -53,9 +53,6 @@ export default async function LoginPage() {
         </section>
       </main>
 
-      <p className="px-[clamp(16px,4vw,34px)] pb-8 text-center text-[11.5px] text-faint">
-        Exam details belong to their official authorities. Always verify current patterns.
-      </p>
     </div>
   );
 }

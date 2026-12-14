@@ -7,7 +7,7 @@ import type { DirectoryRecord } from "./exam-directory";
 export type ExamGuide = {
   audience: string;
   outcome: string;
-  scopeNote: string;
+  scopeNote?: string;
   contentLevel: "exam" | "family" | "category";
   reviewedAt: string;
   stages: { title: string; body: string }[];
@@ -226,7 +226,7 @@ const specificGuides: Record<string, GuideContent & { scopeNote?: string; conten
       relatedCodes: ["UPSC_CSE", "TNPSC", "KPSC_KARNATAKA"],
     }),
     contentLevel: "family",
-    scopeNote: "Kerala PSC is a family of recruitments. These are common preparation areas, not a single syllabus or an announcement of an open vacancy. Use the post's category number to confirm every requirement.",
+    scopeNote: "Find your post by category number in the Kerala PSC notification. Each post has its own syllabus and selection stages.",
   },
   NDA: content({
     audience: "School-level aspirants exploring the National Defence Academy and Naval Academy officer-entry route.",
@@ -403,34 +403,22 @@ specificGuides.GATE_CS = {
 
 const codeAliases: Record<string, string> = { UPSC_NDA: "NDA", NEET_UG: "NEET", CUET_UG: "CUET" };
 
-/**
- * Resolve a substantive guide for every directory record, without database access.
- * Render `scopeNote` beside syllabus/stages so category guidance is never presented
- * as a verified individual exam pattern. Source links are optional reference actions;
- * the product's primary preparation/admission navigation remains internal.
- */
 export function getExamGuide(exam: Pick<DirectoryRecord, "code" | "name" | "category" | "kind" | "authority" | "officialUrl"> & Partial<Pick<DirectoryRecord, "state" | "summary">>): ExamGuide {
   const code = codeAliases[exam.code.toUpperCase()] ?? exam.code.toUpperCase();
   const specific = specificGuides[code];
   const base = specific ?? categoryGuides[exam.category] ?? categoryGuides["university-admissions"];
   const contentLevel = specific?.contentLevel ?? (specific ? "exam" : "category");
-  const scopeNote = specific?.scopeNote ?? (specific
-    ? "A preparation overview based on the official sources below. Check the notification for your examination year for the complete syllabus, eligibility, timings and selection rules."
-    : exam.kind === "family"
-      ? `${exam.name} groups multiple recruitments or admission routes. The areas below explain the wider field; each notification has its own subjects, stages and requirements.`
-      : `These are preparation themes for this category, not a verified paper pattern for ${exam.name}. Confirm the exact subjects and stages in the official notification from ${exam.authority}.`);
   const officialSource = { title: `${exam.authority}: official information`, url: exam.officialUrl };
   const sources = base.sources.length ? base.sources : [officialSource];
   return {
     ...base,
     contentLevel,
-    scopeNote,
+    scopeNote: specific?.scopeNote,
     reviewedAt: "2026-12-07",
     sources,
     keyFacts: base.keyFacts.length ? base.keyFacts : [
       { label: "Conducting body", value: exam.authority },
       { label: "Coverage", value: exam.state ?? "National / institution-specific" },
-      { label: "Guide type", value: exam.kind === "family" ? "Exam family" : exam.kind === "qualification" ? "Professional qualification" : "Category preparation guide" },
     ],
     relatedCodes: base.relatedCodes.filter((related) => related !== code),
   };

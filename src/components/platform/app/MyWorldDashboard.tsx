@@ -178,7 +178,7 @@ export async function MyWorldDashboard({
           ).map((s) => (
             <Link
               key={s.kind}
-              href="/app/training"
+              href={!paid && s.kind === "daily" ? "/app/intro" : "/app/training"}
               className="world-session-line"
             >
               <Icon
@@ -194,7 +194,7 @@ export async function MyWorldDashboard({
               <small>{s.status}</small>
             </Link>
           ))}
-          {next && d ? (
+          {paid && next && d ? (
             <SessionAction
               session={next}
               code={d.code}
@@ -207,14 +207,14 @@ export async function MyWorldDashboard({
               href={
                 !d
                   ? "/app/dream-book?add=1"
-                  : !d.plan && !d.exam.guideOnly
+                  : !paid ? "/app/intro" : !d.plan && !d.exam.guideOnly
                     ? "/app/dream-book?plan=" + d.code
                     : "/app/training"
               }
             >
               {!d
                 ? "Create my first dream"
-                : !d.plan && !d.exam.guideOnly
+                : paid && !d.plan && !d.exam.guideOnly
                   ? "Create my Top Rank Plan"
                   : paid
                     ? "Open Training Arena"

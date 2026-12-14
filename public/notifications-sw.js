@@ -1,3 +1,32 @@
+const offlineCache = "toprank-offline-v1";
+self.addEventListener("install", event => {
+  event.waitUntil(caches.open(offlineCache).then(cache => cache.addAll(["/offline.html", "/brand/app-192.png"])));
+});
+self.addEventListener("activate", event => {
+  event.waitUntil((async () => {
+    for (const key of await caches.keys()) {
+      if (key.startsWith("toprank-offline-") && key !== offlineCache) await caches.delete(key);
+    }
+    if (self.registration.navigationPreload) await self.registration.navigationPreload.enable();
+    await self.clients.claim();
+  })());
+});
+self.addEventListener("fetch", event => {
+  const request = event.request;
+  if (request.method !== "GET" || new URL(request.url).origin !== self.location.origin) return;
+  if (request.mode === "navigate") {
+    event.respondWith((async () => {
+      try {
+        return (await event.preloadResponse) || await fetch(request);
+      } catch {
+        return (await caches.match("/offline.html", { cacheName: offlineCache })) || Response.error();
+      }
+    })());
+  } else if (new URL(request.url).pathname === "/brand/app-192.png") {
+    event.respondWith(caches.match(request, { cacheName: offlineCache }).then(hit => hit || fetch(request)));
+  }
+});
+
 self.addEventListener("push", event => {
   if (!event.data) return;
   const message = event.data.json();

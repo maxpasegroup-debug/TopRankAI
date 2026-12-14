@@ -19,6 +19,7 @@ export function PathwayHero({
   startHref,
   startLabel,
   exams,
+  examCount,
   categoryCount,
   children,
 }: {
@@ -26,6 +27,7 @@ export function PathwayHero({
   startHref: string;
   startLabel: string;
   exams: MarqueeExam[];
+  examCount: number;
   categoryCount: number;
 }) {
   const [family, setFamily] = useState(pathways[0]);
@@ -54,6 +56,7 @@ export function PathwayHero({
         startHref={startHref}
         startLabel={startLabel}
         exams={exams}
+        examCount={examCount}
         categoryCount={categoryCount}
         onStudy={(path) => selectFamily(path, true)}
       />

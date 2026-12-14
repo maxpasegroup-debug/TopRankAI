@@ -241,4 +241,34 @@
 }
 
 .exam-target-year { width: min(11rem, 100%); }
+.student-auth .signup-plan-list label.exam-target-year {
+  display: grid;
+  gap: .35rem;
+  width: 100%;
+}
+:is(.studio-pair, .eva-field-grid, .tp-form-grid) {
+  align-items: start;
+}
+:is(.studio-pair,.eva-field-grid) > :is(label,.studio-select) {
+  align-content: start;
+  min-inline-size: 0;
+}
+.dream-form .studio-pair > label,
+.dream-form .studio-pair .studio-select > span {
+  font-size: .875rem;
+  line-height: 1.45;
+}
+.dream-form .studio-pair :is(input[type="date"],input[type="time"],.studio-select > button) {
+  min-block-size: 2.8rem;
+  padding-block: .625rem;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+.exam-target-year small, .dream-form #dream-target-help {
+  display: block;
+  color: var(--tp-muted);
+  font-size: .8rem;
+  font-weight: 400;
+  line-height: 1.45;
+}
 .exam-target-year .studio-select > button { width: 100%; padding-inline: 14px; border-radius: 14px; }

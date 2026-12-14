@@ -57,6 +57,7 @@ export type AppShellProps = {
   pro?: boolean;
   planName?: string | null;
   children: React.ReactNode;
+  trainingSetup?: React.ReactNode;
 };
 
 export function AppShell({
@@ -65,6 +66,7 @@ export function AppShell({
   unread,
   pro,
   planName,
+  trainingSetup,
   children,
 }: AppShellProps) {
   const pathname = usePathname();
@@ -332,7 +334,7 @@ export function AppShell({
         </div>
 
         <main className="tp-page" id="main">
-          <WorkspaceFlow>{children}</WorkspaceFlow>
+          <WorkspaceFlow>{trainingSetup && !["/app/intro", "/app/settings", "/app/subscriptions"].includes(pathname) ? trainingSetup : children}</WorkspaceFlow>
         </main>
       </div>
     </div>

@@ -1,6 +1,7 @@
 "use client";
 import { earliestExamDate, targetDateHint } from "@/shared/exam-target-date";
 
+import { PaperCountInput } from "./PaperCountInput";
 import { useState, useTransition } from "react";
 import { saveDream } from "@/server/actions/studio-dreams";
 import {
@@ -100,6 +101,7 @@ export function DreamEditor({
     )
       issue =
         "Allow enough daily time for your practice session and review.";
+    if (current === "Dream details" && (!Number.isInteger(papers) || papers < 1 || papers > limit)) issue = `Enter a whole number from 1 to ${limit} for papers per day.`;
     if (current === "Dream details" && papers > 1 && !validPaperGap(gap)) issue = "Enter a gap between 5 and 1440 minutes.";
     if ((needsReplacement && !target) || (target && target < earliestExamDate())) issue = targetDateHint;
     setError(issue);
@@ -192,15 +194,9 @@ export function DreamEditor({
               </label>
             </div>
             <div className="studio-pair">
-                <StudioSelect
-                  label="Papers per day"
-                  value={String(papers)}
-                  options={Array.from({ length: limit }, (_, i) => ({
-                    value: String(i + 1),
-                    label: String(i + 1),
-                  }))}
-                  onChange={(v) => setPapers(Number(v))}
-                />
+                <label>Papers per day
+                  <PaperCountInput value={papers} max={limit} onChange={setPapers} />
+                </label>
                 <label>
                   Daily exam start time (IST)
                   <input

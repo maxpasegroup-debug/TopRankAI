@@ -98,18 +98,10 @@ export default async function HomePage() {
   const [stats, directory] = await Promise.all([getPlatformStats(), getExamDirectory()]);
   const startHref = "/register";
   const startLabel = "Start preparing";
-  const byCode = new Map(directory.exams.map((exam) => [exam.code, exam]));
-  const marqueeExams = [
-    ...Object.entries(marqueeLeaders)
-      .filter(([code]) => byCode.has(code))
-      .map(([code, label]) => ({ label, href: examHref(code) })),
-    ...directory.exams
-      .filter((exam) => !(exam.code in marqueeLeaders))
-      .map((exam) => ({
-        label: exam.preparation?.shortName ?? exam.name,
-        href: examHref(exam.code),
-      })),
-  ];
+  const codes = new Set(directory.exams.map((exam) => exam.code));
+  const marqueeExams = Object.entries(marqueeLeaders)
+    .filter(([code]) => codes.has(code))
+    .map(([code, label]) => ({ label, href: examHref(code) }));
   const groups = new Map<string, typeof directory.categories>();
   for (const category of directory.categories) {
     const title = collection(category.slug);
@@ -124,6 +116,7 @@ export default async function HomePage() {
           startHref={startHref}
           startLabel={startLabel}
           exams={marqueeExams}
+          examCount={directory.exams.length}
           categoryCount={directory.categories.length}
         >
           <ExamDates />

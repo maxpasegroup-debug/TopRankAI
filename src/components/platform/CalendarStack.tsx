@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "./Icon";
 
 type Card = { name: string; stage: string; date: string; url: string };
@@ -66,13 +66,33 @@ export function CalendarStack({ cards }: { cards: Card[] }) {
       });
       cleanup = () => media.revert();
     }
-    void animate(container, panel).catch(() => { /* Manual navigation still works. */ });
-    return () => { disposed = true; cleanup(); };
+    const motion = matchMedia("(prefers-reduced-motion: no-preference)");
+    let nearby = false;
+    let started = false;
+    const start = () => {
+      if (!nearby || !motion.matches || started) return;
+      started = true;
+      void animate(container, panel).catch(() => { /* The arrows and picker still work. */ });
+    };
+    const visibility = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      nearby = true;
+      visibility.disconnect();
+      start();
+    }, { rootMargin: "500px" });
+    visibility.observe(container);
+    motion.addEventListener("change", start);
+    return () => {
+      disposed = true;
+      visibility.disconnect();
+      motion.removeEventListener("change", start);
+      cleanup();
+    };
   }, [count, advance]);
 
   const offsets = [0, 1, -1, 2, -2].slice(0, count);
-  const choices = cards.map((card, i) => ({ i, label: [card.name, card.stage, card.date].join(" · ") }))
-    .sort((a, b) => a.label.localeCompare(b.label, "en-IN"));
+  const choices = useMemo(() => cards.map((card, i) => ({ i, label: [card.name, card.stage, card.date].join(" · ") }))
+    .sort((a, b) => a.label.localeCompare(b.label, "en-IN")), [cards]);
 
   return (
     <div ref={root} id="exam-dates" className="dates-track">

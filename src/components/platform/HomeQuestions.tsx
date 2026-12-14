@@ -4,8 +4,8 @@ import { Icon } from "./Icon";
 const questions = [
   { q: "Can I start for free?", a: "Yes. Set up your profile and take one introductory mock across your selected exams. Standard and Pro unlock daily practice, the learning centre, planning and analytics." },
   { q: "Can I prepare for more than one exam?", a: "Yes. Choose from the available preparation exams during registration and set your level for each. You can change your exam plan later without losing your previous attempts." },
-  { q: "Does every exam in the directory have practice tests?", a: "The directory helps you explore a wider range of exams. Entries marked Preparation available include TopRank practice. Other entries offer an exam guide; they are not advertised as a live course." },
-  { q: "What will I do in my daily practice?", a: "Open your scheduled paper, answer the questions and review your result. Full mocks follow a verified exam pattern; shorter practice sets are clearly labelled. Use the feedback and revision queue to decide what to study next." },
+  { q: "Which exams can I practise here?", a: "Look for Preparation available in the exam directory. Each guide also links to the exam authority’s official updates." },
+  { q: "What will I do in my daily practice?", a: "Prepare your scheduled paper, answer the questions and review your result. Use your feedback and missed questions to choose what to study next." },
   { q: "How are my answers scored?", a: "Your score comes from the answer key and the paper’s marking rules, including any negative marking. AI can help explain your progress, but it does not decide or change your marks." },
   { q: "Who can create an account?", a: "Anyone aged 15 or older can create their own learner account." },
 ];

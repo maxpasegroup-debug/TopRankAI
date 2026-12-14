@@ -1,0 +1,11 @@
+CREATE TABLE "IntroductoryMock" (
+  "userId" TEXT PRIMARY KEY REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE,
+  "examCode" TEXT NOT NULL,
+  "examName" TEXT NOT NULL,
+  "questions" JSONB NOT NULL,
+  "answers" INTEGER[] NOT NULL,
+  "revision" INTEGER NOT NULL DEFAULT 0,
+  "startedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "deadline" TIMESTAMP(3) NOT NULL,
+  "submittedAt" TIMESTAMP(3)
+);

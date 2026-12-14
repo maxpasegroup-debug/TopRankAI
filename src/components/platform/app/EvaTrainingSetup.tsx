@@ -1,4 +1,5 @@
 "use client";
+import { PaperCountInput } from "./PaperCountInput";
 import { useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
 import { unstable_rethrow } from "next/navigation";
 import { EVA } from "@/components/eva/eva-companion";
@@ -51,14 +52,14 @@ export function EvaTrainingSetup({ saved, alternatives, currentCode, initialInte
     if (step >= 2) {
       if (!first) { setError("Choose an exam with daily practice to continue."); return; }
       const invalid = practice.find(e => !Number.isInteger(e.minutes) || e.minutes < 15 || e.minutes > 1440 ||
-        !Number.isInteger(e.start) || e.start < 0 || e.start > 1439 || (e.papers > 1 && !validPaperGap(e.gap ?? 45)) || e.papers < 1 || e.papers > cap);
+        !Number.isInteger(e.start) || e.start < 0 || e.start > 1439 || (e.papers > 1 && !validPaperGap(e.gap ?? 45)) || !Number.isInteger(e.papers) || e.papers < 1 || e.papers > cap);
       if (invalid) { setEditing(invalid.code); setStep(2); setError("Check the daily revision time, paper count and start time for " + invalid.name + "."); return; }
     }
     if (step < 3) { setStep(step + 1); return; }
     submit(async () => {
       try {
       const problem = await finishTrainingSetup({ startingPoint, intensity, firstExam,
-        routines: exams.map(({ code, level, minutes, papers, start }) => ({ code, level, minutes, papers, start })) });
+        routines: exams.map(({ code, level, minutes, papers, start, gap }) => ({ code, level, minutes, papers, start, gap })) });
       if (problem) setError(problem);
       } catch (cause) { unstable_rethrow(cause); setError("Couldn’t save your routine. Try again in a moment."); }
     });
@@ -85,7 +86,7 @@ export function EvaTrainingSetup({ saved, alternatives, currentCode, initialInte
         {exams.length > 1 && <label>Exam to review<select value={editing} onChange={e => setEditing(e.target.value)}>{exams.map(e => <option key={e.code} value={e.code}>{e.name}</option>)}</select></label>}
         {exam && <fieldset><legend>{exam.name}</legend><div className="eva-field-grid">
           <label>Preparation level<select value={exam.level} onChange={e => update({ level: e.target.value as SetupExam["level"] })}>{levels.map(l => <option value={l} key={l}>{l[0] + l.slice(1).toLowerCase()}</option>)}</select></label>
-          <label>Papers every day<select value={exam.papers} onChange={e => update({ papers: Number(e.target.value) })}>{Array.from({ length: cap }, (_, i) => <option key={i} value={i+1}>{i+1}</option>)}</select></label>
+          <label>Papers per day<PaperCountInput value={exam.papers} max={cap} onChange={papers => update({ papers })} /></label>
           <label>Daily revision time (minutes)<small>Review mistakes outside timed papers.</small><input type="number" min={15} max={1440} step={1} value={exam.minutes || ""} required onChange={e => update({ minutes: Number(e.target.value) })} /></label>
           <label>Daily exam start time (IST)<input type="time" required value={Number.isFinite(exam.start) ? formatTime(exam.start) : ""} onChange={e => { const [h, m] = e.target.value.split(":").map(Number); update({ start: h * 60 + m }); }} /></label>
           {exam.papers > 1 && <PaperGapField value={exam.gap ?? 45} onChange={gap=>update({gap})} />}

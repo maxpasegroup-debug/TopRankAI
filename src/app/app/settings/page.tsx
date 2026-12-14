@@ -1,4 +1,4 @@
-import { lockedFeature } from "@/components/platform/app/SubscriptionPanel";
+import { InstallButton } from "@/components/platform/AppInstall";
 import Link from "next/link";
 import { Icon, type IconName } from "@/components/platform/Icon";
 
@@ -47,14 +47,13 @@ const groups: {
     ],
   },
 ];
-export default async function Settings() {
-  const locked = await lockedFeature("Settings & Help");
-  if (locked) return locked;
+export default function Settings() {
   return (
     <div className="studio-stack settings-page">
       <header>
         <h1>Settings &amp; Help</h1>
       </header>
+      <InstallButton />
       {groups.map((group) => (
         <section key={group.title}>
           <h2>{group.title}</h2>

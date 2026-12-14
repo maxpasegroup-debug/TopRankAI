@@ -10,12 +10,14 @@ export function ExamFamilyHero({
   startHref,
   startLabel,
   exams,
+  examCount,
   categoryCount,
   onStudy,
 }: {
   startHref: string;
   startLabel: string;
   exams: MarqueeExam[];
+  examCount: number;
   categoryCount: number;
   onStudy: (path: (typeof pathways)[number]) => void;
 }) {
@@ -96,7 +98,7 @@ export function ExamFamilyHero({
           <dl className="hero-inventory">
             <div>
               <dt>Exam guides</dt>
-              <dd>{exams.length}</dd>
+              <dd>{examCount}</dd>
             </div>
             <div>
               <dt>Categories</dt>

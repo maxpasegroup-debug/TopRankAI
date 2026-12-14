@@ -1,4 +1,4 @@
-export const targetDateHint = "Choose a target date at least 7 days from today.";
+export const targetDateHint = "At least 7 days from today.";
 
 // Learner schedules use the Indian calendar, including during the UTC date rollover.
 export function earliestExamDate(now = new Date()) {

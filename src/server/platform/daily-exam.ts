@@ -494,18 +494,8 @@ export async function recordPaperReady(paper: { id: string; status: string; user
 export async function ensureDailyExam(userId: string, exam: CandidateExam, slot = 0) {
   const today = todayDate();
   const part = partForSlot(exam, today, slot);
-  const paid = await hasPro(userId);
-  if (paid) {
-    await checkPaperSlot(userId, exam, slot, today);
-  } else {
-    const existingAttempt = await prisma.examAttempt.findFirst({ where: { userId }, include: { dailyExam: { include: { attempt: true } } } });
-    if (slot !== 0) throw new SubscriptionRequired();
-    if (existingAttempt) {
-      if (existingAttempt.examId === exam.examId && existingAttempt.status === "IN_PROGRESS") return existingAttempt.dailyExam;
-      throw new SubscriptionRequired();
-    }
-    if (await prisma.mockAttempt.findFirst({ where: { userId }, select: { id: true } })) throw new SubscriptionRequired();
-  }
+  if (!await hasPro(userId)) throw new SubscriptionRequired();
+  const sitting = await checkPaperSlot(userId, exam, slot, today);
   const existing = await prisma.dailyExam.findFirst({
     where: { userId, examId: exam.examId, scheduledDate: today, slot },
     include: { attempt: true },
@@ -527,21 +517,17 @@ export async function ensureDailyExam(userId: string, exam: CandidateExam, slot 
     });
   }
 
-  let runKey:string|undefined;
-  if(paid) {
-    const schedule=await getPaperSchedule(userId,exam,today), sitting=schedule[slot];
-    if(!sitting || !part) throw new StudyMessage("Choose a daily schedule for this exam in Training Arena.");
-    runKey=sittingKey(exam.targetId,localDateKey(today),slot,sitting.startsAt,exam.level,part);
-    const jobs=await prisma.paperPreparation.findMany({where:{sittingKey:runKey},select:{state:true,written:true,quantity:true}});
-    if(!jobs.length) throw new StudyMessage("Select Prepare exam in Training Arena to get started.");
-    if(jobs.some(j=>j.state!=="ready" || j.written!==j.quantity)) throw new StudyMessage("EVA is preparing your paper. We’ll let you know when it’s ready.");
-  }
+  if (!part) throw new StudyMessage("Choose a daily schedule for this exam in Training Arena.");
+  const runKey = sittingKey(exam.targetId, localDateKey(today), slot, sitting.startsAt, exam.level, part);
+  const jobs = await prisma.paperPreparation.findMany({ where: { sittingKey: runKey }, select: { state: true, written: true, quantity: true } });
+  if (!jobs.length) throw new StudyMessage("Select Prepare exam in Training Arena to get started.");
+  if (jobs.some(job => job.state !== "ready" || job.written !== job.quantity)) throw new StudyMessage("EVA is preparing your paper. We’ll let you know when it’s ready.");
   const pool = await prisma.questionExam.findMany({
     where: {
       examId: exam.examId,
       status: "PUBLISHED",
       active: true,
-      question: { ...(runKey ? {tags:{has:"scheduled:"+runKey}} : {}), status: "PUBLISHED", active: true, reviewStatus: "REVIEWED", sourceType: {not:"SEED"} },
+      question: { tags: { has: "scheduled:" + runKey }, status: "PUBLISHED", active: true, reviewStatus: "REVIEWED", sourceType: {not:"SEED"} },
     },
     orderBy: { questionId: "asc" },
     select: {
@@ -601,10 +587,8 @@ export async function ensureDailyExam(userId: string, exam: CandidateExam, slot 
   try {
     const created = await prisma.$transaction(async tx => {
       await lockAccount(tx,userId);
-      if(runKey) {
-        const target=await tx.candidateExamTarget.findFirst({where:{id:exam.targetId,active:true},select:{preparationLevel:true,dailyStartMinutes:true,paperGapMinutes:true,examParts:true,dailyPaperCount:true}});
-        if(!target || target.preparationLevel!==exam.level || target.dailyStartMinutes!==exam.dailyStartMinutes || target.paperGapMinutes!==(exam.paperGapMinutes ?? 45) || (target.dailyPaperCount!==null && slot>=target.dailyPaperCount) || (target.examParts.length && !target.examParts.includes(part!.code))) throw new StudyMessage("The paper schedule changed.");
-      }
+      const target=await tx.candidateExamTarget.findFirst({where:{id:exam.targetId,active:true},select:{preparationLevel:true,dailyStartMinutes:true,paperGapMinutes:true,examParts:true,dailyPaperCount:true}});
+      if(!target || target.preparationLevel!==exam.level || target.dailyStartMinutes!==exam.dailyStartMinutes || target.paperGapMinutes!==(exam.paperGapMinutes ?? 45) || (target.dailyPaperCount!==null && slot>=target.dailyPaperCount) || (target.examParts.length && !target.examParts.includes(part.code))) throw new StudyMessage("The paper schedule changed.");
       return tx.dailyExam.create({
       data: {
         userId,
@@ -616,7 +600,7 @@ export async function ensureDailyExam(userId: string, exam: CandidateExam, slot 
         questionIds: plan.picks.map((item) => item.questionId),
         configSnapshot: {
           formatVersion: 2,
-          preparationPaid: runKey ? await settlePreparation(tx,userId,runKey,dailyPaperCost(generated),"delivered") : false,
+          preparationPaid: await settlePreparation(tx,userId,runKey,dailyPaperCost(generated),"delivered"),
           ...plan.meta,
           level: exam.level,
           durationMinutes: plan.durationMinutes,
@@ -679,12 +663,8 @@ export async function startDailyExam(userId: string, dailyExamId: string) {
     const resumed = await tx.examAttempt.findUnique({ where: { dailyExamId }, select: { id: true } });
     if (resumed) return resumed.id;
     const subscription = await tx.subscription.findUnique({ where: { userId } });
-    if (!mockMonthlyActive(subscription)) {
-      if (dailyExam.slot !== 0 || isCustomPaper(dailyExam.configSnapshot)
-        || await tx.examAttempt.findFirst({ where: { userId }, select: { id: true } })
-        || await tx.mockAttempt.findFirst({ where: { userId }, select: { id: true } })) throw new SubscriptionRequired();
-    }
-    if (mockMonthlyActive(subscription) && !prepaid) await chargeActivity(tx,userId,"exam/"+dailyExamId,dailyPaperCost(dailyExam.aiGeneratedCount));
+    if (!mockMonthlyActive(subscription) && !prepaid) throw new SubscriptionRequired();
+    if (!prepaid) await chargeActivity(tx,userId,"exam/"+dailyExamId,dailyPaperCost(dailyExam.aiGeneratedCount));
     await frozenQuestions(dailyExam, tx);
     const attempt = await tx.examAttempt.create({ data: {
       dailyExamId, userId, examId: dailyExam.examId, status: "IN_PROGRESS",

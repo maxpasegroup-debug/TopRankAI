@@ -1,0 +1,108 @@
+/* Keep guide text on a common reading edge at every width. */
+.tp-guide-section-head { display: block; margin-block-end: 1.5rem; }
+.tp-guide-section-head h2, .tp-guide-overview h2, .tp-guide-plan h2 { margin-block-start: 0; }
+.tp-guide-section p, .tp-guide-subjects li { font-size: clamp(.9rem, 1vw, 1rem); line-height: 1.65; }
+.tp-guide-note { margin-block: 1rem 0; }
+:is(.tp-public-site,.tp-register-stage,.tp-app,.tp-admin) :where(h1,h2,h3) { text-wrap: balance; }
+:is(.tp-public-site,.tp-register-stage,.tp-app,.tp-admin) :where(p,li,dd) { text-wrap: pretty; }
+
+.tp-demo-choices > label:last-of-type:nth-of-type(odd),
+.tp-demo-answers > label:last-of-type:nth-of-type(odd),
+.tp-grid-2 > :last-child:nth-child(odd),
+.eva-field-grid > :last-child:nth-child(odd),
+.eva-routine-summary > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+@media (min-width: 64rem) {
+  .signup-exam-list:not(:has(details[open])) > details:last-of-type:nth-of-type(odd) { grid-column: 1 / -1; }
+}
+@media (max-width: 680px) {
+  :is(.tp-level-select,.brain-arcade-menu,.evo-kpis) > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+.tp-app :is(.settings-grid,.wallet-actions), .tp-plan-choice-grid {
+  display: flex;
+  flex-wrap: wrap;
+}
+.tp-app :is(.settings-grid,.wallet-actions) > *, .tp-plan-choice-grid > * {
+  flex: 1 1 min(100%, 15rem);
+  min-inline-size: 0;
+}
+.tp-guide-subjects, .tp-guide-stages { display: flex; flex-wrap: wrap; }
+.tp-guide-subjects > article, .tp-guide-stages > li { flex: 1 1 min(100%, 15rem); min-width: 0; }
+
+details > summary { cursor: pointer; }
+details > summary svg, button[aria-expanded] > svg { pointer-events: none; }
+/* Keep the entire hit area under the pointer from press through release. */
+:is(.tp-public-site,.tp-app,.tp-register-stage,.rank) :is(details > summary, button[aria-expanded]):active:not(:disabled) {
+  scale: none;
+  transform: none;
+}
+/* Extend the native summary to the perimeter while the disclosure is closed. */
+main details:not([open]) { position: relative; }
+main details:not([open]) > summary:not(:has(input,button,a))::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.tp-method-accordions details { padding: 0; }
+.tp-method-accordions details > summary { padding-inline: clamp(1rem, 2vw, 1.5rem); }
+.tp-method-accordions details > div { padding-inline: clamp(1rem, 2vw, 1.5rem); }
+.contact-topic { border: 1px solid var(--tp-line); border-radius: var(--tp-radius-md, 14px); background: var(--tp-surface); }
+.contact-topic + .contact-topic { margin-block-start: .65rem; }
+.contact-topic h3 button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  border-radius: inherit;
+  padding: 1rem 1.1rem;
+  line-height: 1.45;
+}
+.contact-topic h3 { border-radius: inherit; }
+.contact-topic button[aria-expanded="true"] { color: var(--tp-brand); background: var(--tp-brand-soft); }
+.contact-topic .contact-answer > div { padding-inline: 1.1rem; }
+.contact-topic:focus-within { outline: 2px solid var(--tp-brand); outline-offset: 2px; }
+@media (hover: hover) {
+  .contact-topic button:hover, .tp-method-accordions summary:hover { background: var(--tp-brand-soft); }
+}
+.tp-method-accordions summary { border-radius: inherit; }
+.install-button,.install-help { margin-block-start: .8rem; }
+.install-help p { max-width: 38ch; font-size: .9rem; line-height: 1.5; }
+
+@media (max-width: 48rem) {
+  .tp-register-stage.student-auth { min-height: 100svh; }
+  .student-auth .tp-auth-main.tp-auth-layout {
+    flex: 1 0 auto;
+    min-block-size: 0;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    align-content: safe center;
+    padding: clamp(1rem, 3vh, 2rem) max(1rem, env(safe-area-inset-right)) clamp(1rem, 3vh, 2rem) max(1rem, env(safe-area-inset-left));
+    width: min(100%, 36rem);
+    gap: 0;
+  }
+  .student-auth .tp-auth-layout > .account-story { display: none; }
+  .student-auth .tp-auth-layout > section.tp-auth-form-surface { margin: 0; min-height: 0; }
+  .student-auth .tp-auth-form-surface :is(input, select, textarea) { font-size: max(16px, 1em); }
+  .student-auth > p:last-child { margin: 0; padding-block-end: max(1rem, env(safe-area-inset-bottom)); }
+  .tp-method-accordions details > summary { font-size: .94rem; line-height: 1.45; }
+  .tp-guide-section, .tp-guide-section > *, .tp-guide-intro, .settings-card > span { min-inline-size: 0; }
+  .tp-guide-stages > li { border-inline-end: 0; border-block-end: 1px solid var(--tp-line); }
+  .tp-guide-stages > li:last-child { border-block-end: 0; }
+  .tp-guide-subjects > article, .tp-guide-stages > li { flex-basis: min(100%, 18rem); }
+  .tp-guide-actions, .cover-actions { flex-wrap: wrap; }
+  .tp-guide-body :is(p,li), .contact-topic :is(p,button) { overflow-wrap: break-word; }
+  .tp-public-site :is(.tp-btn, .tp-text-link), .tp-app .tp-btn { max-inline-size: 100%; white-space: normal; }
+  .tp-app :where(img,video,canvas), .tp-public-site :where(video,canvas) { max-inline-size: 100%; }
+  .tp-app :is(dialog,[role="dialog"]) { max-inline-size: calc(100vw - 1rem); }
+}
+@media (max-width: 24rem) {
+  .tp-demo-choices label, .tp-demo-answers label { min-inline-size: 0; flex-wrap: wrap; }
+  .tp-demo-level { flex-wrap: wrap; }
+}
+
+.intro-rules { padding-inline-start: 1.25rem; line-height: 1.65; }
+.intro-start { max-width: 32rem; }
+.intro-options { display: grid; gap: .65rem; padding: 0; border: 0; margin: 0; min-width: 0; }
+.intro-options label { display: flex; align-items: center; gap: .85rem; padding: .85rem 1rem; border: 1px solid var(--tp-line); border-radius: .75rem; cursor: pointer; }
+.intro-options label:has(:checked) { background: var(--tp-brand-soft); border-color: var(--tp-brand); }
+.intro-options input { accent-color: var(--tp-brand); }

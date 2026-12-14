@@ -160,6 +160,7 @@ enum SubscriptionStatus {
 }
 
 model User {
+  introductoryMock IntroductoryMock?
   badgeChecks BadgeCheck[]
   emptyAudioPreview Boolean @default(false)
   examNotes LearnerExamNote[]
@@ -1108,6 +1109,19 @@ model TopicProgress {
 
   @@unique([userId, topicId])
   @@index([userId, status])
+}
+
+model IntroductoryMock {
+  userId      String @id
+  examCode    String
+  examName    String
+  questions   Json
+  answers     Int[]
+  revision    Int @default(0)
+  startedAt   DateTime @default(now())
+  deadline    DateTime
+  submittedAt DateTime?
+  user        User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model DailyExam {

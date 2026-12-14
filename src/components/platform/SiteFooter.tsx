@@ -1,3 +1,4 @@
+import { InstallButton } from "./AppInstall";
 import Link from "next/link";
 import { Logo } from "./Logo";
 
@@ -45,6 +46,7 @@ export function SiteFooter() {
               <span className="tp-pill tp-pill-brand">Made for India</span>
               <span className="tp-pill">IST scheduling</span>
             </div>
+            <InstallButton />
           </div>
 
           {groups.map((group) => (

@@ -19,7 +19,7 @@ export const studentTools: Destination[] = [
 ];
 export function studentDestination(path: string) {
   const segment = path.split("/")[2] || "";
-  if (["daily", "practice", "planner", "calendar"].includes(segment))
+  if (["daily", "intro", "practice", "planner", "calendar"].includes(segment))
     return studentPages[2];
   if (["reports", "analytics"].includes(segment))
     return studentPages.find(p => p.href === "/app/evolution");

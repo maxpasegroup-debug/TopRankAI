@@ -1,4 +1,5 @@
 "use client";
+import { PaperCountInput } from "./PaperCountInput";
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -69,20 +70,7 @@ function ScheduleRow({ row, active }: { row: ExamScheduleRow; active: boolean })
       <div className="tp-stack tp-gap-6 tp-schedule-controls">
         <div className="tp-row tp-gap-8 tp-wrap">
           <label className="tp-xs tp-muted" htmlFor={`papers-${row.targetId}`}>Papers</label>
-          <select
-            id={`papers-${row.targetId}`}
-            className="tp-select"
-            style={{ width: "auto" }}
-            value={count}
-            onChange={(event) => {
-              setCount(Number(event.target.value));
-            }}
-          >
-            {Array.from({ length: MAX_DAILY_PAPERS }, (_, index) => {
-              const value = index + 1;
-              return <option value={value} key={value}>{value}{value > row.included ? " (Paid)" : ""}</option>;
-            })}
-          </select>
+          <PaperCountInput id={`papers-${row.targetId}`} value={count} max={MAX_DAILY_PAPERS} onChange={setCount} />
           <label className="tp-xs tp-muted" htmlFor={`start-${row.targetId}`}>Start</label>
           <input
             id={`start-${row.targetId}`}
@@ -98,7 +86,7 @@ function ScheduleRow({ row, active }: { row: ExamScheduleRow; active: boolean })
           <button
             type="button"
             className="tp-btn tp-btn-sm"
-            disabled={pending || (!changed && !needsMonthly)}
+            disabled={pending || !Number.isInteger(count) || count < 1 || count > MAX_DAILY_PAPERS || (!changed && !needsMonthly)}
             onClick={() => {
               if (needsMonthly) {
                 router.push(`/app/subscriptions?target=${encodeURIComponent(row.targetId)}&papers=${count}&start=${minutesValue(start)}`);

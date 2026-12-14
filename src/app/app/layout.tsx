@@ -34,9 +34,10 @@ export default async function CandidateLayout({ children }: { children: React.Re
       unread={unread}
       pro={mockMonthlyActive(subscription)}
       planName={mockMonthlyActive(subscription) ? planForSubscription(subscription).name : null}
+      trainingSetup={setup && <EvaTrainingSetup {...setup} cap={planForSubscription(subscription).limits.dailyPapers} firstName={user.name.trim().split(/\s+/)[0]} />}
     >
       {!paid && profile?.welcomePlansPending && <WelcomePlans />}
-      {setup ? <EvaTrainingSetup {...setup} cap={planForSubscription(subscription).limits.dailyPapers} firstName={user.name.trim().split(/\s+/)[0]} /> : children}
+      {children}
     </AppShell>
   );
 }

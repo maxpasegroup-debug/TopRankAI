@@ -41,8 +41,7 @@ describe("public exam guides", () => {
       const example = directoryRecords.find((exam) => exam.category === category.slug)!;
       const guide = getExamGuide({ ...example, code: "UNVERIFIED_TEST_RECORD", name: "Unverified test record", kind: "exam" });
       expect(guide.contentLevel, category.slug).toBe("category");
-      expect(guide.scopeNote, category.slug).toContain("not a verified paper pattern");
-      expect(guide.scopeNote, category.slug).toContain("Unverified test record");
+      expect(guide.scopeNote, category.slug).toBeUndefined();
       expect(guide.sources).toEqual([{ title: `${example.authority}: official information`, url: example.officialUrl }]);
       audiences.add(guide.audience);
     }
@@ -52,7 +51,7 @@ describe("public exam guides", () => {
   it("treats Kerala PSC as a family with post-specific requirements, not one universal paper", () => {
     const guide = getExamGuide(record("KERALA_PSC"));
     expect(guide.contentLevel).toBe("family");
-    expect(guide.scopeNote).toContain("not a single syllabus");
+    expect(guide.scopeNote).toContain("Each post has its own syllabus");
     expect(guide.keyFacts.some((fact) => /category number/.test(fact.value))).toBe(true);
     expect(guide.stages.map((stage) => stage.body).join(" ")).toContain("post-specific");
     expect(JSON.stringify(guide)).not.toContain("Preparation available");
@@ -75,7 +74,7 @@ describe("public exam guides", () => {
     expect(ug.scopeNote).toContain("UG CLAT");
     expect(ug.keyFacts.some((fact) => fact.value === "Undergraduate CLAT")).toBe(true);
     expect(pg.contentLevel).toBe("category");
-    expect(pg.scopeNote).toContain("not a verified paper pattern");
+    expect(pg.scopeNote).toBeUndefined();
     expect(pg).not.toEqual(ug);
   });
 
@@ -94,6 +93,6 @@ describe("public exam guides", () => {
     expect(getExamGuide({ ...record("CUET"), code: "CUET_UG" })).toEqual(getExamGuide(record("CUET")));
     const postgraduate = getExamGuide(record("CUET_PG"));
     expect(postgraduate.contentLevel).toBe("category");
-    expect(postgraduate.scopeNote).toContain("not a verified paper pattern");
+    expect(postgraduate.scopeNote).toBeUndefined();
   });
 });

@@ -130,7 +130,7 @@ export async function requireRole(roles: readonly (UserRole | Role)[]) {
   const user = await requireAuth();
 
   if (!canAccessRole(user.role, roles)) {
-    redirect("/unauthorized");
+    redirect("/workspace");
   }
 
   return user;
