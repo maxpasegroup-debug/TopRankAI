@@ -7,7 +7,7 @@ export function paperStanding(paper: Paper, first: boolean) {
   const evidence = `You scored ${Math.round(paper.scorePercent)}% with ${paper.correctCount} correct, ${paper.incorrectCount} incorrect and ${paper.unansweredCount} unanswered.`;
   const precision = accuracy === null ? "There were no attempted answers to measure accuracy." : `Your accuracy on attempted questions was ${accuracy}%.`;
   const next = !answered ? "Start with one question from the review and work through its explanation."
-    : paper.unansweredCount > answered ? "Focus next on attempting more of the paper within the time."
+    : paper.unansweredCount > answered ? "Revisit one skipped question. Practise spotting which questions you can solve confidently within the time."
     : paper.incorrectCount ? "Start with the answers you missed and practise those concepts on a fresh paper."
     : "Try a fresh timed paper to see whether you can repeat this result.";
   return [opening, evidence, precision, next].join(" ");
@@ -16,7 +16,7 @@ export function paperStanding(paper: Paper, first: boolean) {
 export function studyPrescription(paper: Paper, minutes: number, date: string | undefined | null, today: string) {
   const foundation = paper.scorePercent < 50;
   const instruction = foundation
-    ? "Your score shows gaps in the fundamentals. Work through one missed concept each day, then solve five fresh questions on it."
+    ? "Start with the explanations for your missed questions. Work through one missed concept each day, then solve five fresh questions on it."
     : paper.scorePercent < 80
       ? "You have a base to build on. Rework your most frequent error, then try a timed set on that topic."
       : "You’re applying the material well. Practise your slowest section under time pressure and check whether you can repeat this score.";

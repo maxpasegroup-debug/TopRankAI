@@ -1,3 +1,4 @@
+import { coachStep } from "@/server/platform/coach-step";
 import { lockedFeature } from "@/components/platform/app/SubscriptionPanel";
 import Link from "next/link";
 import { randomUUID } from "node:crypto";
@@ -26,6 +27,7 @@ export default async function Page({
   });
   const requestedNote = requestedChat.success ? await noteForThread(requestedChat.data) : null;
   const exam = requestedNote?.examId ?? book.active?.exam.id ?? "general";
+  const nextStep = await coachStep(user.id,exam);
   const historyPage = Math.max(
     1,
     Math.min(10000, Number.parseInt(params.history || "1") || 1),
@@ -67,6 +69,7 @@ export default async function Page({
         </div>
         {note ? <Link className="tp-btn tp-btn-soft tp-btn-sm" href={"/app/notes?note=" + note.id}>Note · {note.topic}</Link> : <GoalPicker book={book} />}
       </header>
+      <p className="eva-next-step">{nextStep.reason} <Link className="world-link" href={nextStep.href}>{nextStep.label} →</Link></p>
       <div className="eva-chat-tools">
         <Link className="tp-btn" href={href(fresh, 1)}>
           ＋ New chat

@@ -16,6 +16,7 @@ import {
   validCheckoutSignature,
 } from "@/server/platform/razorpay";
 import { handleRazorpayEvent } from "@/server/platform/razorpay-events";
+import { savedScheduleConflict } from "@/server/platform/schedule-conflicts";
 import { balance, lockAccount } from "@/server/platform/training-wallet";
 import { revalidatePath } from "next/cache";
 
@@ -77,6 +78,10 @@ export async function openRazorpayCheckout(
     const expiresAt = new Date(Date.now() + 60 * 60_000);
     const amountPaise = quote.rupees * 100;
     if (monthly && consent.data.replaceUnpaidId) {
+      if (order.schedule) {
+        const conflict = await savedScheduleConflict(prisma,user.id,undefined,order.schedule);
+        if (conflict) return {ok:false,message:conflict};
+      }
       if (
         order.schedule &&
         !(await prisma.candidateExamTarget.findFirst({
@@ -144,6 +149,10 @@ export async function openRazorpayCheckout(
         }))
       ) {
         return { error: "Reopen your active exam schedule and try again." };
+      }
+      if (monthly && order.schedule) {
+        const conflict = await savedScheduleConflict(tx,user.id,undefined,order.schedule);
+        if (conflict) return {error:conflict};
       }
       const existing = await tx.billingCheckout.findUnique({
         where: { id: order.id },

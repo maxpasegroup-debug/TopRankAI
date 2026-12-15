@@ -1,3 +1,4 @@
+import { diagnosticQuestionFilter } from "@/server/platform/learning-check";
 import { Prisma, type ContentSource } from "@/generated/prisma/client";
 import { prisma } from "@/server/db";
 import type { AuthUser } from "@/server/auth/session";
@@ -18,7 +19,7 @@ async function currentSource(tx: Tx, id: string, expectedUpdatedAt?: string) {
   return source;
 }
 async function eligibleLesson(tx: Tx, source: ContentSource) {
-  if (source.entity !== "LESSON") throw new ValidationApiError("Knowledge ingestion currently supports reviewed lessons only");
+  if (source.entity !== "LESSON") throw new ValidationApiError("EVA can use independently reviewed lessons");
   if (!source.reviewerId || source.reviewerId === source.authorId || !source.reviewedAt) throw new ValidationApiError("Independent source and licence verification is required");
   const record = await readEditorialRecord(tx, "LESSON", source.entityId);
   if (!record || editorialFingerprint(record) !== source.contentFingerprint) throw new ValidationApiError("Content changed. Verify its source again.");
@@ -95,9 +96,9 @@ export async function mutateStudio(user: AuthUser, raw: StudioMutation) {
     await eligibleLesson(tx, source);
     const fingerprint = knowledgeFingerprint(source);
     const existing = await tx.contentKnowledgeJob.findUnique({ where: { sourceId_fingerprint: { sourceId: source.id, fingerprint } } });
-    if (existing && !["FAILED", "STALE"].includes(existing.state)) return existing;
-    const reason = "No knowledge ingestion provider is configured";
-    const data = { state: "BLOCKED", reason, requestedById: user.id, completedAt: null };
+    if (existing?.state === "SUCCEEDED" && existing.reason === "Verified for direct EVA lesson lookup") return existing;
+    const reason = "Verified for direct EVA lesson lookup";
+    const data = { state: "SUCCEEDED", reason, requestedById: user.id, completedAt: new Date() };
     const job = existing ? await tx.contentKnowledgeJob.update({ where: { id: existing.id }, data }) : await tx.contentKnowledgeJob.create({ data: { sourceId: source.id, fingerprint, ...data } });
     await audit(tx, user, "KNOWLEDGE_JOB", job.id, "STUDIO_SIA_REFRESH_REQUESTED", { state: job.state }); return job;
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }); }
@@ -106,7 +107,7 @@ export async function mutateStudio(user: AuthUser, raw: StudioMutation) {
 export async function getStudioOverview(user: AuthUser) {
   assertPlatformAdmin(user);
   const [exams, versions, sources, jobs, activity] = await Promise.all([
-    prisma.exam.findMany({ take: 101, orderBy: { code: "asc" }, select: { id: true, code: true, name: true, status: true } }),
+    prisma.exam.findMany({ take: 101, orderBy: { code: "asc" }, select: { id: true, code: true, name: true, status: true, _count: {select:{questionExams:{where:{active:true,status:"PUBLISHED",question:diagnosticQuestionFilter}}}} } }),
     prisma.syllabusVersion.findMany({ take: 51, orderBy: { createdAt: "desc" }, include: { exam: { select: { name: true, code: true } } } }),
     prisma.contentSource.findMany({ take: 51, orderBy: { updatedAt: "desc" } }),
     prisma.contentKnowledgeJob.findMany({ take: 51, orderBy: { updatedAt: "desc" }, include: { source: { select: { title: true, siaIncluded: true } } } }),

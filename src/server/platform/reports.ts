@@ -49,7 +49,8 @@ export type WeeklyReport = {
   streak: number;
   papers: AttemptRow[];
   insight: string;
-  delta: { accuracy: number; papers: number; marks: number };
+  weeks: { from: Date; stats: WeekStats }[];
+  delta: { accuracy: number | null; papers: number; marks: number };
 };
 
 function emptyStats(): WeekStats {
@@ -85,7 +86,7 @@ function summarise(rows: AttemptRow[], days: string[]): WeekStats {
     stats.negativeMarks += toNumber(row.negativeMarks);
     stats.studyMinutes += Math.round(row.timeTakenSeconds / 60);
     time += row.timeTakenSeconds;
-    stats.bestScore = Math.max(stats.bestScore, toNumber(row.scorePercent));
+    stats.bestScore = stats.papers === 1 ? toNumber(row.scorePercent) : Math.max(stats.bestScore, toNumber(row.scorePercent));
     if (row.submittedAt) {
       const key = localDateKey(row.submittedAt);
       if (days.includes(key)) active.add(key);
@@ -98,7 +99,7 @@ function summarise(rows: AttemptRow[], days: string[]): WeekStats {
   return stats;
 }
 
-export async function getWeeklyReport(userId: string, exam: CandidateExam): Promise<WeeklyReport> {
+export async function getWeeklyReport(userId: string, exam: CandidateExam, includeFourWeeks = false): Promise<WeeklyReport> {
   const today = todayDate();
   const from = addDays(today, -6);
   const previousFrom = addDays(today, -13);
@@ -108,9 +109,8 @@ export async function getWeeklyReport(userId: string, exam: CandidateExam): Prom
 
   const [attempts, streak] = await Promise.all([
     prisma.examAttempt.findMany({
-      where: { userId, examId: exam.examId, status: "SUBMITTED", submittedAt: { gte: addDays(previousFrom, -1) } },
+      where: { userId, examId: exam.examId, status: "SUBMITTED", submittedAt: { gte: addDays(today, includeFourWeeks ? -28 : -14) } },
       orderBy: { submittedAt: "desc" },
-      take: 80,
       select: {
         id: true,
         submittedAt: true,
@@ -152,7 +152,7 @@ export async function getWeeklyReport(userId: string, exam: CandidateExam): Prom
       topicMap.set(name, bucket);
     }
   }
-  const subjects = [...subjectMap.entries()]
+  const subjects = [...subjectMap.entries()].filter(([, row]) => row.total > 0)
     .map(([name, row]) => ({ name, ...row, accuracy: row.total ? Math.round((row.correct / row.total) * 1000) / 10 : 0 }))
     .sort((left, right) => right.total - left.total);
   const weakTopics = [...topicMap.entries()]
@@ -162,18 +162,24 @@ export async function getWeeklyReport(userId: string, exam: CandidateExam): Prom
     .slice(0, 5);
 
   const delta = {
-    accuracy: Math.round((current.accuracy - previous.accuracy) * 10) / 10,
+    accuracy: current.correct + current.incorrect && previous.correct + previous.incorrect ? Math.round((current.accuracy - previous.accuracy) * 10) / 10 : null,
     papers: current.papers - previous.papers,
     marks: Math.round((current.marksObtained - previous.marksObtained) * 100) / 100,
   };
   const weakest = subjects.filter((subject) => subject.total >= 2).sort((left, right) => left.accuracy - right.accuracy)[0];
-  const insight = current.papers
-    ? `${current.papers} paper${current.papers === 1 ? "" : "s"} and ${current.activeDays} active day${current.activeDays === 1 ? "" : "s"}. Accuracy ${delta.accuracy === 0 ? "held steady" : delta.accuracy > 0 ? `improved by ${delta.accuracy} points` : `fell by ${Math.abs(delta.accuracy)} points`} against the week before${weakest ? `, with ${weakest.name} still the weakest subject at ${weakest.accuracy}%` : ""}.`
-    : "No paper was submitted this week. The report stays empty rather than showing estimated numbers.";
-
+  const trend = delta.accuracy === null ? "Accuracy needs answered questions in both weeks for a comparison."
+    : delta.accuracy === 0 ? "Accuracy held steady." : `Accuracy ${delta.accuracy > 0 ? "improved" : "fell"} by ${Math.abs(delta.accuracy)} percentage points.`;
+  const insight = current.papers ? `You submitted ${current.papers} paper(s) this week. ${trend}` +
+    (weakest ? ` Review ${weakest.name}, where you answered ${weakest.correct} of ${weakest.total} attempted questions correctly.` : "") : "Submit a paper to start this week’s report.";
+  const weeks = Array.from({length: includeFourWeeks ? 4 : 2}, (_, i) => {
+    const start = addDays(from, -7 * i);
+    const days = Array.from({length:7}, (_, d) => localDateKey(addDays(start, d)));
+    return {from: start, stats: summarise(attempts.filter(row => row.submittedAt && days.includes(localDateKey(row.submittedAt))), days)};
+  }).reverse();
   return {
     from,
     to: today,
+    weeks,
     previousFrom,
     previousTo,
     current,
@@ -310,7 +316,8 @@ export function reportRangeLabel(report: WeeklyReport) {
   return `${formatDate(report.from, { day: "numeric", month: "short" })} – ${formatDate(report.to, { day: "numeric", month: "short", year: "numeric" })}`;
 }
 
-export function deltaLabel(value: number, unit = "pt") {
+export function deltaLabel(value: number | null, unit = "pt") {
+  if (value === null) return "No comparable accuracy yet";
   if (!value) return "No change";
   return `${value > 0 ? "+" : ""}${value} ${unit}`;
 }

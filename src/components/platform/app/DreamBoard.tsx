@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
 import { chooseDream } from "@/server/actions/studio-dreams";
 import { dreamImage } from "@/shared/studio-plan";
@@ -67,6 +68,7 @@ export function DreamBoard({
                   </>
                 )}
               </dl>
+              <Link className="world-link" href={"/app/assessment?dream="+encodeURIComponent(d.code)}>My assessment</Link>
               {d.exam.guideOnly ? null : d.plan ? (
                 <form action={chooseDream}>
                   <input type="hidden" name="code" value={d.code} />

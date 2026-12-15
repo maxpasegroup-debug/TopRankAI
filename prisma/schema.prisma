@@ -160,6 +160,7 @@ enum SubscriptionStatus {
 }
 
 model User {
+  learningChecks LearningCheck[]
   introductoryMock IntroductoryMock?
   badgeChecks BadgeCheck[]
   emptyAudioPreview Boolean @default(false)
@@ -1633,6 +1634,8 @@ model OperatingExpense {
   @@index([incurredOn])
 }
 model AudioSession {
+  completedAt DateTime?
+  lastPlayedAt DateTime @default(now())
   userId String
   recordingId String
   position Int @default(0)
@@ -1775,4 +1778,19 @@ model PushDelivery {
   device PushDevice @relation(fields: [endpoint], references: [endpoint], onDelete: Cascade)
   @@id([notificationId, endpoint])
   @@index([dueAt])
+}
+
+model LearningCheck {
+  id String @id @default(cuid())
+  userId String
+  scope String
+  kind String
+  items Json
+  answers Json?
+  result Json?
+  startedAt DateTime @default(now())
+  submittedAt DateTime?
+  reviewedAt DateTime?
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, scope, startedAt])
 }

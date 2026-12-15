@@ -3,7 +3,7 @@ import { directoryCategories, directoryRecords } from "@/data/exam-directory";
 import { buildExamDirectory, canonicalExamCode, directoryHref, examHref, filterExamDirectory, findRegistrationExam } from "@/shared/exam-directory";
 import type { PublicExam } from "@/server/platform/public";
 
-const nda = { code: "NDA", id: "nda-live", name: "National Defence Academy", shortName: "NDA", categorySlug: "defence", category: "Defence", description: "Mathematics and general ability practice.", subjectNames: ["Mathematics"], parts: [] } as unknown as PublicExam;
+const nda = { code: "NDA", id: "nda-live", name: "National Defence Academy", shortName: "NDA", categorySlug: "defence", category: "Defence", description: "Mathematics and general ability practice.", subjectNames: ["Mathematics"], parts: [{code:"MATH",name:"Mathematics",durationMinutes:30,totalQuestions:10,totalMarks:10,verified:true,sourceUrl:"https://upsc.gov.in",sections:[{name:"Math",subjectCode:"MATH",questionCount:10,mcqCount:10,marksPerQuestion:1,negativeMarks:0}]}] } as unknown as PublicExam;
 const directory = buildExamDirectory([nda]);
 
 describe("public exam discovery", () => {
@@ -29,9 +29,10 @@ describe("public exam discovery", () => {
   });
   it("combines category, state and preparation filters", () => {
     expect(filterExamDirectory(directory,{category:"civil-services-government",state:"Kerala"}).exams.map(exam => exam.code)).toEqual(["KERALA_PSC"]);
-    expect(filterExamDirectory(directory,{mode:"preparation"}).total).toBe(1);
+    expect(filterExamDirectory(directory,{mode:"preparation"}).exams.map(e=>e.code).sort()).toEqual(["KERALA_PSC","NDA"]);
     expect(filterExamDirectory(directory,{category:"law",mode:"preparation"}).total).toBe(0);
   });
+  it("keeps a published guide without a supported pattern out of coaching results",()=>{expect(filterExamDirectory(buildExamDirectory([{...nda,parts:[]}]),{q:"NDA",mode:"preparation"}).total).toBe(0);});
   it("bounds pagination and preserves filters across navigation", () => {
     const first = filterExamDirectory(directory,{},12);
     const second = filterExamDirectory(directory,{page:"2"},12);

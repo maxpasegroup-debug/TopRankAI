@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Icon } from "../Icon";
 import { activityPrices } from "@/shared/activity-prices";
+import { StudyAudioPlayer } from "./StudyAudioPlayer";
 import { AudioUnlock } from "./AudioUnlock";
 
 export function AudioLibraryBanner({ expires, empty, canBuy, inside = false }: { expires?: Date; empty: boolean; canBuy: boolean; inside?: boolean }) {
@@ -36,7 +37,7 @@ export function AudioLibraryBanner({ expires, empty, canBuy, inside = false }: {
   </div>;
 }
 
-type Track = { id: string; title: string; topic: string; language: string; thumbnailUrl: string | null };
+type Track = { id: string; title: string; topic: string; language: string; thumbnailUrl: string | null; sessions?: {position:number; completedAt:Date|null; lastPlayedAt:Date}[] };
 export function AudioLibrary({ tracks }: { tracks: Track[] }) {
   if (!tracks.length) return <section className="audio-empty studio-panel" aria-labelledby="audio-empty-title">
     <div className="audio-empty-art" aria-hidden="true">
@@ -50,7 +51,8 @@ export function AudioLibrary({ tracks }: { tracks: Track[] }) {
     {tracks.map(track => <li key={track.id} className="studio-panel">
       {track.thumbnailUrl && <img src={track.thumbnailUrl} alt="" loading="lazy" className="audio-track-cover" />}
       <h3>{track.title}</h3><p>{track.topic} · {track.language}</p>
-      <audio aria-label={track.title} controls preload="none" src={"/api/brain/audio/" + encodeURIComponent(track.id)} />
+      {track.sessions?.[0] && <small>Last played {track.sessions?.[0].lastPlayedAt.toLocaleDateString("en-IN",{timeZone:"Asia/Kolkata"})}</small>}
+      <StudyAudioPlayer id={track.id} title={track.title} position={track.sessions?.[0]?.position ?? 0} completed={!!track.sessions?.[0]?.completedAt}/>
     </li>)}
   </ul></section>;
 }

@@ -8,7 +8,7 @@ import { notFound } from "next/navigation";
 import { Icon } from "@/components/platform/Icon";
 import { PublicShell } from "@/components/platform/PublicShell";
 import { getPublicExam } from "@/server/platform/public";
-import { sectionMarkLabel } from "@/server/platform/patterns";
+import { directoryDefaultParts, sectionMarkLabel, supportsFullPaper } from "@/server/platform/patterns";
 
 export const dynamic = "force-dynamic";
 
@@ -28,7 +28,8 @@ export default async function ExamDetailPage({ params }: { params: Promise<{ cod
     return <ExamOverview exam={entry} related={related}/>;
   }
   const { exam, subjects, topicCount } = data;
-  const verifiedParts = exam.parts.filter(part => part.verified);
+  const verifiedParts = (exam.parts.length ? exam.parts : directoryDefaultParts(exam.code)).filter(part => part.verified);
+  const coached = verifiedParts.filter(part => supportsFullPaper(part,exam.code));
   const entry = await getDirectoryExam(code);
   if (!entry) notFound();
 
@@ -40,8 +41,8 @@ export default async function ExamDetailPage({ params }: { params: Promise<{ cod
         <div className="tp-shell">
           <span className="tp-section-label">AVAILABLE ON TOPRANK</span>
           <div className="tp-guide-section-head"><div><h2>Put your preparation into practice.</h2><p className="tp-small tp-muted">{topicCount.toLocaleString("en-IN")} syllabus topics · {exam.questionCount} reviewed questions{verifiedParts.length > 0 && ` · ${verifiedParts.length} paper ${verifiedParts.length === 1 ? "variant" : "variants"}`}</p></div>
-          <Link className="tp-btn" href={"/register?exam="+encodeURIComponent(exam.code)}>Start preparing <Icon name="arrow-right" size={18}/></Link></div>
-          <p className="tp-small tp-muted">Choose your level and schedule in Dream Book. Before you start a paper, check its length, time limit and marking rules.</p>
+          <Link className="tp-btn" href={"/register?exam="+encodeURIComponent(exam.code)}>{coached.length ? "Start preparing" : "Save this exam goal"} <Icon name="arrow-right" size={18}/></Link></div>
+          <p className="tp-small tp-muted">{coached.length ? "Supported full mock stages: "+coached.map(p=>p.name).join(", ")+". Choose your level and schedule in Dream Book." : "You can save this exam in Dream Book. Full mock coaching is currently unavailable."}</p>
         </div>
       </section>
 

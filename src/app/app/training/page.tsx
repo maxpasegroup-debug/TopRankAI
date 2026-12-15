@@ -56,6 +56,7 @@ export default async function Page({
         <Link aria-current={history ? "page" : undefined} href="?view=history">
           History
         </Link>
+        <Link href="/app/notes">Saved notes</Link>
         <Link aria-current={redo ? "page" : undefined} href="?view=redo" prefetch={false}>Redo papers</Link>
       </nav>
       {active.map(a => <Link className="studio-panel studio-row" key={a.dailyExamId}

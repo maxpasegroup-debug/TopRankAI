@@ -34,7 +34,7 @@ const examInclude = {
   examCategory: { select: { name: true, slug: true } },
   configuration: true,
   examSubjects: { include: { subject: { select: { name: true } } }, orderBy: { order: "asc" as const } },
-  _count: { select: { questionExams: true, syllabusUnits: true } },
+  _count: { select: { questionExams: {where:{active:true,status:"PUBLISHED" as const,question:{active:true,status:"PUBLISHED" as const,reviewStatus:"REVIEWED" as const}}}, syllabusUnits: true } },
 };
 
 function mapExam(exam: {

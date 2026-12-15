@@ -5,7 +5,6 @@ import { getDreamBook } from "@/server/platform/studio-dreams";
 import { GoalPicker, StudioHero } from "@/components/platform/app/StudioLayout";
 import { MyWorldDashboard } from "@/components/platform/app/MyWorldDashboard";
 import { localDateKey } from "@/server/platform/utils";
-import { IntroTraining } from "@/components/platform/app/IntroTraining";
 export const metadata = { title: "My World" };
 export default async function Page({ searchParams }: { searchParams: Promise<{ plans?: string }> }) {
   const user = await requireAuth(),
@@ -56,7 +55,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
         </div>
       </StudioHero>
       <MyWorldDashboard book={book} userId={user.id} paid={!!sub} />
-      <IntroTraining userId={user.id} paid={!!sub} />
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { LearningProfile } from "@/components/platform/app/LearningProfile";
 import { lockedFeature } from "@/components/platform/app/SubscriptionPanel";
 import { studyPrescription, paperStanding } from "@/shared/exam-standing";
 import "./report.css";
@@ -114,7 +115,7 @@ export default async function Page({
         <img src="/brand/studio-art/evolution.svg" alt="" draggable={false} />
         <div className="evo-index">
           <div>
-            <small>Preparation index</small>
+            <small>Practice activity score</small>
             <strong>{score === null ? "—" : score + "/100"}</strong>
           </div>
           <div
@@ -154,7 +155,7 @@ export default async function Page({
             </dl>
           </section>
           <section className="studio-panel evo-subjects">
-            <h2>Subject mastery</h2>
+            <h2>Subject accuracy</h2>
             {subjects.size ? (
               [...subjects]
                 .sort(([, a], [, b]) => b.right / b.total - a.right / a.total)
@@ -262,6 +263,7 @@ export default async function Page({
           </section>
         </div>
       </div>
+      {dream && <LearningProfile userId={user.id} scope={dream.code}/>}
       <section className="studio-panel evo-more" aria-label="Training details">
         {focus && <p><strong>Next focus · {focus[0]}</strong> — {focus[1].right} of {focus[1].total} attempted questions correct this period.</p>}
         {total > 0 && <details>
@@ -280,7 +282,7 @@ export default async function Page({
           </ul>
         </details>}
         <details className="index-method">
-          <summary>How is my preparation index calculated?</summary>
+          <summary>How is my practice activity score calculated?</summary>
           <p>This tracks practice for this exam across your latest 60 submissions, regardless of the period selected above. It can’t predict a rank or your chance of passing.</p>
           <ul>{readiness?.components.map(c => <li key={c.key}>
             <b>{c.label} · {c.value}/{c.max}</b><span>{c.detail}</span>

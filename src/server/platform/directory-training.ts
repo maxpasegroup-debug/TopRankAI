@@ -2,7 +2,7 @@ import { prisma } from "@/server/db";
 import type { Prisma, PreparationLevel } from "@/generated/prisma/client";
 import { directoryRecords } from "@/data/exam-directory";
 import { canonicalExamCode } from "@/shared/exam-directory";
-import { keralaDegreePrelim, readExamPattern } from "./patterns";
+import { directoryDefaultParts, readExamPattern } from "./patterns";
 import { lockAccount } from "./training-wallet";
 
 type Routine = { level:PreparationLevel; date:Date|null; count:number; start:number; gap:number; minutes:number };
@@ -16,7 +16,7 @@ export async function activateDirectoryDream(tx:Prisma.TransactionClient,userId:
   const subjectCode="PRACTICE_"+entry.code;
   const subject=await tx.subject.upsert({where:{code:subjectCode},update:{},create:{code:subjectCode,slug:"practice-"+entry.code.toLowerCase(),name:entry.name,status:"PUBLISHED"}});
   await tx.examSubject.upsert({where:{examId_subjectId:{examId:exam.id,subjectId:subject.id}},update:{},create:{examId:exam.id,subjectId:subject.id}});
-  const parts = entry.code === "KERALA_PSC" ? [keralaDegreePrelim] : [];
+  const parts = directoryDefaultParts(entry.code);
   const configuration=await tx.examConfiguration.findUnique({where:{examId:exam.id},select:{sections:true}});
   if (parts.length && !readExamPattern(configuration?.sections)) {
     const part = parts[0];

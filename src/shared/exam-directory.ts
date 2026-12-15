@@ -1,7 +1,12 @@
 import { directoryCategories, directoryRecords, type DirectoryRecord } from "@/data/exam-directory";
+import { directoryDefaultParts, supportsFullPaper } from "@/server/platform/patterns";
 import type { PublicExam } from "@/server/platform/public";
 
 export type DirectoryExam = DirectoryRecord & { categoryName: string; preparation: PublicExam | null };
+export function hasCoaching(exam: DirectoryExam) {
+  const parts = exam.preparation?.parts;
+  return (parts?.length ? parts : directoryDefaultParts(exam.code)).some(p => supportsFullPaper(p,exam.code));
+}
 export type DirectoryFilters = { q?: string; category?: string; state?: string; mode?: string; page?: string };
 const categoryAliases: Record<string, string> = {
   "civil-services-government": "civil-services-psc", "architecture-design": "design-architecture",
@@ -38,7 +43,7 @@ export function filterExamDirectory(exams: DirectoryExam[], filters: DirectoryFi
   const matching = exams.filter(exam => {
     if (filters.category && exam.category !== canonicalCategory(filters.category)) return false;
     if (filters.state && exam.state !== filters.state) return false;
-    if (filters.mode === "preparation" && !exam.preparation) return false;
+    if (filters.mode === "preparation" && !hasCoaching(exam)) return false;
     const haystack = words([exam.code, exam.name, exam.categoryName, exam.state, ...(exam.aliases ?? []), ...(exam.preparation?.subjectNames ?? [])].join(" "));
     return tokens.every(token => haystack.some(word => word.startsWith(token)));
   });

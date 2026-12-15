@@ -1,4 +1,6 @@
 "use server";
+import { savedScheduleConflict } from "@/server/platform/schedule-conflicts";
+import { lockAccount } from "@/server/platform/training-wallet";
 import { publicMessage } from "@/server/platform/public-message";
 
 import { revalidatePath } from "next/cache";
@@ -215,8 +217,11 @@ export async function saveDailyWorkload(targetId: string, count: number, startMi
     return { ok: false, message: "Choose a valid number of daily papers and a start time." };
   }
   return prisma.$transaction(async (tx) => {
+    await lockAccount(tx,user.id);
     const target = await tx.candidateExamTarget.findFirst({ where: { id: targetId, userId: user.id, active: true } });
     if (!target) return { ok: false, message: "Choose an active exam first." };
+    const conflict=await savedScheduleConflict(tx,user.id,new Set([exam.code]),{targetId,count,startMinutes:start});
+    if(conflict) return {ok:false,message:conflict};
     await tx.candidateExamTarget.update({
       where: { id: target.id },
       data: { dailyPaperCount: count, dailyStartMinutes: start },

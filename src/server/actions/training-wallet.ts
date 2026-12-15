@@ -1,4 +1,6 @@
 "use server";
+import { savedScheduleConflict } from "@/server/platform/schedule-conflicts";
+import { StudyMessage } from "@/server/platform/public-message";
 import { walletPurchase } from "@/shared/wallet-purchase";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/server/db";
@@ -82,6 +84,8 @@ export async function buyTrainingDemo(raw: unknown) {
       });
       if (order.kind === "plan" && order.schedule) {
         const { targetId, count, startMinutes } = order.schedule;
+        const conflict=await savedScheduleConflict(tx,user.id,undefined,{targetId,count,startMinutes});
+        if(conflict) throw new StudyMessage(conflict);
         const updated = await tx.candidateExamTarget.updateMany({
           where: { id: targetId, userId: user.id, active: true },
           data: { dailyPaperCount: count, dailyStartMinutes: startMinutes },
@@ -104,7 +108,7 @@ export async function buyTrainingDemo(raw: unknown) {
     const msg = error instanceof Error ? error.message : "";
     return {
       ok: false,
-      message: [
+      message: error instanceof StudyMessage ? msg : [
         "Please reopen checkout.",
         "This exam is no longer active.",
         "This plan is already active. Choose a top-up to add credits.",

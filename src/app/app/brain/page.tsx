@@ -55,6 +55,7 @@ export default async function Page({
           language: true,
           topic: true,
           thumbnailUrl: true,
+          sessions:{where:{userId:user.id},select:{position:true,completedAt:true,lastPlayedAt:true}},
         },
       })
     : [];

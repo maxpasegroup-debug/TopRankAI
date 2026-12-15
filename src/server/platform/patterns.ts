@@ -29,6 +29,10 @@ const keralaDegreeSections: [string, number][] = [
   ["Basics of Computer", 5], ["Science and Technology", 5],
   ["Simple Arithmetic, Mental Ability and Reasoning", 20], ["General English", 20], ["Regional Language", 10],
 ];
+export function directoryDefaultParts(code: string): PatternPart[] {
+  return code === "KERALA_PSC" ? [keralaDegreePrelim] : [];
+}
+
 export const keralaDegreePrelim: PatternPart = {
   code: "DEGREE_PRELIM", name: "Kerala PSC degree-level common preliminary examination",
   durationMinutes: 75, totalQuestions: 100, totalMarks: 100, verified: true,

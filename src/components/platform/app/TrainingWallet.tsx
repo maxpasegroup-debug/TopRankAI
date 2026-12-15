@@ -3,6 +3,7 @@ import { EvaPortrait } from "@/components/eva/eva-companion";
 import {confirmAction} from "@/components/platform/AppToaster";
 
 import { useEffect, useRef, useState, useTransition } from "react";
+import { activityPrices, dailyPaperCost } from "@/shared/activity-prices";
 import { useRouter } from "next/navigation";
 import {
   openRazorpayCheckout,
@@ -281,6 +282,10 @@ export function TrainingWallet({
         <section className="wallet-packs">
           <h2 id="top-up">Top up credits</h2>
           <p>One-time packs. Top-up credits stay in your wallet until used.</p>
+          <details><summary>What can I do with my credits?</summary>
+            <p>A new daily paper with 100 fresh questions costs up to {dailyPaperCost(100)} credits. A 180-question paper costs up to {dailyPaperCost(180)}. You’ll see the amount before you prepare it.</p>
+            <p>An EVA reply costs {activityPrices.eva} credit and a brain game costs {activityPrices.game} credit. Your general and dream assessments are free.</p>
+          </details>
           <fieldset>
             <legend className="tp-sr">Choose a credit pack</legend>
             {packs.map((item, i) => (

@@ -4,7 +4,7 @@ const mocks = vi.hoisted(() => ({
     $queryRaw: vi.fn(),
     mockPayment: { findUnique: vi.fn(), create: vi.fn() },
     subscription: { findUnique: vi.fn(), upsert: vi.fn() },
-    candidateExamTarget: { findFirst: vi.fn(), update: vi.fn() },
+    candidateExamTarget: { findMany: vi.fn(), findFirst: vi.fn(), update: vi.fn() },
     notification: { create: vi.fn(), createMany: vi.fn() },
   },
   transaction: vi.fn(), revalidate: vi.fn(),
@@ -30,6 +30,7 @@ beforeEach(() => {
   vi.useFakeTimers(); vi.setSystemTime(new Date("2026-11-18T12:00:00Z"));
   mocks.transaction.mockImplementation((fn) => fn(mocks.tx));
   mocks.tx.mockPayment.create.mockImplementation(async ({ data }) => data);
+  mocks.tx.candidateExamTarget.findMany.mockResolvedValue([]);
   mocks.tx.candidateExamTarget.findFirst.mockResolvedValue({ id: "target" });
   vi.spyOn(console, "error").mockImplementation(() => {});
 });

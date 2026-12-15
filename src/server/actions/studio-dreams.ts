@@ -1,4 +1,6 @@
 "use server";
+import { savedScheduleConflict } from "@/server/platform/schedule-conflicts";
+import { StudyMessage } from "@/server/platform/public-message";
 import { earliestExamDate, targetDateHint } from "@/shared/exam-target-date";
 
 import { cookies } from "next/headers";
@@ -192,8 +194,10 @@ export async function saveDream(_: string, form: FormData) {
         update: data,
       });
     }
+    const conflict = await savedScheduleConflict(tx,user.id,new Set([exam.code]));
+    if (conflict) throw new StudyMessage(conflict);
     return null;
-  });
+  }).catch(error=>{if(error instanceof StudyMessage) return error.message; throw error;});
   if (problem) return problem;
   if (!book.active) await focus(exam.code);
   else revalidatePath("/app", "layout");

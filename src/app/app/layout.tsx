@@ -1,4 +1,5 @@
 import "@/styles/plan-offers.css";
+import "@/styles/learning-journey.css";
 import { WelcomePlans } from "@/components/platform/app/PlanOffer";
 import { dismissWorkspaceTour } from "@/server/actions/welcome-plans";
 import "@/styles/student-studio.css";

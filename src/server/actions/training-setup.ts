@@ -1,4 +1,6 @@
 "use server";
+import { savedScheduleConflict } from "@/server/platform/schedule-conflicts";
+import { StudyMessage } from "@/server/platform/public-message";
 import { z } from "zod";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -77,12 +79,14 @@ export async function finishTrainingSetup(raw: SetupAnswers) {
           update: { ...settings, active: true }, create: { ...key, ...settings, examParts: parts, examPart: parts[0] ?? null } });
       }
     }
+    const conflict = await savedScheduleConflict(tx,user.id);
+    if (conflict) throw new StudyMessage(conflict);
     const settings = { targetExamId: first.guideOnly ? null : first.id, dailyStudyMins: selected.minutes, trainingSetupCompletedAt: new Date(),
       trainingPreferences: { startingPoint, intensity }, examGoalCodes: [...new Set([...(profile?.examGoalCodes ?? []), ...codes])] };
     await tx.studentProfile.upsert({ where: { userId: user.id }, create: { userId: user.id, ...settings }, update: settings });
     await tx.user.update({ where: { id: user.id }, data: { dailyStudyMinutes: selected.minutes } });
     return first.code;
-  }, { timeout: 20000 });
+  }, { timeout: 20000 }).catch(error=>{if(error instanceof StudyMessage) return error.message; throw error;});
   if (result !== null && result !== first.code) return result;
   if (result) (await cookies()).set(ACTIVE_EXAM_COOKIE, result, { path: "/", sameSite: "lax", maxAge: 31536000 });
   revalidatePath("/app", "layout");

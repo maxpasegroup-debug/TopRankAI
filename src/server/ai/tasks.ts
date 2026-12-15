@@ -592,7 +592,7 @@ export async function generateExamFeedback(input: FeedbackInput): Promise<{ feed
     attempts: 1,
     schema: tolerantFeedbackSchema,
     responseSchema: feedbackResponseSchema,
-    system: `${SAFETY_RULE} All marks and percentages have already been calculated by the platform. Do not recalculate or dispute them. Interpret the numbers and give specific, actionable study advice. Numerical answers are graded on numeric value: a unit or symbol after the number, such as 3A for 3 or 12 V for 12, is accepted. Never describe a unit suffix as an error or as a wrong answer. ${JSON_RULE}`,
+    system: `${SAFETY_RULE} All marks and percentages have already been calculated by the platform. Do not recalculate or dispute them. Never recommend attempting every question or guessing blindly. Skipping can be appropriate under negative marking. Check section rules before giving scoring strategy. Interpret the numbers and give specific, actionable study advice. Numerical answers are graded on numeric value: a unit or symbol after the number, such as 3A for 3 or 12 V for 12, is accepted. Never describe a unit suffix as an error or as a wrong answer. ${JSON_RULE}`,
     prompt: [
       `Exam: ${input.examName} (${input.level} preparation level)`,
       `Deterministic result: ${input.correct} correct, ${input.incorrect} incorrect, ${input.unanswered} unanswered out of ${input.totalQuestions}.`,
@@ -615,7 +615,7 @@ export function fallbackFeedback(input: FeedbackInput): ExamFeedback {
     : "You completed the paper and generated useful data about where to begin.";
   const focus = input.weakestTopics[0]?.title ?? input.weakestSubjects[0]?.name ?? "your most recent topic";
   const nextSteps = [
-    input.unanswered > 0 ? `Attempt every question next time; ${input.unanswered} were left unanswered.` : "Keep your attempt rate high and review every incorrect answer.",
+    input.unanswered > 0 ? `Review the ${input.unanswered} unanswered questions. Before guessing, check the marking rule for that section.` : "Review your incorrect answers and how you chose between the options.",
     `Ask EVA for notes on a question about ${focus} in your exam review.`,
     "Read each explanation, then add the missed idea to revision.",
   ];

@@ -1,3 +1,4 @@
+import { savedScheduleConflict } from "@/server/platform/schedule-conflicts";
 import { MAX_STORED_PAPERS } from "@/shared/daily-workload";
 import { z } from "zod";
 import { prisma } from "@/server/db";
@@ -240,7 +241,10 @@ export async function handleRazorpayEvent(input: unknown) {
         !(await tx.billingCharge.count({ where: { checkoutId: checkout.id } }))
       ) {
         const { targetId, count, startMinutes } = schedule.data;
-        await tx.candidateExamTarget.updateMany({
+        const conflict = await savedScheduleConflict(tx,checkout.userId,undefined,schedule.data);
+        if (conflict) {
+          await tx.notification.createMany({skipDuplicates:true,data:[{id:"schedule-conflict:"+checkout.id,userId:checkout.userId,type:"SYSTEM",title:"Review your paper schedule",body:conflict,href:"/app/dream-book"}]});
+        } else await tx.candidateExamTarget.updateMany({
           where: { id: targetId, userId: checkout.userId, active: true },
           data: { dailyPaperCount: count, dailyStartMinutes: startMinutes },
         });

@@ -7,7 +7,7 @@ describe("EVA's first-paper assessment", () => {
     expect(verdict).toContain("first paper");
     expect(verdict).toContain("13% with 1 correct, 1 incorrect and 4 unanswered");
     expect(verdict).toContain("accuracy on attempted questions was 50%");
-    expect(verdict).toContain("attempting more");
+    expect(verdict).toContain("solve confidently");
   });
 
   it("explains a fully unanswered first paper without suggesting measured accuracy", () => {

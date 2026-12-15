@@ -1,4 +1,6 @@
 ﻿"use server";
+import { ValidationApiError } from "@/server/api/errors";
+import { savedScheduleConflict } from "@/server/platform/schedule-conflicts";
 import { publicMessage } from "@/server/platform/public-message";
 
 import { featureObject } from "@/server/platform/training-wallet";
@@ -69,6 +71,7 @@ export async function mockCheckout(raw: unknown) {
       if (input.schedule && !await tx.candidateExamTarget.findFirst({ where: { id: input.schedule.targetId, userId: user.id, active: true, exam: { active: true } } })) {
         throw new Error("That exam is no longer active. Reopen Subscriptions from Daily exams.");
       }
+      if(input.schedule){const conflict=await savedScheduleConflict(tx,user.id,undefined,input.schedule); if(conflict) throw new ValidationApiError(conflict);}
       const declined = isDeclined(input.method, input.reference);
       const now = new Date();
       const endsAt = !declined

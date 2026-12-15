@@ -1,3 +1,4 @@
+import { reviewPaperForRetest } from "@/server/actions/learning-check";
 import { paperStanding } from "@/shared/exam-standing";
 import { QuestionNoteActions } from "@/components/platform/app/QuestionNoteActions";
 import { EvaCompanion } from "@/components/eva/eva-companion";
@@ -99,6 +100,7 @@ export default async function DailyExamResultPage({
         </div>
       </div>
 
+      {info.incorrectCount > 0 && <form action={reviewPaperForRetest}><input type="hidden" name="paper" value={id}/><button className="studio-action">Open my correction plan</button></form>}
       <section className="tp-result-hero">
         <div
           className="tp-result-ring"

@@ -31,14 +31,14 @@ describe("student studio", () => {
       "My World",
       "Dream Book",
       "Training Arena",
-      "Notes",
       "Brain Studio",
       "My Rank",
       "My Evolution",
-      "Achievements",
       "AI Wallet",
       "Refer & Earn",
     ]);
+    expect(studentDestination("/app/notes")?.label).toBe("Training Arena");
+    expect(studentDestination("/app/achievements")?.label).toBe("My Evolution");
     expect(studentDestination("/app/exam-boards/IBPS_PO")?.label).toBe(
       "Dream Book",
     );

@@ -63,19 +63,20 @@ export default async function WeeklyReportPage() {
     );
   }
 
-  const report = await getWeeklyReport(user.id, exam);
+  const report = await getWeeklyReport(user.id, exam, pro.plan === "PRO_MONTHLY");
   const current = report.current;
   const previous = report.previous;
+  const accuracyText = (s: typeof current) => s.correct + s.incorrect ? s.accuracy.toFixed(1) + "%" : "—";
   const rows: { label: string; current: string; previous: string }[] = [
     { label: "Papers submitted", current: String(current.papers), previous: String(previous.papers) },
     { label: "Active days", current: `${current.activeDays} of 7`, previous: `${previous.activeDays} of 7` },
     { label: "Questions seen", current: String(current.questions), previous: String(previous.questions) },
-    { label: "Accuracy", current: `${current.accuracy.toFixed(1)}%`, previous: `${previous.accuracy.toFixed(1)}%` },
+    { label: "Accuracy", current: accuracyText(current), previous: accuracyText(previous) },
     { label: "Marks", current: `${current.marksObtained} / ${current.marksTotal}`, previous: `${previous.marksObtained} / ${previous.marksTotal}` },
-    { label: "Best score", current: `${current.bestScore.toFixed(0)}%`, previous: `${previous.bestScore.toFixed(0)}%` },
+    { label: "Best score", current: current.papers ? `${current.bestScore.toFixed(0)}%` : "—", previous: previous.papers ? `${previous.bestScore.toFixed(0)}%` : "—" },
     { label: "Time taking papers", current: `${current.studyMinutes} min`, previous: `${previous.studyMinutes} min` },
     { label: "Negative marks lost", current: String(current.negativeMarks), previous: String(previous.negativeMarks) },
-    { label: "Average time per question", current: `${current.averageTimePerQuestion}s`, previous: `${previous.averageTimePerQuestion}s` },
+    { label: "Average time per question", current: current.questions ? `${current.averageTimePerQuestion}s` : "—", previous: previous.questions ? `${previous.averageTimePerQuestion}s` : "—" },
   ];
 
   return (
@@ -106,13 +107,14 @@ export default async function WeeklyReportPage() {
           </div>
         </header>
 
+        {report.weeks.length === 4 && <section className="tp-report-block"><h3>Four-week accuracy trend</h3><div className="tp-table-wrap"><table className="tp-table"><thead><tr><th>Week starting</th><th>Papers</th><th>Attempted accuracy</th></tr></thead><tbody>{report.weeks.map(w => <tr key={w.from.toISOString()}><th>{formatDate(w.from)}</th><td>{w.stats.papers}</td><td>{accuracyText(w.stats)}</td></tr>)}</tbody></table></div></section>}
         <section className="tp-report-insight">
           <Icon name="pulse" size={20} />
           <p>{report.insight}</p>
         </section>
 
         <div className="tp-grid tp-grid-4 tp-mt-20">
-          <Stat label="Accuracy" value={`${current.accuracy.toFixed(1)}%`} note={deltaLabel(report.delta.accuracy)} tone={report.delta.accuracy >= 0 ? "ok" : "warn"} />
+          <Stat label="Accuracy" value={accuracyText(current)} note={deltaLabel(report.delta.accuracy)} tone={report.delta.accuracy === null ? undefined : report.delta.accuracy >= 0 ? "ok" : "warn"} />
           <Stat label="Papers" value={String(current.papers)} note={report.delta.papers === 0 ? "Same as last week" : `${report.delta.papers > 0 ? "+" : ""}${report.delta.papers} vs last week`} />
           <Stat label="Marks" value={`${Math.round(current.marksObtained * 100) / 100}`} note={report.delta.marks === 0 ? "Same as last week" : `${report.delta.marks > 0 ? "+" : ""}${Math.round(report.delta.marks * 100) / 100} vs last week`} />
           <Stat label="Active days" value={`${current.activeDays}/7`} note={`${current.studyMinutes} minutes recorded`} />
@@ -191,7 +193,7 @@ export default async function WeeklyReportPage() {
                       <td className="tp-nowrap">{formatDate(paper.submittedAt, { day: "numeric", month: "short" })}</td>
                       <td>{paper.dailyExam?.title ?? "Daily paper"}</td>
                       <td>{toNumber(paper.obtainedMarks)} / {toNumber(paper.totalMarks)}</td>
-                      <td>{toNumber(paper.accuracy).toFixed(1)}%</td>
+                      <td>{paper.correctCount + paper.incorrectCount ? toNumber(paper.accuracy).toFixed(1) + "%" : "—"}</td>
                       <td>{paper.correctCount}</td>
                       <td>{paper.incorrectCount}</td>
                       <td>{paper.unansweredCount}</td>

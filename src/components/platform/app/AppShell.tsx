@@ -368,7 +368,7 @@ export function AppShell({
         </div>
 
         <main className="tp-page" id="main">
-          <WorkspaceFlow>{trainingSetup && !pathname.startsWith("/app/settings/") && !["/app/intro", "/app/settings", "/app/subscriptions", "/app/achievements"].includes(pathname) ? trainingSetup : children}</WorkspaceFlow>
+          <WorkspaceFlow>{trainingSetup && !pathname.startsWith("/app/settings/") && !["/app", "/app/assessment", "/app/intro", "/app/settings", "/app/subscriptions", "/app/achievements"].includes(pathname) ? trainingSetup : children}</WorkspaceFlow>
         </main>
       </div>
       {touring && <WorkspaceTour onFinishAction={finishWelcomeTourAction ?? (() => setTourOpen(false))} />}
