@@ -61,9 +61,13 @@ export function latestCheck(userId:string, scope:string) {
 }
 
 export const diagnosticQuestionFilter = {
-  active: true, status: "PUBLISHED", reviewStatus: "REVIEWED", type: "SINGLE_CHOICE", sourceType: "ADMIN_CREATED",
+  active: true, status: "PUBLISHED", reviewStatus: "REVIEWED", type: "SINGLE_CHOICE",
   figure: null, explanation: {not: null}, subject: {active:true,status:"PUBLISHED"},
-  AND: [{options:{some:{active:true,isCorrect:true}}},{options:{some:{active:true,isCorrect:false}}}],
+  AND: [
+    {OR:[{sourceType:"ADMIN_CREATED"},{approvedById:{not:null},approvedAt:{not:null}}]},
+    {options:{some:{active:true,isCorrect:true}}},
+    {options:{some:{active:true,isCorrect:false}}},
+  ],
 } satisfies Prisma.QuestionWhereInput;
 
 export async function examCheckItems(tx: Prisma.TransactionClient, userId: string, examId:string, past: CheckItem[], focus:string, level="INTERMEDIATE", focusField: "subject" | "topic" = "topic") {
