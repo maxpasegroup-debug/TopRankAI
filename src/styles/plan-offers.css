@@ -91,7 +91,9 @@
   background: var(--wallet-burgundy);
   color: #fff3f7;
   border-color: #c59a4e;
-  --plan-shadow: rgb(156 106 24 / 28%);
+  --plan-shadow: rgb(156 106 24 / 34%);
+  --plan-glow: 0 0 0 1px #b57c28, 0 0 10px 2px rgb(231 172 66 / 60%), 0 0 24px 1px rgb(191 125 32 / 32%);
+  box-shadow: var(--plan-glow);
 }
 .tp-student-workspace .plan-offer[data-plan="PRO_MONTHLY"] :is(h2,h3,p,li,small) { color: inherit; }
 .tp-student-workspace .plan-offer[data-plan="PRO_MONTHLY"] > .tp-btn {
@@ -105,14 +107,14 @@
 }
 .tp-student-workspace .plan-offer[data-plan="PRO_MONTHLY"] li::marker { color: var(--wallet-gold); }
 .tp-student-workspace .plan-offer[data-plan="STANDARD_MONTHLY"] li::marker { color: var(--tp-brand); }
-.plan-offer[data-plan="PRO_MONTHLY"]::after {
+.plan-offer[data-plan="PRO_MONTHLY"]::before {
   content: "";
   position: absolute;
   inset: -1px;
-  padding: 2px;
+  padding: 3px;
   border-radius: inherit;
   pointer-events: none;
-  background: conic-gradient(from var(--plan-gold-angle), #aa762c, #e7ba65 18%, #fff2c6 25%, #ba8642 38%, #946721 55%, #efca7d 72%, #fff3c5 78%, #aa762c);
+  background: conic-gradient(from var(--plan-gold-angle), #9a601c, #dda64b 15%, #fff3c5 24%, #c58e35 34%, #99621e 54%, #edc06a 69%, #fff3c5 77%, #9a601c);
   mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   mask-composite: exclude;
   animation: plan-gold-flow 7s linear infinite;
@@ -127,12 +129,15 @@
 .tp-student-workspace .plan-offer:focus-within {
   box-shadow: 0 6px 24px var(--plan-shadow);
 }
+.tp-student-workspace .plan-offer[data-plan="PRO_MONTHLY"]:is(:hover, :focus-within) {
+  box-shadow: var(--plan-glow), 0 10px 26px var(--plan-shadow);
+}
 .tp-plans-dialog { scrollbar-width: none; }
 .inbox-bell { position: relative; }
 .inbox-bell > span { position: absolute; top: -3px; right: -4px; min-width: 1.125rem; padding: 0 .25rem; border-radius: 1rem; background: var(--tp-accent); color: white; font-size: .65rem; font-weight: 700; text-align: center; }
 .tp-plans-dialog::-webkit-scrollbar { display: none; }
 @media (prefers-reduced-motion: reduce) {
-  .plan-offer[data-plan="PRO_MONTHLY"]::after { animation: none; }
+  .plan-offer[data-plan="PRO_MONTHLY"]::before { animation: none; }
   .tp-student-workspace .plan-offer { transition: none; }
   .tp-student-workspace .plan-offer:hover { transform: none; }
 }

@@ -26,17 +26,10 @@
 .contact-cover address { display: flex; align-items: start; gap: .65rem; color: var(--tp-muted); font-size: .9rem; line-height: 1.65; font-style: normal; }
 .contact-cover address svg { flex: none; margin-top: .2rem; color: var(--tp-brand); }
 .office-map { margin: 0; overflow: hidden; }
-.office-map-canvas { position: relative; isolation: isolate; height: 100%; background: #e9e8dc; }
-.office-map-canvas img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.office-map-marker { position: absolute; display: flex; align-items: center; flex-direction: column; left: 50%; top: 50%; transform: translate(-50%,-100%); color: #840d38; filter: drop-shadow(0 3px 3px #39242a45); }
-.office-map-marker svg { fill: #840d38; stroke: white; stroke-width: 1.8; }
-.office-map-marker span { border-radius: 10px; background: #fff; padding: .4rem .85rem; font-size: .86rem; font-weight: 750; }
-.office-map-credit { position: absolute; right: 0; bottom: 0; color: #343334; background: #fffffff2; font: 11px/1.6 system-ui; padding-inline: 5px; }
-.office-map figcaption, .office-map-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem 1rem; }
-.office-map figcaption { justify-content: space-between; padding: .85rem 1.3rem; }
+.office-map figcaption { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: .35rem 1rem; padding: .85rem 1.3rem; }
 .office-map figcaption strong, .office-map figcaption span { display: block; }
 .office-map figcaption span { color: var(--tp-muted); font-size: .82rem; }
-.office-map-actions :is(a,button) { display: inline-flex; align-items: center; gap: .32rem; min-height: 44px; color: var(--tp-brand); font-size: .85rem; font-weight: 650; }
+.office-map figcaption a { display: inline-flex; align-items: center; gap: .32rem; min-height: 44px; color: var(--tp-brand); font-size: .85rem; font-weight: 650; }
 .tp-contact-page .support-topic { padding: 1.4rem .5rem; }
 .tp-public-site .tp-directory-intro, .tp-about-story-page .tp-about-hero, .tp-how-page .tp-method-demo-wrap, .legal-reader .tp-page-intro { background: var(--studio-canvas); }
 .directory-cover-copy { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 1.8rem; }
@@ -87,8 +80,8 @@
 .tp-app.tp-student-workspace .tp-topbar { border-bottom: 1px solid var(--studio-edge); }
 @media (prefers-reduced-motion: no-preference) {
   .audience-feature, .tp-question-heading, .tp-demo-panel:not([hidden]) { animation: studio-enter .32s ease-out backwards; }
-  .audience-choices button, .chapter-nav a, .office-map-actions a, .support-topic { transition: background-color .2s, color .2s, translate .2s; }
-  .audience-choices button:active, .office-map-actions :active { scale: .97; }
+  .audience-choices button, .chapter-nav a, .office-map figcaption a, .support-topic { transition: background-color .2s, color .2s, translate .2s; }
+  .audience-choices button:active, .office-map figcaption a:active { scale: .97; }
   @keyframes studio-enter { from { opacity: .45; transform: translateY(9px); } to { opacity: 1; transform: none; } }
 }
 @media (max-width: 980px) and (min-width: 901px) {
