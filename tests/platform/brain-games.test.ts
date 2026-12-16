@@ -67,6 +67,19 @@ describe("daily Brain Studio games", () => {
 });
 
 describe("first game submission", () => {
+  it.each(gameLevels)("requires every Number Climb tile in ascending order on %s", level => {
+    const day = "2026-12-18";
+    const { puzzle, answers } = dailyGame(day, "climb", level);
+    const indices = answers[0].split("-").map(Number);
+    expect(indices.map(i => Number(puzzle.cells[i]))).toEqual(Array.from({length: puzzle.cells.length}, (_, i) => i + 1));
+    const form = new FormData();
+    for (const trail of [indices.slice(1), [...indices].reverse(), [...indices, indices[0]]]) {
+      form.set("answer0", trail.join("-"));
+      expect(reviewDailyGame(day, "climb", form, level)).toBeNull();
+    }
+    form.set("answer0", indices.join("-"));
+    expect(reviewDailyGame(day, "climb", form, level)?.[0].correct).toBe(true);
+  });
   it("returns the selected answer and key for a complete incorrect Number rhythm attempt", () => {
     const day = "2026-12-11";
     const { puzzle, answers } = dailyGame(day, "sequence");

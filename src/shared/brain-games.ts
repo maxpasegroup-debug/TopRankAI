@@ -119,6 +119,14 @@ export const brainGames = [
     detail: "Fit the pieces together by matching their inner edges.",
     icon: "layers",
   },
+  {
+    id: "climb",
+    title: "Number climb",
+    category: "Visual attention",
+    instructions: "Find 1 first, then tap each number in order. A wrong tap lets you try again. Finding the final number finishes the climb.",
+    detail: "Find the next number on a shuffled grid.",
+    icon: "target",
+  },
 ] as const;
 export const gameLevels = ["Easy", "Medium", "Hard"] as const;
 export type GameLevel = (typeof gameLevels)[number];

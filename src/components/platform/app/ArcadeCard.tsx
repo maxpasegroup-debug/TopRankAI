@@ -10,6 +10,7 @@ import { startChallenge } from "@/server/actions/studio-brain";
 import { Icon } from "../Icon";
 
 const exhibits: Record<GameId, string[]> = {
+  climb: ["6", "1", "8", "3", "9", "4", "2", "7", "5"],
   sudoku: [..."1·3434·22·4343·1"],
   sequence: ["3", "7", "13", "?"],
   route: ["A", "→", "↓", "·", "·", "↓", "·", "·", "D"],
@@ -96,7 +97,7 @@ function LaunchDialog({ game, day, credits, close }: {
           <Icon name="wallet" size={20} />
           <strong>{cost} credit</strong><span>{credits} available</span>
         </div>
-        <p className="game-launch-timing"><Icon name="clock" size={16} />{game.id === "sudoku" ? "The timer starts when you play. The grid finishes automatically." : "The timer starts when you play. Your first submission is final."}</p>
+        <p className="game-launch-timing"><Icon name="clock" size={16} />{game.id === "sudoku" || game.id === "climb" ? "The timer starts when you play. The grid finishes automatically." : "The timer starts when you play. Your first submission is final."}</p>
         <form action={action}>
           <fieldset className="game-levels" disabled={busy}>
             <legend>Difficulty</legend>

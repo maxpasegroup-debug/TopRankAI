@@ -30,7 +30,13 @@ function generateGame(
     answers: string[] = [],
     columns = 4;
   const details: Partial<Puzzle> = {};
-  if (game === "lanterns") {
+  if (game === "climb") {
+    columns = 3 + tier;
+    cells = shuffle(Array.from({length: columns * columns}, (_, i) => String(i + 1)));
+    answers = [Array.from({length: cells.length}, (_, i) => cells.indexOf(String(i + 1))).join("-")];
+    labels = ["Climb order"];
+    prompt = "Find the numbers from 1 to " + cells.length + " in order. Tap the last number to finish.";
+  } else if (game === "lanterns") {
     columns = 4 + tier;
     const indices = Array.from({ length: columns }, (_, i) => i);
     const rows = shuffle(indices.map(i => i + 1)), order = shuffle([...indices]);
@@ -445,7 +451,7 @@ export function reviewDailyGame(day: string, game: GameId, form: FormData, diffi
       if (game !== "focus" && indices.length !== expected.split("-").length) return null;
     }
     const correct = chosen === expected;
-    if (game === "sudoku" && !correct) return null;
+    if ((game === "sudoku" || game === "climb") && !correct) return null;
     review.push({
       label: game === "sprint" ? puzzle.cells[i] : puzzle.labels[i],
       chosen: boardAnswer(game, puzzle, chosen),

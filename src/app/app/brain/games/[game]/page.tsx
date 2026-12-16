@@ -75,7 +75,8 @@ export default async function Page({
               {[...puzzle.cells.slice(0, -answers.length), ...answers].join(" · ")}
             </p>}
             {game === "knight" && <KnightRouteReview cells={puzzle.cells} columns={puzzle.columns} destinations={answers[0]} chosen={review[0]?.chosen} />}
-            {game !== "knight" && review.length > 0 && (game === "focus"
+            {game === "climb" && <p><strong>All {puzzle.cells.length} numbers found in order</strong></p>}
+            {game !== "climb" && game !== "knight" && review.length > 0 && (game === "focus"
               ? <SymbolScanReview answer={review[0]} />
               : <GameAnswerReview answers={review} />)}
             <p>

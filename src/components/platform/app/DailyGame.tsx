@@ -1,4 +1,5 @@
 "use client";
+import { NumberClimb } from "./NumberClimb";
 import { ArcadeRounds } from "./ArcadeRounds";
 import { HintButton } from "./HintButton";
 import {
@@ -15,6 +16,7 @@ import { type GameId, type Puzzle } from "@/shared/brain-games";
 import { MosaicBoard, LanternBoard } from "./TileBoards";
 import { SudokuBoard } from "./SudokuBoard";
 const tips: Record<GameId, string> = {
+  climb: "Scan a row at a time for the next number.",
   lanterns:
     "Start with a line that needs every square lit. Use its intersection with the other lines to narrow your choices.",
   bridge:
@@ -43,7 +45,7 @@ const tips: Record<GameId, string> = {
   logic: "Scale the equations until a symbol has matching coefficients, then subtract.",
 };
 const finishLabels: Record<GameId,string> = {
-  sudoku: "Finish board", lanterns: "Check lanterns", bridge: "Check word", hunt: "Check trail",
+  climb: "Finish climb", sudoku: "Finish board", lanterns: "Check lanterns", bridge: "Check word", hunt: "Check trail",
   mosaic: "Check mosaic", knight: "Check moves", outlier: "Check pick", mirror: "Check reflection",
   cipher: "Decode word", sprint: "Finish sprint", sequence: "Check rhythm", route: "Check route",
   memory: "Check recall", focus: "Check scan", logic: "Check balance",
@@ -163,6 +165,8 @@ export function DailyGame({
       <input type="hidden" name="game" value={game} />
       {game === "sudoku" ? (
         <SudokuBoard size={puzzle.columns} cells={puzzle.cells} onSolved={submitSolved} />
+      ) : game === "climb" ? (
+        <NumberClimb cells={puzzle.cells} columns={puzzle.columns} onSolved={submitSolved} retry={Boolean(message) && !pending} />
       ) : game === "lanterns" ? (
         <LanternBoard puzzle={puzzle} />
       ) : game === "mosaic" ? (
@@ -284,7 +288,7 @@ export function DailyGame({
             Hint
           </HintButton>
         )}
-        {game !== "sudoku" && (!puzzle.recall || covered) && (
+        {game !== "sudoku" && game !== "climb" && (!puzzle.recall || covered) && (
           <button className="tp-btn" disabled={pending}>
             {pending ? "Checking…" : finishLabels[game]}
           </button>
