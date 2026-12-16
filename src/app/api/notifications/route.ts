@@ -9,11 +9,11 @@ export async function GET() {
   const user = await getCurrentUser();
   if (!user) return new Response(null, { status: 401 });
   const [unread, latest, paid, achievements] = await Promise.all([
-    prisma.notification.count({ where: { userId: user.id, readAt: null } }),
-    prisma.notification.findFirst({ where: { userId: user.id }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], select: { id: true, readAt: true } }),
+    prisma.notification.count({ where: { dismissedAt: null, userId: user.id, readAt: null } }),
+    prisma.notification.findFirst({ where: { dismissedAt: null, userId: user.id }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], select: { id: true, readAt: true } }),
     hasPro(user.id),
     prisma.notification.findMany({
-      where: { userId:user.id, type:"ACHIEVEMENT", readAt:null, createdAt:{ gte:new Date(Date.now()-120_000) } },
+      where: { dismissedAt: null, userId:user.id, type:"ACHIEVEMENT", readAt:null, createdAt:{ gte:new Date(Date.now()-120_000) } },
       orderBy: [{ createdAt:"desc" }, { id:"desc" }], take:16, select: { id:true,title:true,body:true },
     }),
   ]);
@@ -27,7 +27,7 @@ export async function POST(request: Request) {
   if (!user) return new Response(null, { status: 401 });
   const input = await request.json().catch(() => null);
   if (typeof input?.id !== "string" || input.id.length > 150) return new Response(null, { status: 400 });
-  const notice = await prisma.notification.findFirst({ where: { userId: user.id, id: input.id }, select: { href: true } });
+  const notice = await prisma.notification.findFirst({ where: { dismissedAt: null, userId: user.id, id: input.id }, select: { href: true } });
   if (!notice) return new Response(null, { status: 404 });
   await markNotificationRead(user.id, input.id);
   const href = notificationDestination(notice.href);

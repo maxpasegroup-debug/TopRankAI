@@ -188,37 +188,52 @@
 }
 .arena-session[data-state="Preparing"] .arena-cta {
   grid-column:2/-1;
-  container-type:inline-size;
-  align-items:flex-start;
+  align-items:stretch;
 }
 .arena-cta .eva-preparing {
+  container-type:inline-size;
+  overflow:hidden;
+  width:100%;
+  min-width:0;
+}
+.eva-preparing-traveller {
   display:flex;
   align-items:center;
-  gap:.5rem;
+  gap:.55rem;
   width:max-content;
   max-width:100%;
-  animation:eva-pace 5.4s ease-in-out infinite alternate;
+  padding-block:.25rem;
+  animation:eva-travel 14s linear -7s infinite;
 }
-.eva-preparing b {
-  padding:.55rem .75rem;
+.eva-preparing-traveller .eva-portrait { width:2.7rem; }
+.eva-preparing-announcement {position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.eva-preparing-title,.eva-preparing-line {display:block}
+.eva-preparing-title {font-weight:700}
+.eva-preparing-line {font-weight:500;min-height:2.9em}
+.eva-preparing-message {
+  box-sizing:border-box;
+  width:min(18rem,calc(100cqw - 3.5rem));
+  min-width:0;
+  padding:.5rem .7rem;
   background:var(--tp-brand-soft);
   color:var(--tp-brand);
   border:1px solid var(--tp-line);
-  border-radius:1rem 1rem 1rem .3rem;
+  border-radius:.85rem .85rem .85rem .3rem;
+  line-height:1.45;
 }
-.eva-preparing > span { animation:eva-rise 1.25s ease-in-out infinite alternate; }
+.eva-preparing .eva-clay[data-state="concerned"] .eva-eyes i::before {
+  content:"";position:absolute;top:-13%;left:4%;width:92%;height:16%;border-radius:50%;
+  background:#66291b;transform:rotate(-14deg);
+}
+.eva-preparing .eva-clay[data-state="concerned"] .eva-eyes i:last-child::before {transform:rotate(14deg)}
 .eva-preparing .eva-eyes { animation:eva-think 3s ease-in-out infinite; }
-@keyframes eva-pace {
-  from { transform:translateX(0); }
-  to { transform:translateX(max(0px,calc(100cqw - 100%))); }
-}
-@keyframes eva-rise {
-  from { transform:translateY(-8%) rotate(-6deg); }
-  to { transform:translateY(7%) rotate(6deg); }
+@keyframes eva-travel {
+  from { transform:translateX(-100%); }
+  to { transform:translateX(100cqw); }
 }
 @keyframes eva-think { 30% { translate:6% -10%; } 72% { scale:1 1; } 78% { scale:1 .1; } 86% { scale:1 1; } }
 @media(prefers-reduced-motion:reduce) {
-  .arena-cta .eva-preparing,.eva-preparing > span,.eva-preparing .eva-eyes { animation:none; }
+  .eva-preparing-traveller, .eva-preparing .eva-eyes { animation: none; }
 }
 .tp-eva-assessment[data-reminder="true"] .c10-eva-companion { visibility:hidden; }
 @media (prefers-reduced-motion: reduce) {

@@ -1,3 +1,4 @@
+import { ArcadeFocus } from "@/components/platform/app/ArcadeFocus";
 import { lockedFeature } from "@/components/platform/app/SubscriptionPanel";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -64,7 +65,7 @@ export default async function Page({
         {result ? (
           <div role="status" className="game-finished">
             <span className="game-award" aria-hidden="true"><Icon name="trophy" size={30} /></span>
-            <h2>Game result</h2>
+            <h2>Round complete</h2>
             {Array.isArray(result.answerReview) && game === "sequence" && <p className="result-sequence">{puzzle.cells.join(" · ")}</p>}
             {Array.isArray(result.answerReview) && <GameAnswerReview answers={result.answerReview as unknown as GameAnswer[]} />}
             <p>

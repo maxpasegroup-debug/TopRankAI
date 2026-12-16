@@ -415,7 +415,8 @@ export function reviewDailyGame(day: string, game: GameId, form: FormData, diffi
     const field = form.get("answer" + i);
     if (typeof field !== "string" || !field.trim() || field.length > 512) return null;
     const chosen = field.trim();
-    if (puzzle.choices && !puzzle.choices[i].includes(chosen)) return null;
+    if (game === "sequence" && !/^\d{1,8}$/.test(chosen)) return null;
+    if (game !== "sequence" && puzzle.choices && !puzzle.choices[i].includes(chosen)) return null;
     if (puzzle.rack && chosen.length !== expected.length) return null;
     if (game === "route" || game === "hunt" || game === "focus") {
       const indices = chosen.split("-");

@@ -1,5 +1,6 @@
 "use client";
 import { useActionState, useEffect, useState } from "react";
+import { RoundDeck } from "./ArcadeRounds";
 import { GameClock } from "./DailyGame";
 import { playChallenge } from "@/server/actions/studio-brain";
 export function BrainPractice({
@@ -17,7 +18,7 @@ export function BrainPractice({
 }) {
   const [error, action, busy] = useActionState(playChallenge, ""),
     [covered, setCovered] = useState(false);
-  const [answers, pick] = useState<string[]>([]);
+  const [answers, pick] = useState<string[]>(() => items.map(() => ""));
   useEffect(() => {
     if (!study) return;
     setCovered(false);
@@ -28,7 +29,7 @@ export function BrainPractice({
     return () => clearTimeout(timer);
   }, [started, study, serverNow]);
   return (
-    <form action={action} className="studio-form">
+    <form action={action} className="studio-form game-play">
       <GameClock start={started} serverNow={serverNow} />
       <input type="hidden" name="day" value={day} />
       {study && !covered ? (
@@ -38,29 +39,11 @@ export function BrainPractice({
             <strong>{study}</strong>
           </p>
         ) : (
-          items.map((q, i) => (
-            <fieldset className="arcade-picks" key={q.prompt}>
-              <legend>{q.prompt}</legend>
-              {q.choices.map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  aria-pressed={answers[i] === value}
-                  onClick={() =>
-                    pick((prev) => Object.assign([...prev], { [i]: value }))
-                  }
-                >
-                  {value}
-                </button>
-              ))}
-              <input
-                type="hidden"
-                name={"answer" + i}
-                value={answers[i] || ""}
-              />
-            </fieldset>
-          ))
+          <RoundDeck labels={items.map((_, i) => "Round " + (i + 1))} prompts={items.map(q => q.prompt)}
+            choices={items.map(q => q.choices)} answers={answers} choose={(index, value) =>
+              pick(prev => prev.map((answer, i) => i === index ? value : answer))} />
         )}
+      {answers.map((answer, index) => <input type="hidden" key={index} name={"answer" + index} value={answer} />)}
       {error && <p role="alert">{error}</p>}
       {(!study || covered) && (
         <button

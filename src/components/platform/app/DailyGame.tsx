@@ -1,4 +1,5 @@
 "use client";
+import { ArcadeRounds } from "./ArcadeRounds";
 import { HintButton } from "./HintButton";
 import {
   useActionState,
@@ -41,6 +42,12 @@ const tips: Record<GameId, string> = {
     "Tap each matching tile to mark it. Mark both target shapes and leave every other shape clear.",
   logic: "Scale the equations until a symbol has matching coefficients, then subtract.",
 };
+const finishLabels: Record<GameId,string> = {
+  sudoku: "Finish board", lanterns: "Check lanterns", bridge: "Check word", hunt: "Check trail",
+  mosaic: "Check mosaic", knight: "Check moves", outlier: "Check pick", mirror: "Check reflection",
+  cipher: "Decode word", sprint: "Finish sprint", sequence: "Check rhythm", route: "Check route",
+  memory: "Check recall", focus: "Check scan", logic: "Check balance",
+};
 export { GameClock } from "./GameClock";
 export function DailyGame({
   game,
@@ -65,10 +72,12 @@ export function DailyGame({
     setAnswer(0, next.map((index) => puzzle.rack![index]).join(""));
   }
   const setAnswer = (index: number, value: string) => {
+    setNotice("");
     setAnswers((a) => a.map((v, i) => (index === i ? value : v)));
     setNotice("");
   };
   const mark = (i: number) => {
+    setNotice("");
     if (game === "mirror" || game === "outlier") {
       setMarked([i]);
       setAnswer(0, puzzle.cells[i]);
@@ -160,9 +169,11 @@ export function DailyGame({
         <MosaicBoard columns={puzzle.columns} pieces={puzzle.pieces!} />
       ) : (
         <>
-          {(!puzzle.recall || !covered) && (
+          {(!puzzle.choices || (puzzle.recall && !covered)) && (
             <div
               className={"game-board puzzle-grid " + game}
+              data-fold={game === "mirror" ? (puzzle.prompt.includes("diagonal") ? "diagonal" : puzzle.prompt.includes("horizontal") ? "horizontal" : "vertical") : undefined}
+              role="group" aria-label="Puzzle board"
               style={{
                 gridTemplateColumns:
                   "repeat(" + puzzle.columns + ",minmax(0,1fr))",
@@ -181,6 +192,7 @@ export function DailyGame({
                     key={i}
                     type="button"
                     aria-pressed={marked.includes(i)}
+                    data-trail={(game === "route" || game === "hunt") && marked.includes(i) ? marked.lastIndexOf(i) + 1 : undefined}
                     onClick={() => mark(i)}
                   >
                     {v}
@@ -194,9 +206,13 @@ export function DailyGame({
             </div>
           )}
           {(game === "route" || game === "hunt") && marked.length > 0 && (
-            <div>
-              <strong>Path </strong>
+            <div className="trail-readout">
+              <strong>Trail · {marked.length} </strong>
               {marked.map((i) => puzzle.cells[i]).join(" → ")}{" "}
+              <button type="button" onClick={() => {
+                const remaining = marked.slice(0,-1);
+                setMarked(remaining); setAnswer(0, remaining.join("-"));
+              }}>Undo step</button>
               <button
                 type="button"
                 onClick={() => {
@@ -208,6 +224,9 @@ export function DailyGame({
               </button>
             </div>
           )}
+          {(game === "focus" || game === "knight") && <p className="arcade-board-count" role="status">
+            {marked.length} {marked.length === 1 ? "tile" : "tiles"} marked
+          </p>}
           {puzzle.recall && !covered ? (
             <button
               type="button"
@@ -250,21 +269,7 @@ export function DailyGame({
               </button>
             </div>
           ) : puzzle.choices ? (
-            puzzle.labels.map((label, i) => (
-              <fieldset key={label} className="arcade-picks">
-                <legend>{label}</legend>
-                {puzzle.choices![i].map((value) => (
-                  <button
-                    type="button"
-                    key={value}
-                    aria-pressed={answers[i] === value}
-                    onClick={() => setAnswer(i, value)}
-                  >
-                    {value}
-                  </button>
-                ))}
-              </fieldset>
-            ))
+            <ArcadeRounds game={game} puzzle={puzzle} answers={answers} choose={setAnswer} />
           ) : null}
           {answers.map((value, i) => (
             <input key={i} type="hidden" name={"answer" + i} value={value} />
@@ -279,7 +284,7 @@ export function DailyGame({
         )}
         {game !== "sudoku" && (!puzzle.recall || covered) && (
           <button className="tp-btn" disabled={pending}>
-            {pending ? "Submitting…" : "Submit answers"}
+            {pending ? "Checking…" : finishLabels[game]}
           </button>
         )}
       </div>

@@ -521,7 +521,7 @@ export async function ensureDailyExam(userId: string, exam: CandidateExam, slot 
   const runKey = sittingKey(exam.targetId, localDateKey(today), slot, sitting.startsAt, exam.level, part);
   const jobs = await prisma.paperPreparation.findMany({ where: { sittingKey: runKey }, select: { state: true, written: true, quantity: true } });
   if (!jobs.length) throw new StudyMessage("Select Prepare exam in Training Arena to get started.");
-  if (jobs.some(job => job.state !== "ready" || job.written !== job.quantity)) throw new StudyMessage("EVA is preparing your paper. We’ll let you know when it’s ready.");
+  if (jobs.some(job => job.state !== "ready" || job.written !== job.quantity)) throw new StudyMessage("Please allow about 5 minutes for EVA to prepare your paper. We’ll let you know when it’s ready.");
   const pool = await prisma.questionExam.findMany({
     where: {
       examId: exam.examId,

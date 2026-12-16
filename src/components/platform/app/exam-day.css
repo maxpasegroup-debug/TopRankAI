@@ -1,23 +1,46 @@
-.exam-day-dialog {border:0;padding:0;width:min(42rem,calc(100% - 2rem));max-height:calc(100dvh - 2rem);overflow:auto;border-radius:1.25rem;color:var(--tp-ink);background:var(--tp-surface);margin:auto}
+.exam-day-dialog {
+  width:min(36rem,calc(100% - 1.5rem));
+  max-height:calc(100dvh - 1.5rem);
+  overflow:auto;
+  margin:auto;
+  padding:0;
+  border:1px solid var(--tp-line);
+  border-radius:1.25rem;
+  background:var(--tp-surface);
+  color:var(--tp-ink);
+}
 .exam-day-dialog::backdrop {background:rgb(22 13 18 / 68%)}
 .exam-day-card {
-  display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:clamp(1rem,2vw,1.75rem);
-  padding:clamp(1.1rem,3vw,2.2rem);border:1px solid var(--tp-line);border-radius:1.25rem;
-  background:linear-gradient(135deg,var(--tp-brand-soft,var(--tp-surface)),var(--tp-surface) 68%);color:var(--tp-ink)
+  display:grid;
+  gap:1rem;
+  padding:clamp(1rem,3vw,1.75rem);
+  background:linear-gradient(145deg,var(--tp-brand-soft),var(--tp-surface) 58%);
 }
-.exam-day-speaker {display:grid;justify-items:center;align-content:start;gap:.35rem;color:var(--tp-brand)}
-.exam-day-speaker .eva-portrait {width:3.6rem;height:3.6rem}
+.exam-day-speaker {display:flex;align-items:center;gap:.5rem;color:var(--tp-brand);font-weight:700;font-size:.88rem}
+.exam-day-speaker .eva-portrait {width:2.4rem;height:2.4rem}
+.exam-day-name {min-width:0;padding-inline-start:.6rem;border-inline-start:1px solid var(--tp-line);color:var(--tp-muted);overflow-wrap:anywhere}
 .exam-day-content,.exam-day-fields {display:grid;gap:.85rem;min-width:0}
 .exam-day-content h2,.exam-day-content p {margin:0}
-.exam-day-content h2 {font-size:clamp(1.22rem,2.5vw,1.8rem);line-height:1.25;text-wrap:balance}
-.exam-day-content p,.exam-day-content small {color:var(--tp-muted);line-height:1.55}
+.exam-day-content h2 {font-size:clamp(1.25rem,2.4vw,1.65rem);line-height:1.24;text-wrap:pretty}
+.exam-day-content p,.exam-day-content small {color:var(--tp-muted);line-height:1.5}
 .exam-day-fields {border:0;margin:0;padding:0}
-.exam-day-options {display:flex;flex-wrap:wrap;gap:.55rem}
-.exam-day-fields button:not(.tp-btn) {font:inherit;color:var(--tp-ink);border:1px solid var(--tp-line);background:var(--tp-surface);border-radius:.75rem;padding:.6rem .9rem;cursor:pointer;min-height:44px}
-.exam-day-fields button[aria-pressed="true"],.exam-day-fields button:not(.tp-btn):hover {color:var(--tp-brand);border-color:var(--tp-brand)}
+.exam-day-options {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:.55rem}
+.exam-day-options > :last-child:nth-child(odd) {grid-column:1/-1}
+.exam-day-options > button {
+  min-width:0;min-height:44px;padding:.65rem .75rem;
+  font:inherit;font-weight:600;text-align:center;line-height:1.3;overflow-wrap:anywhere;
+  color:var(--tp-ink);border:1px solid var(--tp-line);background:var(--tp-surface);border-radius:.7rem;cursor:pointer;
+}
+.exam-day-options > button[aria-pressed="true"] {color:var(--tp-brand);border-color:var(--tp-brand);background:var(--tp-brand-soft)}
+@media(hover:hover) {.exam-day-options > button:hover {border-color:var(--tp-brand);color:var(--tp-brand)}}
 .exam-day-fields label {display:grid;gap:.45rem;font-weight:600}
-.exam-day-fields input,.exam-day-fields textarea {font:inherit;color:var(--tp-ink);background:var(--tp-surface);border:1px solid var(--tp-line);border-radius:.7rem;padding:.7rem;max-width:100%;min-width:0}
-.exam-day-fields input {width:fit-content}
+.exam-day-fields input,.exam-day-fields textarea {box-sizing:border-box;font:inherit;color:var(--tp-ink);background:var(--tp-surface);border:1px solid var(--tp-line);border-radius:.7rem;padding:.7rem;width:100%;min-width:0}
 .exam-day-fields textarea {resize:vertical}
-.exam-day-fields .exam-day-back {justify-self:start}
-@media(max-width:620px) {.exam-day-card {grid-template-columns:1fr}.exam-day-speaker {display:flex;align-items:center}.exam-day-speaker .eva-portrait{width:2.6rem;height:2.6rem}.exam-day-options button {flex:1 1 9rem}}
+.exam-day-navigation {display:flex;align-items:center;justify-content:space-between;gap:.75rem;border-top:1px solid var(--tp-line);padding-block-start:.45rem}
+.exam-day-navigation .exam-day-back {
+  display:inline-flex;align-items:center;gap:.4rem;min-height:44px;
+  padding:.35rem .25rem;border:0;background:transparent;color:var(--tp-muted);font:inherit;font-weight:600;cursor:pointer;
+}
+.exam-day-navigation .exam-day-back:hover {color:var(--tp-brand);text-decoration:underline}
+.exam-day-dialog button:focus-visible {outline:2px solid var(--tp-brand);outline-offset:2px}
+@media(max-width:360px) {.exam-day-options {grid-template-columns:minmax(0,1fr)}}

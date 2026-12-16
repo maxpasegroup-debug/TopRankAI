@@ -26,6 +26,7 @@ export type Session = {
   href?: string;
   slot?: number;
   sourceId?: string;
+  preparationStartedAt?: number;
 };
 const titles = {
   daily: "Daily Practice Exam",
@@ -155,10 +156,15 @@ export async function getTrainingSessions(
       : undefined);
   const part = partForSlot(exam, day, next?.slot ?? 0);
   const key = next && part && sittingKey(exam.targetId,localDateKey(day),next.slot,next.startsAt,exam.level,part);
-  const batches=key && !paper ? await prisma.paperPreparation.findMany({where:{sittingKey:key},select:{state:true}}) : [];
+  const batches=key && !paper ? await prisma.paperPreparation.findMany({where:{sittingKey:key},select:{state:true,written:true,quantity:true}}) : [];
+  const checked=batches.reduce((total,batch)=>total+batch.written,0);
+  const totalQuestions=batches.reduce((total,batch)=>total+batch.quantity,0);
   const complete=batches.length>0 && batches.every(j=>j.state==="ready");
   const delayed=batches.some(j=>j.state==="failed" || j.state==="superseded");
   const preparing=batches.length>0 && !complete && !delayed;
+  const order = preparing && key ? await prisma.activityCharge.findUnique({
+    where:{userId_operation:{userId,operation:"prepare/"+key}},select:{createdAt:true},
+  }) : null;
   const canOpen=!!next?.available && complete;
   const purchase=key && part && next && !batches.length && !next.hasPaper && next.status==="SCHEDULED" && exam.monthlyUntil && +exam.monthlyUntil>Date.now() &&
     +next.startsAt<=Date.now()+300000 && (!next.slot || schedule[next.slot-1]?.status==="SUBMITTED")
@@ -168,13 +174,14 @@ export async function getTrainingSessions(
     : !supportsFullPaper(part, exam.code) ? {kind:"daily", title:titles.daily, status:"Locked", detail:"A full mock will open once the official question format and marking rules for this paper are supported."} : {
         kind: "daily",
         title: titles.daily,
-        detail: delayed ? "Preparation stopped. Check your wallet for the refund and choose a new start time." : preparing ? "EVA is preparing your exam and checking the answers. We’ll let you know when it’s ready." : purchase ? "Reserve up to " + purchase.cost + " credits to prepare this paper. Starting or resuming it is included." : next?.available
+        detail: delayed ? "Preparation stopped. Check your wallet for the refund and choose a new start time." : preparing ? checked+" of "+totalQuestions+" questions are ready. We’ll let you know when your paper is complete." : purchase ? "Reserve up to " + purchase.cost + " credits to prepare this paper. Starting or resuming it is included." : next?.available
           ? (part?.name ?? exam.shortName ?? exam.name)
           : next
             ? complete ? "Verified. Your paper opens at " + formatDateTime(next.startsAt) + " IST." : "Choose Prepare exam from " + formatDateTime(new Date(+next.startsAt - 300000)) + " IST."
             : "Your scheduled sittings for today have ended.",
         status: delayed ? "Delayed" : preparing ? "Preparing" : purchase ? "Ready to prepare" : canOpen ? "Ready" : "Upcoming",
         purchase,
+        preparationStartedAt:order?.createdAt.getTime(),
         slot: canOpen ? next.slot : undefined,
         count: part?.totalQuestions ?? exam.totalQuestions,
         minutes: part?.durationMinutes ?? exam.durationMinutes,

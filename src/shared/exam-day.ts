@@ -38,10 +38,14 @@ export type ExamDayPrompt = {
   alternatives: { code:string; name:string }[];
 };
 
+// Targets already past at launch never had an exam-day conversation scheduled.
+const firstCheckInDate = "2026-12-16";
+
 export function isCheckInDue(date:string, today:string, now:Date, previous?:{
   completedAt:Date|null; remindOn:Date|null; remindAfter:Date|null;
-}) {
-  return Boolean(date && date <= today && !previous?.completedAt &&
-    (!previous?.remindOn || previous.remindOn.toISOString().slice(0,10) <= today) &&
-    (!previous?.remindAfter || previous.remindAfter <= now));
+}, finishedAtToday?:Date) {
+  if (!date || date>today || previous?.completedAt) return false;
+  if (previous?.remindAfter) return previous.remindAfter<=now && (!finishedAtToday || previous.remindAfter>finishedAtToday);
+  if (previous?.remindOn) return previous.remindOn.toISOString().slice(0,10)<=today && !finishedAtToday;
+  return date>=firstCheckInDate && !finishedAtToday;
 }

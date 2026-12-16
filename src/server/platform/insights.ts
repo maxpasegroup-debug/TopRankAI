@@ -295,7 +295,7 @@ export async function getTopicView(userId: string, topicId: string) {
 }
 
 export async function getNotifications(userId: string) {
-  return prisma.notification.findMany({ where: { userId }, orderBy: { createdAt: "desc" }, take: 60 });
+  return prisma.notification.findMany({ where: { userId, dismissedAt: null }, orderBy: { createdAt: "desc" }, take: 60 });
 }
 
 export async function getCandidateProfile(userId: string) {

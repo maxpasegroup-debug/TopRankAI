@@ -96,6 +96,7 @@ export function MosaicBoard({ pieces, columns }: { pieces: Piece[]; columns: num
   }
   return (
     <>
+      <p className="arcade-board-count">{slots.filter(Boolean).length} / {slots.length} pieces placed</p>
       <div className="mosaic-shelf" role="group" aria-label="Choose a piece">
         {pieces.map((p) => (
           <button

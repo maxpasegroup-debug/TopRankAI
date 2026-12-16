@@ -1,3 +1,4 @@
+import { ManageItems } from "@/components/platform/app/ManageItems";
 import { NotificationPreferences } from "@/components/platform/app/NotificationPreferences";
 import { pushKeys } from "@/server/platform/push-config";
 import { getUnreadNotificationCount } from "@/server/platform/notifications";
@@ -47,7 +48,7 @@ export default async function NotificationsPage() {
       {exams.map((exam, index) => <NextPaperNotice key={exam.targetId} name={exam.shortName ?? exam.name} schedule={schedules[index]} papersPerDay={exam.papersPerDay} startMinutes={exam.dailyStartMinutes} />)}
       <div className="tp-card tp-card-pad">
         {items.length ? (
-          items.map((item) => (
+          <ManageItems scope={{ kind: "notifications" }} items={items.map(item => ({ id: item.id, label: item.title, content: (
             <article className="tp-notice" key={item.id} data-unread={!item.readAt}>
               <span className="tp-notice-icon"><Icon name={iconForType[item.type] ?? "bell"} /></span>
               <div className="tp-grow">
@@ -69,7 +70,7 @@ export default async function NotificationsPage() {
                 </div>
               </div>
             </article>
-          ))
+          ) }))} />
         ) : (
           <div className="tp-empty" style={{ border: 0, background: "transparent" }}>
             <span className="tp-feature-icon" style={{ margin: 0 }}><Icon name="bell" /></span>

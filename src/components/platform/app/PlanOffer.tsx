@@ -1,5 +1,6 @@
 "use client";
 
+import { CreditCosts } from "./CreditCosts";
 import Link from "next/link";
 import { useLayoutEffect, useRef } from "react";
 import { trainingPlans } from "@/shared/training-wallet";
@@ -28,6 +29,7 @@ export function WelcomePlans() {
     <h2 id="welcome-plan-title">Choose your training plan</h2>
     <p>Get daily exams, personalised feedback and revision with EVA.</p>
     <PlanChoices onChoose={() => dialog.current?.close()} />
+    <CreditCosts />
     <button className="tp-btn tp-btn-ghost" onClick={() => dialog.current?.close()}>Continue to My World</button>
   </dialog>;
 }

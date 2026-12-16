@@ -8,11 +8,17 @@ export async function examDayPrompt(userId:string, book:Awaited<ReturnType<typeo
   const today = localDateKey(now, book.timezone);
   const eligible = book.dreams.filter(d=>!d.waitingForResult && d.date && d.date<=today);
   if (!eligible.length) return null;
-  const saved = await prisma.examDayCheckIn.findMany({
-    where:{userId, OR:eligible.map(d=>({code:d.code,targetDate:new Date(d.date)}))},
-    select:{code:true,completedAt:true,remindOn:true,remindAfter:true},
-  });
-  const due = eligible.filter(d=>isCheckInDue(d.date,today,now,saved.find(r=>r.code===d.code)));
+  const [saved,lastFinished] = await Promise.all([
+    prisma.examDayCheckIn.findMany({
+      where:{userId, OR:eligible.map(d=>({code:d.code,targetDate:new Date(d.date)}))},
+      select:{code:true,targetDate:true,completedAt:true,remindOn:true,remindAfter:true},
+    }),
+    prisma.examDayCheckIn.findFirst({where:{userId,completedAt:{not:null}},orderBy:{completedAt:"desc"},select:{completedAt:true}}),
+  ]);
+  const finishedAtToday=lastFinished?.completedAt && localDateKey(lastFinished.completedAt,book.timezone)===today
+    ? lastFinished.completedAt : undefined;
+  const due = eligible.filter(d=>isCheckInDue(d.date,today,now,saved.find(r=>
+    r.code===d.code && r.targetDate.toISOString().slice(0,10)===d.date),finishedAtToday));
   due.sort((a,b)=>Number(b.date===today)-Number(a.date===today) ||
     Number(b.code===book.active?.code)-Number(a.code===book.active?.code) || b.date.localeCompare(a.date));
   const dream = due[0];

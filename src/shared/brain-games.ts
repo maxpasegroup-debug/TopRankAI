@@ -1,7 +1,7 @@
 export const brainGames = [
   {
     id: "sudoku",
-    instructions: "Tap an empty square, then choose a number. Use each digit once per row, column and outlined box. The completed grid submits automatically.",
+    instructions: "Tap an empty square and type a digit. Use each digit once per row, column and outlined box. The completed grid submits automatically.",
     category: "Brain puzzles",
     title: "Pocket Sudoku",
     detail: "Complete a number grid without repeating a digit.",
@@ -9,7 +9,7 @@ export const brainGames = [
   },
   {
     id: "sequence",
-    instructions: "Follow the changing gaps between the numbers. Choose a tile for each of the two missing numbers, then check your solution.",
+    instructions: "Follow the changing gaps between the numbers. Enter the missing beats on the track, then check your rhythm.",
     category: "Brain drills",
     title: "Number rhythm",
     detail: "Find two missing beats in a sequence.",

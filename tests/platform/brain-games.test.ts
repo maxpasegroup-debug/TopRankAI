@@ -41,13 +41,15 @@ describe("first game submission", () => {
     const day = "2026-12-11";
     const { puzzle, answers } = dailyGame(day, "sequence");
     const form = new FormData();
-    form.set("answer0", puzzle.choices![0].find(value => value !== answers[0])!);
+    form.set("answer0", "999999");
     expect(reviewDailyGame(day, "sequence", form)).toBeNull();
     form.set("answer1", answers[1]);
     expect(reviewDailyGame(day, "sequence", form)).toEqual([
       { label: puzzle.labels[0], chosen: form.get("answer0"), expected: answers[0], correct: false },
       { label: puzzle.labels[1], chosen: answers[1], expected: answers[1], correct: true },
     ]);
+    form.set("answer0", "not a number");
+    expect(reviewDailyGame(day, "sequence", form)).toBeNull();
   });
 });
 

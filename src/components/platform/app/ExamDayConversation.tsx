@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { EvaPortrait, type EvaState } from "@/components/eva/eva-companion";
 import { coachingStyles, experiences, helpfulnessChoices, type ExamDayPrompt } from "@/shared/exam-day";
 import { saveExamDayCheckIn } from "@/server/actions/exam-day";
+import { Icon } from "../Icon";
 import { toast } from "../AppToaster";
 import "./exam-day.css";
 
@@ -13,6 +14,7 @@ const preceding:Partial<Record<Stage,Stage>> = {upcoming:"exam",experience:"exam
 export function ExamDayConversation({prompt,firstName}:{prompt:ExamDayPrompt;firstName:string}) {
   const router=useRouter();
   const dialog=useRef<HTMLDialogElement>(null);
+
   const heading=useRef<HTMLHeadingElement>(null);
   const [stage,setStage]=useState<Stage>("exam");
   const [experience,setExperience]=useState<typeof experiences[number]|null>(null);
@@ -30,6 +32,16 @@ export function ExamDayConversation({prompt,firstName}:{prompt:ExamDayPrompt;fir
     return ()=>element?.close();
   },[closed]);
   useEffect(()=>{ if (stage!=="exam") heading.current?.focus({preventScroll:true}); },[stage]);
+  useEffect(()=>{
+    function restore(event:PageTransitionEvent) { if (event.persisted) router.refresh(); }
+    window.addEventListener("pageshow",restore);
+    const channel=typeof BroadcastChannel==="function" ? new BroadcastChannel("toprank-exam-check-in") : null;
+    if (channel) channel.onmessage=()=>router.refresh();
+    return ()=>{
+      window.removeEventListener("pageshow",restore);
+      channel?.close();
+    };
+  },[router]);
   function go(next:Stage) {setError("");setStage(next);}
   function send(answer:object,reply:string,openMyWorld=false) {
     setError("");
@@ -37,6 +49,11 @@ export function ExamDayConversation({prompt,firstName}:{prompt:ExamDayPrompt;fir
       try {
         const result=await saveExamDayCheckIn({code:prompt.code,date:prompt.date,...answer});
         if (!result.ok) { setError(result.message);return; }
+        if (typeof BroadcastChannel==="function") {
+          const updates=new BroadcastChannel("toprank-exam-check-in");
+          updates.postMessage("saved");
+          updates.close();
+        }
         setClosed(true);
         toast.success(reply);
         if (openMyWorld || result.href!=="/app") router.push(result.href);
@@ -62,7 +79,7 @@ export function ExamDayConversation({prompt,firstName}:{prompt:ExamDayPrompt;fir
     switch:["Which dream would you like to focus on?","I’ll pause "+prompt.name+" and make the dream you choose your current one."],
   };
   return <dialog className="exam-day-dialog" ref={dialog} onCancel={e=>e.preventDefault()} aria-labelledby="exam-day-question"><div className="exam-day-card">
-    <div className="exam-day-speaker"><EvaPortrait mood={mood}/><strong>EVA</strong></div>
+    <div className="exam-day-speaker"><EvaPortrait decorative mood={mood}/><span>EVA</span><span className="exam-day-name">{prompt.name}</span></div>
     <div className="exam-day-content">
       <h2 id="exam-day-question" ref={heading} tabIndex={-1}>{lines[stage][0]}</h2>
       <p>{lines[stage][1]}</p>
@@ -81,7 +98,6 @@ export function ExamDayConversation({prompt,firstName}:{prompt:ExamDayPrompt;fir
           <div className="exam-day-options">{coachingStyles.map(v=><button key={v} aria-pressed={v===style} onClick={()=>{setStyle(v);setError("");}}>{v}</button>)}</div>
           <label>Anything else I should know? (optional)<textarea maxLength={600} rows={2} value={feedback} onChange={e=>setFeedback(e.target.value)} placeholder="What helped, or what you’d change"/></label>
           <small>I’ll use what you share to personalise my replies to you.</small>
-          <div><button className="tp-btn" onClick={()=>{if (style) go("decision");else setError("Choose the approach that fits you best.");}}>Continue</button></div>
         </>}
         {stage==="decision" && <div className="exam-day-options">
           <button onClick={()=>finish("continue","We’ll keep learning together for "+prompt.name+".")}>Keep learning for this dream</button>
@@ -90,7 +106,10 @@ export function ExamDayConversation({prompt,firstName}:{prompt:ExamDayPrompt;fir
           <button onClick={()=>finish("new","Your dream is paused. Let’s choose your next one.")}>Pause and add a new dream</button>
         </div>}
         {stage==="switch" && <div className="exam-day-options">{prompt.alternatives.map(d=><button key={d.code} onClick={()=>finish("switch","Your current dream is now "+d.name+".",d.code)}>{d.name}</button>)}</div>}
-        {preceding[stage] && <button className="exam-day-back" onClick={()=>go(preceding[stage]!)}>Back</button>}
+        {preceding[stage] && <div className="exam-day-navigation">
+          <button type="button" className="exam-day-back" onClick={()=>go(preceding[stage]!)}><Icon name="arrow-left" size={16}/> Back</button>
+          {stage==="style" && <button type="button" className="tp-btn" onClick={()=>{if (style) go("decision");else setError("Choose the approach that fits you best.");}}>Continue <Icon name="arrow-right" size={16}/></button>}
+        </div>}
       </fieldset>
       {pending && <small role="status">Saving your answer…</small>}
       {error && <p role="alert">{error}</p>}

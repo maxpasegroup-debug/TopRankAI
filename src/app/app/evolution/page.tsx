@@ -47,6 +47,9 @@ export default async function Page({
           orderBy: [{ submittedAt: "asc" }, { id: "asc" }],
           select: {
             submittedAt: true,
+            obtainedMarks: true,
+            totalMarks: true,
+            negativeMarks: true,
             correctCount: true,
             incorrectCount: true,
             unansweredCount: true,
@@ -97,6 +100,12 @@ export default async function Page({
     { name: "Build a seven-day streak", done: (readiness?.streak ?? 0) >= 7 },
   ];
   const latest = summary.selected.at(-1);
+  const marksFormat = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 });
+  const latestSubjects = Object.entries(latest?.subjectBreakdown ?? {}).flatMap(([subject, detail]) =>
+    detail && typeof detail === "object" && "marks" in detail && typeof detail.marks === "number"
+      ? [{ subject, marks: detail.marks }] : []
+  ).sort((a, b) => b.marks - a.marks);
+  const extent = Math.max(1, ...latestSubjects.map(row => Math.abs(row.marks)));
   const focus = [...subjects].filter(([, s]) => s.right < s.total)
     .sort(([, a], [, b]) => a.right / a.total - b.right / b.total)[0];
   return (
@@ -182,6 +191,7 @@ export default async function Page({
               <p>Your first scored answers will appear here.</p>
             )}
           </section>}
+          {total > 0 && dream && <div className="evo-assessment-progress"><LearningProfile userId={user.id} scope={dream.code}/></div>}
         </div>
         <div className="evo-column evo-center">
           {!total ? <section className="studio-panel evo-start">
@@ -220,7 +230,8 @@ export default async function Page({
             ))}
           </section>
           <section className="studio-panel evo-journey">
-            <h2>Progress journey</h2>
+            <h2>Answer breakdown</h2>
+            <p>{total === 1 ? "Questions on your paper" : "Questions across your " + total + " papers"} this period.</p>
             <Distribution
               items={[
                 { label: "Correct", value: summary.right },
@@ -233,7 +244,20 @@ export default async function Page({
                 Review latest exam
               </Link>
             )}
-          </section></>}
+          </section>
+          {latest && <section className="studio-panel evo-paper-marks">
+            <h2>Latest paper marks</h2>
+            <strong className="evo-net-marks">{latest.obtainedMarks.toString()} / {latest.totalMarks.toString()} marks</strong>
+            <p>{marksFormat.format(Number(latest.obtainedMarks) + Number(latest.negativeMarks))} earned from correct answers · {latest.negativeMarks.toString()} deducted.</p>
+            {latestSubjects.length > 0 && <>
+              <h3>Marks by subject</h3>
+              <p>Bars start at zero. Marks gained extend right and marks lost extend left.</p>
+              <dl>{latestSubjects.map(({ subject, marks }) => <div key={subject}>
+                <dt>{subject}</dt><dd>{marksFormat.format(marks)} marks</dd>
+                <span className="evo-mark-axis" aria-hidden="true"><i data-negative={marks < 0} style={{ width: (50 * Math.abs(marks) / extent) + "%" }} /></span>
+              </div>)}</dl>
+            </>}
+          </section>}</>}
         </div>
         <div className="evo-column evo-right">
           <aside className="evo-insight">
@@ -267,7 +291,7 @@ export default async function Page({
           </section>
         </div>
       </div>
-      {dream && <LearningProfile userId={user.id} scope={dream.code}/>}
+      {!total && dream && <LearningProfile userId={user.id} scope={dream.code}/>}
       <section className="studio-panel evo-more" aria-label="Training details">
         {focus && <p><strong>Next focus · {focus[0]}</strong> — {focus[1].right} of {focus[1].total} attempted questions correct this period.</p>}
         {total > 0 && <details>
@@ -275,12 +299,11 @@ export default async function Page({
           <p>These results exclude redos. Pace is the total time spent divided by the number of answers you gave.</p>
           <ul className="evo-paper-list">
             {summary.selected.map((paper, i) => {
-              const answered = paper.correctCount + paper.incorrectCount;
               return <li key={paper.dailyExamId}>
                 <Link href={"/app/daily/" + paper.dailyExamId + "/result#review"}>
                   Exam {i + 1} · {paper.submittedAt!.toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: book.timezone })}
                 </Link>
-                <span>{answered ? Math.round(100 * paper.correctCount / answered) + "% accuracy" : "No attempts"} · {paper.correctCount} correct · {paper.incorrectCount} incorrect · {paper.unansweredCount} skipped</span>
+                <span>{paper.obtainedMarks.toString()} / {paper.totalMarks.toString()} marks · {paper.correctCount} correct · {paper.incorrectCount} incorrect · {paper.unansweredCount} skipped</span>
               </li>;
             })}
           </ul>

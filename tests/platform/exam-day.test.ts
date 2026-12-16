@@ -9,13 +9,17 @@ describe("personal exam reflections",()=>{
   const now=new Date("2026-12-15T18:30:00Z"), today="2026-12-16";
   it("uses the local exam day, including a missed login and the selected reminder",()=>{
     expect(isCheckInDue(today,today,now)).toBe(true);
-    expect(isCheckInDue("2026-12-15",today,now)).toBe(true);
+    expect(isCheckInDue("2026-12-10",today,now)).toBe(false);
+    expect(isCheckInDue(today,"2026-12-18",new Date("2026-12-18"))).toBe(true);
+    expect(isCheckInDue(today,today,now,undefined,now)).toBe(false);
     expect(isCheckInDue("2026-12-17",today,now)).toBe(false);
     const saved={completedAt:null,remindAfter:null,remindOn:null};
     expect(isCheckInDue(today,today,now,{...saved,remindOn:new Date("2026-12-17")})).toBe(false);
     expect(isCheckInDue(today,today,now,{...saved,remindOn:new Date(today)})).toBe(true);
     expect(isCheckInDue(today,today,now,{...saved,remindAfter:new Date(+now+1)})).toBe(false);
     expect(isCheckInDue(today,today,now,{...saved,remindAfter:now})).toBe(true);
+    expect(isCheckInDue("2026-12-10",today,now,{...saved,remindAfter:now},new Date(+now-1))).toBe(true);
+    expect(isCheckInDue("2026-12-10",today,now,{...saved,remindAfter:new Date(+now-1)},now)).toBe(false);
     expect(isCheckInDue(today,today,now,{...saved,completedAt:now})).toBe(false);
   });
 

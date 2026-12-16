@@ -95,3 +95,20 @@
   }
   .evo-grid[data-empty="true"] > .evo-column {display:contents}
 }
+
+.evo-paper-marks { grid-area: marks; }
+.evo-assessment-progress { grid-area: assessment; }
+.evo-paper-marks h3 { font-size: 1rem; margin: 1rem 0 .25rem; }
+.evo-paper-marks p { color: var(--tp-muted); }
+.evo-net-marks { display: block; font-size: 1.4rem; font-variant-numeric: tabular-nums; }
+.evo-paper-marks dl { margin: .8rem 0 0; display: grid; gap: .7rem; }
+.evo-paper-marks dl > div { display: grid; grid-template-columns: 1fr auto; gap: .25rem .75rem; }
+.evo-paper-marks dd { margin: 0; font-weight: 650; }
+.evo-mark-axis { position: relative; grid-column: 1/-1; height: .6rem; background: var(--tp-line); border-radius: 1rem; }
+.evo-mark-axis::before { content: ""; position: absolute; left: 50%; height: 100%; width: 1px; background: var(--tp-muted); }
+.evo-mark-axis i { position: absolute; left: 50%; height: 100%; background: #258582; border-radius: 0 1rem 1rem 0; }
+.evo-mark-axis i[data-negative="true"] { left: auto; right: 50%; background: #cd7854; border-radius: 1rem 0 0 1rem; }
+@media (min-width: 681px) and (max-width: 1180px) {
+  .evolution-page .evo-grid[data-empty="false"] { grid-template-areas: "profile trend" "profile kpis" "subjects journey" "milestones marks" "assessment insight"; }
+}
+@media (max-width: 680px) { .evo-paper-marks { order: 4; } .evo-assessment-progress { order: 6; } }

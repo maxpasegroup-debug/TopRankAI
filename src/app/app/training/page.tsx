@@ -87,7 +87,7 @@ export default async function Page({
               <b>{a.dailyExam.title}</b>
               <span>
                 {a.startedAt.toLocaleDateString("en-IN")} ·{" "}
-                {a.status.toLowerCase().replace("_", " ")}
+                {a.status === "SUBMITTED" ? a.obtainedMarks.toString() + " / " + a.totalMarks.toString() + " marks" : a.status.toLowerCase().replace("_", " ")}
               </span>
             </Link>
           ))}

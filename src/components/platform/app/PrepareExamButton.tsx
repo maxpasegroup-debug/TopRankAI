@@ -32,7 +32,7 @@ export function PrepareExamButton({
       if (purchase) {
         const result = await requestScheduledPaper(code, purchase.slot, purchase.day, purchase.key, purchase.cost);
         if (!result.ok) toast.error(result.message, { id: toastId });
-        else toast.success("Your exam is being prepared. We’ll let you know when it’s ready.", { id: toastId });
+        else toast.success("Please allow about 5 minutes for EVA to prepare your exam. We’ll let you know when it’s ready.", { id: toastId });
         router.refresh();
         return;
       }
@@ -53,7 +53,7 @@ export function PrepareExamButton({
 
   return (
     <div className="tp-stack tp-gap-8">
-      {pending && <div className="tp-row tp-gap-8" role="status"><EvaCompanion compact context={{ phase: "preparing" }} />EVA is preparing your exam…</div>}
+      {pending && <div className="tp-row tp-gap-8" role="status"><EvaCompanion compact context={{ phase: "preparing" }} />{purchase ? "EVA is preparing your exam. Please allow about 5 minutes." : "Opening your paper…"}</div>}
       <button type="button" className={className} onClick={prepare} disabled={pending}>
         {pending ? "Preparing…" : label} {pending ? null : <Icon name={icon} size={16} />}
       </button>

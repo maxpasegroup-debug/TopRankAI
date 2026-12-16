@@ -1,3 +1,4 @@
+import { ArcadeFocus } from "@/components/platform/app/ArcadeFocus";
 import { lockedFeature } from "@/components/platform/app/SubscriptionPanel";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -39,7 +40,7 @@ export default async function Page({
     params = await searchParams,
     audio = params.view === "audio";
   if (isGame(params.game)) redirect("/app/brain/games/" + params.game);
-  if (params.view === "challenge") return <main className="game-room room-memory"><header className="game-toolbar"><Link href="/app/brain">← Brain Studio</Link></header><div className="game-stage"><Challenge userId={user.id}/></div></main>;
+  if (params.view === "challenge") return <main className="game-room room-memory"><header className="game-toolbar"><Link href="/app/brain">← Brain Studio</Link><ArcadeFocus /></header><div className="game-stage"><Challenge userId={user.id}/></div></main>;
   const [pass, availability] = await Promise.all([
     getAudioPass(user.id),
     audioAvailability(user.id),

@@ -12,7 +12,7 @@ import { ScheduleRefresh } from "./ScheduleRefresh";
 import { startingAdvice } from "@/shared/training-setup";
 import { planWeek } from "@/shared/studio-plan";
 import { PrepareExamButton } from "./PrepareExamButton";
-import { EVA } from "@/components/eva/eva-companion";
+import { PaperPreparationStatus } from "./PaperPreparationStatus";
 import { EvaInsight, StudioLink, type Book } from "./StudioLayout";
 import { Icon, type IconName } from "../Icon";
 
@@ -102,10 +102,7 @@ export function SessionRail({
           </div>
           <div className="arena-cta">
             {s.status === "Preparing" ? (
-              <span role="status" className="world-status eva-preparing">
-                <span inert aria-hidden="true"><EVA compact state="thinking" /></span>
-                <b>Preparing your paper…</b>
-              </span>
+              <PaperPreparationStatus startedAt={s.preparationStartedAt} serverNow={Date.now()} />
             ) : <span className="world-status">{s.status}</span>}
             {book.active && (
               <SessionAction

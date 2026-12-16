@@ -170,8 +170,7 @@ export default async function WalletPage({
         schedule={schedule}
       />
       <p className="wallet-credit-note">
-        Scheduled papers start at 5 credits. Choose Prepare exam to reserve the displayed amount. Any difference is returned when the paper is ready. An EVA reply, game, EVA note or study plan costs 1 credit. Monthly credits are spent
-        first and expire at plan end.
+        Monthly credits are spent first and expire at the end of your plan.
       </p>
       <Suspense
         fallback={

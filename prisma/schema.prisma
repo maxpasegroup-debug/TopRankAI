@@ -1356,6 +1356,7 @@ model Notification {
   title     String
   body      String
   href      String?
+  dismissedAt DateTime?
   readAt    DateTime?
   createdAt DateTime @default(now())
 

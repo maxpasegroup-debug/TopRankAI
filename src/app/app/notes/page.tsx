@@ -1,3 +1,4 @@
+import { ManageItems } from "@/components/platform/app/ManageItems";
 import { lockedFeature } from "@/components/platform/app/SubscriptionPanel";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -42,11 +43,11 @@ export default async function NotesPage({ searchParams }: { searchParams: Promis
   const source=book.active && await officialSyllabus(book.active.exam.code,book.active.exam.id);
   return <div className="studio-stack">
     <header className="tp-page-head"><div><h1>Notes</h1><p>Review the questions you saved.</p></div><GoalPicker book={book} /></header>
-    {notes.length ? <div className="tp-grid tp-grid-2">{notes.map(n =>
+    {notes.length ? <ManageItems key={where.examId + "/" + page} scope={{kind:"notes", examId:where.examId, examName:notes[0].examName}} items={notes.map(n => ({ id:n.id, label:n.topic, content: (
       <Link className="studio-panel exam-note-card" key={n.id} href={"/app/notes?note=" + n.id}>
         <small>{n.examName} · {n.updatedAt.toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: book.timezone })}</small>
         <h2>{n.topic}</h2><p>{n.stem}</p>
-      </Link>)}</div> : <section className="studio-panel exam-note-empty">
+      </Link>) }))} /> : <section className="studio-panel exam-note-empty">
       <EvaPortrait /><h2>Your first note starts with a question</h2>
       <p>After an exam, choose a question in your results and select <strong>Generate notes</strong>.</p>
       <Link className="tp-btn tp-btn-soft" href="/app/training?view=history">Open training history</Link>

@@ -56,7 +56,7 @@ async function deliverPush() {
     if (!row) return;
     const { session } = row.device;
     const discard = () => prisma.pushDelivery.deleteMany({ where: { notificationId: job.notificationId, endpoint: job.endpoint } });
-    if (row.notification.readAt || session.revokedAt || session.expiresAt <= new Date() ||
+    if (row.notification.dismissedAt || row.notification.readAt || session.revokedAt || session.expiresAt <= new Date() ||
         session.userId !== row.notification.userId || Date.now()-row.notification.createdAt.getTime() > 86400000) { await discard(); return; }
     if (row.notification.id.startsWith("paper-ready-")) {
       const paper = await prisma.dailyExam.findFirst({ where: { id: row.notification.id.slice("paper-ready-".length), userId: session.userId, scheduledDate: todayDate(), status: "SCHEDULED" } });

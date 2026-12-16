@@ -1,10 +1,10 @@
 type Paper = { correctCount: number; incorrectCount: number; unansweredCount: number; scorePercent: number };
 
-export function paperStanding(paper: Paper, first: boolean) {
+export function paperStanding(paper: Paper & { marks: number; maxMarks: number }, first: boolean) {
   const answered = paper.correctCount + paper.incorrectCount;
   const accuracy = answered ? Math.round(100 * paper.correctCount / answered) : null;
   const opening = first ? "Your first paper gives us a baseline." : "Here’s where you stand on your latest paper.";
-  const evidence = `You scored ${Math.round(paper.scorePercent)}% with ${paper.correctCount} correct, ${paper.incorrectCount} incorrect and ${paper.unansweredCount} unanswered.`;
+  const evidence = `You scored ${paper.marks} of ${paper.maxMarks} marks with ${paper.correctCount} correct, ${paper.incorrectCount} incorrect and ${paper.unansweredCount} unanswered.`;
   const precision = accuracy === null ? "There were no attempted answers to measure accuracy." : `Your accuracy on attempted questions was ${accuracy}%.`;
   const next = !answered ? "Start with one question from the review and work through its explanation."
     : paper.unansweredCount > answered ? "Revisit one skipped question. Practise spotting which questions you can solve confidently within the time."

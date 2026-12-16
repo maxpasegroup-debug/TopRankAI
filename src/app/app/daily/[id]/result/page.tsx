@@ -105,11 +105,11 @@ export default async function DailyExamResultPage({
         <div
           className="tp-result-ring"
           style={{ ["--tp-ring" as string]: `${Math.max(scorePercent, 0)}%` }}
-          aria-label={`${scorePercent}% score`}
+          aria-label={`${info.obtainedMarks} of ${info.totalMarks} marks`}
         >
           <div className="tp-result-ring-inner">
-            <strong>{scorePercent.toFixed(0)}%</strong>
-            <span>score</span>
+            <strong>{info.obtainedMarks}</strong>
+            <span>of {info.totalMarks} marks</span>
           </div>
         </div>
         <div>
@@ -118,7 +118,7 @@ export default async function DailyExamResultPage({
             {info.obtainedMarks} of {info.totalMarks} marks
           </h2>
           <p className="tp-small tp-muted" style={{ maxWidth: 560 }}>
-            {firstAttempt?.id === attempt.id ? paperStanding({ ...info, scorePercent }, true) : feedback?.summary ?? `You answered ${info.correctCount} correctly and ${info.incorrectCount} incorrectly, with ${info.unansweredCount} left blank.`}
+            {firstAttempt?.id === attempt.id ? paperStanding({ ...info, scorePercent, marks: info.obtainedMarks, maxMarks: info.totalMarks }, true) : feedback?.summary ?? `You answered ${info.correctCount} correctly and ${info.incorrectCount} incorrectly, with ${info.unansweredCount} left blank.`}
           </p>
           <div className="tp-result-facts">
             <span className="tp-result-fact">Accuracy <b>{info.accuracy.toFixed(1)}%</b></span>
