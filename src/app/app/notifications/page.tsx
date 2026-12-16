@@ -38,16 +38,15 @@ export default async function NotificationsPage() {
         <div>
           <div className="tp-eyebrow">Inbox</div>
           <h1>Notifications</h1>
-          <p>{unread} unread</p>
+          {unread > 0 && <p>{unread} unread</p>}
         </div>
-        <NotificationActions unread={unread} />
       </div>
 
       <NotificationPreferences publicKey={pushKeys()?.publicKey ?? null} />
       {exams.map((exam, index) => <NextPaperNotice key={exam.targetId} name={exam.shortName ?? exam.name} schedule={schedules[index]} papersPerDay={exam.papersPerDay} startMinutes={exam.dailyStartMinutes} />)}
       <div className="tp-card tp-card-pad">
         {items.length ? (
-          <ManageItems scope={{ kind: "notifications" }} items={items.map(item => ({ id: item.id, label: item.title, content: (
+          <ManageItems scope={{ kind: "notifications", readAction: <NotificationActions unread={unread} /> }} items={items.map(item => ({ id: item.id, label: item.title, content: (
             <article className="tp-notice" key={item.id} data-unread={!item.readAt}>
               <span className="tp-notice-icon"><Icon name={iconForType[item.type] ?? "bell"} /></span>
               <div className="tp-grow">
@@ -74,7 +73,7 @@ export default async function NotificationsPage() {
           <div className="tp-empty" style={{ border: 0, background: "transparent" }}>
             <span className="tp-feature-icon" style={{ margin: 0 }}><Icon name="bell" /></span>
             <h3>Nothing yet</h3>
-            <p>Notifications appear when a daily paper is prepared, a badge unlocks or a result is recorded.</p>
+            <p>You’ll see paper reminders, results and replies from the support team here.</p>
             <Link className="tp-btn tp-btn-soft" href="/app/training">Go to daily papers</Link>
           </div>
         )}

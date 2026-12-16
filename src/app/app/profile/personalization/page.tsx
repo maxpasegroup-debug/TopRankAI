@@ -5,6 +5,8 @@ import { mockMonthlyActive } from "@/shared/daily-workload";
 import { getSetupExams } from "@/server/platform/training-setup";
 import { EvaTrainingSetup } from "@/components/platform/app/EvaTrainingSetup";
 
+export const metadata = { title: "Personalize EVA" };
+
 export default async function PersonalizationPage() {
   const user = await requireAuth();
   if (!mockMonthlyActive(await getSubscription(user.id))) redirect("/app/profile");

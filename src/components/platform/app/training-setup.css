@@ -1,5 +1,6 @@
 .eva-setup{position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(39rem,calc(100% - 1.5rem));max-height:calc(100dvh - 1.5rem);overflow:auto;padding:0;border:1px solid var(--tp-line);border-radius:1.4rem;background:var(--tp-surface);color:var(--tp-ink)}
 .eva-setup[open]{display:flex;flex-direction:column}.eva-setup::backdrop{background:#200b1a90}:root:has(.eva-setup[open]){overflow:hidden}
+.eva-setup[data-editing-profile="true"]::backdrop{background:#190e18a6;backdrop-filter:blur(5px)}
 .eva-setup-head,.eva-setup footer{display:flex;align-items:center;gap:.7rem;padding:.9rem clamp(1rem,4vw,1.65rem);flex:none}.eva-setup-head{border-bottom:1px solid var(--tp-line);background:var(--tp-brand-soft)}.eva-setup-head .eva-portrait{width:2rem}.eva-setup-head a{margin-inline-start:auto}
 .eva-setup form{display:flex;flex-direction:column;min-height:0}.eva-setup-body{overflow:auto;overscroll-behavior:contain;display:grid;gap:1rem;padding:clamp(1rem,4vw,1.65rem)}
 .eva-setup h2,.eva-setup p{margin:0}.eva-setup h2{font-size:clamp(1.4rem,3.4vw,1.9rem);line-height:1.2;text-wrap:pretty}.eva-setup h2:focus{outline:none}.eva-setup p,.eva-setup small{color:var(--tp-muted);line-height:1.45}

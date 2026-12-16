@@ -13,6 +13,7 @@ export type IconName =
   | "arrow-right"
   | "arrow-left"
   | "check"
+  | "check-square"
   | "x"
   | "clock"
   | "target"
@@ -76,6 +77,7 @@ const paths: Record<IconName, string> = {
   "arrow-right": "M5 12h14M13 6l6 6-6 6",
   "arrow-left": "M19 12H5M11 18l-6-6 6-6",
   check: "M20 6 9 17l-5-5",
+  "check-square": "M6 3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Zm2 9 3 3 5-6",
   x: "M18 6 6 18M6 6l12 12",
   clock: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2",
   target: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4z",

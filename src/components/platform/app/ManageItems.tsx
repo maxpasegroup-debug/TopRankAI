@@ -4,10 +4,11 @@ import { useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { clearNotifications, removeExamNotes } from "@/server/actions/list-removal";
 import { confirmAction, toast } from "../AppToaster";
+import { Icon } from "../Icon";
 import "./manage-items.css";
 
 type Item = { id: string; label: string; content: ReactNode };
-type Props = { items: Item[]; scope: { kind: "notifications" } | { kind: "notes"; examId: string; examName: string } };
+type Props = { items: Item[]; scope: { kind: "notifications"; readAction: ReactNode } | { kind: "notes"; examId: string; examName: string } };
 
 export function ManageItems({ items, scope }: Props) {
   const router = useRouter();
@@ -41,16 +42,25 @@ export function ManageItems({ items, scope }: Props) {
       } catch { toast.error("Couldn’t update this list. Please try again."); }
     });
   }
-  return <div className="managed-library">
-    <div className="managed-controls" aria-label={"Manage " + noun}>
+  return <div className="managed-library" data-library={scope.kind}>
+    <div className="managed-controls" role="group" aria-label={"Manage " + noun}>
+      {!notes && !selecting && scope.readAction}
       <button type="button" className={button} disabled={busy} aria-pressed={selecting} onClick={() => { setSelecting(!selecting); setIds([]); }}>
-        {selecting ? "Cancel selection" : "Select " + noun}
+        {notes ? (selecting ? "Cancel selection" : "Select notes") : (
+          <><Icon name={selecting ? "x" : "check-square"} size={16} /> {selecting ? "Cancel" : "Select"}</>
+        )}
       </button>
       {selecting && <>
         <button type="button" className={button} disabled={busy} onClick={() => setIds(allVisible ? [] : items.map(item => item.id))}>{allVisible ? "Deselect shown" : "Select shown"}</button>
-        <button type="button" className={button} disabled={busy || !selected.length} onClick={() => remove(false)}>{verb} selected ({selected.length})</button>
+        <button type="button" className={button + " managed-clear"} disabled={busy || !selected.length} onClick={() => remove(false)}>
+          {notes ? "Delete selected" : <><Icon name="trash" size={16} /> Clear</>} ({selected.length})
+        </button>
       </>}
-      <button type="button" className={button} disabled={busy} onClick={() => remove(true)}>{verb} all {noun}</button>
+      {(notes || !selecting) && (
+        <button type="button" className={button + " managed-clear"} disabled={busy} onClick={() => remove(true)}>
+          {notes ? "Delete all notes" : <><Icon name="trash" size={16} /> Clear all</>}
+        </button>
+      )}
     </div>
     <div className={notes ? "tp-grid tp-grid-2" : "managed-notices"}>
       {items.map(item => <div key={item.id} className="managed-item" data-selecting={selecting}>

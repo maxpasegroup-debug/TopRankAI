@@ -22,10 +22,14 @@ export function NotificationActions({ unread, id, open }: { unread: number; id?:
 
   function markAll() {
     startTransition(async () => {
-      await readAllNotifications();
-      toast.success("All notifications marked read.");
-      window.dispatchEvent(new Event("toprank-inbox"));
-      router.refresh();
+      try {
+        await readAllNotifications();
+        toast.success("All notifications marked read.");
+        window.dispatchEvent(new Event("toprank-inbox"));
+        router.refresh();
+      } catch {
+        toast.error("Couldn’t mark all notifications read. Please try again.");
+      }
     });
   }
 
@@ -45,9 +49,11 @@ export function NotificationActions({ unread, id, open }: { unread: number; id?:
     );
   }
 
+  if (!unread) return <span className="notices-read" role="status"><Icon name="check" size={16} /> All read</span>;
+
   return (
-    <button type="button" className="tp-btn tp-btn-soft tp-btn-sm" onClick={markAll} disabled={pending || unread === 0}>
-      <Icon name="check" size={14} /> {unread === 0 ? "All read" : `Mark all read (${unread})`}
+    <button type="button" className="tp-btn tp-btn-soft tp-btn-sm" onClick={markAll} disabled={pending}>
+      <Icon name="check" size={16} /> Mark all read
     </button>
   );
 }

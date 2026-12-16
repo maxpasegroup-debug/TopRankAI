@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { unstable_rethrow } from "next/navigation";
+import { unstable_rethrow, useRouter } from "next/navigation";
 import { useLayoutEffect, useRef, useState, useTransition } from "react";
 import { EvaPortrait } from "@/components/eva/eva-companion";
 import { finishTrainingSetup } from "@/server/actions/training-setup";
@@ -31,6 +31,7 @@ function Choices<T extends string>({options,value,onPick,label}:{options:readonl
   return <div className="eva-options" role="group" aria-label={label}>{options.map(o=><button type="button" aria-pressed={value===o} key={o} onClick={()=>onPick(o)}>{o}</button>)}</div>;
 }
 export function EvaTrainingSetup({version,saved,alternatives,currentCode,initialIntensity,initialStartingPoint,firstName,editingProfile=false}:Props) {
+  const router = useRouter();
   const [exams,setExams]=useState(saved);
   const [first,setFirst]=useState(saved.find(e=>e.code===currentCode)?.code ?? saved[0]?.code ?? "");
   const [point,setPoint]=useState(initialStartingPoint);
@@ -90,8 +91,11 @@ export function EvaTrainingSetup({version,saved,alternatives,currentCode,initial
     screen==="review" ? "How much time would you like to set aside after a paper?" :
     screen==="routine" ? "When would you like to practise for "+exam?.name+"?" :
     screen==="experience" ? "How do you feel about "+exam?.name+"?" : "Does this feel right for you?";
-  return <dialog ref={dialog} className="eva-setup" aria-labelledby="eva-prompt" onCancel={e=>{if(!editingProfile)e.preventDefault();else {e.preventDefault();if(!pending)window.location.assign("/app/profile");}}}>
-    <header className="eva-setup-head"><EvaPortrait decorative mood={pending?"working":"encouraging"}/><strong>EVA</strong>{editingProfile && <Link href="/app/profile">Close</Link>}</header>
+  return <dialog ref={dialog} className="eva-setup" data-editing-profile={editingProfile} aria-labelledby="eva-prompt" onCancel={e=>{
+    e.preventDefault();
+    if (editingProfile && !pending) router.replace("/app/profile", { scroll: false });
+  }}>
+    <header className="eva-setup-head"><EvaPortrait decorative mood={pending?"working":"encouraging"}/><strong>EVA</strong>{editingProfile && !pending && <Link href="/app/profile" replace scroll={false}>Close</Link>}</header>
     <form onSubmit={e=>{e.preventDefault();if(!pending)next();}}>
     <div className="eva-setup-body"><h2 id="eva-prompt" tabIndex={-1} ref={heading}>{title}</h2>
     {screen==="welcome" && <><Choices label="Starting point" options={startingPoints} value={point} onPick={setPoint}/>

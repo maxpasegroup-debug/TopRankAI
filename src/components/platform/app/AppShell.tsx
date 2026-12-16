@@ -261,7 +261,7 @@ export function AppShell({
           </button>
           <strong className="studio-location">
             {destination?.label ??
-              (pathname === "/app/profile"
+              (pathname === "/app/profile" || pathname.startsWith("/app/profile/")
                 ? "Personal details"
                 : "Notifications")}
           </strong>
