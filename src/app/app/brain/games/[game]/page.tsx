@@ -41,7 +41,7 @@ export default async function Page({
   ]);
   if (!purchase && !result) redirect("/app/brain?play=" + game);
   const difficulty = isGameLevel(purchase?.gameDifficulty) ? purchase.gameDifficulty : "Easy";
-  const { puzzle } = dailyGame(day, game, difficulty);
+  const { puzzle, answers } = dailyGame(day, game, difficulty);
   return (
     <main className={"game-room room-" + game} id="daily-board">
       <header className="game-toolbar">
@@ -54,6 +54,7 @@ export default async function Page({
             end={result ? +result.solvedAt : undefined}
           />
         )}
+        <ArcadeFocus />
       </header>
       <section className="game-stage">
         <div className="game-intro">
@@ -66,7 +67,9 @@ export default async function Page({
           <div role="status" className="game-finished">
             <span className="game-award" aria-hidden="true"><Icon name="trophy" size={30} /></span>
             <h2>Round complete</h2>
-            {Array.isArray(result.answerReview) && game === "sequence" && <p className="result-sequence">{puzzle.cells.join(" · ")}</p>}
+            {game === "sequence" && <p className="result-sequence">
+              {[...puzzle.cells.slice(0, -answers.length), ...answers].join(" · ")}
+            </p>}
             {Array.isArray(result.answerReview) && <GameAnswerReview answers={result.answerReview as unknown as GameAnswer[]} />}
             <p>
               Your result counts towards your streak. Tomorrow brings a new
