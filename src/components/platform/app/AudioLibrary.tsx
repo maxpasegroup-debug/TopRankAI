@@ -4,7 +4,7 @@ import { activityPrices } from "@/shared/activity-prices";
 import { StudyAudioPlayer } from "./StudyAudioPlayer";
 import { AudioUnlock } from "./AudioUnlock";
 
-export function AudioLibraryBanner({ expires, empty, canBuy, inside = false }: { expires?: Date; empty: boolean; canBuy: boolean; inside?: boolean }) {
+export function AudioLibraryBanner({ pro, expires, empty, canBuy, inside = false }: { pro: boolean; expires?: Date; empty: boolean; canBuy: boolean; inside?: boolean }) {
   const Title = inside ? "h1" : "h2";
   return <div className="audio-banner-wrap">
     <section className="audio-pass-banner" aria-label="Brain Audio Library">
@@ -26,9 +26,14 @@ export function AudioLibraryBanner({ expires, empty, canBuy, inside = false }: {
         </div>
       </div>
       <div className="audio-banner-offer">
-        <strong><Icon name="crown" size={20} />Premium Access</strong>
+        <strong><Icon name="crown" size={20} />Pro only</strong>
         <p><b>{activityPrices.audioMonth}</b> Credits / Month</p>
-        {expires ? (inside
+        {!pro ? (
+          <>
+            {empty && <span className="audio-valid">Recordings coming soon</span>}
+            <Link className="audio-cta" href="/app/subscriptions#pro-benefits">Explore Pro <Icon name="arrow-right" size={16}/></Link>
+          </>
+        ) : expires ? (inside
           ? <span className="audio-valid">Access until {expires.toLocaleDateString("en-IN", {day:"numeric", month:"short", year:"numeric", timeZone:"Asia/Kolkata"})}</span>
           : <Link className="audio-cta" href="/app/brain?view=audio">Open Audio Library <Icon name="arrow-right" size={16}/></Link>)
           : canBuy ? <AudioUnlock empty={empty} /> : <span className="audio-valid">Opens when the first recording is published</span>}

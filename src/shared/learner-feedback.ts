@@ -7,6 +7,7 @@ export type FeedbackMessage = {
   subject: string;
   response: string | null;
   autoReply?: string | null;
+  creditsSpent?: number;
   message: string;
   createdAt: string;
   images: { id: string }[];

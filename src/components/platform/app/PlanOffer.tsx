@@ -1,13 +1,14 @@
 "use client";
 
 import { CreditCosts } from "./CreditCosts";
+import { PlanBenefits } from "./PlanBenefits";
 import Link from "next/link";
 import { useLayoutEffect, useRef, useState } from "react";
 import { BillingSwitch, BundleChoice, MembershipPrice } from "./MembershipOptions";
 import { trainingPlans, membershipQuote, isTrainingPlan, type BillingMonths } from "@/shared/training-wallet";
 import { dismissWelcomePlans } from "@/server/actions/welcome-plans";
 
-export function PlanChoices({ onChoose }: { onChoose?: () => void }) {
+export function PlanChoices({ onChoose, audioPublished }: { onChoose?: () => void; audioPublished: boolean }) {
   const [months, setMonths] = useState<BillingMonths>(1);
   const [credits, setCredits] = useState(100);
   return <><BillingSwitch value={months} change={setMonths} /><div className="tp-plan-choice-grid">{Object.entries(trainingPlans).map(([code, plan]) => {
@@ -18,13 +19,13 @@ export function PlanChoices({ onChoose }: { onChoose?: () => void }) {
       <h3>{plan.name}</h3>
       <MembershipPrice months={months} total={quote.rupees} monthly={quote.monthlyPrice} />
       {code === "STANDARD_MONTHLY" ? <BundleChoice credits={credits} change={setCredits} /> : <p>{plan.credits} credits each month</p>}
-      <ul>{plan.points.map(point => <li key={point}>{point}</li>)}</ul>
+      <PlanBenefits plan={code} audioPublished={audioPublished} />
       <Link className="tp-btn" href={`/app/subscriptions?plan=${code}&credits=${quote.credits}&months=${months}`} onClick={onChoose}>Review {plan.name}</Link>
     </article>
   );})}</div></>;
 }
 
-export function WelcomePlans() {
+export function WelcomePlans({ audioPublished }: { audioPublished: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => { dialog.current?.showModal(); }, []);
   return <dialog ref={dialog} className="tp-plans-dialog" aria-labelledby="welcome-plan-title" onClose={() => { void dismissWelcomePlans(); }}>
@@ -34,7 +35,7 @@ export function WelcomePlans() {
     </div>
     <h2 id="welcome-plan-title">Choose your training plan</h2>
     <p>Get daily exams, personalised feedback and revision with EVA.</p>
-    <PlanChoices onChoose={() => dialog.current?.close()} />
+    <PlanChoices audioPublished={audioPublished} onChoose={() => dialog.current?.close()} />
     <CreditCosts />
     <button className="tp-btn tp-btn-ghost" onClick={() => dialog.current?.close()}>Continue to My World</button>
   </dialog>;

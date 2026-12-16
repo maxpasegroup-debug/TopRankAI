@@ -7,6 +7,7 @@ import {
   dailyChallenge,
   challengeItems,
 } from "@/server/platform/studio-brain";
+import { latestRetry, finishRetry } from "@/server/platform/brain-retry";
 import {chargeActivity,lockAccount} from "@/server/platform/training-wallet";
 import {activityPrices} from "@/shared/activity-prices";
 import { gameLevels, isGameLevel } from "@/shared/brain-games";
@@ -36,8 +37,13 @@ export async function playChallenge(_: string, form: FormData) {
   if (form.get("day") !== s.day) return "A new study day has started. Refresh to open today’s challenge.";
   if (!s.startedAt) return "Start today’s challenge first.";
   const key = {userId:user.id, day:s.day};
-  if (!s.finishedAt) {
-    if (s.kind === "Memory" && Date.now() - s.startedAt.getTime() < 8000)
+  const board = { ...key, game: "challenge" };
+  const attempt = Number(form.get("retry") ?? 0);
+  const retry = attempt ? await latestRetry(board) : null;
+  if (!Number.isSafeInteger(attempt) || attempt < 0 || (attempt && (retry?.attempt !== attempt || retry.finishedAt)))
+    return "That retry is no longer active. Reload the challenge.";
+  if (!s.finishedAt || retry) {
+    if (s.kind === "Memory" && Date.now() - (retry?.startedAt ?? s.startedAt).getTime() < 8000)
       return "Finish reading the word sequence first.";
     const items = challengeItems(s);
     if (items.some((_, i) => !String(form.get("answer" + i) ?? "").trim()))
@@ -47,6 +53,11 @@ export async function playChallenge(_: string, form: FormData) {
       return { label: item.prompt, chosen, expected: item.answer, correct: chosen === item.answer };
     });
     if (answerReview.some((row, i) => !items[i].choices.includes(row.chosen))) return "Choose one of the available answers.";
+    if (retry) {
+      if (!await finishRetry(board, attempt, answerReview)) return "Reload the challenge to see the latest round.";
+      revalidatePath("/app/brain", "layout");
+      return "";
+    }
     const correct = answerReview.filter(row => row.correct).length;
     await prisma.brainSession.updateMany({
       where: { ...key, finishedAt: null, startedAt: { not: null } },

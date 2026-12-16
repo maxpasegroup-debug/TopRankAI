@@ -18,7 +18,7 @@ export function AudioUnlock({ empty }: { empty: boolean }) {
         <button type="button" aria-label="Close audio pass confirmation" disabled={pending} onClick={() => ref.current?.close()}><Icon name="x"/></button>
       </header>
       <h2 id="audio-unlock-title">Unlock Brain Audio Library?</h2>
-      <p>Spend {activityPrices.audioMonth} credits for one month of access, starting today. You choose when to renew.</p>
+      <p>Spend {activityPrices.audioMonth} credits for one month of access, starting today. Playback requires active Pro membership. You choose when to renew.</p>
       {empty && <p className="audio-empty-note">There are no recordings yet. Unlocking now starts your month and spends the full {activityPrices.audioMonth} credits.</p>}
       <form action={action}>
         <input name="price" type="hidden" value={activityPrices.audioMonth} />

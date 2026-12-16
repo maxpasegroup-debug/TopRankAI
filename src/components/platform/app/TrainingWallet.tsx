@@ -4,6 +4,7 @@ import {confirmAction} from "@/components/platform/AppToaster";
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { CreditCosts } from "./CreditCosts";
+import { PlanBenefits } from "./PlanBenefits";
 import { useRouter } from "next/navigation";
 import {
   openRazorpayCheckout,
@@ -26,6 +27,7 @@ type Selection =
   | { kind: "plan"; plan: TrainingPlan; months?: BillingMonths; credits?: number }
   | { kind: "pack"; counts: number[] };
 type Props = {
+  audioPublished: boolean;
   initialPlan?: TrainingPlan;
   initialMonths?: BillingMonths;
   initialCredits?: number;
@@ -51,7 +53,7 @@ type Props = {
 const money = (rupees: number) => "₹" + rupees.toLocaleString("en-IN");
 
 export function TrainingWallet({
-  current, expiry,
+  current, expiry, audioPublished,
   initialPlan, initialMonths = 1, initialCredits = 100, currentTerms,
   schedule,
   mode,
@@ -254,6 +256,7 @@ export function TrainingWallet({
           return (
             <article
               key={code}
+              id={code === "PRO_MONTHLY" ? "pro-benefits" : undefined}
               data-plan={code}
               className={
                 "wallet-plan plan-offer " + (code === "PRO_MONTHLY" ? "wallet-pro" : "")
@@ -267,14 +270,7 @@ export function TrainingWallet({
               {shown && <MembershipPrice total={shown.rupees} months={shown.months} monthly={active ? shown.rupees / (shown.months === 12 ? 10 : 1) : offered.monthlyPrice} />}
               {code === "STANDARD_MONTHLY" && !active ? <BundleChoice credits={standardCredits} change={setStandardCredits} />
                 : shown && <strong className="wallet-allowance">{shown.credits} credits / month</strong>}
-              <ul>
-                {plan.points.map((point) => (
-                  <li key={point}>
-                    <Icon name="check" size={15} />
-                    {point}
-                  </li>
-                ))}
-              </ul>
+              <PlanBenefits plan={code} active={active} audioPublished={audioPublished} />
               {code === current ? <strong className="wallet-current">✓ Current plan</strong> : <button
                 className="tp-btn"
                 disabled={mode === "closed" || busy}

@@ -56,7 +56,7 @@ function LaunchDialog({ game, day, credits, lockedBundle, close }: {
   const [error, action, busy] = useActionState(game.id === "challenge" ? startChallenge : startGame, "");
   const theme = game.id === "challenge" ? "memory" : game.id;
   const included = inGameBundle(game.id);
-  const cost = lockedBundle ? gameBundlePrice : included ? 0 : activityPrices.game;
+  const cost = (lockedBundle ? gameBundlePrice : 0) + activityPrices.game;
 
   useEffect(() => {
     const dialog = ref.current!;
@@ -99,11 +99,12 @@ function LaunchDialog({ game, day, credits, lockedBundle, close }: {
         <GameTutorialVideo game={game.id} title={game.title} />
         <div className="game-launch-price">
           <Icon name="wallet" size={20} />
-          <strong>{lockedBundle ? "All 20 games · 100 credits once" : included ? "Included in your collection" : "1 credit"}</strong><span>{credits} available</span>
+          <strong>{lockedBundle ? "20 games · " + gameBundlePrice + " credits + 1 to play" : "1 credit per round"}</strong><span>{credits} available</span>
         </div>
-        <p className="game-launch-timing"><Icon name="clock" size={16} />{skillGames.some(g=>g.id===game.id) ? "Take your time. You can undo moves or restart before saving the solved board." : game.id === "sudoku" || game.id === "climb" ? "The timer starts when you play. The grid finishes automatically." : "The timer starts when you play. Your first submission is final."}</p>
-        {included && <p>One purchase unlocks every game in the collection. Daily rounds are included whenever you have Brain Studio access.</p>}
+        <p className="game-launch-timing"><Icon name="clock" size={16} />{skillGames.some(g=>g.id===game.id) ? "Take your time. You can undo moves or restart before saving the solved board." : game.id === "sudoku" || game.id === "climb" ? "The timer starts when you play. The grid finishes automatically." : "The timer starts when you play. Your first result counts for today."}</p>
+        {included && <p>The collection unlock lasts across Pro renewals. Each play or retry costs 1 credit while Pro is active.</p>}
         <form action={action}>
+          <input type="hidden" name="roundPrice" value={activityPrices.game} />
           {lockedBundle && <input type="hidden" name="bundlePrice" value={gameBundlePrice} />}
           <fieldset className="game-levels" disabled={busy}>
             <legend>Difficulty</legend>
@@ -119,7 +120,7 @@ function LaunchDialog({ game, day, credits, lockedBundle, close }: {
             <Link href="/app/subscriptions#top-up" className="arcade-primary">Top up credits</Link>
           ) : (
             <button className="arcade-primary" disabled={busy}>
-              <Icon name="play" size={17} />{busy ? "Opening…" : lockedBundle ? "Unlock all 20 for 100 credits and play" : included ? "Play daily round" : "Spend 1 credit and play"}
+              <Icon name="play" size={17} />{busy ? "Opening…" : lockedBundle ? "Unlock and play · " + cost + " credits" : "Spend 1 credit and play"}
             </button>
           )}
         </form>

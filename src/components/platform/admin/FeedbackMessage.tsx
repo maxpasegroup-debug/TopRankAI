@@ -9,9 +9,9 @@ import { toast } from "../AppToaster";
 
 const icons = { EVA_SUPPORT: "message", FEEDBACK: "message", BUG_REPORT: "flag", SUGGESTION: "spark" } as const;
 const date = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
-type Props = { id: string; seen: boolean; category: FeedbackCategory; sender: string; email: string; sentAt: string; preview: string; imageCount: number };
+type Props = { id: string; needsReply: boolean; seen: boolean; category: FeedbackCategory; sender: string; email: string; sentAt: string; preview: string; imageCount: number };
 
-export function FeedbackMessage({ id, seen, category, sender, email, sentAt, preview, imageCount }: Props) {
+export function FeedbackMessage({ id, seen, needsReply, category, sender, email, sentAt, preview, imageCount }: Props) {
   const router = useRouter();
   const [detail, setDetail] = useState<Awaited<ReturnType<typeof readFeedback>>>(null);
   const [reply, setReply] = useState("");
@@ -38,6 +38,7 @@ export function FeedbackMessage({ id, seen, category, sender, email, sentAt, pre
       <span className="inbox-summary-main">
         <span className="inbox-headline">
           <span className="inbox-kind" data-kind={category}><Icon name={icons[category]} size={15} />{feedbackCopy[category].label}</span>
+          {needsReply && !detail?.response && <strong>Needs reply</strong>}
           <span className="inbox-read-state">{unread ? "Unread" : "Read"}</span>
         </span>
         <span className="inbox-sender"><strong>{sender}</strong><span>{email}</span></span>

@@ -1,7 +1,7 @@
 import { getCurrentUser } from "@/server/auth/session";
 import { prisma } from "@/server/db";
 import { serveMedia } from "@/server/storage/r2";
-import { hasPro } from "@/server/platform/pro";
+import { hasBrainPro } from "@/server/platform/pro";
 import { getAudioPass } from "@/server/platform/audio-pass";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +13,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const user = await getCurrentUser();
   if (!user) return fail(401);
   const admin = user.role === "PLATFORM_ADMIN";
-  if (!admin && (!["STUDENT", "CANDIDATE"].includes(user.role) || !await hasPro(user.id) || !await getAudioPass(user.id))) return fail(403);
+  if (!admin && (!["STUDENT", "CANDIDATE"].includes(user.role) || !await hasBrainPro(user.id) || !await getAudioPass(user.id))) return fail(403);
   const { id } = await params;
   const track = await prisma.studioRecording.findFirst({ where: { id, ...(admin ? {} : { published: true }) }, select: { url: true } });
   if (!track) return fail(404);

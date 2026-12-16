@@ -159,6 +159,7 @@ model User {
   examDayCheckIns ExamDayCheckIn[]
   brainSessions BrainSession[]
   brainGames BrainGameResult[]
+  brainRetries BrainRetry[]
   brainFreezes BrainFreeze[]
   audioSessions AudioSession[]
   audioPasses AudioPass[]
@@ -1559,6 +1560,19 @@ model BrainGameResult {
   solvedAt DateTime @default(now())
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   @@id([userId, day, game])
+}
+/// Replays leave the original daily result and streak untouched.
+model BrainRetry {
+  userId       String
+  day          String
+  game         String
+  attempt      Int
+  startedAt    DateTime @default(now())
+  finishedAt   DateTime?
+  answerReview Json?
+  user         User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, day, game, attempt])
 }
 model BrainFreeze {
   userId String

@@ -5,12 +5,14 @@ import { GameClock } from "./DailyGame";
 import { playChallenge } from "@/server/actions/studio-brain";
 export function BrainPractice({
   day,
+  retry = 0,
   serverNow,
   started,
   study,
   items,
 }: {
   day: string;
+  retry?: number;
   serverNow: number;
   started: number;
   study?: string;
@@ -32,6 +34,7 @@ export function BrainPractice({
     <form action={action} className="studio-form game-play">
       <GameClock start={started} serverNow={serverNow} />
       <input type="hidden" name="day" value={day} />
+      <input type="hidden" name="retry" value={retry} />
       {study && !covered ? (
           <p className="studio-memory">
             Remember this order

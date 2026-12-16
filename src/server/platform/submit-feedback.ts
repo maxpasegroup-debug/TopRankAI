@@ -1,7 +1,8 @@
 import { readForm } from "@/server/api/bounded-form";
-import { hasPro } from "./pro";
-import { generateStructured } from "@/server/ai/providers";
-import { supportAnswer, supportHandoff, supportPrompts } from "@/shared/eva-support";
+import { getProSubscription } from "./pro";
+import { paidSupportAnswer, saveSupportReply } from "./eva-support";
+import { activityPrices } from "@/shared/activity-prices";
+import { supportAnswer, supportHandoff } from "@/shared/eva-support";
 import { z } from "zod";
 import { getCurrentUser } from "@/server/auth/session";
 import { candidateRoles, canAccessRole } from "@/server/auth/roles";
@@ -31,7 +32,8 @@ export async function submitFeedback(request: Request, support = false) {
   if (!input.success || files.length > maxFeedbackImages || files.some(file => !(file instanceof File)) ||
       (!input.data.message && !files.length)) return fail("Choose a category and add a message or up to three images.", 400);
   if ((input.data.category === "EVA_SUPPORT") !== support) return fail("Choose a valid category.", 400);
-  if (support && files.length && !await hasPro(user.id)) return fail("Attachments require Standard or Pro.", 403);
+  const membership = support ? await getProSubscription(user.id) : null;
+  if (support && files.length && !membership) return fail("Attachments require Standard or Pro.", 403);
   const images: Awaited<ReturnType<typeof normaliseFeedbackImage>>[] = [];
   try {
     for (const file of files) images.push(await normaliseFeedbackImage(file as File));
@@ -48,6 +50,8 @@ export async function submitFeedback(request: Request, support = false) {
             previous.images.some((image, i) => image.digest !== images[i].digest)) return { status: 409 as const };
         return { status: 200 as const, entry: feedbackMessage(previous) };
       }
+      if (membership && form.get("replyPrice") !== String(activityPrices.eva))
+        return { status: 412 as const };
       const recent = await tx.helpRequest.count({ where: { userId: user.id, category: { not: null }, createdAt: { gt: new Date(Date.now() - 3_600_000) } } });
       if (recent >= 20) return { status: 429 as const };
       const attachments = [];
@@ -58,25 +62,23 @@ export async function submitFeedback(request: Request, support = false) {
         attachments.push({ objectKey, digest: image.digest, position });
       }
       const saved = await tx.helpRequest.create({ data: { userId: user.id, requestKey, category, subject: feedbackCopy[category].label,
-        message, autoReply: support ? supportAnswer(message) : null, images: { create: attachments } }, select: feedbackMessageSelect });
+        message, autoReply: support && !membership ? supportAnswer(message) : null, images: { create: attachments } }, select: feedbackMessageSelect });
       return { status: 201 as const, entry: feedbackMessage(saved) };
     }, { timeout: 70_000 });
     if (outcome.status === 409) return fail("This submission has already been used for another message.", 409);
+    if (outcome.status === 412) return fail("Reopen EVA Support to check the AI reply price before sending.", 412);
     if (outcome.status === 429) return fail("You’ve sent several messages recently. Please try again in an hour.", 429);
-    if (support && outcome.status === 201 && outcome.entry.autoReply === supportHandoff && message && await hasPro(user.id)) {
-      // Select an approved help answer. Account-specific requests stay with the team.
-      try {
-        const prompts = [...supportPrompts, "What plans are available?"];
-        const result = await generateStructured({operation:"eva_support_routing",userId:user.id,
-          system:"Match the learner's general product question to one listed FAQ. Return JSON with integer index, or -1 for an unknown, account-specific issue, complaint or request for a person.",
-          prompt:JSON.stringify({faqs:prompts,question:message}),schema:z.object({index:z.number().int().min(-1).max(prompts.length-1)}),
-          maxOutputTokens:100,timeoutMs:7000});
-        if (result.ok && result.data.index >= 0) {
-          const autoReply = supportAnswer(prompts[result.data.index]);
-          await prisma.helpRequest.update({where:{id:outcome.entry.id},data:{autoReply}});
-          outcome.entry.autoReply = autoReply;
-        }
-      } catch { /* The question and the team handoff are already saved. */ }
+    if (membership && outcome.status === 201) {
+      // Save the inbox entry first. Never hold a transaction open while EVA writes.
+      const { id, createdAt } = outcome.entry;
+      const answer = await paidSupportAnswer({
+        userId: user.id, requestId: id, plan: membership.plan, message,
+        createdAt: new Date(createdAt), attached: images.length > 0,
+      }).catch(() => {
+        logger.warn("EVA Support could not generate a reply");
+        return { reply: supportHandoff, cost: 0 };
+      });
+      outcome.entry = await saveSupportReply(user.id, id, answer);
     }
     return Response.json({ received: true, entry: outcome.entry }, { status: outcome.status, headers: { "Cache-Control": "private, no-store" } });
   } catch {

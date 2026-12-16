@@ -1,30 +1,46 @@
 import { activityPrices } from "./activity-prices";
+import { gameBundlePrice } from "./skill-catalogue";
+
+const support = {
+  icon: "headphones",
+  title: "24/7 EVA AI support",
+  detail: `Ask EVA anytime for ${activityPrices.eva} credit per AI reply. Send screenshots to the team and get their replies in chat for free.`,
+} as const;
+
+export const planBenefits = {
+  STANDARD_MONTHLY: [
+    { icon: "calendar", title: "Daily AI papers", detail: "Choose your schedule and paper count. See the credit cost before you start." },
+    { icon: "layers", title: "Unlimited custom tests", detail: "Build a test from reviewed questions for " + activityPrices.exam + " credits per test." },
+    { icon: "target", title: "Free assessments", detail: "Check your starting level and find topics to practise for each exam." },
+    { icon: "message", title: "Ask EVA about your mistakes", detail: "Type or dictate a study question and ask follow-ups in the same chat." },
+    { icon: "pulse", title: "Brain Studio", detail: "Play 16 daily games and an extra challenge. Each round or retry costs one credit." },
+    { icon: "book", title: "Revision and progress", detail: "Create topic notes and study plans. Compare your marks and accuracy with last week." },
+    support,
+  ],
+  PRO_MONTHLY: [
+    { icon: "spark", title: "Personalised EVA AI coaching", detail: "Get a next step for each exam based on your target date, confidence, past attempts and recent scores." },
+    { icon: "target", title: "From assessment to practice", detail: "Find weak topics with a free assessment. Ask EVA to explain a missed question and plan your revision." },
+    { icon: "pulse", title: "Brain Studio collection", detail: `Unlock 20 extra games for ${gameBundlePrice} credits once. Train memory and logic for ${activityPrices.game} credit per round or retry while Pro is active.` },
+    { icon: "volume", title: "Brain Audio Library", detail: `Guided focus and memory sessions. An optional one-month listening pass costs ${activityPrices.audioMonth} credits and requires active Pro.` },
+    { icon: "chart", title: "Four-week accuracy trend", detail: "Track progress across four weeks in your weekly report. See marks, time spent and subject gaps for each exam." },
+    { icon: "flame", title: "Four streak freezes a month", detail: "Protect your exam streak when you miss a day. Standard includes two freezes a month." },
+    { icon: "book", title: "Everything in Standard", detail: "Prepare AI papers, build custom tests, dictate follow-up questions and bring short text notes into study chat." },
+    support,
+  ],
+} as const;
 
 export const trainingPlans = {
   STANDARD_MONTHLY: {
     name: "Standard",
     credits: 100,
     rupees: 1649,
-    points: [
-      "Choose your daily paper count. Each AI paper shows its credit cost before you prepare it.",
-      "Unlimited custom tests from reviewed questions. Spend " + activityPrices.exam + " credits when you start a test.",
-      "EVA, your personal study assistant, helps explain mistakes and plan your next session",
-      "Level-based practice and revision",
-      "Topic notes and study plans",
-      "Performance analytics",
-    ],
+    points: planBenefits.STANDARD_MONTHLY.map(({ title, detail }) => title + " — " + detail),
   },
   PRO_MONTHLY: {
     name: "Pro",
     credits: 750,
     rupees: 14999,
-    points: [
-      "Personalised EVA AI coaching for each exam, with practice shaped by your goals and preparation history",
-      "Use your assessment results to choose the next topic and ask EVA to explain a missed question",
-      "All Standard features, including AI papers, voice input and study questions",
-      "Four exam streak freezes a month",
-      "Weekly report with a four-week trend",
-    ],
+    points: planBenefits.PRO_MONTHLY.map(({ title, detail }) => title + " — " + detail),
   },
 } as const;
 export type TrainingPlan = keyof typeof trainingPlans;

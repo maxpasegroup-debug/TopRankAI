@@ -56,10 +56,12 @@ export { GameClock } from "./GameClock";
 export function DailyGame({
   game,
   day,
+  retry = 0,
   puzzle,
 }: {
   game: GameId;
   day: string;
+  retry?: number;
   puzzle: Puzzle;
 }) {
   const [message, action, pending] = useActionState(finishGame, ""),
@@ -164,6 +166,7 @@ export function DailyGame({
       }}
     >
       <input type="hidden" name="day" value={day} />
+      <input type="hidden" name="retry" value={retry} />
       <input type="hidden" name="game" value={game} />
       {puzzle.skill ? <SkillPlayfield board={puzzle.skill}/> : game === "sudoku" ? (
         <SudokuBoard size={puzzle.columns} cells={puzzle.cells} onSolved={submitSolved} />

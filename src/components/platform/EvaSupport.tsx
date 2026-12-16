@@ -1,10 +1,11 @@
 "use client";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { activityPrices } from "@/shared/activity-prices";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { EvaPortrait } from "@/components/eva/eva-companion";
 import { Icon } from "./Icon";
-import { EvaInputTools } from "./app/EvaInputTools";
+import { EvaMessageBar } from "./app/EvaMessageBar";
 import { supportPrompts } from "@/shared/eva-support";
 import type { FeedbackMessage } from "@/shared/learner-feedback";
 
@@ -51,7 +52,9 @@ type History = {
   hasOlder: boolean;
 };
 function SupportPanel({ close }: { close: () => void }) {
+  const router = useRouter();
   const [data, setData] = useState<History | null>(null),
+    [pending, setPending] = useState<string | null>(null),
     [draft, setDraft] = useState(""),
     [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState(""),
@@ -69,16 +72,24 @@ function SupportPanel({ close }: { close: () => void }) {
     let live = true,
       sequence = 0;
     async function refresh() {
-      if (document.hidden) return;
+      if (document.hidden || sending.current) return;
       const latest = ++sequence;
       try {
         const res = await fetch("/api/eva/support", { cache: "no-store" });
         if (!res.ok) throw Error();
         const page: History = await res.json();
-        if (live && latest === sequence)
+        if (live && !sending.current && latest === sequence)
           setData((prev) => {
             const rows = new Map(prev?.messages.map((row) => [row.id, row]));
-            page.messages.forEach((row) => rows.set(row.id, row));
+            page.messages.forEach((row) => {
+              // A history request can start before EVA finishes writing a reply.
+              const current = rows.get(row.id);
+              rows.set(row.id, {
+                ...row,
+                autoReply: row.autoReply ?? current?.autoReply ?? null,
+                creditsSpent: row.creditsSpent ?? current?.creditsSpent,
+              });
+            });
             return {
               ...page,
               messages: [...rows.values()],
@@ -101,7 +112,7 @@ function SupportPanel({ close }: { close: () => void }) {
   useEffect(() => {
     if (log.current && atBottom.current)
       log.current.scrollTop = log.current.scrollHeight;
-  }, [data]);
+  }, [data, pending]);
   async function older() {
     if (!data?.messages.length || busy) return;
     setBusy(true);
@@ -129,12 +140,15 @@ function SupportPanel({ close }: { close: () => void }) {
   async function send(message: string) {
     if ((!message.trim() && !file) || !data || busy || sending.current) return;
     sending.current = true;
+    atBottom.current = true;
+    setPending(message.trim());
     setBusy(true);
     setError("");
     const body = new FormData();
     key.current ||= crypto.randomUUID();
     body.set("requestKey", key.current);
     body.set("category", "EVA_SUPPORT");
+    if (data.paid) body.set("replyPrice", String(activityPrices.eva));
     body.set("message", message.trim());
     if (file) body.append("images", file);
     try {
@@ -155,6 +169,7 @@ function SupportPanel({ close }: { close: () => void }) {
           },
       );
       atBottom.current = true;
+      if (result.entry.creditsSpent) router.refresh();
       setDraft("");
       setFile(null);
       key.current = "";
@@ -162,6 +177,7 @@ function SupportPanel({ close }: { close: () => void }) {
       setError("Connection interrupted. Try sending your message again.");
     } finally {
       setBusy(false);
+      setPending(null);
       sending.current = false;
     }
   }
@@ -185,7 +201,11 @@ function SupportPanel({ close }: { close: () => void }) {
           <h2 ref={heading} tabIndex={-1}>
             EVA Support
           </h2>
-          <small>TopRank help team</small>
+          <small>
+            {data?.paid ? (
+              <Link href="/app/eva" onClick={close}>Ask study EVA</Link>
+            ) : data?.signedIn ? "Free support" : data ? "Chat saved in this browser" : "TopRank help team"}
+          </small>
         </div>
         <button type="button" onClick={close} aria-label="Close chat">
           <Icon name="x" />
@@ -229,7 +249,10 @@ function SupportPanel({ close }: { close: () => void }) {
               ))}
             </div>
             {row.autoReply && (
-              <p className="eva-help-bubble">{row.autoReply}</p>
+              <div className="eva-help-bubble">
+                <p>{row.autoReply}</p>
+                {!!row.creditsSpent && <small>EVA AI · {row.creditsSpent} credit used</small>}
+              </div>
             )}
             {row.response && (
               <div className="eva-help-bubble">
@@ -239,7 +262,15 @@ function SupportPanel({ close }: { close: () => void }) {
             )}
           </div>
         ))}
-        {data && !data.messages.length && (
+        {pending !== null && (
+          <div className="eva-help-turn">
+            {pending && data?.messages.at(-1)?.message !== pending && (
+              <div className="eva-help-mine">{pending}</div>
+            )}
+            <p className="eva-help-bubble" role="status">EVA is typing…</p>
+          </div>
+        )}
+        {data && !data.messages.length && pending === null && (
           <div className="eva-help-prompts">
             {supportPrompts.map((prompt) => (
               <button
@@ -289,59 +320,31 @@ function SupportPanel({ close }: { close: () => void }) {
             {file.name} ×
           </button>
         )}
-        <textarea
-          aria-label="Message EVA Support"
-          placeholder="Message EVA Support…"
-          rows={2}
-          maxLength={2000}
+        {data?.paid && (
+          <small className="eva-support-price" id="eva-support-price">
+            AI reply · {activityPrices.eva} credit &nbsp;·&nbsp; Team replies are free
+          </small>
+        )}
+        <EvaMessageBar
+          mode="support"
+          attached={!!file}
           disabled={!data || busy}
-          value={draft}
-          onChange={(e) => edit(e.target.value)}
-          onKeyDown={(e) => {
-            if (
-              e.key === "Enter" &&
-              !e.shiftKey &&
-              !e.nativeEvent.isComposing
-            ) {
-              e.preventDefault();
-              void send(draft);
-            }
-          }}
+          value={pending === null ? draft : ""}
+          onChange={edit}
+          tools={data?.paid ? {
+            accept: "image/png,image/jpeg,image/webp",
+            onText: (s) => edit((draft + " " + s).trim()),
+            onError: setError,
+            onFile: (f) => {
+              if (f.size > 5 * 1024 * 1024) {
+                setError("Choose an image up to 5 MB.");
+                return;
+              }
+              key.current = "";
+              setFile(f);
+            },
+          } : undefined}
         />
-        <div className="eva-help-controls">
-          {data?.paid ? (
-            <>
-              <EvaInputTools
-                accept="image/png,image/jpeg,image/webp"
-                disabled={busy}
-                onText={(s) => edit((draft + " " + s).trim())}
-                onError={setError}
-                onFile={(f) => {
-                  if (f.size > 5 * 1024 * 1024) {
-                    setError("Choose an image up to 5 MB.");
-                    return;
-                  }
-                  key.current = "";
-                  setFile(f);
-                }}
-              />
-              <Link href="/app/eva" onClick={close}>
-                Ask study EVA
-              </Link>
-            </>
-          ) : (
-            <small>
-              {data?.signedIn ? "Free support" : "Chat saved in this browser"}
-            </small>
-          )}
-          <button
-            className="eva-help-send"
-            aria-label="Send message"
-            disabled={!data || busy || (!draft.trim() && !file)}
-          >
-            <Icon name="send" size={17} />
-          </button>
-        </div>
       </form>
     </section>
   );

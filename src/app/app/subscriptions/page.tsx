@@ -1,4 +1,5 @@
 import { validPaperCount } from "@/shared/daily-workload";
+import { hasPublishedBrainAudio } from "@/server/platform/audio-pass";
 import { monthStart } from "@/server/platform/pro";
 import { WalletActivityDisclosure } from "@/components/platform/app/WalletActivityDisclosure";
 import { standardBundles, isTrainingPlan } from "@/shared/training-wallet";
@@ -31,7 +32,7 @@ export default async function WalletPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const [user, params] = await Promise.all([requireAuth(), searchParams]);
-  const [subscription, exams, mandates, rewards] = await Promise.all([
+  const [subscription, exams, mandates, rewards, audioPublished] = await Promise.all([
     getSubscription(user.id),
     typeof params.target === "string" ? getCandidateExams(user.id) : [],
     prisma.billingCheckout.findMany({
@@ -58,6 +59,7 @@ export default async function WalletPage({
       orderBy: { createdAt: "desc" },
     }),
     rewardsWallet(user.id),
+    hasPublishedBrainAudio(),
   ]);
   const mode = liveCheckoutEnabled()
     ? "live"
@@ -142,6 +144,7 @@ export default async function WalletPage({
         </Link>
       </nav>}
       <TrainingWallet
+        audioPublished={audioPublished}
         initialMonths={params.months === "12" ? 12 : 1}
         initialCredits={standardBundles.find(b => b.credits === Number(params.credits))?.credits ?? 100}
         currentTerms={activeMandate ? {credits:activeMandate.credits, rupees:activeMandate.amountPaise / 100, months:activeMandate.billingMonths === 12 ? 12 : 1} : null}

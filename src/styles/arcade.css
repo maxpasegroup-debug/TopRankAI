@@ -843,7 +843,9 @@
 }
 .game-finished { text-align: center; }
 .game-finished .game-award { display: inline-flex; }
-.game-finished .arcade-primary { margin-top: .65rem; }
+.game-result-actions {display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.8rem;}
+.game-result-actions form {margin:0;}
+.game-result-actions .game-back {display:inline-flex;justify-content:center;align-items:center;min-height:2.75rem;}
 .game-room .game-controls button:not(.tp-btn) {
   border-color: color-mix(in srgb, var(--game) 55%, var(--tp-line));
   border-radius: 12px;

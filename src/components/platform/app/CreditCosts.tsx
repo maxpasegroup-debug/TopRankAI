@@ -1,11 +1,16 @@
+import { gameBundlePrice } from "@/shared/skill-catalogue";
 import { activityPrices, dailyPaperCost } from "@/shared/activity-prices";
 
 export function CreditCosts() {
   const prices = [
     ["100-question daily paper", "Up to " + dailyPaperCost(100) + " credits"],
     ["180-question daily paper", "Up to " + dailyPaperCost(180) + " credits"],
-    ["Reply from EVA", activityPrices.eva + " credit"],
-    ["Brain game", activityPrices.game + " credit"],
+    ["Study reply from EVA", activityPrices.eva + " credit"],
+    ["EVA Support AI reply", activityPrices.eva + " credit"],
+    ["Support team replies", "Free"],
+    ["Brain Studio play or retry", activityPrices.game + " credit"],
+    ["Pro · 20-game unlock", gameBundlePrice + " credits once"],
+    ["Pro · 1-month audio pass", activityPrices.audioMonth + " credits"],
     ["EVA note or study plan", activityPrices.note + " credit"],
     ["General and dream assessments", "Free"],
   ];

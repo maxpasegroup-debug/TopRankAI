@@ -13,8 +13,8 @@
 .eva-help-panel header {display:flex;align-items:center;gap:.65rem;padding:.8rem 1rem;border-bottom:1px solid var(--tp-line);}
 .eva-help-panel header h2 {font-size:1.05rem;line-height:1.35;margin:0;outline:0;}
 .eva-help-panel small {font-size:.8rem;color:var(--tp-muted);}
-.eva-help-panel header button,.eva-input-tools button {background:transparent;color:inherit;border:0;padding:.45rem;cursor:pointer;border-radius:.5rem;}
-.eva-help-panel header button,.eva-help-send {margin-left:auto;}
+.eva-help-panel header button {background:transparent;color:inherit;border:0;padding:.45rem;cursor:pointer;border-radius:.5rem;}
+.eva-help-panel header button {margin-left:auto;}
 .eva-help-log {padding:0 .85rem;display:flex;flex:1;min-height:0;overflow:auto;flex-direction:column;gap:.65rem;overscroll-behavior:contain;}
 .eva-help-turn {display:grid;gap:.55rem;}
 .eva-help-bubble,.eva-help-mine {align-self:start;justify-self:start;max-width:92%;padding:.7rem .9rem;font-size:.94rem;line-height:1.45;border-radius:1rem 1rem 1rem .25rem;background:var(--tp-bg,#f5eef1);margin:0;overflow-wrap:anywhere;white-space:pre-wrap;}
@@ -23,17 +23,53 @@
 .eva-help-mine img {display:block;max-width:100%;max-height:8rem;}
 .eva-help-prompts {display:grid;gap:.4rem;justify-items:end;margin-top:auto;padding-top:.5rem;}
 .eva-help-prompts button {border:1px solid var(--tp-line);border-radius:.8rem;background:var(--tp-surface);color:inherit;padding:.55rem .8rem;text-align:start;cursor:pointer;}
-.eva-help-panel form,.eva-study-composer {padding:.65rem;margin:0 .7rem .75rem;border:1px solid var(--tp-line);border-radius:1rem;}
-.eva-help-panel textarea,.eva-study-composer textarea {resize:vertical;background:transparent;color:inherit;border:0;font:inherit;font-size:1rem;width:100%;min-height:2.5rem;padding:.25rem .4rem;}
-.eva-help-controls {display:flex;align-items:center;gap:.5rem;}
-.eva-help-controls a {color:var(--tp-brand);font-size:.8rem;}
+.eva-help-panel header a {color:var(--tp-brand);text-decoration:underline;text-underline-offset:.18em;}
 .eva-help-panel [role=alert] {padding:0 .85rem;font-size:.85rem;}
-.eva-help-send {display:grid;place-items:center;color:white;background:#861541;border:0;border-radius:50%;width:2.4rem;height:2.4rem;cursor:pointer;}
-.eva-help-send:disabled {opacity:.5;}
-.eva-input-tools {display:inline-flex;align-items:center;gap:.25rem;}
-.eva-input-tools [aria-pressed=true] {background:var(--tp-brand);color:white;}
-.eva-study-composer {display:grid;gap:.4rem;margin:0;}
-.eva-study-composer .eva-help-controls>button:last-child {margin-left:auto;}
+.eva-help-panel form {flex:none;min-width:0;margin:0 .7rem .75rem;}
+.eva-help-panel .eva-support-price {display:block;text-align:center;line-height:1.3;margin-bottom:.55rem;}
+.eva-help-bubble small {display:block;margin-top:.4rem;}
+.eva-help-panel form > button {
+  display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  padding:.35rem .65rem;margin-bottom:.4rem;border:0;border-radius:.7rem;
+  background:var(--tp-brand-soft);color:inherit;cursor:pointer;
+}
+.eva-study-composer {flex:none;min-width:0;margin:0;}
+/* Leave the floating support launcher its own space on the study page. */
+@media (min-width:701px) { .eva-desk .eva-study-composer {margin-inline-end:3.75rem;} }
+.eva-message-bar {
+  display:flex;align-items:center;gap:.125rem;min-width:0;
+  padding:.375rem;border-radius:2rem;
+  background:color-mix(in srgb,var(--tp-ink,#271e22) 6%,var(--tp-surface,#fff));
+  color:var(--tp-ink,#271e22);
+}
+.eva-message-bar:focus-within {
+  background:color-mix(in srgb,var(--tp-brand,#82103e) 11%,var(--tp-surface,#fff));
+}
+.eva-message-bar > input[type=text],
+.eva-message-bar > input[type=text]:is(:focus,:focus-visible) {
+  flex:1 1 0;min-width:0;width:0;box-sizing:border-box;height:2.6rem;min-height:0;
+  margin:0;padding:0 .25rem;border:0;outline:none;box-shadow:none;
+  background:transparent;color:inherit;caret-color:var(--tp-brand);font:inherit;font-size:1rem;
+}
+.eva-message-bar > input[type=text]:first-child {padding-inline-start:.75rem;}
+.eva-message-bar > input[type=text]::placeholder {color:var(--tp-muted);text-overflow:ellipsis;}
+.eva-message-bar > button {
+  display:inline-flex;align-items:center;justify-content:center;gap:.4rem;flex:none;
+  min-width:2.6rem;height:2.6rem;padding:0;border:0;border-radius:2rem;
+  background:transparent;color:inherit;font:inherit;font-size:.85rem;font-weight:650;cursor:pointer;
+}
+.eva-message-bar > button[type=button]:enabled:hover {background:var(--tp-surface);}
+.eva-message-bar > .eva-message-send,
+.eva-message-bar > button[aria-pressed=true] {color:white;background:#941644;}
+.eva-message-bar > button[aria-pressed=true]:enabled:hover,
+.eva-message-bar > .eva-message-send:enabled:hover {background:#741034;}
+.eva-message-bar > button:disabled {cursor:default;opacity:.6;}
+.eva-study-composer .eva-message-send {padding-inline:.95rem;}
+@media (max-width:480px) {
+  /* The study header also shows the per-reply cost. */
+  .eva-study-composer .eva-message-send {padding:0;}
+  .eva-study-composer .eva-message-send span {display:none;}
+}
 @keyframes eva-help-open {from {opacity:0;transform:translateY(.6rem) scale(.97);}to{opacity:1;transform:none;}}
 @media(max-width:700px){.eva-help {bottom:calc(env(safe-area-inset-bottom) + 4.5rem);right:.75rem;}.eva-help-panel {height:min(31rem,calc(100dvh - 9.5rem));width:min(24rem,calc(100vw - 1.5rem));}}
 @media(prefers-reduced-motion:reduce){.eva-help-panel {animation:none;}}

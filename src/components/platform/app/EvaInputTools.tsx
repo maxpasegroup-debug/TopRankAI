@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Icon } from "../Icon";
 
 type Dictation = {
@@ -7,7 +7,8 @@ type Dictation = {
   onresult: ((event:{results: ArrayLike<ArrayLike<{transcript:string}>>})=>void)|null;
   onerror: ((event:{error:string})=>void)|null; onend:(()=>void)|null;
 };
-export function EvaInputTools({onText,onFile,onError,disabled,accept}:{
+export function EvaInputTools({onText,onFile,onError,disabled,accept,children}:{
+  children: ReactNode;
   onText:(text:string)=>void; onFile:(file:File)=>void; onError:(text:string)=>void; disabled:boolean; accept:string;
 }) {
   const picker = useRef<HTMLInputElement>(null), speech = useRef<Dictation|null>(null);
@@ -24,8 +25,9 @@ export function EvaInputTools({onText,onFile,onError,disabled,accept}:{
     engine.onend = () => setListening(false);
     try {engine.start(); setListening(true);} catch {onError("The microphone is unavailable.");}
   }
-  return <span className="eva-input-tools"><input ref={picker} type="file" accept={accept} hidden onChange={e => {const file=e.target.files?.[0]; if(file)onFile(file); e.target.value="";}} />
+  return <><input ref={picker} type="file" accept={accept} hidden onChange={e => {const file=e.target.files?.[0]; if(file)onFile(file); e.target.value="";}} />
     <button type="button" aria-label="Attach a file" title="Attach a file" disabled={disabled} onClick={() => picker.current?.click()}><Icon name="paperclip" size={18}/></button>
+    {children}
     <button type="button" aria-label={listening ? "Stop dictation" : "Dictate message"} title="Dictate message" aria-pressed={listening} disabled={disabled} onClick={dictate}>{listening ? "Stop" : <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/></svg>}</button>
-  </span>;
+  </>;
 }

@@ -13,6 +13,7 @@ import {
   feedbackMessageSelect,
 } from "@/server/platform/feedback-history";
 import { supportAnswer } from "@/shared/eva-support";
+import { supportOperation } from "@/server/platform/eva-support";
 
 const cookieName = "toprank_eva_guest";
 const json = (data: unknown, status = 200) =>
@@ -68,8 +69,17 @@ export async function GET(request: Request) {
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: 31,
   });
+  const messages = rows.slice(0, 30).reverse().map(feedbackMessage);
+  if (user && messages.length) {
+    const charges = await prisma.activityCharge.findMany({
+      where: { userId: user.id, operation: { in: messages.map(row => supportOperation(row.id)) } },
+      select: { operation: true, cost: true },
+    });
+    const receipts = new Map(charges.map(entry => [entry.operation, entry.cost]));
+    for (const row of messages) row.creditsSpent = receipts.get(supportOperation(row.id));
+  }
   return json({
-    messages: rows.slice(0, 30).reverse().map(feedbackMessage),
+    messages,
     hasOlder: rows.length > 30,
     paid: user ? await hasPro(user.id) : false,
     signedIn: !!user,

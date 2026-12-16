@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireRole } from "@/server/auth/session";
 import { prisma } from "@/server/db";
 import { inboxCategories, feedbackCopy } from "@/shared/learner-feedback";
+import { teamFollowUp } from "@/shared/eva-support";
 import { FeedbackMessage } from "@/components/platform/admin/FeedbackMessage";
 import { Icon } from "@/components/platform/Icon";
 import { Pager, pageNumber } from "@/components/platform/admin/Reports";
@@ -21,7 +22,7 @@ export default async function FeedbackPage({ searchParams }: {
   const page = Math.min(pageNumber(params.p), Math.max(1, Math.ceil(count / size)));
   const rows = await prisma.helpRequest.findMany({
     where, orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip: (page - 1) * size, take: size,
-    select: { id: true, category: true, createdAt: true, message: true, firstReadAt: true,
+    select: { id: true, category: true, createdAt: true, message: true, firstReadAt: true, autoReply: true, response: true,
       user: { select: { name: true, email: true } }, _count: { select: { images: true } } },
   });
   return <section className="ops feedback-inbox">
@@ -37,6 +38,7 @@ export default async function FeedbackPage({ searchParams }: {
       </div>
       {rows.length ? rows.map(row => row.category && <FeedbackMessage key={row.id} id={row.id} category={row.category}
         sender={row.user?.name ?? "Guest"} email={row.user?.email ?? "Browser conversation"} seen={Boolean(row.firstReadAt)}
+        needsReply={row.category === "EVA_SUPPORT" && !row.response && !!row.autoReply?.endsWith(teamFollowUp)}
         sentAt={row.createdAt.toISOString()} imageCount={row._count.images}
         preview={row.message.trim().slice(0, 160) + (row.message.trim().length > 160 ? "…" : "")} />)
         : <div className="inbox-empty"><Icon name="message" size={26} />

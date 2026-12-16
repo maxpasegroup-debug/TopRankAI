@@ -1,4 +1,7 @@
-import { inGameBundle, gameBundleOperation } from "@/shared/skill-catalogue";
+import { GameRetry } from "@/components/platform/app/GameRetry";
+import { latestRetry } from "@/server/platform/brain-retry";
+import { hasBrainPro } from "@/server/platform/pro";
+import { inGameBundle, gameBundleOperation, gameBundlePrice } from "@/shared/skill-catalogue";
 import { GameTutorialButton } from "@/components/platform/app/GameTutorial";
 import { ArcadeFocus } from "@/components/platform/app/ArcadeFocus";
 import { lockedFeature } from "@/components/platform/app/SubscriptionPanel";
@@ -43,11 +46,12 @@ export default async function Page({
     audio = params.view === "audio";
   if (isGame(params.game)) redirect("/app/brain/games/" + params.game);
   if (params.view === "challenge") return <main className="game-room room-memory"><header className="game-toolbar"><Link href="/app/brain">← Brain Studio</Link><GameTutorialButton game="challenge" title="Daily challenge" instructions="Answer all three prompts, then submit. In a memory round, study the words before they disappear."/><ArcadeFocus /></header><div className="game-stage"><Challenge userId={user.id}/></div></main>;
+  const pro = await hasBrainPro(user.id);
   const [pass, availability] = await Promise.all([
-    getAudioPass(user.id),
+    pro ? getAudioPass(user.id) : null,
     audioAvailability(user.id),
   ]);
-  const banner = <AudioLibraryBanner expires={pass?.end} empty={availability.empty} canBuy={availability.canBuy} inside={audio} />;
+  const banner = <AudioLibraryBanner pro={pro} expires={pass?.end} empty={availability.empty} canBuy={pro && availability.canBuy} inside={audio} />;
   const recordings = audio && pass
     ? await prisma.studioRecording.findMany({
         where: { published: true, url: { not: "" } },
@@ -78,13 +82,20 @@ export default async function Page({
       {audio ? (
         pass && <AudioLibrary tracks={recordings} />
       ) : (
-        <GameHub userId={user.id} launch={params.play} audioBanner={banner} />
+        <GameHub pro={pro} userId={user.id} launch={params.play} audioBanner={banner} />
       )}
     </div>
   );
 }
 async function Challenge({ userId }: { userId: string }) {
-  const s = await dailyChallenge(userId);
+  const first = await dailyChallenge(userId);
+  const retry = first.finishedAt ? await latestRetry({ userId, day: first.day, game: "challenge" }) : null;
+  const s = retry ? {
+    ...first, startedAt: retry.startedAt, finishedAt: retry.finishedAt,
+    answerReview: retry.answerReview,
+    correct: Array.isArray(retry.answerReview)
+      ? (retry.answerReview as unknown as GameAnswer[]).filter(answer => answer.correct).length : null,
+  } : first;
   if (!s.startedAt && !s.finishedAt) redirect("/app/brain?play=challenge");
   const items = challengeItems(s);
   const previous = await prisma.brainSession.findMany({
@@ -101,7 +112,7 @@ async function Challenge({ userId }: { userId: string }) {
   return (
     <section className="studio-panel">
       <span className="studio-status">
-        {s.day} · {gameLevels[s.difficulty - 1]}
+        {s.day} · {gameLevels[s.difficulty - 1]}{retry && " · Retry " + retry.attempt}
       </span>
       <h2>{s.kind} challenge</h2>
       <p>
@@ -118,9 +129,13 @@ async function Challenge({ userId }: { userId: string }) {
           fresh activity opens on your next study day.
         </p>
         {Array.isArray(s.answerReview) && <GameAnswerReview answers={s.answerReview as unknown as GameAnswer[]} />}
+        <p>Retry the same challenge without changing your original score or streak.</p>
+        <GameRetry game="challenge" day={s.day} attempt={(retry?.attempt ?? 0) + 1} />
         </div>
       ) : s.startedAt ? (
         <BrainPractice
+          key={retry?.attempt ?? 0}
+          retry={retry?.attempt}
           day={s.day}
           serverNow={Date.now()}
           started={s.startedAt.getTime()}
@@ -150,18 +165,20 @@ async function Challenge({ userId }: { userId: string }) {
 }
 
 async function GameHub({
+  pro,
   userId,
   launch,
   audioBanner,
 }: {
   userId: string;
+  pro: boolean;
   launch?: string;
   audioBanner: React.ReactNode;
 }) {
   const today = await brainDay(userId),
     yesterday = offsetDay(today, -1);
   const operationPrefix = "game/" + today + "/";
-  const [played, games, sessions, freezes, sub, rewards, purchases, challenge, collection] = await Promise.all([
+  const [played, games, sessions, freezes, sub, rewards, purchases, challenge, collection, retries] = await Promise.all([
     prisma.brainGameResult.groupBy({ by: ["day"], where: { userId } }),
     prisma.brainGameResult.findMany({
       where: { userId, day: today },
@@ -185,20 +202,23 @@ async function GameHub({
       where: { userId_day: { userId, day: today } },
       select: { startedAt: true, finishedAt: true },
     }),
-    prisma.activityCharge.findUnique({where:{userId_operation:{userId, operation:gameBundleOperation}},select:{operation:true}}),
+    pro ? prisma.activityCharge.findUnique({where:{userId_operation:{userId, operation:gameBundleOperation}},select:{operation:true}}) : null,
+    prisma.brainRetry.findMany({ where: { userId, day: today, finishedAt: null }, select: { game: true } }),
   ]);
+  const replaying = new Set(retries.map(row => row.game));
   const days = new Set([...played, ...sessions, ...freezes].map((x) => x.day)),
-    done = new Set(games.map((g) => g.game)),
+    done = new Set(games.filter(g => pro || !inGameBundle(g.game)).map(g => g.game)),
     free = Math.max(0, 2 - freezes.filter((f) => !f.cost).length);
   const wallet = balance(sub);
   const credits = wallet.monthly + wallet.extra + rewards.available;
   const unlocked = new Set(purchases.map(p => p.operation.slice(operationPrefix.length)));
-  const challengeState = challenge?.finishedAt ? "finished" : challenge?.startedAt ? "started" : "new";
+  const challengeState = replaying.has("challenge") ? "started" : challenge?.finishedAt ? "finished" : challenge?.startedAt ? "started" : "new";
+  if (isGame(launch) && !pro && inGameBundle(launch)) redirect("/app/brain#game-collection");
   if (isGame(launch) && (done.has(launch) || unlocked.has(launch))) redirect("/app/brain/games/" + launch);
   if (launch === "challenge" && challengeState !== "new") redirect("/app/brain?view=challenge");
 
   function gameCard(game: (typeof brainGames)[number]) {
-    const state = done.has(game.id) ? "finished" : unlocked.has(game.id) ? "started" : "new";
+    const state = replaying.has(game.id) ? "started" : done.has(game.id) ? "finished" : unlocked.has(game.id) ? "started" : "new";
     return <ArcadeCard key={game.id} game={game} day={today} credits={credits}
       lockedBundle={!collection && inGameBundle(game.id) && state === "new"} state={state} initiallyOpen={launch === game.id}
     />;
@@ -216,7 +236,7 @@ async function GameHub({
         <section className="studio-panel">
           <h2>Today’s games</h2>
           <strong>
-            {done.size} / {brainGames.filter(g=>collection || !inGameBundle(g.id) || done.has(g.id) || unlocked.has(g.id)).length} completed ·{" "}
+            {done.size} / {brainGames.filter(g => !inGameBundle(g.id) || (pro && (collection || done.has(g.id) || unlocked.has(g.id)))).length} completed ·{" "}
             {brainStreak(days, today)} day streak
           </strong>
           <p>Finish a game or the daily challenge to keep your streak. </p>
@@ -243,9 +263,18 @@ async function GameHub({
         </div>
       </section>
       <section className="studio-panel" id="game-collection">
-        <h2>Brain Studio collection</h2>
-        <p>{collection ? "Unlocked · 20 games. Your daily rounds are included." : "Unlock 20 games for 100 credits once. Preview any game before you buy."}</p>
-        <div className="extra-arcade">{brainGames.filter(g=>inGameBundle(g.id)).map(gameCard)}</div>
+        <h2>Brain Studio collection · Pro only</h2>
+        {pro ? (
+          <>
+            <p>{collection ? "Unlocked · 20 games. Each round or retry costs 1 credit while Pro is active." : `Unlock 20 games for ${gameBundlePrice} credits once, then 1 credit per play or retry. Previews are free.`}</p>
+            <div className="extra-arcade">{brainGames.filter(g => inGameBundle(g.id)).map(gameCard)}</div>
+          </>
+        ) : (
+          <>
+            <p>Practise planning, recall and spatial reasoning with 20 more games. One unlock costs {gameBundlePrice} credits. Each play or retry costs 1 credit while Pro is active.</p>
+            <Link className="workspace-cta" href="/app/subscriptions#pro-benefits">Explore Pro</Link>
+          </>
+        )}
       </section>
       <ArcadeCard state={challengeState} day={today} credits={credits} initiallyOpen={launch === "challenge"} />
     </>

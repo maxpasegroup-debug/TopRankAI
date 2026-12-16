@@ -3,6 +3,7 @@ import { getDreamBook } from "@/server/platform/studio-dreams";
 import { examDayPrompt } from "@/server/platform/exam-day";
 import "@/styles/plan-offers.css";
 import "@/styles/learning-journey.css";
+import { hasPublishedBrainAudio } from "@/server/platform/audio-pass";
 import { WelcomePlans } from "@/components/platform/app/PlanOffer";
 import { dismissWorkspaceTour } from "@/server/actions/welcome-plans";
 import "@/styles/student-studio.css";
@@ -45,7 +46,7 @@ export default async function CandidateLayout({ children }: { children: React.Re
       trainingSetup={setup && <EvaTrainingSetup {...setup} firstName={user.name.trim().split(/\s+/)[0]} />}
     >
       {checkIn && <ExamDayConversation key={checkIn.code+checkIn.date} prompt={checkIn} firstName={user.name.trim().split(/\s+/)[0]}/>}
-      {!checkIn && !tourPending && !paid && profile?.welcomePlansPending && <WelcomePlans />}
+      {!checkIn && !tourPending && !paid && profile?.welcomePlansPending && <WelcomePlans audioPublished={await hasPublishedBrainAudio()} />}
       {children}
     </AppShell>
   );

@@ -105,8 +105,37 @@
   outline: 2px solid var(--wallet-gold);
   outline-offset: 3px;
 }
-.tp-student-workspace .plan-offer[data-plan="PRO_MONTHLY"] li::marker { color: var(--wallet-gold); }
-.tp-student-workspace .plan-offer[data-plan="STANDARD_MONTHLY"] li::marker { color: var(--tp-brand); }
+#pro-benefits, #game-collection {scroll-margin-top:6rem;}
+.plan-benefits .pro-exclusive {
+  display:inline-block;vertical-align:middle;white-space:nowrap;margin-inline-start:.55rem;
+  padding:.18rem .55rem;border-radius:1rem;background:#ffdf9b;color:#512538;
+  font-size:.72rem;font-weight:750;
+}
+.plan-offer .plan-benefits {
+  display:flex;
+  flex-direction:column;
+  flex:1 0 auto;
+  align-self:stretch;
+  margin:0;
+  font-size:.9rem;
+  line-height:1.45;
+  --benefit-accent:var(--tp-brand);
+}
+.plan-offer[data-plan="PRO_MONTHLY"] .plan-benefits { --benefit-accent:var(--wallet-gold, #ffdf9b); }
+.plan-benefits > div {
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  flex:1 0 auto;
+  gap:.25rem;
+  padding:.85rem 0;
+}
+.plan-benefits > div + div { border-top:1px solid color-mix(in srgb,currentColor 14%,transparent); }
+.plan-benefits dt {display:flex;align-items:baseline;gap:.65rem;font-size:1rem;font-weight:700;line-height:1.3;}
+.plan-benefits dt svg {flex:none;align-self:flex-start;color:var(--benefit-accent);margin-top:.1em;}
+.plan-benefits dd {margin:0;padding-inline-start:calc(18px + .65rem);color:inherit;}
+.plan-benefits dd a {display:block;width:fit-content;color:var(--benefit-accent);margin-top:.35rem;font-weight:650;}
+.plan-benefits dd a:hover {text-decoration:underline;}
 .plan-offer[data-plan="PRO_MONTHLY"]::before {
   content: "";
   position: absolute;

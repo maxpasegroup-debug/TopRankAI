@@ -1,10 +1,24 @@
-.rank-audio{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;width:100%;min-width:0;box-sizing:border-box;padding:.65rem .85rem;border-radius:1rem;border:1px solid var(--tp-line,#814b61);background:var(--tp-surface,#2c1e25);color:var(--tp-ink,#fff);font-variant-numeric:tabular-nums}
+.rank-audio{display:flex;align-items:center;gap:.7rem;container-type:inline-size;flex-wrap:wrap;width:100%;min-width:0;box-sizing:border-box;padding:.65rem .85rem;border-radius:1rem;border:1px solid var(--tp-line,#814b61);background:var(--tp-surface,#2c1e25);color:var(--tp-ink,#fff);font-variant-numeric:tabular-nums}
 .rank-audio audio{display:none}
 .rank-audio button{display:grid;place-items:center;flex:none;width:2.75rem;height:2.75rem;padding:0;border:0;border-radius:50%;background:transparent;color:inherit;cursor:pointer}
 .rank-audio button.rank-audio-play{background:#99224e;color:white}
-.rank-audio-position{flex:1 1 5rem;min-width:0;display:grid;gap:.1rem}
-.rank-audio-position small{font-size:.76rem}.rank-audio small span{opacity:.6}
-.rank-audio .rank-audio-volume{display:flex;align-items:center;gap:.1rem}.rank-audio-volume input{max-width:3.25rem}
+.rank-audio-position{flex:1 1 0;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.75rem}
+.rank-audio-position input{min-width:0}
+.rank-audio-position small{font-size:.76rem;line-height:1;white-space:nowrap}
+.rank-audio small span{opacity:.6}
+.rank-audio .rank-audio-volume{display:flex;align-items:center;gap:.1rem;flex:none}
+.rank-audio-volume input{max-width:3.25rem}
+.rank-audio > [role=status]{flex-basis:100%}
+@container (max-width: 22rem){
+  .rank-audio-position{gap:.45rem}
+  .rank-audio-position small{font-size:.7rem}
+  .rank-audio button{width:2.25rem;height:2.25rem}
+  .rank-audio-volume input{max-width:2.5rem}
+}
+@container (max-width: 16rem){
+  .rank-audio .rank-audio-volume input{max-width:1.75rem}
+  .rank-audio-position small{font-size:.65rem}
+}
 .rank-audio input[type=range]{width:100%;margin:0;padding:0;height:1.4rem;min-height:0;accent-color:var(--tp-accent,#ca5780);cursor:pointer;background:transparent;box-shadow:none;border:0}
 .rank-audio :focus-visible{outline:2px solid currentColor;outline-offset:3px}
 
