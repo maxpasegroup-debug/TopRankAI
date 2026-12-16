@@ -4,7 +4,6 @@ import { Prisma, PrismaClient } from "../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { databaseUrl } from "../src/server/env";
 import {
-  achievements,
   allQuestions,
   categories,
   examPatterns,
@@ -288,32 +287,20 @@ async function seedQuestions(
   }
 }
 
-async function seedAchievements() {
-  for (const achievement of achievements) {
-    await prisma.achievementDefinition.upsert({
-      where: { code: achievement.code },
-      update: { title: achievement.title, description: achievement.description, icon: achievement.icon, metric: achievement.metric, threshold: achievement.threshold, xp: achievement.xp, active: true },
-      create: { ...achievement, active: true },
-    });
-  }
-}
-
 async function main() {
   const { subjectByCode, examByCode } = await seedCatalogue();
   const chapterKeyBySlug = await seedLegacyContent(subjectByCode);
   const topicIndex = await seedSyllabus(examByCode, subjectByCode);
   await seedQuestions(examByCode, subjectByCode, topicIndex, chapterKeyBySlug);
-  await seedAchievements();
 
-  const [examCount, subjectCount, topicCount, questionCount, achievementCount] = await Promise.all([
+  const [examCount, subjectCount, topicCount, questionCount] = await Promise.all([
     prisma.exam.count({ where: published }),
     prisma.subject.count({ where: published }),
     prisma.syllabusTopic.count({ where: { active: true } }),
     prisma.question.count({ where: published }),
-    prisma.achievementDefinition.count({ where: { active: true } }),
   ]);
 
-  console.log(`Seed complete: ${examCount} exams, ${subjectCount} subjects, ${topicCount} syllabus topics, ${questionCount} questions, ${achievementCount} achievements.`);
+  console.log(`Seed complete: ${examCount} exams, ${subjectCount} subjects, ${topicCount} syllabus topics, ${questionCount} questions.`);
   console.log("Exam dates are intentionally not seeded. Add verified dates from the official source in the admin calendar.");
   console.log("Questions must be reviewed before publication. Legacy verified questions are marked REVIEWED.");
   console.log(`Question seeds available: ${allQuestions.length}.`);

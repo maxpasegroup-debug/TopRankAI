@@ -40,3 +40,8 @@ dialog.workspace-tour {
   .tour-explanation { animation: tour-step-in .18s ease-out; }
   @keyframes tour-step-in { from { opacity: .35; transform: translateY(3px); } }
 }
+
+.workspace-guide{box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(31rem,calc(100% - 2rem));max-height:calc(100dvh - 2rem);overflow:auto;border:1px solid var(--tp-line);border-radius:1.35rem;background:var(--tp-surface);color:var(--tp-ink);padding:clamp(1rem,4vw,1.8rem)}
+.workspace-guide[open]{display:grid;gap:1.2rem}.workspace-guide::backdrop{background:#200b1a90}.workspace-guide h2{margin:0;font-size:clamp(1.45rem,3vw,1.85rem);line-height:1.2;text-wrap:pretty}
+.guide-welcome-head{display:flex;align-items:center;gap:.6rem}.guide-welcome-head .eva-portrait{width:2.25rem}.guide-welcome-head button{margin-inline-start:auto}.guide-welcome-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem}.workspace-guide audio{width:100%}
+@media(max-width:520px){.guide-welcome-options{grid-template-columns:1fr}}

@@ -13,7 +13,7 @@ export async function questionForNote(userId: string, source: string, questionId
     const q = questions?.find(item => item.id === questionId);
     if (!q) return null;
     return {
-      attemptId: null, rankingDay: day, examId: "general", examName: "Ranking Test",
+      attemptId: null, rankingDay: day, examCode:null, examId: "general", examName: "Ranking Test",
       paperTitle: "Ranking Test · " + day, topic: "General aptitude", stem: q.text,
       evidence: { options: q.choices.map(c => c.text), correct: q.choices.find(c => c.id === q.correctId)?.text },
     };
@@ -26,7 +26,7 @@ export async function questionForNote(userId: string, source: string, questionId
   const q = review.find(item => item.id === questionId);
   if (!q) return null;
   return {
-    attemptId: owned.id, rankingDay: null, examId: attempt.examId, examName: attempt.examName,
+    attemptId: owned.id, rankingDay: null, examCode:attempt.examCode, examId: attempt.examId, examName: attempt.examName,
     paperTitle: attempt.title, topic: q.subject, stem: q.text,
     evidence: {
       options: q.options.map(o => o.text), correct: q.numericalAnswer ?? q.options.filter(o => o.isCorrect).map(o => o.text),

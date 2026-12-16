@@ -131,7 +131,6 @@ enum NotificationType {
   EXAM_DATE
   MOCK
   SYSTEM
-  ACHIEVEMENT
 }
 
 enum GoalType {
@@ -140,16 +139,6 @@ enum GoalType {
   MOCK
   REVISION
   MINUTES
-}
-
-enum AchievementMetric {
-  TESTS_COMPLETED
-  STREAK
-  ACCURACY
-  QUESTIONS_SOLVED
-  SYLLABUS_TOPICS
-  PERFECT_SCORE
-  MOCK_COMPLETED
 }
 
 enum SubscriptionStatus {
@@ -162,7 +151,6 @@ enum SubscriptionStatus {
 model User {
   learningChecks LearningCheck[]
   introductoryMock IntroductoryMock?
-  badgeChecks BadgeCheck[]
   emptyAudioPreview Boolean @default(false)
   examNotes LearnerExamNote[]
   activityCharges ActivityCharge[]
@@ -239,7 +227,6 @@ model User {
   notifications       Notification[]
   mockPayments        MockPayment[]
   streakFreezes       StreakFreeze[]
-  achievements        UserAchievement[]
   subscription        Subscription?
   aiUsageLogs         AIUsageLog[]
 
@@ -1337,17 +1324,6 @@ model ExamCalendar {
   @@index([startDate, status])
 }
 
-model BadgeCheck {
-  id      BigInt   @id @default(autoincrement())
-  userId  String
-  eventAt DateTime
-  dueAt   DateTime @default(now())
-  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([dueAt])
-  @@index([userId])
-}
-
 model Notification {
   deliveries PushDelivery[]
   id        String   @id @default(cuid())
@@ -1364,36 +1340,6 @@ model Notification {
 
   @@index([userId, readAt, createdAt])
   @@index([userId, createdAt])
-}
-
-model AchievementDefinition {
-  id          String   @id @default(cuid())
-  code        String   @unique
-  title       String
-  description String
-  icon        String   @default("award")
-  metric      AchievementMetric
-  threshold   Int
-  xp          Int      @default(50)
-  active      Boolean  @default(true)
-  createdAt   DateTime @default(now())
-
-  awards UserAchievement[]
-}
-
-model UserAchievement {
-  id            String   @id @default(cuid())
-  userId        String
-  achievementId String
-  examId        String?
-  earnedAt      DateTime @default(now())
-  progress      Int      @default(0)
-
-  user        User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
-  achievement AchievementDefinition @relation(fields: [achievementId], references: [id], onDelete: Cascade)
-
-  @@unique([userId, achievementId])
-  @@index([userId, earnedAt])
 }
 
 model MockPayment {

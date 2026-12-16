@@ -8,8 +8,10 @@ export const startingAdvice = {
   "Building consistency": "Use the same start time tomorrow and compare the questions you missed.",
   "Preparing under exam conditions": "Work to the timer, then review any questions that slowed you down.",
 };
+export const confidenceLevels = ["Finding my feet", "Fairly confident", "Very confident"] as const;
+export type Confidence = typeof confidenceLevels[number];
 export const priorExperiences = ["It went well", "Mixed", "It was difficult"] as const;
-export type PriorAttempt = {kind:"first"} | {kind:"returning"; experience:typeof priorExperiences[number]; rank:number|null};
+export type PriorAttempt = ({kind:"first"} | {kind:"returning"; experience:typeof priorExperiences[number]; rank:number|null}) & {confidence?:Confidence};
 export type Routine = {
   code: string;
   date: string;

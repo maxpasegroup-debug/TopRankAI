@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/server/db";
 import { generateStudyNotes } from "@/server/ai/tasks";
+import { canonicalExamCode } from "@/shared/exam-directory";
+import { paperExplanationGuidance } from "@/server/platform/exam-day";
 import { noteText, questionForNote } from "@/server/platform/question-notes";
 import { requireStudyUser } from "@/server/platform/study-access";
 import { balance, chargeActivity, lockAccount } from "@/server/platform/training-wallet";
@@ -31,10 +33,11 @@ export async function writeQuestionNote(input: z.infer<typeof request>) {
   if (wallet.monthly + wallet.extra + earned.available < activityPrices.note)
     return { error: "You need 1 credit to generate notes." };
   const figure = q.attemptId ? await prisma.questionFigure.findUnique({where:{questionId:parsed.data.questionId},select:{png:true}}) : null;
+  const teaching = q.examCode ? await paperExplanationGuidance(user.id,canonicalExamCode(q.examCode)) : undefined;
   const generated = await generateStudyNotes({
     image:figure ? Buffer.from(figure.png).toString('base64') : undefined,
     userId: user.id, examId: q.attemptId ? q.examId : undefined, examName: q.examName, subjectName: q.topic, topicTitle: q.topic,
-    topicDescription: "Explain the concept tested in this question and how to solve it. Use the supplied marking evidence. Address any recorded mistake.",
+    topicDescription: "Explain the concept tested in this question and how to solve it. Use the supplied marking evidence. Address any recorded mistake." + (teaching ? " " + teaching : ""),
     questionContext: JSON.stringify({ question: q.stem, ...q.evidence }),
   });
   if (!generated.ok) return { error: "EVA couldn’t generate these notes. No credit was spent. Please try again." };

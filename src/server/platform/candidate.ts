@@ -170,10 +170,10 @@ export async function getDashboardData(userId: string, examCode?: string | null)
   const today = todayDate();
 
   if (!selected) {
-    return { exams, selected: null, today, dailyExams: [], recentAttempts: [], streak: 0, streaks: [], revisionDue: 0, goals: [], unreadNotifications: 0, syllabus: { total: 0, completed: 0, percent: 0 }, nextEvent: null, achievements: { earned: 0, total: 0 }, performance: [] };
+    return { exams, selected: null, today, dailyExams: [], recentAttempts: [], streak: 0, streaks: [], revisionDue: 0, goals: [], unreadNotifications: 0, syllabus: { total: 0, completed: 0, percent: 0 }, nextEvent: null, performance: [] };
   }
 
-  const [dailyExams, recentAttempts, streaks, revisionDue, goals, unreadNotifications, syllabus, nextEvent, earnedAchievements, totalAchievements, performance] = await Promise.all([
+  const [dailyExams, recentAttempts, streaks, revisionDue, goals, unreadNotifications, syllabus, nextEvent, performance] = await Promise.all([
     prisma.dailyExam.findMany({
       where: { userId, examId: selected.examId, scheduledDate: today, slot: { gte: 0, lt: 1000 } },
       orderBy: { slot: "asc" },
@@ -201,8 +201,6 @@ export async function getDashboardData(userId: string, examCode?: string | null)
       orderBy: { startDate: "asc" },
       include: { exam: { select: { code: true, name: true } } },
     }),
-    prisma.userAchievement.count({ where: { userId } }),
-    prisma.achievementDefinition.count({ where: { active: true } }),
     prisma.performanceRecord.findMany({ where: { userId, examId: selected.examId }, orderBy: { recordDate: "desc" }, take: 14 }),
   ]);
 
@@ -219,7 +217,6 @@ export async function getDashboardData(userId: string, examCode?: string | null)
     unreadNotifications,
     syllabus,
     nextEvent,
-    achievements: { earned: earnedAchievements, total: totalAchievements },
     performance: performance.reverse(),
   };
 }

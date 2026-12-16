@@ -5,7 +5,6 @@ export const demoStudent = {
   dreamCollege: "AIIMS Delhi",
   progress: "64%",
   streak: "12-day streak",
-  achievement: "Weekly Champion",
 };
 
 export const demoSteps = [

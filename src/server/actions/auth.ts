@@ -1,5 +1,7 @@
 "use server";
 
+import { includedPapers } from "@/shared/daily-workload";
+import { defaultPlan } from "@/shared/studio-plan";
 import { createHash } from "node:crypto";
 import { monthsAfter } from "@/shared/studio-policy";
 import { trainingPlans } from "@/shared/training-wallet";
@@ -172,7 +174,7 @@ export async function registerCandidate(raw: unknown, verification?: unknown, cr
         },
       });
       if (input.guideChoices?.length) await tx.studyDream.createMany({
-        data:input.guideChoices.filter(choice=>input.examGoals.includes(choice.code)).map(choice=>({userId:user.id,code:choice.code,aspiration:"",level:choice.level,targetDate:new Date(choice.targetDate)})),skipDuplicates:true,
+        data:input.guideChoices.filter(choice=>input.examGoals.includes(choice.code)).map(choice=>({userId:user.id,code:choice.code,aspiration:"",level:choice.level,targetDate:new Date(choice.targetDate),plan:{...defaultPlan(choice.dailyMinutes),preferredPapers:choice.papers ?? includedPapers(choice.level)}})),skipDuplicates:true,
       });
       if (input.exams.length) await tx.candidateExamTarget.createMany({
         data: input.exams.map((exam) => ({
@@ -182,6 +184,7 @@ export async function registerCandidate(raw: unknown, verification?: unknown, cr
           targetExamDate: new Date(exam.targetDate),
           preparationLevel: exam.level,
           dailyMinutes: exam.dailyMinutes,
+          dailyPaperCount: exam.papers ?? includedPapers(exam.level),
           examPart: partByExam.get(exam.examId)?.[0] ?? null,
           examParts: partByExam.get(exam.examId) ?? [],
           active: true,

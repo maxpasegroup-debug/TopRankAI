@@ -21,7 +21,7 @@ export function AccountConsent({ accountRole = "CANDIDATE",workspace=false }: { 
     } catch (e) { setError(e instanceof Error ? e.message : "Consent unavailable"); } finally { setBusy(false); }
   }
   async function withdraw() {
-    if (!(await confirmAction({ title: accountRole === "PARENT" ? "Withdraw your consent and linked registration authorizations? Linked students will need new authorization. Optional sharing and sessions will end." : "Withdraw account consent? All sessions, optional sharing and public achievement links will end.", confirmLabel: "Withdraw", tone: "danger" }))) return;
+    if (!(await confirmAction({ title: accountRole === "PARENT" ? "Withdraw your consent and linked registration authorizations? Linked students will need new authorization. Optional sharing and sessions will end." : "Withdraw account consent? All sessions and optional sharing will end.", confirmLabel: "Withdraw", tone: "danger" }))) return;
     setBusy(true); setError("");
     try { await studentRequest("/api/account/consent", "DELETE"); window.location.href = "/login"; }
     catch (e) { setError(e instanceof Error ? e.message : "Unable to withdraw"); } finally { setBusy(false); }

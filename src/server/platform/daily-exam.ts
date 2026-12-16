@@ -9,7 +9,6 @@ import { fallbackFeedback, type ExamFeedback } from "@/server/ai/tasks";
 import { after } from "next/server";
 import { aiConfiguration } from "@/server/env";
 import { finishExamFeedback, isExamFeedbackPending } from "./exam-feedback";
-import { evaluateAchievements } from "./achievements";
 import { EXAM_BREAK_MINUTES } from "@/shared/daily-workload";
 import { partForSlot } from "./candidate";
 import { hasPro } from "./pro";
@@ -952,7 +951,6 @@ export async function submitDailyExam(userId: string, attemptId: string, rawAnsw
 
   if (aiConfiguration().enabled) after(() => finishExamFeedback(attemptId, feedbackInput, userId));
 
-  await evaluateAchievements(userId);
   if (scorePercent === 100) {
     await notify(userId, "PERFORMANCE", "Full marks", `You scored ${obtainedMarks}/${totalMarks} on today's ${attempt.exam.name} paper.`, `/app/daily/${attempt.dailyExamId}/result`);
   } else if (accuracy >= 80) {

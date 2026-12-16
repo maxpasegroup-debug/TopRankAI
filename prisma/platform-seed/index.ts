@@ -7,7 +7,6 @@ export type { UnitSeed, ChapterSeed, TopicSeed } from "./syllabus-core";
 export { scienceQuestions } from "./questions-science";
 export { aptitudeQuestions } from "./questions-aptitude";
 export { generatedQuestions } from "./questions-generated";
-export { achievements } from "./achievements";
 export type { QuestionSeed } from "./types";
 
 import { scienceQuestions } from "./questions-science";

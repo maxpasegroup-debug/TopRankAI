@@ -1,0 +1,11 @@
+BEGIN;
+DROP TRIGGER IF EXISTS submitted_badges ON "ExamAttempt";
+DROP TRIGGER IF EXISTS ranked_badges ON "WeeklyRankEntry";
+DROP TRIGGER IF EXISTS solved_badges ON "BrainGameResult";
+DROP TRIGGER IF EXISTS subscription_badges ON "Subscription";
+DROP FUNCTION IF EXISTS queue_badge_check();
+DELETE FROM "Notification" WHERE type = 'ACHIEVEMENT' OR href = '/app/achievements';
+DELETE FROM "BadgeCheck";
+DELETE FROM "UserAchievement";
+DELETE FROM "AchievementDefinition";
+COMMIT;

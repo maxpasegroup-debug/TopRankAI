@@ -26,7 +26,6 @@ vi.mock("@/server/db", () => ({ prisma: mocks.db }));
 vi.mock("@/server/env", () => ({ aiConfiguration: () => ({ enabled: mocks.enabled }) }));
 vi.mock("@/server/ai/tasks", () => ({ fallbackFeedback: () => mocks.fallback, generateExamFeedback: mocks.generate }));
 vi.mock("@/server/platform/candidate", () => ({ getCandidateExams: async () => [] }));
-vi.mock("@/server/platform/achievements", () => ({ evaluateAchievements: vi.fn() }));
 vi.mock("@/server/platform/notifications", () => ({ notify: vi.fn() }));
 vi.mock("@/server/logger", () => ({ logger: { warn: vi.fn() } }));
 vi.mock("next/server", () => ({ after: (fn: () => Promise<void>) => mocks.background.push(fn) }));

@@ -17,21 +17,21 @@ import { canonicalExamCode } from "@/shared/exam-directory";
 import { isPaid, planForSubscription } from "@/shared/plans";
 import { selectedPapers } from "@/shared/paper-choices";
 import { levels, goalTitle } from "@/shared/studio-plan";
-import { startingPoints, intensities, priorExperiences, type SetupAnswers } from "@/shared/training-setup";
+import { startingPoints, intensities, priorExperiences, confidenceLevels, type SetupAnswers } from "@/shared/training-setup";
 import { MAX_STORED_PAPERS } from "@/shared/daily-workload";
 
 const schema = z.object({
   startingPoint: z.enum(startingPoints), intensity: z.enum(intensities), firstExam: z.string().min(1),
   routines: z.array(z.object({
-    code: z.string().min(1), date:futureDate, priorAttempt:z.discriminatedUnion("kind",[
-      z.object({kind:z.literal("first")}).strict(),
-      z.object({kind:z.literal("returning"),experience:z.enum(priorExperiences),rank:z.number().int().positive().max(2147483647).nullable()}).strict(),
+    code: z.string().min(1), date:z.iso.date(), priorAttempt:z.discriminatedUnion("kind",[
+      z.object({kind:z.literal("first"),confidence:z.enum(confidenceLevels)}).strict(),
+      z.object({kind:z.literal("returning"),confidence:z.enum(confidenceLevels),experience:z.enum(priorExperiences),rank:z.number().int().positive().max(2147483647).nullable()}).strict(),
     ]), level: z.enum(levels), minutes: z.number().int().min(15).max(1440),
     papers: z.number().int().min(1).max(MAX_STORED_PAPERS), start: z.number().int().min(0).max(1439), gap: z.number().int().min(5).max(1440).default(45),
   })).min(1).max(250),
 });
 
-export async function finishTrainingSetup(raw: SetupAnswers) {
+export async function finishTrainingSetup(raw: SetupAnswers, editingProfile = false, expectedVersion:string|null=null) {
   const user = await requireAuth();
   assertStudent(user);
   const parsed = schema.safeParse(raw);
@@ -41,6 +41,8 @@ export async function finishTrainingSetup(raw: SetupAnswers) {
   const options = new Map(book.options.map(exam => [canonicalExamCode(exam.code), exam]));
   const dreams = new Map(book.dreams.map(d => [d.code, d]));
   const codes = new Set(routines.map(r => r.code));
+  if (routines.some(r => r.date !== dreams.get(r.code)?.date && !futureDate.safeParse(r.date).success))
+    return "Choose a new target date at least seven days ahead.";
   const first = options.get(firstExam);
   if (!first || !codes.has(firstExam) || codes.size !== routines.length ||
       book.dreams.some(d => !d.waitingForResult && !codes.has(d.code)) ||
@@ -52,7 +54,9 @@ export async function finishTrainingSetup(raw: SetupAnswers) {
     const tier = planForSubscription(await tx.subscription.findUnique({ where: { userId: user.id } }));
     if (!isPaid(tier)) return "Your subscription is no longer active. Refresh to open your wallet.";
     const profile = await tx.studentProfile.findUnique({ where: { userId: user.id }, select: { trainingSetupCompletedAt: true, examGoalCodes: true } });
-    if (profile?.trainingSetupCompletedAt) return null;
+    if (editingProfile && (profile?.trainingSetupCompletedAt?.toISOString() ?? null)!==expectedVersion)
+      return "Your preferences changed in another tab. Refresh to see the latest answers.";
+    if (profile?.trainingSetupCompletedAt && !editingProfile) return null;
     for (const routine of routines) {
       const exam = options.get(routine.code)!;
       const dream = dreams.get(routine.code);
@@ -97,5 +101,5 @@ export async function finishTrainingSetup(raw: SetupAnswers) {
   if (result !== null && result !== first.code) return result;
   if (result) (await cookies()).set(ACTIVE_EXAM_COOKIE, result, { path: "/", sameSite: "lax", maxAge: 31536000 });
   revalidatePath("/app", "layout");
-  redirect("/app/training#daily-exam");
+  redirect(editingProfile ? "/app/profile" : "/app/training#daily-exam");
 }

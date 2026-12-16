@@ -316,7 +316,6 @@ export default async function Page({
           </li>)}</ul>
           <p>Each part is rounded to the nearest point. Full points take 100% accuracy, 10 active days in the last 14, 200 attempted questions and a 14-day streak.</p>
         </details>
-        <Link className="studio-action" href="/app/achievements">View achievements</Link>
       </section>
     </div>
   );

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { defaultPlan, planWeek, sessionMinutes } from "@/shared/studio-plan";
+import { defaultPlan, planWeek, reviewMinutes } from "@/shared/studio-plan";
 import { studentPages, studentDestination } from "@/shared/student-navigation";
 import { monthsAfter } from "@/shared/studio-policy";
 import { nextKind, challengeItems } from "@/server/platform/studio-brain";
@@ -10,8 +10,26 @@ import { focusQuestionIds } from "@/server/platform/studio-training";
 import { EVA, evaStates, activityState } from "@/components/eva/eva-companion";
 import { audioPassEnd } from "@/server/platform/audio-pass";
 import { AudioLibrary } from "@/components/platform/app/AudioLibrary";
+import { SymbolScanReview } from "@/components/platform/app/GameAnswerReview";
 vi.mock("@/server/db", () => ({ prisma: {} }));
 describe("student studio", () => {
+  it.each([
+    ["R1C1, R2C2", "2 of 2 target squares found", false, false],
+    ["R1C1", "1 of 2 target squares found", true, false],
+    ["R1C1, R2C2, R3C3", "2 of 2 target squares found", false, true],
+    ["R1C1, R3C3", "1 of 2 target squares found", true, true],
+  ] as const)("shows only Symbol Scan differences for %s", (chosen, summary, missed, extra) => {
+    const html = renderToStaticMarkup(createElement(SymbolScanReview, {
+      answer: { label: "Marked squares", expected: "R1C1, R2C2", chosen, correct: !missed && !extra },
+    }));
+    expect(html).toContain(summary);
+    expect(html).not.toContain("R1C1");
+    expect(html).not.toContain("Incorrect");
+    expect(html.includes("Missed square")).toBe(missed);
+    expect(html.includes("R2C2")).toBe(missed);
+    expect(html.includes("Extra square marked")).toBe(extra);
+    expect(html.includes("R3C3")).toBe(extra);
+  });
   it("shows the illustrated empty library to a pass holder", () => {
     const html = renderToStaticMarkup(createElement(AudioLibrary, { tracks: [] }));
     expect(html).toContain("No recordings yet");
@@ -38,7 +56,6 @@ describe("student studio", () => {
       "Refer & Earn",
     ]);
     expect(studentDestination("/app/notes")?.label).toBe("Training Arena");
-    expect(studentDestination("/app/achievements")?.label).toBe("My Evolution");
     expect(studentDestination("/app/exam-boards/IBPS_PO")?.label).toBe(
       "Dream Book",
     );
@@ -67,7 +84,7 @@ describe("student studio", () => {
     expect(week.every(day => day.activity === "Daily exam and review")).toBe(true);
     expect(week[1].subject).toBe("Law");
     expect(week[6].subject).toBe("History");
-    expect(sessionMinutes(plan, 12)).toBe(22);
+    expect(reviewMinutes[plan.intensity]).toBe(10);
   });
   it("rotates four activities and replays their exact prompt and answer from a saved seed", () => {
     let previous: string | undefined;

@@ -2,7 +2,7 @@ import { ArcadeFocus } from "@/components/platform/app/ArcadeFocus";
 import { lockedFeature } from "@/components/platform/app/SubscriptionPanel";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { GameAnswerReview } from "@/components/platform/app/GameAnswerReview";
+import { GameAnswerReview, SymbolScanReview } from "@/components/platform/app/GameAnswerReview";
 import { brainGames, isGame, isGameLevel, type GameAnswer } from "@/shared/brain-games";
 import { brainDay } from "@/server/platform/studio-brain";
 import { dailyGame } from "@/server/platform/daily-games";
@@ -42,6 +42,7 @@ export default async function Page({
   if (!purchase && !result) redirect("/app/brain?play=" + game);
   const difficulty = isGameLevel(purchase?.gameDifficulty) ? purchase.gameDifficulty : "Easy";
   const { puzzle, answers } = dailyGame(day, game, difficulty);
+  const review = Array.isArray(result?.answerReview) ? result.answerReview as unknown as GameAnswer[] : [];
   return (
     <main className={"game-room room-" + game} id="daily-board">
       <header className="game-toolbar">
@@ -70,7 +71,9 @@ export default async function Page({
             {game === "sequence" && <p className="result-sequence">
               {[...puzzle.cells.slice(0, -answers.length), ...answers].join(" · ")}
             </p>}
-            {Array.isArray(result.answerReview) && <GameAnswerReview answers={result.answerReview as unknown as GameAnswer[]} />}
+            {review.length > 0 && (game === "focus"
+              ? <SymbolScanReview answer={review[0]} />
+              : <GameAnswerReview answers={review} />)}
             <p>
               Your result counts towards your streak. Tomorrow brings a new
               board.

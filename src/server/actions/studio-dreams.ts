@@ -17,7 +17,7 @@ import { lockAccount } from "@/server/platform/training-wallet";
 import { ACTIVE_EXAM_COOKIE } from "@/server/platform/cookies";
 import { canonicalExamCode } from "@/shared/exam-directory";
 import { validPaperCount, validPaperGap } from "@/shared/daily-workload";
-import { defaultPlan, levels, sessionMinutes } from "@/shared/studio-plan";
+import { defaultPlan, levels } from "@/shared/studio-plan";
 import { selectedPapers, validPaperCodes } from "@/shared/paper-choices";
 
 async function learner() {
@@ -85,7 +85,7 @@ export async function saveDream(_: string, form: FormData) {
   const targetDate = new Date(date + "T00:00:00Z");
   const editingPlan = form.get("plan") === "yes";
   const schema = z.object({
-    minutes: z.coerce.number().int().min(15).max(720),
+    minutes: z.coerce.number().int().min(15).max(1440),
     intensity: z.enum(["Light", "Balanced", "Focused"]),
     subjects: z.array(z.string()).max(40),
   });
@@ -99,10 +99,9 @@ export async function saveDream(_: string, form: FormData) {
   const plan = editingPlan && input.success ? input.data : null;
   if (
     plan &&
-    (sessionMinutes(plan, exam.dailyTestMinutes) > plan.minutes ||
-      plan.subjects.some((s) => !exam.subjectNames.includes(s)))
+    plan.subjects.some((s) => !exam.subjectNames.includes(s))
   )
-    return "Adjust the subjects or daily revision time to fit this plan.";
+    return "Choose subjects offered for this exam.";
   const editingParts =
     !exam.guideOnly && (editingPlan || form.get("paperChoices") === "yes");
   const selectedParts = editingParts

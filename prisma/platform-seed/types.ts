@@ -18,13 +18,3 @@ export type QuestionSeed = {
   sourceYear?: number;
   tags: string[];
 };
-
-export type AchievementSeed = {
-  code: string;
-  title: string;
-  description: string;
-  icon: string;
-  metric: "TESTS_COMPLETED" | "STREAK" | "ACCURACY" | "QUESTIONS_SOLVED" | "SYLLABUS_TOPICS" | "PERFECT_SCORE" | "MOCK_COMPLETED";
-  threshold: number;
-  xp: number;
-};

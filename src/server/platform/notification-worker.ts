@@ -1,4 +1,3 @@
-import { deliverBadgeAlerts } from "./badge-alerts";
 import { logger } from "@/server/logger";
 import { sendNotification } from "web-push";
 import { prisma } from "@/server/db";
@@ -90,5 +89,5 @@ export function startNotificationDelivery() {
     void run();
     return setInterval(run, interval).unref();
   }
-  timers = [schedule(deliverBadgeAlerts, 3000), schedule(prepareDuePapers, 10000), schedule(deliverPush, 10000)];
+  timers = [schedule(prepareDuePapers, 10000), schedule(deliverPush, 10000)];
 }

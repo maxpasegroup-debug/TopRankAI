@@ -1,5 +1,22 @@
 import type { GameAnswer } from "@/shared/brain-games";
 
+export function SymbolScanReview({ answer }: { answer: GameAnswer }) {
+  const coordinates = (value: string) => new Set(value.match(/R\d+C\d+/g) ?? []);
+  const targets = coordinates(answer.expected);
+  const marked = coordinates(answer.chosen);
+  const missed = [...targets].filter(square => !marked.has(square));
+  const extra = [...marked].filter(square => !targets.has(square));
+  return (
+    <div className="game-answer-review">
+      <p><strong>{targets.size - missed.length} of {targets.size} target squares found</strong></p>
+      {(missed.length > 0 || extra.length > 0) && <ul className="scan-differences">
+        {missed.length > 0 && <li><strong>{missed.length === 1 ? "Missed square" : "Missed squares"}</strong><p>{missed.join(", ")}</p></li>}
+        {extra.length > 0 && <li><strong>{extra.length === 1 ? "Extra square marked" : "Extra squares marked"}</strong><p>{extra.join(", ")}</p></li>}
+      </ul>}
+    </div>
+  );
+}
+
 export function GameAnswerReview({ answers }: { answers: GameAnswer[] }) {
   return (
     <div className="game-answer-review">

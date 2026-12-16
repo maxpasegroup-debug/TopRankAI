@@ -140,14 +140,13 @@ export const getPublicExam = cache(async (code: string) => {
 });
 
 export const getPlatformStats = cache(unstable_cache(async () => {
-  const [exams, topics, questions, achievements, categories] = await Promise.all([
+  const [exams, topics, questions, categories] = await Promise.all([
     prisma.exam.count({ where: { active: true, status: "PUBLISHED" } }),
     prisma.syllabusTopic.count({ where: { active: true } }),
     prisma.question.count({ where: { active: true, status: "PUBLISHED", reviewStatus: "REVIEWED" } }),
-    prisma.achievementDefinition.count({ where: { active: true } }),
     prisma.examCategory.count({ where: { active: true } }),
   ]);
-  return { exams, topics, questions, achievements, categories };
+  return { exams, topics, questions, categories };
 }, ["public-platform-stats-v1"], { tags: [PUBLIC_CONTENT_TAG], revalidate: 60 }));
 
 export async function getRegistrationOptions() {

@@ -13,7 +13,6 @@ vi.mock("@/server/platform/notifications", () => ({ notify: vi.fn() }));
 vi.mock("@/server/ai/tasks", () => ({}));
 
 import { openReplay, gradeReplay, REDO_WINDOW_MS } from "@/server/platform/replay";
-import { activityBadges, membershipBadges } from "@/server/platform/achievements";
 import { getReadiness } from "@/server/platform/insights";
 
 describe("free practice", () => {
@@ -60,28 +59,10 @@ describe("free practice", () => {
   });
 });
 
-it("gives Pro credit only during eligible periods, without double counting renewals", () => {
-  const periods = [
-    { plan: "STANDARD_MONTHLY", start: new Date(1), end: new Date(10) },
-    { plan: "PRO_MONTHLY", start: new Date(10), end: new Date(20) },
-    { plan: "PRO_MONTHLY", start: new Date(11), end: new Date(20) },
-  ];
-  const items = membershipBadges(periods, [2,11,12,13,14,15,20].map(n => new Date(n)));
-  expect(items.map(b => b.date?.getTime())).toEqual([1,10,10,11,undefined]);
-  expect(membershipBadges(periods.slice(1), [])[2].earnedAt).toBeNull();
-});
 
 it("calculates preparation from four earned components with no syllabus assumption", async () => {
   db.examAttempt.findMany.mockResolvedValue([{ submittedAt: new Date(), correctCount: 100, incorrectCount: 100, unansweredCount: 30 }]);
   const result = await getReadiness("u", { examId: "psc" } as Parameters<typeof getReadiness>[1]);
   expect(result.components.map(c => c.value)).toEqual([2,28,15,5]);
   expect(result.score).toBe(50);
-});
-
-it("dates a badge on the crossing event and counts only scored results", () => {
-  const badges = activityBadges([{submittedAt:new Date(1),correctCount:24},{submittedAt:new Date(2),correctCount:10}],
-    [new Date(5)], []);
-  expect(badges[0].earnedAt).toBe(new Date(2).toISOString());
-  expect(badges[1].remaining).toBe("66 more correct answers");
-  expect(badges.filter(b => b.earnedAt)).toHaveLength(2);
 });

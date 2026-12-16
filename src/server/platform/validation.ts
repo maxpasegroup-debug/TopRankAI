@@ -1,3 +1,4 @@
+import { MAX_STORED_PAPERS } from "@/shared/daily-workload";
 import { earliestExamDate, targetDateHint } from "@/shared/exam-target-date";
 import { latestEligibleBirthDate } from "@/shared/account-policy";
 import { directoryRecords } from "@/data/exam-directory";
@@ -11,9 +12,12 @@ export const examGoalsSchema = z.array(z.string().refine(code => directoryCodes.
 
 export const futureDate = z.iso.date().refine(value => value >= earliestExamDate(), targetDateHint).refine(value => Number(value.slice(0,4)) <= new Date().getFullYear()+8, "Choose an exam date within eight years.");
 
+const dailyPapers = z.number().int().min(1).max(MAX_STORED_PAPERS).optional();
+
 export const examSelectionSchema = z.object({
   examId: z.string().min(1).max(100),
   partCodes: z.array(z.string().min(1).max(80)).max(100).optional(),
+  papers: dailyPapers,
   partCode: z.string().min(1).max(80).optional(),
   level: z.enum(["BEGINNER", "INTERMEDIATE", "ADVANCED", "EXTREME"]),
   targetDate: futureDate,
@@ -62,7 +66,7 @@ const registrationFields = z.object({
   privacyAccepted: z.literal(true),
   ...baseProfile,
   exams: z.array(examSelectionSchema).max(512),
-  guideChoices: z.array(z.object({code:z.string().max(80),level:z.enum(["BEGINNER","INTERMEDIATE","ADVANCED","EXTREME"]),year:z.number().int().min(2020).max(2100),targetDate:futureDate})).max(512).optional(),
+  guideChoices: z.array(z.object({code:z.string().max(80),level:z.enum(["BEGINNER","INTERMEDIATE","ADVANCED","EXTREME"]),year:z.number().int().min(2020).max(2100),targetDate:futureDate,papers:dailyPapers,dailyMinutes:z.number().int().min(15).max(1440).optional()})).max(512).optional(),
   examGoals: examGoalsSchema.default([]),
 }).strict();
 function datedGoals(value: {examGoals: string[]; guideChoices?: {code:string}[]}, ctx:z.RefinementCtx) {

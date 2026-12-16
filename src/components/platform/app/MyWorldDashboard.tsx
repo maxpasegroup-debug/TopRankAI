@@ -58,7 +58,6 @@ export async function MyWorldDashboard({book,userId,paid}:{book:Book;userId:stri
       <p>{latest ? "On your latest paper you answered "+latest.correctCount+" of "+(latest.correctCount+latest.incorrectCount)+" attempted questions correctly." : result ? "On your latest diagnostic you answered "+result.correct+" of "+result.total+" correctly." : generalDone ? "You answered "+resultOf(general)?.correct+" of "+resultOf(general)?.total+" correctly on your general ability assessment." : "Your first completed assessment will appear here."}</p>
       {previousAccuracy!==null && latestAccuracy!==null && <p>Attempted-question accuracy moved from {previousAccuracy}% on the previous paper to {latestAccuracy}% on the latest.</p>}
       {paid && <Link className="world-link" href="/app/evolution">See my training history →</Link>}
-      <Link className="world-link" href="/app/achievements">My achievements →</Link>
     </section>
   </div>;
 }

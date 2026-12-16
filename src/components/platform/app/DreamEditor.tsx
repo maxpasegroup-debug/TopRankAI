@@ -1,13 +1,14 @@
 "use client";
 import { earliestExamDate, targetDateHint } from "@/shared/exam-target-date";
 
+import { includedPapers } from "@/shared/daily-workload";
 import { PaperCountInput } from "./PaperCountInput";
 import { useState, useTransition } from "react";
 import { saveDream } from "@/server/actions/studio-dreams";
 import {
   levels,
   planWeek,
-  sessionMinutes,
+  reviewMinutes,
   type StudioPlan,
 } from "@/shared/studio-plan";
 import { PaperGapField } from "./PaperGapField";
@@ -92,11 +93,10 @@ export function DreamEditor({
     if (
       current === "Daily routine" &&
       (plan.minutes < 15 ||
-        plan.minutes > 720 ||
-        plan.minutes < sessionMinutes(plan, exam.dailyTestMinutes))
+        plan.minutes > 1440)
     )
       issue =
-        "Allow enough daily time for your practice session and review.";
+        "Choose between 15 and 1,440 minutes for daily revision.";
     if (current === "Dream details" && !validPaperCount(papers)) issue = "Enter a positive whole number for papers per day.";
     if (current === "Dream details" && papers > 1 && !validPaperGap(gap)) issue = "Enter a gap between 5 and 1440 minutes.";
     if (!target || target < earliestExamDate()) issue = targetDateHint;
@@ -170,7 +170,7 @@ export function DreamEditor({
                   value: l,
                   label: l[0] + l.slice(1).toLowerCase(),
                 }))}
-                onChange={v => setDifficulty(v as typeof difficulty)}
+                onChange={v => { const level=v as typeof difficulty; if(papers===includedPapers(difficulty)) setPapers(includedPapers(level)); setDifficulty(level); }}
               />
               <label>
                 Target date
@@ -187,7 +187,7 @@ export function DreamEditor({
             </div>
             <div className="studio-pair">
                 <label>Papers per day
-                  <PaperCountInput value={papers} onChange={setPapers} />
+                  <PaperCountInput value={papers} onChange={setPapers} /><small>Suggested for this level: {includedPapers(difficulty)}. Choose your own count.</small>
                 </label>
                 <label>
                   Daily exam start time (IST)
@@ -211,11 +211,10 @@ export function DreamEditor({
             <div className="studio-pair">
               <label>
                 Daily revision time (minutes)
-                <small>For reviewing mistakes after your timed papers.</small>
                 <input
                   type="number"
                   min={15}
-                  max={720}
+                  max={1440}
                   value={plan.minutes}
                   onChange={(e) =>
                     setPlan({ ...plan, minutes: Number(e.target.value) })
@@ -224,11 +223,11 @@ export function DreamEditor({
               </label>
             </div>
             <StudioSelect
-              label="Practice intensity"
+              label="Planned review after each paper"
               value={plan.intensity}
-              options={["Light", "Balanced", "Focused"].map((v) => ({
+              options={Object.entries(reviewMinutes).map(([v,minutes]) => ({
                 value: v,
-                label: v,
+                label: minutes + " minutes",
               }))}
               onChange={(v) =>
                 setPlan({ ...plan, intensity: v as StudioPlan["intensity"] })

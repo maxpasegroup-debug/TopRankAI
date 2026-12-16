@@ -21,12 +21,7 @@ export function defaultPlan(minutes = 45): StudioPlan {
     subjects: [],
   };
 }
-export function sessionMinutes(plan: StudioPlan, paperMinutes: number) {
-  return (
-    Math.max(1, paperMinutes) +
-    { Light: 5, Balanced: 10, Focused: 15 }[plan.intensity]
-  );
-}
+export const reviewMinutes = { Light: 5, Balanced: 10, Focused: 15 } as const;
 export function planWeek(plan: StudioPlan) {
   return weekdays.map((day, i) => ({
     day,

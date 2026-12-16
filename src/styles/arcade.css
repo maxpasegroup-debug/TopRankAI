@@ -861,7 +861,8 @@
 
 .game-answer-review { text-align: start; }
 .game-answer-review > p { text-align: center; }
-.game-answer-review ol { list-style: none; padding: 0; margin: .85rem 0; display: grid; gap: .65rem; }
+.game-answer-review ol, .scan-differences { list-style: none; padding: 0; margin: .85rem 0; display: grid; gap: .65rem; }
+.scan-differences li p { margin: .35rem 0 0; }
 .game-answer-review li { padding: .8rem 1rem; border: 1px solid var(--tp-line); border-radius: 14px; background: var(--tp-surface); }
 .game-answer-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: .45rem 1rem; justify-content: space-between; }
 .game-answer-heading > span { border-radius: 999px; padding: .18em .7em; font-size: .78rem; font-weight: 700; background: #fde4dc; color: #792a1b; }

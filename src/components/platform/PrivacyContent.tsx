@@ -35,7 +35,7 @@ const makeSections = (workspace: boolean): PolicySection[] => [
       <p>
         We use your exam targets, answers, attempt times, topic progress and
         revision history to build papers, calculate scores and recommend what to
-        revise. We keep goals and achievements so you can return to them. If you
+        revise. We keep study goals so you can return to them. If you
         use the wallet, we record your plan, amounts, payment and subscription
         identifiers, refund status, dates and balance so you can track your
         credits.

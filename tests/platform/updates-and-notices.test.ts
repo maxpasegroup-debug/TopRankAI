@@ -1,5 +1,4 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { badgeNotices } from "@/server/platform/badge-alerts";
 import { publicMessage, StudyMessage } from "@/server/platform/public-message";
 import { getSyllabusDocuments } from "@/server/platform/syllabus-sources";
 import { refreshExamSources } from "@/server/platform/official-monitor";
@@ -14,16 +13,6 @@ vi.mock("server-only",()=>({}));
 vi.mock("@/server/platform/discover-paper-format",()=>({discoverPaperFormat:vi.fn()}));
 afterEach(()=>{vi.unstubAllGlobals();vi.clearAllMocks();});
 
-it("announces new achievements once per user, without replaying past records",()=>{
-  const now = "2026-12-13T10:00:00.000Z";
-  const dates = new Set([now]);
-  const badge = {code:"pulse-1",title:"First solve",description:"Complete one game.",earnedAt:now};
-  const result = badgeNotices("a",dates,[badge,{...badge,earnedAt:null},{...badge,earnedAt:"2026-01-01"}]);
-  expect(result).toHaveLength(1);
-  expect(result[0]).toMatchObject({type:"ACHIEVEMENT",userId:"a",href:"/app/achievements"});
-  expect(badgeNotices("a",dates,[badge])[0].id).toBe(result[0].id);
-  expect(badgeNotices("b",dates,[badge])[0].id).not.toBe(result[0].id);
-});
 it("only displays messages written for students",()=>{
   expect(publicMessage(new Error("database detail"),"Please retry")).toBe("Please retry");
   expect(publicMessage(new StudyMessage("Choose an exam"),"Please retry")).toBe("Choose an exam");

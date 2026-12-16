@@ -23,7 +23,6 @@ vi.mock("@/server/db", () => ({ prisma: {
   exam: { findMany: mocks.exams, count: mocks.count },
   syllabusTopic: { count: mocks.count },
   question: { count: mocks.count },
-  achievementDefinition: { count: mocks.count },
 } }));
 vi.mock("@/server/auth/session", () => ({ getCurrentUser: mocks.user }));
 vi.mock("@/server/auth/request-security", () => ({
@@ -54,7 +53,7 @@ describe("public content caching", () => {
     await getPlatformStats();
     expect(mocks.exams).toHaveBeenCalledTimes(1);
     expect(mocks.categories).toHaveBeenCalledTimes(1);
-    expect(mocks.count).toHaveBeenCalledTimes(5);
+    expect(mocks.count).toHaveBeenCalledTimes(4);
   });
 
   it("expires published data immediately after an edit", async () => {

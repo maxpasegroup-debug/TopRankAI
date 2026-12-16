@@ -17,7 +17,7 @@ export const coachStep = cache(async (userId:string, examId:string, reservedCred
     dream?.target ? getTrainingSessions(userId,dream.target) : [],
     examDayMemory(userId,dream?.code),
   ]);
-  const context = {examDay:reflection, waitingForResult:dream?.waitingForResult ?? false, level:dream?.level, minutes:dream?.plan?.minutes, target:dream?.date,
+  const context = {examDay:reflection, startingPoint:book.startingPoint, plannedReview:dream?.plan?.intensity, waitingForResult:dream?.waitingForResult ?? false, level:dream?.level, minutes:dream?.plan?.minutes, target:dream?.date,
     generalSkills:resultOf(general)?.topics, generalFocus:resultOf(general)?.focus,
     circumstances:resultOf(general)?.circumstances, studyChallenge:resultOf(general)?.challenge, preferredFormat:resultOf(general)?.format, diagnostic:resultOf(check),
     correctionReviewed:!!check?.reviewedAt, reassessmentDue:check ? nextCheckDate(check) : null,
@@ -48,6 +48,13 @@ export const coachStep = cache(async (userId:string, examId:string, reservedCred
   if (daily?.startedAt && !daily.finishedAt) return action("Resume brain challenge","/app/brain?view=challenge","Continue the challenge you started today.");
   if (available < 1) return action("Review my assessment",checkHref(GENERAL),"Revisit your saved answers and explanations for free.");
   if(context.studyChallenge==="Remembering topics later" && !await prisma.brainGameResult.findFirst({where:{userId,day,game:"memory"},select:{game:true}})) return action("Open recall exercises","/app/brain/games/memory","Try the memory exercises in Brain Studio and review one missed concept tomorrow. Check the cost shown before starting a game.");
+  const prior = reflection.priorExamAttempt;
+  if (prior && typeof prior === "object" && !Array.isArray(prior)) {
+    const game = prior.confidence === "Very confident" ? {id:"sprint",label:"Try the arithmetic sprint",why:"You feel confident in this exam. Try applying that reasoning under time pressure."}
+      : prior.confidence === "Finding my feet" ? {id:"sequence",label:"Try Number Rhythm",why:"Build confidence by spotting patterns at your own pace."} : null;
+    if (game && !await prisma.brainGameResult.findFirst({where:{userId,day,game:game.id},select:{game:true}}))
+      return action(game.label,"/app/brain?play="+game.id,game.why+" The game costs 1 credit.");
+  }
   if (daily?.finishedAt) return action("Review today’s challenge","/app/brain?view=challenge","Your challenge is complete. Revisit your answers and explanations.");
   return action("Open daily brain challenge","/app/brain?play=challenge","Use 1 credit for today’s attention or reasoning challenge while you wait for your next paper.");
 });

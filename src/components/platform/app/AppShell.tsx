@@ -14,7 +14,7 @@ import { logoutUser } from "@/server/actions/auth";
 import { UnreadBell } from "./UnreadBell";
 import { WorkspaceSearch } from "./WorkspaceSearch";
 import { WorkspaceFlow } from "./WorkspaceFlow";
-import { WorkspaceTour } from "./WorkspaceTour";
+import { WorkspaceGuide } from "./WorkspaceGuide";
 
 export type ShellExam = { code: string; label: string; level: string };
 
@@ -368,10 +368,10 @@ export function AppShell({
         </div>
 
         <main className="tp-page" id="main">
-          <WorkspaceFlow>{trainingSetup && !pathname.startsWith("/app/settings/") && !["/app", "/app/dream-book", "/app/assessment", "/app/intro", "/app/settings", "/app/subscriptions", "/app/achievements"].includes(pathname) ? trainingSetup : children}</WorkspaceFlow>
+          <WorkspaceFlow>{trainingSetup && !pathname.startsWith("/app/settings/") && !["/app", "/app/dream-book", "/app/assessment", "/app/intro", "/app/settings", "/app/subscriptions", "/app/profile/personalization"].includes(pathname) ? trainingSetup : children}</WorkspaceFlow>
         </main>
       </div>
-      {touring && <WorkspaceTour onFinishAction={finishWelcomeTourAction ?? (() => setTourOpen(false))} />}
+      {touring && <WorkspaceGuide onFinishAction={finishWelcomeTourAction ?? (() => setTourOpen(false))} />}
     </div>
   );
 }

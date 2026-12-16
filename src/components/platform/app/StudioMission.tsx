@@ -10,7 +10,7 @@ import { todayDate, formatDateTime } from "@/server/platform/utils";
 import { examTime } from "@/shared/daily-workload";
 import { ScheduleRefresh } from "./ScheduleRefresh";
 import { startingAdvice } from "@/shared/training-setup";
-import { planWeek } from "@/shared/studio-plan";
+import { planWeek, reviewMinutes } from "@/shared/studio-plan";
 import { PrepareExamButton } from "./PrepareExamButton";
 import { PaperPreparationStatus } from "./PaperPreparationStatus";
 import { EvaInsight, StudioLink, type Book } from "./StudioLayout";
@@ -171,6 +171,7 @@ export async function StudioMission({
             <p>
               {d.title} · {d.level.toLowerCase()} · {planned.activity}
               {" · " + d.target.papersPerDay + (d.target.papersPerDay === 1 ? " paper" : " papers") + " each day · " + d.plan.minutes + " revision minutes"}
+              {" · " + reviewMinutes[d.plan.intensity] + " minutes planned for review after each paper"}
               {planned.subject ? " · " + planned.subject : ""}
             </p>
           </div>

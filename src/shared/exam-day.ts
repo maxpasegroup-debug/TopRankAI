@@ -27,6 +27,12 @@ export function explanationGuidance(style:CoachingStyle|null, prior:unknown, exp
       (attempt?.kind==="returning" && "experience" in attempt && attempt.experience==="It was difficult")) {
     instructions.push("Explain why the first step works.");
   }
+  if (attempt && "confidence" in attempt && attempt.confidence === "Fairly confident")
+    instructions.push("Use a short worked example and finish with a quick way to check the answer.");
+  if (attempt && "confidence" in attempt) {
+    if (attempt.confidence === "Finding my feet") instructions.push("Scaffold unfamiliar ideas with a basic example, then build to the chosen exam level.");
+    if (attempt.confidence === "Very confident") instructions.push("Keep the basics brief and focus on reasoning and plausible distractors at the chosen exam level.");
+  }
   return instructions.filter(Boolean).join(" ") || undefined;
 }
 

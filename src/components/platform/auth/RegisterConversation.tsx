@@ -1,4 +1,6 @@
 "use client";
+import { includedPapers, validPaperCount } from "@/shared/daily-workload";
+import { PaperCountInput } from "../app/PaperCountInput";
 import { earliestExamDate, targetDateHint } from "@/shared/exam-target-date";
 
 import Link from "next/link";
@@ -22,7 +24,7 @@ import { phoneCountries, internationalPhone, restorePhone } from "@/shared/regis
 import type { CountryCode } from "libphonenumber-js/min";
 
 type Level = "BEGINNER" | "INTERMEDIATE" | "ADVANCED" | "EXTREME";
-type Selected = { examId: string; partCode?: string; partCodes?: string[]; level: Level; targetDate?: string; targetYear: number; dailyMinutes: number };
+type Selected = { examId: string; partCode?: string; partCodes?: string[]; level: Level; targetDate?: string; targetYear: number; dailyMinutes: number; papers?: number };
 
 const levels: { value: Level; label: string; minutes: number; hint: string }[] = [
   { value: "BEGINNER", label: "Beginner", minutes: 30, hint: "Build your foundation" },
@@ -221,6 +223,7 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
     if (step === "state" && !profile.state) return "Choose your state or union territory.";
     if (step === "district" && !districts.includes(profile.district)) return "Choose your district.";
     if (step === "exams" && !selected.length) return "Choose at least one exam.";
+    if (step === "plan" && selected.some(e => !validPaperCount(e.papers ?? includedPapers(e.level)))) return "Choose a positive whole number of daily papers for each exam.";
     if (step === "plan" && selected.some(e => !e.targetDate || e.targetDate < earliestExamDate())) return targetDateHint;
     if (step === "exams" || step === "plan") {
       for (const choice of selected) {
@@ -331,7 +334,7 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
           invitationCode: acceptedInvite === inviteCode ? inviteCode : undefined,
           termsAccepted: true,
           privacyAccepted: true,
-          guideChoices: selected.flatMap(item => { const exam=examById.get(item.examId); return exam?.guideOnly ? [{code:exam.code,level:item.level,year:item.targetYear,targetDate:item.targetDate}] : []; }),
+          guideChoices: selected.flatMap(item => { const exam=examById.get(item.examId); return exam?.guideOnly ? [{code:exam.code,level:item.level,year:item.targetYear,targetDate:item.targetDate,papers:item.papers ?? includedPapers(item.level),dailyMinutes:item.dailyMinutes}] : []; }),
           examGoals: selected.flatMap(item => { const exam = examById.get(item.examId); return exam?.guideOnly ? [exam.code] : []; }),
           exams: selected.filter(item => !examById.get(item.examId)?.guideOnly).map((item) => ({
             examId: item.examId,
@@ -339,6 +342,7 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
             level: item.level,
             targetDate: item.targetDate, targetYear: item.targetYear,
             dailyMinutes: item.dailyMinutes,
+            papers: item.papers ?? includedPapers(item.level),
           })),
         }, verifyEmail && verification ? { challenge: verification.challenge, code } : undefined, credential?.id);
         if (!result.ok) {
@@ -663,6 +667,12 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
                   <div className="mt-2 flex flex-wrap items-center gap-3">
                     {!exam.guideOnly && <div className="w-full"><PaperChoices exam={exam} codes={selectedPapers(exam.code, exam.parts, item).map(paper => paper.code)}
                       onChange={codes => selectPapers(exam.id, codes)}/></div>}
+                    <label className="exam-target-year">
+                      <span>Papers per day</span>
+                      <PaperCountInput value={item.papers ?? includedPapers(item.level)} onChange={papers =>
+                        setSelected(current => current.map(entry => entry.examId === item.examId ? {...entry, papers} : entry))} />
+                      <small>Suggested for this level: {includedPapers(item.level)}.</small>
+                    </label>
                     <label className="exam-target-year"><span>Target exam date</span><input type="date" required aria-describedby={`target-help-${item.examId}`} min={earliestExamDate()} max={`${currentYear+8}-12-31`} value={item.targetDate || ""} onChange={event => {
                       const date = event.target.value;
                       setSelected(current => current.map(entry => entry.examId === item.examId ? {...entry, targetDate:date, targetYear:date ? Number(date.slice(0,4)) : entry.targetYear} : entry));

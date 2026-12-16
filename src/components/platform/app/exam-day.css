@@ -44,3 +44,5 @@
 .exam-day-navigation .exam-day-back:hover {color:var(--tp-brand);text-decoration:underline}
 .exam-day-dialog button:focus-visible {outline:2px solid var(--tp-brand);outline-offset:2px}
 @media(max-width:360px) {.exam-day-options {grid-template-columns:minmax(0,1fr)}}
+
+.exam-day-dialog #exam-day-question:focus { outline: none; box-shadow: none; }

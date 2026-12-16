@@ -51,6 +51,10 @@ export default async function ProfilePage() {
 
 
         <aside className="profile-settings">
+          {monthly && <section className="tp-card tp-card-pad"><h3>Personalize EVA</h3>
+            <p>Update your exam experience, confidence and study routine.</p>
+            <Link className="tp-btn tp-btn-soft" href="/app/profile/personalization">Edit my preferences</Link>
+          </section>}
           <PasswordSettings email={profile.email} />
           <section className="tp-card tp-card-pad">
             <h3 style={{ fontSize: 16, marginBottom: 12 }}>Exam plan</h3>

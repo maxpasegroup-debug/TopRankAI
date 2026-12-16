@@ -19,7 +19,6 @@ export const metadata = { title: "Notifications" };
 const iconForType: Record<string, IconName> = {
   DAILY_EXAM: "calendar",
   MISSED_EXAM: "alert",
-  ACHIEVEMENT: "trophy",
   PERFORMANCE: "chart",
   TARGET: "target",
   SYSTEM: "info",

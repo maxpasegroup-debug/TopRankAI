@@ -19,7 +19,7 @@ export function studentDestination(path: string) {
   const segment = path.split("/")[2] || "";
   if (["daily", "intro", "notes", "practice", "planner", "calendar"].includes(segment))
     return studentPages[2];
-  if (["reports", "analytics", "achievements"].includes(segment))
+  if (["reports", "analytics"].includes(segment))
     return studentPages.find(p => p.href === "/app/evolution");
   if (segment === "assessment") return studentPages[0];
   if (["exams", "exam-boards"].includes(segment)) return studentPages[1];

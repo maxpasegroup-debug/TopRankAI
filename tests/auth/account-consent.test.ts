@@ -4,12 +4,12 @@ import { accountConsentSchema, newPasswordSchema, signupSchema } from "@/server/
 import { acceptAccountConsent, assertAccountPolicyReady, childEmailHash, isConsentCurrent, issueGuardianApproval, revokeGuardianApproval, saveAccountConsent, verifyAdultAccount, withdrawAccountConsent } from "@/server/auth/account-consent";
 import type { Prisma } from "@/generated/prisma/client";
 import { adultConsentWhere } from "@/server/auth/sharing";
-const sharing = vi.hoisted(() => ({ resets: vi.fn(), achievements: vi.fn(), entries: vi.fn(), relationships: vi.fn(), enrollments: vi.fn() }));
+const sharing = vi.hoisted(() => ({ resets: vi.fn(), entries: vi.fn(), relationships: vi.fn(), enrollments: vi.fn() }));
 const mocks = vi.hoisted(() => ({ transaction: vi.fn(), findUser: vi.fn(), findGrant: vi.fn(), claim: vi.fn(), createGrant: vi.fn(), updateGrant: vi.fn(), receipt: vi.fn(), upsert: vi.fn(), updateReceipt: vi.fn(), updateReceipts: vi.fn(), sessions: vi.fn(), audit: vi.fn() }));
 vi.mock("@/server/db", () => ({ prisma: { $transaction: mocks.transaction } }));
 const tx = { user: { findFirst: mocks.findUser }, guardianRegistrationGrant: { findFirst: mocks.findGrant, updateMany: mocks.claim, create: mocks.createGrant, update: mocks.updateGrant },
   accountConsent: { findUnique: mocks.receipt, upsert: mocks.upsert, update: mocks.updateReceipt, updateMany: mocks.updateReceipts }, session: { updateMany: mocks.sessions }, auditEvent: { create: mocks.audit },
-  passwordReset: { updateMany: sharing.resets }, emailOtpChallenge: { updateMany: vi.fn() }, earnedAchievement: { updateMany: sharing.achievements }, competitionEntry: { updateMany: sharing.entries },
+  passwordReset: { updateMany: sharing.resets }, emailOtpChallenge: { updateMany: vi.fn() }, competitionEntry: { updateMany: sharing.entries },
   studentParentRelationship: { updateMany: sharing.relationships }, schoolEnrollment: { updateMany: sharing.enrollments } };
 const student = { id: "s1", role: "STUDENT" as const, email: "s@example.com", name: "Student" };
 const parent = { ...student, id: "p1", role: "PARENT" as const };

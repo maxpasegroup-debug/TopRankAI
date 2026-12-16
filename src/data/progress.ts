@@ -18,11 +18,6 @@ export type SubjectPerformance = {
   href: string;
 };
 
-export type Achievement = {
-  title: string;
-  detail: string;
-  tone: "blue" | "amber" | "green";
-};
 
 export type CalendarDay = {
   day: number;
@@ -67,13 +62,6 @@ export const weeklyProgress = [
   { label: "Sunday", value: 0 },
 ];
 
-export const achievements: Achievement[] = [
-  { title: "7-Day Streak", detail: "You kept showing up.", tone: "amber" },
-  { title: "100 Questions Solved", detail: "Practice effort unlocked.", tone: "blue" },
-  { title: "Physics Explorer", detail: "Motion basics completed.", tone: "green" },
-  { title: "Early Bird", detail: "Morning study done.", tone: "amber" },
-  { title: "Weekly Champion", detail: "Goal completed this week.", tone: "blue" },
-];
 
 export const calendarDays: CalendarDay[] = [
   { day: 1, state: "study" },

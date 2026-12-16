@@ -14,7 +14,7 @@ export const getDreamBook = cache(async (userId: string) => {
     getCandidateExams(userId),
     prisma.studentProfile.findUnique({
       where: { userId },
-      select: { examGoalCodes: true, targetExamId: true, focusDreamCode:true, trainingPreferences: true },
+      select: { examGoalCodes: true, targetExamId: true, focusDreamCode:true, trainingPreferences: true, trainingSetupCompletedAt:true },
     }),
     prisma.studyDream.findMany({ where: { userId } }),
     cookies(),
@@ -48,6 +48,7 @@ export const getDreamBook = cache(async (userId: string) => {
         target,
         plan,
         waitingForResult: row?.waitingForResult ?? false,
+        priorAttempt: row?.priorAttempt,
         title:
           row?.aspiration ||
           goalTitle(exam.category, exam.shortName || exam.name),
@@ -73,6 +74,7 @@ export const getDreamBook = cache(async (userId: string) => {
     ? startingPoints.find(value => value === preferencesJson.startingPoint) : undefined;
   return {
     startingPoint,
+    personalizationVersion:profile?.trainingSetupCompletedAt?.toISOString() ?? null,
     dreams,
     active,
     options,
