@@ -79,11 +79,11 @@ export async function saveDream(_: string, form: FormData) {
     !level.success ||
     title.length < 2 ||
     title.length > 120 ||
-    (date && !z.iso.date().safeParse(date).success)
+    !z.iso.date().safeParse(date).success
   )
     return "Enter an aspiration, preparation level and a valid target date.";
-  if (date && date < earliestExamDate()) return targetDateHint;
-  const targetDate = date ? new Date(date + "T00:00:00Z") : null;
+  if (date < earliestExamDate()) return targetDateHint;
+  const targetDate = new Date(date + "T00:00:00Z");
   const editingPlan = form.get("plan") === "yes";
   const schema = z.object({
     minutes: z.coerce.number().int().min(15).max(720),
@@ -140,10 +140,7 @@ export async function saveDream(_: string, form: FormData) {
     });
     if (exam.guideOnly) await activateDirectoryDream(tx,user.id,code,{level:level.data,date:targetDate,count,start,gap,minutes:dream?.plan?.minutes ?? 45});
     if (!exam.guideOnly) {
-      const year =
-        targetDate?.getUTCFullYear() ??
-        dream?.year ??
-        new Date().getUTCFullYear() + 1;
+      const year = targetDate.getUTCFullYear();
       const current = await tx.candidateExamTarget.findFirst({
         where: { userId: user.id, examId: exam.id, active: true },
         orderBy: { createdAt: "asc" },

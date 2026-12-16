@@ -52,8 +52,8 @@ export const getDreamBook = cache(async (userId: string) => {
           goalTitle(exam.category, exam.shortName || exam.name),
         level: target?.level ?? row?.level ?? "INTERMEDIATE",
         date:
-          row?.targetDate?.toISOString().slice(0, 10) ??
           target?.targetExamDate?.toISOString().slice(0, 10) ??
+          row?.targetDate?.toISOString().slice(0, 10) ??
           "",
         year: target?.targetYear,
       },

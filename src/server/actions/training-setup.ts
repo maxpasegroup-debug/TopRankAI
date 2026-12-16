@@ -1,6 +1,7 @@
 "use server";
 import { savedScheduleConflict } from "@/server/platform/schedule-conflicts";
 import { StudyMessage } from "@/server/platform/public-message";
+import { futureDate } from "@/server/platform/validation";
 import { z } from "zod";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -22,7 +23,7 @@ import { MAX_STORED_PAPERS } from "@/shared/daily-workload";
 const schema = z.object({
   startingPoint: z.enum(startingPoints), intensity: z.enum(intensities), firstExam: z.string().min(1),
   routines: z.array(z.object({
-    code: z.string().min(1), level: z.enum(levels), minutes: z.number().int().min(15).max(1440),
+    code: z.string().min(1), date:futureDate, level: z.enum(levels), minutes: z.number().int().min(15).max(1440),
     papers: z.number().int().min(1).max(MAX_STORED_PAPERS), start: z.number().int().min(0).max(1439), gap: z.number().int().min(5).max(1440).default(45),
   })).min(1).max(250),
 });
@@ -31,7 +32,7 @@ export async function finishTrainingSetup(raw: SetupAnswers) {
   const user = await requireAuth();
   assertStudent(user);
   const parsed = schema.safeParse(raw);
-  if (!parsed.success) return "Check your preparation level, revision time and daily paper count.";
+  if (!parsed.success) return "Choose a target date at least 7 days from today and check your daily routine.";
   const { firstExam, routines, intensity, startingPoint } = parsed.data;
   const book = await getDreamBook(user.id);
   const options = new Map(book.options.map(exam => [canonicalExamCode(exam.code), exam]));
@@ -52,7 +53,10 @@ export async function finishTrainingSetup(raw: SetupAnswers) {
     for (const routine of routines) {
       const exam = options.get(routine.code)!;
       const dream = dreams.get(routine.code);
+      const targetDate = new Date(routine.date);
+      const targetYear = targetDate.getUTCFullYear();
       const fields = {
+        targetDate,
         level: routine.level,
         plan: { minutes: routine.minutes, intensity, subjects: dream?.plan?.subjects ?? [], preferredStartMinutes:routine.start, preferredPapers:routine.papers, paperGapMinutes:routine.gap },
       };
@@ -62,19 +66,19 @@ export async function finishTrainingSetup(raw: SetupAnswers) {
         create: { ...fields, userId: user.id, code: routine.code, aspiration: dream?.title ?? goalTitle(exam.category, exam.shortName || exam.name) },
       });
       if (exam.guideOnly) {
-        await activateDirectoryDream(tx,user.id,routine.code,{level:routine.level,date:dream?.date ? new Date(dream.date) : null,count:routine.papers,start:routine.start,gap:routine.gap,minutes:routine.minutes});
+        await activateDirectoryDream(tx,user.id,routine.code,{level:routine.level,date:targetDate,count:routine.papers,start:routine.start,gap:routine.gap,minutes:routine.minutes});
         continue;
       }
-      const settings = { preparationLevel: routine.level, dailyStartMinutes: routine.start, paperGapMinutes:routine.gap, dailyMinutes: routine.minutes, dailyPaperCount: routine.papers };
-      if (dream?.target) {
+      const settings = { targetExamDate:targetDate, preparationLevel: routine.level, dailyStartMinutes: routine.start, paperGapMinutes:routine.gap, dailyMinutes: routine.minutes, dailyPaperCount: routine.papers };
+      if (dream?.target?.targetYear === targetYear) {
         const changed = await tx.candidateExamTarget.updateMany({
           where: { id: dream.target.targetId, userId: user.id, active: true }, data: settings,
         });
         if (!changed.count) throw new Error("Exam changed during setup");
       } else {
-        const targetYear = dream?.date ? Number(dream.date.slice(0, 4)) : new Date().getUTCFullYear() + 1;
+        await tx.candidateExamTarget.updateMany({where:{userId:user.id,examId:exam.id,active:true,targetYear:{not:targetYear}},data:{active:false}});
         const key = { userId: user.id, examId: exam.id, targetYear };
-        const parts = selectedPapers(exam.code, exam.parts, {}).map(paper => paper.code);
+        const parts = dream?.target?.parts.map(paper => paper.code) ?? selectedPapers(exam.code, exam.parts, {}).map(paper => paper.code);
         await tx.candidateExamTarget.upsert({ where: { userId_examId_targetYear: key },
           update: { ...settings, active: true }, create: { ...key, ...settings, examParts: parts, examPart: parts[0] ?? null } });
       }

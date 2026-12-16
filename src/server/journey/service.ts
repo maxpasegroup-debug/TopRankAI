@@ -53,8 +53,8 @@ export async function saveJourney(user: AuthUser, input: z.infer<typeof journeyS
         const workload = await targetWorkload(tx, user.id, target.examId, target.preparationLevel);
         const saved = await tx.candidateExamTarget.upsert({
           where: { userId_examId_targetYear: { userId: user.id, examId: target.examId, targetYear: target.targetYear } },
-          create: { userId: user.id, ...target, ...workload, active: true },
-          update: { ...workload, dailyMinutes: target.dailyMinutes, active: true },
+          create: { userId: user.id, examId:target.examId, targetYear:target.targetYear, targetExamDate:new Date(target.targetDate), dailyMinutes:target.dailyMinutes, ...workload, active: true },
+          update: { ...workload, targetExamDate:new Date(target.targetDate), dailyMinutes: target.dailyMinutes, active: true },
           select: { id: true },
         });
         activeIds.push(saved.id);

@@ -131,7 +131,7 @@ export default async function Page({
         </div>
       </header>
       <EvolutionPeriod days={days} />
-      <div className="evo-grid">
+      <div className="evo-grid" data-empty={!total}>
         <div className="evo-column evo-left">
           <section className="evo-profile">
             <div className="evo-avatar">
@@ -154,7 +154,7 @@ export default async function Page({
               <dd>{total}</dd>
             </dl>
           </section>
-          <section className="studio-panel evo-subjects">
+          {total > 0 && <section className="studio-panel evo-subjects">
             <h2>Subject accuracy</h2>
             {subjects.size ? (
               [...subjects]
@@ -181,10 +181,14 @@ export default async function Page({
             ) : (
               <p>Your first scored answers will appear here.</p>
             )}
-          </section>
+          </section>}
         </div>
         <div className="evo-column evo-center">
-          <section className="studio-panel evo-trend">
+          {!total ? <section className="studio-panel evo-start">
+            <h2>No scored papers in this period</h2>
+            <p>Submit a timed paper to see your accuracy, pace and subject results here.</p>
+            <Link className="studio-action" href="/app/training">Open Training Arena</Link>
+          </section> : <><section className="studio-panel evo-trend">
             <h2>Performance evolution</h2>
             <p>
               {days === 1
@@ -229,7 +233,7 @@ export default async function Page({
                 Review latest exam
               </Link>
             )}
-          </section>
+          </section></>}
         </div>
         <div className="evo-column evo-right">
           <aside className="evo-insight">

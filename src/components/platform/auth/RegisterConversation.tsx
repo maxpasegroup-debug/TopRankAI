@@ -85,10 +85,11 @@ const prompts: Record<Step, { question: string; detail: string }> = {
 };
 
 type SavedCredential = {id: string; email: string};
-export function RegisterConversation({ groups, currentYear, initialExam, verifyEmail, savedCredential }: { verifyEmail: boolean; groups: Group[]; currentYear: number; initialExam?: RegistrationExam; savedCredential: SavedCredential | null }) {
+export function RegisterConversation({ groups, currentYear, initialExam, verifyEmail, savedCredential, inviteCode }: { inviteCode?: string; verifyEmail: boolean; groups: Group[]; currentYear: number; initialExam?: RegistrationExam; savedCredential: SavedCredential | null }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [index, setIndex] = useState(0);
+  const [acceptedInvite, setAcceptedInvite] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
   const [phoneCountry, setPhoneCountry] = useState<CountryCode>("IN");
@@ -124,7 +125,7 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
     preferredLanguage: "English",
     avatarUrl: "",
   });
-  const [selected, setSelected] = useState<Selected[]>(initialExam ? [{ examId: initialExam.id, partCodes: requiredPapers(initialExam.code, initialExam.parts), level: "INTERMEDIATE", targetYear: currentYear + 1, dailyMinutes: 45 }] : []);
+  const [selected, setSelected] = useState<Selected[]>(initialExam ? [{ examId: initialExam.id, partCodes: requiredPapers(initialExam.code, initialExam.parts), level: "INTERMEDIATE", targetYear: 0, dailyMinutes: 45 }] : []);
   const [accepted, setAccepted] = useState(false);
 
   const step = stepOrder[index];
@@ -195,7 +196,7 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
   function toggleExam(exam: RegistrationExam) {
     setSelected((current) => {
       if (current.some((item) => item.examId === exam.id)) return current.filter((item) => item.examId !== exam.id);
-      return [...current, { examId: exam.id, partCodes: requiredPapers(exam.code, exam.parts), level: "INTERMEDIATE", targetYear: currentYear + 1, dailyMinutes: 45 }];
+      return [...current, { examId: exam.id, partCodes: requiredPapers(exam.code, exam.parts), level: "INTERMEDIATE", targetYear: 0, dailyMinutes: 45 }];
     });
   }
 
@@ -327,6 +328,7 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
           education: profile.education,
           preferredLanguage: profile.preferredLanguage,
           avatarUrl: profile.avatarUrl.trim(),
+          invitationCode: acceptedInvite === inviteCode ? inviteCode : undefined,
           termsAccepted: true,
           privacyAccepted: true,
           guideChoices: selected.flatMap(item => { const exam=examById.get(item.examId); return exam?.guideOnly ? [{code:exam.code,level:item.level,year:item.targetYear,targetDate:item.targetDate}] : []; }),
@@ -718,6 +720,10 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
                 );
               })}
             </div>
+            {inviteCode && <label className="tp-check">
+              <input type="checkbox" checked={acceptedInvite === inviteCode} onChange={event => setAcceptedInvite(event.target.checked ? inviteCode : null)} />
+              <span>Count my signup toward the friend who shared this invitation.</span>
+            </label>}
             <label className="tp-check">
               <input type="checkbox" checked={accepted} onChange={(event) => setAccepted(event.target.checked)} />
               <span>

@@ -10,6 +10,7 @@ export const startingAdvice = {
 };
 export type Routine = {
   code: string;
+  date: string;
   level: DailyLevel;
   minutes: number;
   papers: number;

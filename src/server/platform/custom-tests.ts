@@ -4,7 +4,7 @@ import { getActivePlan } from "./pro";
 import { isPaid } from "@/shared/plans";
 import { type CandidateExam } from "./candidate";
 import { addDays, formatDate, toNumber, todayDate } from "./utils";
-import { notify } from "./notifications";
+import { lockAccount } from "./training-wallet";
 import { CUSTOM_TEST_MAX_QUESTIONS, CUSTOM_TEST_MIN_QUESTIONS } from "@/shared/pro";
 
 export type CustomDifficulty = "ANY" | "EASY" | "MEDIUM" | "HARD";
@@ -22,8 +22,6 @@ export type CustomTestOptions = {
   topics: { id: string; title: string; subject: string; count: number }[];
   difficulties: Record<Exclude<CustomDifficulty, "ANY">, number>;
   total: number;
-  usedToday: number;
-  remainingToday: number;
   maxQuestions: number;
 };
 
@@ -111,12 +109,7 @@ export async function loadReviewedPool(examId: string, input?: Pick<CustomTestIn
 }
 
 export async function getCustomTestOptions(userId: string, exam: CandidateExam): Promise<CustomTestOptions> {
-  const today = todayDate();
-  const [pool, usedToday, { plan }] = await Promise.all([
-    loadReviewedPool(exam.examId),
-    prisma.dailyExam.count({ where: { userId, examId: exam.examId, scheduledDate: today, slot: { gte: CUSTOM_SLOT_BASE } } }),
-    getActivePlan(userId),
-  ]);
+  const pool = await loadReviewedPool(exam.examId);
   const subjectMap = new Map<string, { id: string; name: string; count: number }>();
   const topicMap = new Map<string, { id: string; title: string; subject: string; count: number }>();
   const difficulties = { EASY: 0, MEDIUM: 0, HARD: 0 };
@@ -136,26 +129,19 @@ export async function getCustomTestOptions(userId: string, exam: CandidateExam):
     topics: [...topicMap.values()].sort((left, right) => right.count - left.count || left.title.localeCompare(right.title)),
     difficulties,
     total: pool.length,
-    usedToday,
-    remainingToday: Math.max(0, plan.limits.customTestsPerDay - usedToday),
     maxQuestions: Math.min(CUSTOM_TEST_MAX_QUESTIONS, pool.length),
   };
 }
 
 export async function createCustomTest(userId: string, exam: CandidateExam, input: CustomTestInput) {
   const { plan } = await getActivePlan(userId);
-  if (!isPaid(plan) || plan.limits.customTestsPerDay === 0) {
+  if (!isPaid(plan)) {
     throw new StudyMessage("Custom tests start on Standard. Choose a plan in Subscriptions to build your own paper.");
   }
-  const allowance = plan.limits.customTestsPerDay;
   const today = todayDate();
   const usedToday = await prisma.dailyExam.count({
     where: { userId, examId: exam.examId, scheduledDate: today, slot: { gte: CUSTOM_SLOT_BASE } },
   });
-  if (usedToday >= allowance) {
-    throw new StudyMessage(`You have used today's ${allowance} custom tests. Tomorrow's allowance resets at midnight IST.`);
-  }
-
   const pool = await loadReviewedPool(exam.examId, input);
   if (!pool.length) {
     throw new StudyMessage("No reviewed questions match that filter yet. Try another subject or difficulty.");
@@ -189,56 +175,54 @@ export async function createCustomTest(userId: string, exam: CandidateExam, inpu
   const penaltyMarks = picks.reduce((sum, item) => sum + item.negativeMarks, 0);
   const minutes = clamp(Math.round(input.minutes), 5, 180);
 
-  const maxSlot = await prisma.dailyExam.aggregate({
-    where: { userId, examId: exam.examId, scheduledDate: today, slot: { gte: CUSTOM_SLOT_BASE } },
-    _max: { slot: true },
-  });
-  const slot = Math.max(CUSTOM_SLOT_BASE - 1, maxSlot._max.slot ?? CUSTOM_SLOT_BASE - 1) + 1;
+  const created = await prisma.$transaction(async tx => {
+    await lockAccount(tx, userId);
+    const maxSlot = await tx.dailyExam.aggregate({
+      where: { userId, examId: exam.examId, scheduledDate: today, slot: { gte: CUSTOM_SLOT_BASE } },
+      _max: { slot: true },
+    });
+    const slot = Math.max(CUSTOM_SLOT_BASE - 1, maxSlot._max.slot ?? CUSTOM_SLOT_BASE - 1) + 1;
 
-  const created = await prisma.dailyExam.create({
-    data: {
-      userId,
-      examId: exam.examId,
-      scheduledDate: today,
-      slot,
-      title: `${exam.shortName ?? exam.name} custom test ${usedToday + 1} · ${formatDate(today, { day: "numeric", month: "short" })}`,
-      status: "SCHEDULED",
-      questionIds: picks.map((item) => item.questionId),
-      configSnapshot: {
-        mode: "CUSTOM_TEST",
-        officialTotal: picks.length,
-        officialMarks: Math.round(totalMarks * 100) / 100,
-        officialDurationMinutes: minutes,
-        sectionCoverage: [],
-        level: exam.level,
-        durationMinutes: minutes,
-        positiveMarks: exam.positiveMarks,
-        negativeMarks: exam.negativeMarks,
-        examCode: exam.code,
-        partCode: exam.part?.code ?? null,
-        partName: exam.part?.name ?? null,
-        paper: picks,
-        custom: {
-          subjects: [...new Set(picks.map((item) => item.subject))],
-          topics: input.topicIds,
-          difficulty: input.difficulty,
-          requested: input.count,
+    const paper = await tx.dailyExam.create({
+      data: {
+        userId,
+        examId: exam.examId,
+        scheduledDate: today,
+        slot,
+        title: `${exam.shortName ?? exam.name} custom test ${slot - CUSTOM_SLOT_BASE + 1} · ${formatDate(today, { day: "numeric", month: "short" })}`,
+        status: "SCHEDULED",
+        questionIds: picks.map((item) => item.questionId),
+        configSnapshot: {
+          mode: "CUSTOM_TEST",
+          officialTotal: picks.length,
+          officialMarks: Math.round(totalMarks * 100) / 100,
+          officialDurationMinutes: minutes,
+          sectionCoverage: [],
+          level: exam.level,
+          durationMinutes: minutes,
+          positiveMarks: exam.positiveMarks,
+          negativeMarks: exam.negativeMarks,
+          examCode: exam.code,
+          partCode: exam.part?.code ?? null,
+          partName: exam.part?.name ?? null,
+          paper: picks,
+          custom: {
+            subjects: [...new Set(picks.map((item) => item.subject))],
+            topics: input.topicIds,
+            difficulty: input.difficulty,
+            requested: input.count,
+          },
         },
+        durationMinutes: minutes,
+        totalMarks,
+        negativeMarks: penaltyMarks,
+        aiGeneratedCount: 0,
       },
-      durationMinutes: minutes,
-      totalMarks,
-      negativeMarks: penaltyMarks,
-      aiGeneratedCount: 0,
-    },
+    });
+    await tx.notification.create({data:{userId,type:"DAILY_EXAM",title:"Your custom test is ready",
+      body:picks.length + " questions · " + minutes + " minutes.",href:"/app/practice"}});
+    return paper;
   });
-
-  await notify(
-    userId,
-    "DAILY_EXAM",
-    "Your custom test is ready",
-    `${picks.length} questions from ${[...new Set(picks.map((item) => item.subject))].join(", ")} • ${minutes} minutes • ${formatDate(today)}.`,
-    `/app/practice`,
-  );
 
   return { id: created.id, count: picks.length, requested: input.count, minutes, totalMarks };
 }

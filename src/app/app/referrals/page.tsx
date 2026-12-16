@@ -17,7 +17,7 @@ export default async function Page() {
       memberInvite(user.id),
       rewardsWallet(user.id),
       prisma.inviteAttribution.count({
-        where: { invite: { userId: user.id } },
+        where: { userId: {not:user.id}, invite: { userId: user.id } },
       }),
     ]);
   const policy = rewardPolicy(),
@@ -35,10 +35,9 @@ export default async function Page() {
         <section className="studio-panel">
           <h2>Your invitation</h2>
           <p>
-            {joined} {joined === 1 ? "friend has" : "friends have"} registered
-            with your link.
+            {joined ? joined + (joined === 1 ? " friend has" : " friends have") + " registered with your link." : "No friends have joined through your link yet."}
           </p>
-          <small>Referral ID · {invite.code}</small>
+          <small>Your invitation code · {invite.code}</small>
           {origin ? (
             <InviteLink url={new URL("/invite/" + invite.code, origin).href} />
           ) : (

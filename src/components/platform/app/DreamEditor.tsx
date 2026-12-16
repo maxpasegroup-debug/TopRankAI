@@ -50,8 +50,7 @@ export function DreamEditor({
 }) {
   const [name, setName] = useState(title),
     [difficulty, setDifficulty] = useState(level),
-    [target, setTarget] = useState(() => date >= earliestExamDate() ? date : "");
-  const needsReplacement = !!date && date < earliestExamDate();
+    [target, setTarget] = useState(date);
   const [papers, setPapers] = useState(count),
     [start, setStart] = useState(
       [Math.floor(startMinutes / 60), startMinutes % 60]
@@ -98,7 +97,7 @@ export function DreamEditor({
         "Allow enough daily time for your practice session and review.";
     if (current === "Dream details" && !validPaperCount(papers)) issue = "Enter a positive whole number for papers per day.";
     if (current === "Dream details" && papers > 1 && !validPaperGap(gap)) issue = "Enter a gap between 5 and 1440 minutes.";
-    if ((needsReplacement && !target) || (target && target < earliestExamDate())) issue = targetDateHint;
+    if (!target || target < earliestExamDate()) issue = targetDateHint;
     setError(issue);
     if (issue) return;
     if (!last) {
@@ -174,13 +173,13 @@ export function DreamEditor({
                 Target date
                 <input
                   type="date"
-                  required={needsReplacement}
+                  required
                   min={earliestExamDate()}
                   aria-describedby="dream-target-help"
                   value={target}
                   onChange={(e) => setTarget(e.target.value)}
                 />
-                <small id="dream-target-help">{targetDateHint}</small>
+                <small id="dream-target-help">{target && target < earliestExamDate() ? "Choose a new target at least 7 days from today to save changes." : targetDateHint}</small>
               </label>
             </div>
             <div className="studio-pair">

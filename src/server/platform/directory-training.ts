@@ -5,7 +5,7 @@ import { canonicalExamCode } from "@/shared/exam-directory";
 import { directoryDefaultParts, readExamPattern } from "./patterns";
 import { lockAccount } from "./training-wallet";
 
-type Routine = { level:PreparationLevel; date:Date|null; count:number; start:number; gap:number; minutes:number };
+type Routine = { level:PreparationLevel; date:Date; count:number; start:number; gap:number; minutes:number };
 export async function activateDirectoryDream(tx:Prisma.TransactionClient,userId:string,code:string,routine:Routine) {
   const entry=directoryRecords.find(record=>record.code===canonicalExamCode(code));
   if(!entry) return;
@@ -23,7 +23,8 @@ export async function activateDirectoryDream(tx:Prisma.TransactionClient,userId:
     const data = {totalQuestions:part.totalQuestions, durationMinutes:part.durationMinutes, dailyTestQuestions:part.totalQuestions, dailyTestMinutes:part.durationMinutes, sections:{parts}};
     await tx.examConfiguration.upsert({where:{examId:exam.id}, update:data, create:{examId:exam.id,...data}});
   }
-  const targetYear=routine.date?.getUTCFullYear() ?? new Date().getUTCFullYear()+1;
+  const targetYear=routine.date.getUTCFullYear();
+  await tx.candidateExamTarget.updateMany({where:{userId,examId:exam.id,active:true,targetYear:{not:targetYear}},data:{active:false}});
   const key={userId,examId:exam.id,targetYear};
   await tx.candidateExamTarget.upsert({where:{userId_examId_targetYear:key},update:{active:true,preparationLevel:routine.level,targetExamDate:routine.date,dailyPaperCount:routine.count,dailyStartMinutes:routine.start,paperGapMinutes:routine.gap,dailyMinutes:routine.minutes},create:{...key,preparationLevel:routine.level,targetExamDate:routine.date,dailyPaperCount:routine.count,dailyStartMinutes:routine.start,paperGapMinutes:routine.gap,dailyMinutes:routine.minutes}});
 }
@@ -37,10 +38,9 @@ export async function restoreDirectoryTargets() {
       await prisma.$transaction(async tx=>{
         await lockAccount(tx,userId);
         const dream=await tx.studyDream.findUnique({where:{userId_code:{userId,code}}});
-        const profile=await tx.studentProfile.findUnique({where:{userId},select:{examGoalCodes:true}});
-        if(dream?.archived || (!dream && !profile?.examGoalCodes.includes(code))) return;
+        if(!dream?.targetDate || dream.archived) return;
         const plan=(dream?.plan ?? {}) as Record<string,number>;
-        await activateDirectoryDream(tx,userId,code,{level:dream?.level ?? "BEGINNER",date:dream?.targetDate ?? null,count:plan.preferredPapers ?? 1,start:plan.preferredStartMinutes ?? 480,gap:plan.paperGapMinutes ?? 45,minutes:plan.minutes ?? 45});
+        await activateDirectoryDream(tx,userId,code,{level:dream?.level ?? "BEGINNER",date:dream.targetDate,count:plan.preferredPapers ?? 1,start:plan.preferredStartMinutes ?? 480,gap:plan.paperGapMinutes ?? 45,minutes:plan.minutes ?? 45});
       });
     }
   }

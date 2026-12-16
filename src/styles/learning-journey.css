@@ -17,3 +17,6 @@
 .learning-page details summary { padding:.65rem 0; cursor:pointer }
 .learning-page button,.learning-form button { justify-self:start }
 @media(max-width:700px) { .learning-grid { grid-template-columns:minmax(0,1fr) } }
+
+.assessment-feedback {display:grid;gap:.8rem}
+.assessment-feedback strong {display:block;color:var(--tp-brand);margin-bottom:.2rem}

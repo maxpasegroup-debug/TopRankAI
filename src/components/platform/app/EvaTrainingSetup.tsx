@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useTransition } from "rea
 import { unstable_rethrow } from "next/navigation";
 import { EVA } from "@/components/eva/eva-companion";
 import { finishTrainingSetup } from "@/server/actions/training-setup";
+import { earliestExamDate, targetDateHint } from "@/shared/exam-target-date";
 import { levels } from "@/shared/studio-plan";
 import { startingPoints, startingAdvice, intensities, type SetupExam } from "@/shared/training-setup";
 import { PaperGapField } from "./PaperGapField";
@@ -51,6 +52,8 @@ export function EvaTrainingSetup({ saved, alternatives, currentCode, initialInte
     if (!startingPoint) { setError("Choose the starting point that feels closest to yours."); return; }
     if (step >= 2) {
       if (!first) { setError("Choose an exam with daily practice to continue."); return; }
+      const missingDate = practice.find(e => !e.date || e.date < earliestExamDate());
+      if (missingDate) { setEditing(missingDate.code); setStep(2); setError("Choose a target date at least 7 days from today for " + missingDate.name + "."); return; }
       const invalid = practice.find(e => !Number.isInteger(e.minutes) || e.minutes < 15 || e.minutes > 1440 ||
         !Number.isInteger(e.start) || e.start < 0 || e.start > 1439 || (e.papers > 1 && !validPaperGap(e.gap ?? 45)) || !validPaperCount(e.papers));
       if (invalid) { setEditing(invalid.code); setStep(2); setError("Check the daily revision time, paper count and start time for " + invalid.name + "."); return; }
@@ -59,7 +62,7 @@ export function EvaTrainingSetup({ saved, alternatives, currentCode, initialInte
     submit(async () => {
       try {
       const problem = await finishTrainingSetup({ startingPoint, intensity, firstExam,
-        routines: exams.map(({ code, level, minutes, papers, start, gap }) => ({ code, level, minutes, papers, start, gap })) });
+        routines: exams.map(({ code, date, level, minutes, papers, start, gap }) => ({ code, date, level, minutes, papers, start, gap })) });
       if (problem) setError(problem);
       } catch (cause) { unstable_rethrow(cause); setError("Couldn’t save your routine. Try again in a moment."); }
     });
@@ -86,6 +89,7 @@ export function EvaTrainingSetup({ saved, alternatives, currentCode, initialInte
         {exams.length > 1 && <label>Exam to review<select value={editing} onChange={e => setEditing(e.target.value)}>{exams.map(e => <option key={e.code} value={e.code}>{e.name}</option>)}</select></label>}
         {exam && <fieldset><legend>{exam.name}</legend><div className="eva-field-grid">
           <label>Preparation level<select value={exam.level} onChange={e => update({ level: e.target.value as SetupExam["level"] })}>{levels.map(l => <option value={l} key={l}>{l[0] + l.slice(1).toLowerCase()}</option>)}</select></label>
+          <label>Target date<input type="date" required min={earliestExamDate()} value={exam.date} onChange={e=>update({date:e.target.value})}/><small>{targetDateHint}</small></label>
           <label>Papers per day<PaperCountInput value={exam.papers} onChange={papers => update({ papers })} /></label>
           <label>Daily revision time (minutes)<small>Review mistakes outside timed papers.</small><input type="number" min={15} max={1440} step={1} value={exam.minutes || ""} required onChange={e => update({ minutes: Number(e.target.value) })} /></label>
           <label>Daily exam start time (IST)<input type="time" required value={Number.isFinite(exam.start) ? formatTime(exam.start) : ""} onChange={e => { const [h, m] = e.target.value.split(":").map(Number); update({ start: h * 60 + m }); }} /></label>
@@ -95,7 +99,7 @@ export function EvaTrainingSetup({ saved, alternatives, currentCode, initialInte
       </>}
       {step === 3 && first && <><p>{startingPoint && startingAdvice[startingPoint]}</p>
         <label>First daily exam<select value={firstExam} onChange={e => setFirstExam(e.target.value)}>{practice.map(e => <option key={e.code} value={e.code}>{e.name}</option>)}</select></label>
-        <dl className="eva-routine-summary">{[["Difficulty",first.level.toLowerCase()],["Papers each day",first.papers],["First sitting",formatTime(first.start)+" IST"],["Daily revision time",first.minutes+" minutes"]].map(([k,v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+        <dl className="eva-routine-summary">{[["Target date",first.date],["Difficulty",first.level.toLowerCase()],["Papers each day",first.papers],["First sitting",formatTime(first.start)+" IST"],["Daily revision time",first.minutes+" minutes"]].map(([k,v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
         <p>You can adjust your routine later in Dream Book.</p></>}
     </div>
     {error && <p className="dream-error" role="alert">{error}</p>}

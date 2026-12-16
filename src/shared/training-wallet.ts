@@ -1,10 +1,14 @@
+import { activityPrices } from "./activity-prices";
+
 export const trainingPlans = {
   STANDARD_MONTHLY: {
     name: "Standard",
     credits: 100,
     rupees: 1649,
     points: [
-      "Choose your daily paper count and take up to 5 custom tests a day",
+      "Choose your daily paper count. Each AI paper shows its credit cost before you prepare it.",
+      "Unlimited custom tests from reviewed questions. Spend " + activityPrices.exam + " credits when you start a test.",
+      "EVA, your personal study assistant, helps explain mistakes and plan your next session",
       "Level-based practice and revision",
       "Topic notes and study plans",
       "Performance analytics",
@@ -16,7 +20,6 @@ export const trainingPlans = {
     rupees: 4999,
     points: [
       "Everything in Standard",
-      "10 custom tests a day",
       "Four exam streak freezes a month",
       "Weekly report with a four-week trend",
     ],

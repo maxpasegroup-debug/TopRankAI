@@ -61,12 +61,8 @@ export function DreamBoard({
                   <dt>Daily start</dt>
                   <dd>{new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "UTC" }).format((d.target?.dailyStartMinutes ?? d.plan?.preferredStartMinutes ?? 480) * 60000)} IST</dd>
                 </>}
-                {!!(d.date || d.year) && (
-                  <>
-                    <dt>Target</dt>
-                    <dd>{d.date || d.year}</dd>
-                  </>
-                )}
+                <dt>Target date</dt>
+                <dd>{d.date ? <time dateTime={d.date}>{new Intl.DateTimeFormat("en-IN",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"}).format(new Date(d.date))}</time> : <button className="tp-text-link" onClick={()=>setAction({mode:"edit",code:d.code})}>Choose a date</button>}</dd>
               </dl>
               <div className="dream-card-actions">
                 <Link className="world-link" href={"/app/assessment?dream="+encodeURIComponent(d.code)}>My assessment</Link>

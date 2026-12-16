@@ -59,7 +59,7 @@ export default async function ProfilePage() {
                 <div className="tp-row-between tp-small" key={target.id}>
                   <div>
                     <div style={{ fontWeight: 600 }}>{target.exam.name}</div>
-                    <div className="tp-xs tp-faint">Target {target.targetYear}</div>
+                    <div className="tp-xs tp-faint">{target.targetExamDate ? "Target " + target.targetExamDate.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"}) : "Choose a target date in Dream Book"}</div>
                   </div>
                   <span className="tp-pill tp-pill-brand">{levelLabel(target.preparationLevel)}</span>
                 </div>

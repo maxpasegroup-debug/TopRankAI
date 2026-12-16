@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
     accountConsent: { create: vi.fn() },
     studentProfile: { create: vi.fn() },
     candidateExamTarget: { createMany: vi.fn() },
+    studyDream: {createMany:vi.fn()},
     memberInvite: { findUnique: vi.fn() }, inviteAttribution:{create:vi.fn()},
     signupProPass: { deleteMany: vi.fn() },
     subscription: { create: vi.fn() },
@@ -37,7 +38,7 @@ const input = {
   name: "Test candidate", email: "test@example.com", password: "test-password",
   dateOfBirth: "2000-01-01", gender: "PREFER_NOT_TO_SAY", state: "Kerala", city: "Ernakulam",
   education: "Class 12", preferredLanguage: "English", termsAccepted: true, privacyAccepted: true,
-  exams: [{ examId: "exam", level: "INTERMEDIATE", targetYear: new Date().getFullYear() + 1, dailyMinutes: 45 }],
+  exams: [{ examId: "exam", level: "INTERMEDIATE", targetDate:(new Date().getFullYear()+1)+"-12-25", targetYear: new Date().getFullYear() + 1, dailyMinutes: 45 }],
 };
 
 beforeEach(() => {
@@ -87,12 +88,23 @@ describe("registration transaction", () => {
   });
 
   it("attributes an invited signup and notifies the inviter only when registration completes", async () => {
-    mocks.readCookie.mockImplementation(name => name === "toprank_invite" ? {value:"friend-code"} : undefined);
-    mocks.tx.memberInvite.findUnique.mockResolvedValue({code:"friend-code",userId:"inviter"});
-    expect((await registerCandidate(input)).ok).toBe(true);
-    expect(mocks.tx.inviteAttribution.create).toHaveBeenCalledWith({data:{userId:"candidate",code:"friend-code"}});
+    mocks.readCookie.mockImplementation(name => name === "toprank_invite" ? {value:"older-browser-cookie"} : undefined);
+    mocks.tx.memberInvite.findUnique.mockResolvedValue({code:"abcdefghij0123456789",userId:"inviter"});
+    expect((await registerCandidate({...input,invitationCode:"abcdefghij0123456789"})).ok).toBe(true);
+    expect(mocks.tx.inviteAttribution.create).toHaveBeenCalledWith({data:{userId:"candidate",code:"abcdefghij0123456789"}});
     expect(mocks.tx.notification.createMany).toHaveBeenCalledWith({data:[expect.objectContaining({userId:"inviter",href:"/app/referrals"})]});
     expect(mocks.deleteCookie).toHaveBeenCalledWith("toprank_invite");
+  });
+  it("ignores a stale invite cookie on ordinary signup", async () => {
+    mocks.readCookie.mockImplementation(name=>name==="toprank_invite" ? {value:"abcdefghij0123456789"} : undefined);
+    expect((await registerCandidate(input)).ok).toBe(true);
+    expect(mocks.tx.inviteAttribution.create).not.toHaveBeenCalled();
+    expect(mocks.tx.notification.createMany).toHaveBeenCalledTimes(1);
+  });
+  it("requires a date for practice exams and guide-only goals",async()=>{
+    expect((await registerCandidate({...input,exams:[{...input.exams[0],targetDate:undefined}]})).ok).toBe(false);
+    expect((await registerCandidate({...input,exams:[],examGoals:["KERALA_PSC"]})).ok).toBe(false);
+    expect(mocks.transaction).not.toHaveBeenCalled();
   });
   it("grants a reserved verified signup one month of Pro with 500 credits", async () => {
     mocks.tx.signupProPass.deleteMany.mockResolvedValue({count:1});
@@ -120,7 +132,7 @@ describe("registration transaction", () => {
 
   it("creates a guide-only account without creating a daily-paper target", async () => {
     mocks.exams.mockResolvedValue([]);
-    expect((await registerCandidate({ ...input, exams: [], examGoals: ["KERALA_PSC"] })).ok).toBe(true);
+    expect((await registerCandidate({ ...input, exams: [], guideChoices:[{code:"KERALA_PSC",level:"BEGINNER",year:input.exams[0].targetYear,targetDate:input.exams[0].targetDate}], examGoals: ["KERALA_PSC"] })).ok).toBe(true);
     expect(mocks.tx.studentProfile.create).toHaveBeenCalledWith({ data: expect.objectContaining({
       examGoalCodes: ["KERALA_PSC"], targetExamId: undefined,
     }) });

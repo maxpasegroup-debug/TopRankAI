@@ -1,4 +1,6 @@
-﻿import Link from "next/link";
+import { activityPrices } from "@/shared/activity-prices";
+﻿import { isPaid } from "@/shared/plans";
+import Link from "next/link";
 import { Icon } from "@/components/platform/Icon";
 import { requireStudyUser } from "@/server/platform/study-access";
 import { getActiveExam } from "@/server/platform/active";
@@ -43,7 +45,7 @@ export default async function PracticePage() {
   }
 
   const { plan } = await getActivePlan(user.id);
-  const canCustomTest = plan.limits.customTestsPerDay > 0;
+  const canCustomTest = isPaid(plan);
 
   if (!canCustomTest) {
     return (
@@ -58,15 +60,13 @@ export default async function PracticePage() {
         </div>
         <ProUpsell
           title="Custom tests start on Standard"
-          body="Pick the subjects and difficulty, set the question count and clock, and practise exactly what you need. Five a day on Standard and ten on Pro, scored just like your daily papers."
-          points={["Choose subjects, topic and difficulty", "5 to 50 questions at a time", "5 a day on Standard, 10 on Pro", "Results and explanations in the normal review flow"]}
+          body="Pick the subjects and difficulty, set the question count and clock, and practise exactly what you need. Build as many as you like from the available question bank."
+          points={["Choose subjects, topic and difficulty", "5 to 50 questions at a time", "Unlimited custom tests on Standard and Pro", "Results and explanations in the normal review flow"]}
         />
         <section className="tp-card tp-card-pad tp-mt-24">
           <h2 style={{ fontSize: 18, marginBottom: 10 }}>What a custom test uses</h2>
           <p className="tp-small tp-muted">
-            Every question comes from the same reviewed {exam.shortName ?? exam.name} bank used by your daily papers.
-            A custom test never reuses a question from your last 30 days of papers unless the filter leaves no other
-            option, and it never replaces or postpones a daily paper.
+            Custom tests use reviewed {exam.shortName ?? exam.name} questions. Each test costs {activityPrices.exam} credits to start. Questions you haven’t seen in the last 30 days are picked first.
           </p>
           <div className="tp-note tp-mt-16">
             <strong>Still in your plan.</strong> Your daily papers keep their official pattern and schedule. Custom
@@ -86,7 +86,7 @@ export default async function PracticePage() {
     <>
       <div className="tp-page-head">
         <div>
-          <div className="tp-eyebrow">{exam.shortName ?? exam.name} Â· {options.remainingToday} of {plan.limits.customTestsPerDay} left today</div>
+          <div className="tp-eyebrow">{exam.shortName ?? exam.name} · Unlimited custom tests</div>
           <h1>Custom tests</h1>
           <p>Choose your subjects and difficulty. You’ll see your score as soon as you submit.</p>
         </div>

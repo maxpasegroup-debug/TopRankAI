@@ -85,3 +85,13 @@
 .evo-paper-list li { display:flex; justify-content:space-between; gap:.4rem; flex-wrap:wrap; padding:.65rem 0; border-bottom:1px solid var(--tp-line); }
 .evo-paper-list a { color:var(--tp-brand); text-decoration:underline; }
 .evo-more .studio-action { justify-self:start; }
+
+.evo-start {grid-area:start;display:grid;align-content:start;justify-items:start;gap:.65rem}
+@media(min-width:681px) {
+  .evolution-page .evo-grid[data-empty="true"] {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-template-areas:"profile start" "insight milestones";
+    align-items:stretch;
+  }
+  .evo-grid[data-empty="true"] > .evo-column {display:contents}
+}

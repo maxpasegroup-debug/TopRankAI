@@ -2,21 +2,22 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { earliestExamDate, targetDateHint } from "@/shared/exam-target-date";
 import { studentRequest } from "./client";
 import { PageContainer } from "@/components/ui/PageContainer";
 
 type Level = "BEGINNER" | "INTERMEDIATE" | "ADVANCED" | "EXTREME";
-type Target = { examId: string; targetYear: number; preparationLevel: Level; dailyMinutes: number };
+type Target = { examId: string; targetDate: string; preparationLevel: Level; dailyMinutes: number };
 type Exam = { id: string; name: string; code: string; category: string; description: string | null; officialUrl: string | null; status: "DRAFT" | "PUBLISHED" | "ARCHIVED" };
 type Profile = { aspiration: string | null; targetExamId: string | null; targetYear: number | null; dreamCollege: string | null;
   targetScore: string | null; dailyStudyMins: number | null; preparationStart: string | null; focusSubjectIds: string[]; onboardingCompletedAt?: string | null };
-type Journey = { profile: Profile | null; exams: Exam[]; targets: (Target & { exam: Pick<Exam, "id" | "name" | "code" | "category"> })[];
+type Journey = { profile: Profile | null; exams: Exam[]; targets: (Omit<Target,"targetDate"> & { targetExamDate:string|null; exam: Pick<Exam, "id" | "name" | "code" | "category"> })[];
   subjects: { id: string; name: string }[] };
 type Draft = { previewToken: string; tasks: { title: string; subject: string; minutes: number; dueDate: string; examId?: string }[] };
 
 const steps = ["Welcome", "Choose exams", "Set your pace", "Review your first week", "Your workspace is ready"];
 const currentYear = new Date().getFullYear();
-const initialProfile: Profile = { aspiration: "", targetExamId: "", targetYear: currentYear + 1,
+const initialProfile: Profile = { aspiration: "", targetExamId: "", targetYear: null,
   dreamCollege: "My next goal", targetScore: "", dailyStudyMins: 90,
   preparationStart: new Date().toISOString().slice(0, 10), focusSubjectIds: [] };
 const levelOptions: { value: Level; label: string; detail: string; minutes: number }[] = [
@@ -27,7 +28,7 @@ const levelOptions: { value: Level; label: string; detail: string; minutes: numb
 ];
 
 function makeTarget(examId: string, previous?: Target): Target {
-  return previous ?? { examId, targetYear: currentYear + 1, preparationLevel: "INTERMEDIATE", dailyMinutes: 45 };
+  return previous ?? { examId, targetDate:"", preparationLevel: "INTERMEDIATE", dailyMinutes: 45 };
 }
 
 export function JourneyWizard() {
@@ -55,10 +56,10 @@ export function JourneyWizard() {
       setJourney(data);
       if (data.profile) setProfile({ ...initialProfile, ...Object.fromEntries(Object.entries(data.profile).filter(([, value]) => value !== null)),
         preparationStart: data.profile.preparationStart?.slice(0, 10) ?? initialProfile.preparationStart } as Profile);
-      const savedTargets = data.targets.map(({ exam, ...target }) => target);
+      const savedTargets = data.targets.map(({examId,targetExamDate,preparationLevel,dailyMinutes}) => ({examId,targetDate:targetExamDate?.slice(0,10) ?? "",preparationLevel,dailyMinutes}));
       if (savedTargets.length) setTargets(savedTargets);
       else if (data.profile?.targetExamId) setTargets([makeTarget(data.profile.targetExamId, {
-        examId: data.profile.targetExamId, targetYear: data.profile.targetYear ?? currentYear + 1, preparationLevel: "INTERMEDIATE", dailyMinutes: data.profile.dailyStudyMins ?? 45,
+        examId: data.profile.targetExamId, targetDate:"", preparationLevel: "INTERMEDIATE", dailyMinutes: data.profile.dailyStudyMins ?? 45,
       })]);
       if (data.profile?.onboardingCompletedAt) setStep(4);
     }).catch((e: Error) => active && setError(e.message));
@@ -86,11 +87,12 @@ export function JourneyWizard() {
       if (step === 2) {
         if (!targets.length) throw new Error("Choose at least one exam first.");
         if (dailyTotal < 30 || dailyTotal > 720) throw new Error("Set a combined daily study time between 30 minutes and 12 hours.");
+        if (targets.some(t=>!t.targetDate || t.targetDate < earliestExamDate())) throw new Error(targetDateHint);
         const first = targets[0];
         const saved = await studentRequest<{ profile: Profile }>("/api/student/journey", "PUT", {
           aspiration: profile.aspiration || "Preparing for my selected exams",
           targetExamId: first.examId,
-          targetYear: first.targetYear,
+          targetYear: Number(first.targetDate.slice(0,4)),
           dailyStudyMins: dailyTotal,
           preparationStart: profile.preparationStart,
           dreamCollege: profile.dreamCollege || "My next goal",
@@ -131,7 +133,7 @@ export function JourneyWizard() {
       {step === 2 && <section className="onboarding-pace"><div className="onboarding-exam-intro"><div><p className="journey-kicker">SET A DIFFERENT PACE FOR EACH EXAM</p><p>Choose an intensity and daily time that you can keep up. You can adjust these later.</p></div><span className="selection-count">{dailyTotal} min / day</span></div>
         <div className="pace-list">{targets.map((target) => { const exam = journey.exams.find((item) => item.id === target.examId); return <article className="pace-card" key={target.examId}><div className="pace-heading"><span className="exam-mark">{exam?.name.slice(0, 1) ?? "E"}</span><div><strong>{exam?.name ?? "Selected exam"}</strong><small>{exam?.category}</small></div><button type="button" className="remove-target" onClick={() => toggleExam(target.examId)} aria-label={`Remove ${exam?.name ?? "exam"}`}>Remove</button></div>
           <div className="pace-levels" role="group" aria-label={`Preparation intensity for ${exam?.name ?? "exam"}`}>{levelOptions.map((level) => <button type="button" className={target.preparationLevel === level.value ? "active" : ""} aria-pressed={target.preparationLevel === level.value} key={level.value} onClick={() => updateTarget(target.examId, { preparationLevel: level.value, dailyMinutes: level.minutes })}><strong>{level.label}</strong><small>{level.detail}</small></button>)}</div>
-          <div className="pace-fields"><label className="journey-field">Target exam year<input type="number" min={currentYear} max={currentYear + 8} value={target.targetYear} onChange={(event) => updateTarget(target.examId, { targetYear: Number(event.target.value) })} /></label><label className="journey-field">Minutes per day<input type="number" min={15} max={720} step={5} value={target.dailyMinutes} onChange={(event) => updateTarget(target.examId, { dailyMinutes: Number(event.target.value) })} /></label></div>
+          <div className="pace-fields"><label className="journey-field">Target exam date<input type="date" required min={earliestExamDate()} max={currentYear+8+"-12-31"} value={target.targetDate} onChange={(event) => updateTarget(target.examId, { targetDate: event.target.value })} /></label><label className="journey-field">Minutes per day<input type="number" min={15} max={720} step={5} value={target.dailyMinutes} onChange={(event) => updateTarget(target.examId, { dailyMinutes: Number(event.target.value) })} /></label></div>
         </article>; })}</div>
         <div className="daily-time-total"><span>Combined daily study time</span><strong>{Math.floor(dailyTotal / 60)} hr {dailyTotal % 60} min</strong><small>We’ll spread this across your selected exams, new practice, and due revision.</small></div>
         <label className="journey-field onboarding-start-date">When do you want your plan to begin?<input type="date" value={profile.preparationStart ?? ""} onChange={(event) => update("preparationStart", event.target.value)} /></label>

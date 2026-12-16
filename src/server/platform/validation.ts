@@ -9,14 +9,14 @@ const directoryCodes = new Set(directoryRecords.map(exam => exam.code));
 export const examGoalsSchema = z.array(z.string().refine(code => directoryCodes.has(code), "Choose a listed exam goal."))
   .max(directoryRecords.length).transform(codes => [...new Set(codes)]);
 
-const futureDate = z.iso.date().refine(value => value >= earliestExamDate(), targetDateHint).refine(value => Number(value.slice(0,4)) <= new Date().getFullYear()+8, "Choose an exam date within eight years.");
+export const futureDate = z.iso.date().refine(value => value >= earliestExamDate(), targetDateHint).refine(value => Number(value.slice(0,4)) <= new Date().getFullYear()+8, "Choose an exam date within eight years.");
 
 export const examSelectionSchema = z.object({
   examId: z.string().min(1).max(100),
   partCodes: z.array(z.string().min(1).max(80)).max(100).optional(),
   partCode: z.string().min(1).max(80).optional(),
   level: z.enum(["BEGINNER", "INTERMEDIATE", "ADVANCED", "EXTREME"]),
-  targetDate: futureDate.optional(),
+  targetDate: futureDate,
   targetYear: z.number().int().min(new Date().getFullYear()).max(new Date().getFullYear() + 8),
   dailyMinutes: z.number().int().min(15).max(1440),
 }).strict();
@@ -57,15 +57,21 @@ function districtBelongsToState(value: { state: string; city: string }, ctx: z.R
 export const registrationPasswordSchema = z.string().min(8).max(72).refine((value) => new TextEncoder().encode(value).length <= 72, "Password exceeds the supported byte length.");
 const registrationFields = z.object({
   email: z.email().transform((value) => value.toLowerCase()),
+  invitationCode: z.string().regex(/^[A-Za-z0-9_-]{20}$/).optional(),
   termsAccepted: z.literal(true),
   privacyAccepted: z.literal(true),
   ...baseProfile,
   exams: z.array(examSelectionSchema).max(512),
-  guideChoices: z.array(z.object({code:z.string().max(80),level:z.enum(["BEGINNER","INTERMEDIATE","ADVANCED","EXTREME"]),year:z.number().int().min(2020).max(2100),targetDate:futureDate.optional()})).max(512).optional(),
+  guideChoices: z.array(z.object({code:z.string().max(80),level:z.enum(["BEGINNER","INTERMEDIATE","ADVANCED","EXTREME"]),year:z.number().int().min(2020).max(2100),targetDate:futureDate})).max(512).optional(),
   examGoals: examGoalsSchema.default([]),
 }).strict();
-export const registrationSchema = registrationFields.extend({ password: registrationPasswordSchema }).superRefine(districtBelongsToState);
-export const resumedRegistrationSchema = registrationFields.superRefine(districtBelongsToState);
+function datedGoals(value: {examGoals: string[]; guideChoices?: {code:string}[]}, ctx:z.RefinementCtx) {
+  if (value.examGoals.some(code => !value.guideChoices?.some(choice => choice.code === code))) {
+    ctx.addIssue({code:"custom",path:["guideChoices"],message:"Choose a target date for every exam."});
+  }
+}
+export const registrationSchema = registrationFields.extend({ password: registrationPasswordSchema }).superRefine(districtBelongsToState).superRefine(datedGoals);
+export const resumedRegistrationSchema = registrationFields.superRefine(districtBelongsToState).superRefine(datedGoals);
 
 export type RegistrationInput = z.infer<typeof registrationSchema>;
 

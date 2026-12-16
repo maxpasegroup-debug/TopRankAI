@@ -2,7 +2,6 @@ import type { IconName } from "@/components/platform/Icon";
 
 /** Scholar-tier defaults. Per-plan limits live in `shared/plans.ts`. */
 export const PRO_FREEZES_PER_MONTH = 2;
-export const PRO_CUSTOM_TESTS_PER_DAY = 5;
 export const CUSTOM_TEST_MIN_QUESTIONS = 5;
 export const CUSTOM_TEST_MAX_QUESTIONS = 50;
 
@@ -25,7 +24,7 @@ export const PRO_FEATURES: ProFeature[] = [
   {
     icon: "target",
     title: "Custom tests",
-    body: "Build your own paper by subject, topic and difficulty, then set the clock. Five a day on Standard and ten on Pro.",
+    body: "Build your own paper by subject, topic and difficulty, then set the clock. Build as many custom tests as you like from available reviewed questions.",
   },
   {
     icon: "chart",

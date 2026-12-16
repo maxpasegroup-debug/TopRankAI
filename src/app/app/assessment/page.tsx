@@ -1,3 +1,4 @@
+import { AssessmentFeedback } from "@/components/platform/app/AssessmentFeedback";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { prisma } from "@/server/db";
@@ -42,15 +43,17 @@ export default async function AssessmentPage({searchParams}:{searchParams:Promis
     enoughQuestions = questionCount >= (result?.focus || result?.nextTopic ? 1 : 3);
   }
   const generalCheck = !general && !enoughQuestions ? await latestCheck(user.id, GENERAL) : null;
+  const generalResult = resultOf(generalCheck);
   const unavailable = afterTarget && dream?.date
     ? <><p>Your target date is {formatDate(new Date(dream.date + "T12:00Z"))}. Choose a later date to continue practising after it.</p>
       <Link className="tp-btn" href={"/app/dream-book?edit=" + encodeURIComponent(scope)}>Edit target date</Link></>
-    : <><p>{row ? "There are no fresh questions available for this follow-up yet. Your earlier results are saved." : "The exam quiz for " + name + " isn’t available yet."}</p>
-      <p>{generalCheck?.submittedAt ? "Your general assessment is saved. Revisit your answers and review any missed skills." : "You can check your reasoning, reading and attention now with four general questions."}</p>
+    : <><p>{row ? "There are no fresh questions available for this follow-up yet. Your earlier results are saved." : "We don’t have a subject quiz for " + name + " yet, so there’s no exam-level result to show."}</p>
+      {generalResult ? <><h3>Your general study skills</h3><p><strong>{generalResult.correct} of {generalResult.total} correct</strong> on the foundation check.</p><AssessmentFeedback general result={generalResult}/></> :
+        <p>You can still check your reasoning, reading and attention with four free questions.</p>}
       <Link className="tp-btn" href={checkHref(GENERAL)}>{generalCheck?.submittedAt ? "See my general results" : generalCheck ? "Continue general assessment" : "Take the general assessment"}</Link></>;
   return <div className="learning-page">
     <header><Link href="/app">← My World</Link><p className="tp-eyebrow">My Assessment</p><h1>{name}</h1>
-      <p>{general ? "Which study skill should you practise first? Try four questions about numbers, logic, attention and reading. Your answers show which skills to revisit." : "Which topic should you study first for " + name + "? A short quiz shows what you answered correctly and which topic to review next."}</p>
+      <p>{general ? "Answer four questions about reasoning, numbers, attention and reading. EVA uses your answers to suggest one skill to practise. Your results and study preferences are free." : "Your exam assessment checks subject knowledge for " + name + ". It shows how you did on the topics sampled and suggests what to practise next."}</p>
     </header>
     {params.notice === "bank" && enoughQuestions && <p role="status" className="tp-note">There aren’t enough fresh, reviewed questions for this check yet. Your earlier work is saved. You can continue with your other study activities.</p>}
     {params.notice === "incomplete" && <p role="alert">Choose one answer for each question before submitting.</p>}
@@ -67,12 +70,13 @@ export default async function AssessmentPage({searchParams}:{searchParams:Promis
     </form>}
     {row?.submittedAt && result && <>
       <section className="world-card"><h2>Your results</h2><p><strong>{result.correct} of {result.total} correct</strong> · {formatDate(row.submittedAt)}</p>
+        <AssessmentFeedback general={general} result={result}/>
+        <h3>{general ? "Skills checked" : "Subjects checked"}</h3>
         <ul>{result.subjects.map(s=><li key={s.name}>{s.name} · {s.correct}/{s.total}</li>)}</ul>
         {result.comparison && <p>On {result.comparison.name} you answered {result.comparison.previousCorrect}/{result.comparison.previousTotal} correctly before review and {result.comparison.correct}/{result.comparison.total} on fresh questions afterwards.</p>}
         {result.sourcePaper && <Link className="world-link" href={"/app/daily/"+result.sourcePaper+"/result#review"}>Open the original paper review →</Link>}
         {result.nextTopic && <p>You answered this set correctly. Your next mission returns to <strong>{result.nextTopic}</strong>, which you missed on an earlier check.</p>}
-        {result.focus && <p>Focus next on <strong>{result.focus}</strong>.</p>}
-        {items.map((q,i)=>answers[i]!==q.key && <details key={q.id}><summary>{q.stem}</summary><p>Your answer: {q.options[answers[i]]}</p><p><b>{q.options[q.key]}</b> · {q.explanation}</p></details>)}
+        {items.map((q,i)=><details key={q.id}><summary>{answers[i]===q.key ? "Correct" : "Review"} · {q.stem}</summary><p>Your answer: {q.options[answers[i]]}</p><p><b>{q.options[q.key]}</b> · {q.explanation}</p></details>)}
       </section>
       <section className="world-card"><h2>Your next mission</h2>
         {general ? (hasExamCheck && activeDream
@@ -83,10 +87,10 @@ export default async function AssessmentPage({searchParams}:{searchParams:Promis
           <p>Your next {result.focus || result.nextTopic ? (result.focus || result.nextTopic) + " check" : "assessment"} opens {due && formatDateTime(due)} IST.</p>}
       </section>
     </>}
-    {general && result && <details className="world-card"><summary>My study preferences (optional)</summary>
+    {general && result && <details className="world-card"><summary>My study preferences (optional)</summary><p>EVA uses these choices to tailor study suggestions. You can change them on the free plan.</p>
       <form action={saveStudyPreferences} className="learning-form">{(Object.keys(studyPreferences) as (keyof typeof studyPreferences)[]).map(k=><label key={k}>{k==="circumstances" ? "What shapes your study time?" : k==="challenge" ? "What tends to get in the way?" : "How would you like to practise?"}
         <select name={k} defaultValue={result[k] ?? ""}><option value="">Prefer to skip</option>{studyPreferences[k].map(v=><option key={v}>{v}</option>)}</select></label>)}<button className="tp-btn">Save preferences</button></form></details>}
-    {params.notice==="saved" && <p role="status">Your study preferences are saved.</p>}
+    {params.notice==="saved" && <p role="status">Your preferences apply now. You can change them here anytime.</p>}
     {history.some(h=>h.submittedAt) && <section className="world-card"><h2>Assessment history</h2>{history.filter(h=>h.submittedAt).map(h=><details key={h.id}><summary>{formatDate(h.submittedAt)} · {h.kind === "REASSESSMENT" ? "Fresh check" : h.kind === "PAPER_REVIEW" ? "Paper correction" : "Starting point"} · {resultOf(h)?.correct}/{resultOf(h)?.total}</summary><ul>{resultOf(h)?.topics.map(t=><li key={t.name}>{t.name} · {t.correct}/{t.total}</li>)}</ul></details>)}</section>}
   </div>;
 }

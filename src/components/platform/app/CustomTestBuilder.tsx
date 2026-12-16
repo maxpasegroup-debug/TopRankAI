@@ -1,5 +1,6 @@
 "use client";
 
+import { activityPrices } from "@/shared/activity-prices";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "../Icon";
@@ -37,7 +38,7 @@ export function CustomTestBuilder({ code, name, options, positiveMarks, negative
   }, [options, subjects]);
 
   const maxCount = Math.min(options.maxQuestions, available);
-  const disabled = pending || maxCount < CUSTOM_TEST_MIN_QUESTIONS || options.remainingToday === 0;
+  const disabled = pending || maxCount < CUSTOM_TEST_MIN_QUESTIONS;
 
   function toggleSubject(id: string) {
     setSubjects((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
@@ -86,7 +87,7 @@ export function CustomTestBuilder({ code, name, options, positiveMarks, negative
         <div>
           <h2 style={{ fontSize: 18 }}>Build a test</h2>
           <p className="tp-xs tp-faint" style={{ marginTop: 3 }}>
-            {options.total} reviewed questions available · {options.remainingToday} of 5 tests left today
+            {options.total} reviewed questions available · Unlimited custom tests
           </p>
         </div>
         <span className="tp-pill">{name}</span>
@@ -187,7 +188,7 @@ export function CustomTestBuilder({ code, name, options, positiveMarks, negative
 
       <div className="tp-row-between tp-gap-12 tp-wrap" style={{ marginTop: 20 }}>
         <p className="tp-xs tp-faint" style={{ margin: 0 }}>
-          Your test follows your chosen settings. Submit it to see your score and review your answers.
+          Build your test for free. Starting it uses {activityPrices.exam} credits.
         </p>
         <button type="submit" className="tp-btn" disabled={disabled}>
           {pending ? <><span className="tp-spinner" /> Building paper…</> : <>Build test <Icon name="arrow-right" size={15} /></>}

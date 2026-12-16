@@ -16,7 +16,8 @@ import { getPlannerData } from "@/server/platform/insights";
 import { markAllNotificationsRead, markNotificationRead } from "@/server/platform/notifications";
 import { todayDate } from "@/server/platform/utils";
 import { readExamPattern } from "@/server/platform/patterns";
-import { profileUpdateSchema, attemptAnswerSchema, examSelectionSchema } from "@/server/platform/validation";
+import { canonicalExamCode } from "@/shared/exam-directory";
+import { futureDate, profileUpdateSchema, attemptAnswerSchema, examSelectionSchema } from "@/server/platform/validation";
 import { ACTIVE_EXAM_COOKIE } from "@/server/platform/cookies";
 import { validPaperCount } from "@/shared/daily-workload";
 import { targetWorkload } from "@/server/platform/target-workload";
@@ -234,11 +235,13 @@ export async function saveDailyWorkload(targetId: string, count: number, startMi
   });
 }
 
-const targetListSchema = z.array(examSelectionSchema).max(512);
+const targetListSchema = z.array(examSelectionSchema.transform(item => ({...item,targetYear:Number(item.targetDate.slice(0,4))}))).max(512);
 
-export async function updateExamPlan(raw: unknown, goals?: string[]) {
+export async function updateExamPlan(raw: unknown, goals?: string[], guideSelections?:unknown) {
   const user = await requireAuth();
   const savedGoals = examGoalsSchema.safeParse(goals ?? []);
+  const guides = z.array(z.object({code:z.string(),date:futureDate,level:z.enum(["BEGINNER","INTERMEDIATE","ADVANCED","EXTREME"])})).safeParse(guideSelections ?? []);
+  if (!savedGoals.success || !guides.success || savedGoals.data.some(code=>!guides.data.some(g=>g.code===code)) || guides.data.some(g=>!savedGoals.data.includes(g.code))) return {ok:false as const,message:"Choose a target date for every saved exam."};
   const parsed = targetListSchema.safeParse(raw);
   if (!savedGoals.success || (parsed.success && !parsed.data.length && !savedGoals.data.length)) return { ok: false as const, message: "Choose at least one exam or goal." };
   if (!parsed.success) return { ok: false as const, message: "Choose at least one exam and a valid preparation level." };
@@ -259,6 +262,10 @@ export async function updateExamPlan(raw: unknown, goals?: string[]) {
   }
   try {
     await prisma.$transaction(async (tx) => {
+      for (const guide of guides.data) {
+        const targetDate = new Date(guide.date);
+        await tx.studyDream.upsert({where:{userId_code:{userId:user.id,code:guide.code}},create:{userId:user.id,code:guide.code,aspiration:"",level:guide.level,targetDate},update:{level:guide.level,targetDate,archived:false}});
+      }
       if (goals !== undefined) await tx.studentProfile.upsert({
         where: { userId: user.id }, update: { examGoalCodes: savedGoals.data },
         create: { userId: user.id, examGoalCodes: savedGoals.data },
@@ -266,13 +273,15 @@ export async function updateExamPlan(raw: unknown, goals?: string[]) {
       await tx.candidateExamTarget.updateMany({ where: { userId: user.id, active: true, examId: { notIn: exams.map((exam) => exam.id) } }, data: { active: false } });
       for (const item of parsed.data) {
         const workload = await targetWorkload(tx, user.id, item.examId, item.level);
+        const targetExamDate = new Date(item.targetDate);
+        await tx.studyDream.updateMany({where:{userId:user.id,code:canonicalExamCode(examById.get(item.examId)!.code)},data:{targetDate:targetExamDate}});
         await tx.candidateExamTarget.updateMany({
           where: { userId: user.id, examId: item.examId, targetYear: { not: item.targetYear }, active: true }, data: { active: false },
         });
         await tx.candidateExamTarget.upsert({
           where: { userId_examId_targetYear: { userId: user.id, examId: item.examId, targetYear: item.targetYear } },
-          update: { ...workload, dailyMinutes: item.dailyMinutes, examPart: partByExam.get(item.examId)?.[0] ?? null, examParts: partByExam.get(item.examId) ?? [], active: true },
-          create: { userId: user.id, examId: item.examId, targetYear: item.targetYear, ...workload, dailyMinutes: item.dailyMinutes, examPart: partByExam.get(item.examId)?.[0] ?? null, examParts: partByExam.get(item.examId) ?? [], active: true },
+          update: { ...workload, targetExamDate, dailyMinutes: item.dailyMinutes, examPart: partByExam.get(item.examId)?.[0] ?? null, examParts: partByExam.get(item.examId) ?? [], active: true },
+          create: { userId: user.id, examId: item.examId, targetYear: item.targetYear, targetExamDate, ...workload, dailyMinutes: item.dailyMinutes, examPart: partByExam.get(item.examId)?.[0] ?? null, examParts: partByExam.get(item.examId) ?? [], active: true },
         });
       }
     }, { timeout: 20_000 });

@@ -112,7 +112,7 @@ export async function registerCandidate(raw: unknown, verification?: unknown, cr
   const first = input.exams[0];
   const firstExam = first ? examById.get(first.examId) : undefined;
 
-  const inviteCode=(await cookies()).get('toprank_invite')?.value;
+  const inviteCode = input.invitationCode;
   let session: Awaited<ReturnType<typeof createSession>>;
   try {
     session = await prisma.$transaction(async (tx) => {
@@ -166,20 +166,20 @@ export async function registerCandidate(raw: unknown, verification?: unknown, cr
           examGoalCodes: input.examGoals,
           welcomeTourPending: true,
           targetExamId: first?.examId,
-          targetYear: first?.targetYear,
+          targetYear: first ? Number(first.targetDate.slice(0,4)) : undefined,
           dailyStudyMins: dailyMinutes,
           onboardingCompletedAt: new Date(),
         },
       });
       if (input.guideChoices?.length) await tx.studyDream.createMany({
-        data:input.guideChoices.filter(choice=>input.examGoals.includes(choice.code)).map(choice=>({userId:user.id,code:choice.code,aspiration:"",level:choice.level,targetDate:choice.targetDate ? new Date(choice.targetDate) : null})),skipDuplicates:true,
+        data:input.guideChoices.filter(choice=>input.examGoals.includes(choice.code)).map(choice=>({userId:user.id,code:choice.code,aspiration:"",level:choice.level,targetDate:new Date(choice.targetDate)})),skipDuplicates:true,
       });
       if (input.exams.length) await tx.candidateExamTarget.createMany({
         data: input.exams.map((exam) => ({
           userId: user.id,
           examId: exam.examId,
-          targetYear: exam.targetDate ? Number(exam.targetDate.slice(0,4)) : exam.targetYear,
-          targetExamDate: exam.targetDate ? new Date(exam.targetDate) : null,
+          targetYear: Number(exam.targetDate.slice(0,4)),
+          targetExamDate: new Date(exam.targetDate),
           preparationLevel: exam.level,
           dailyMinutes: exam.dailyMinutes,
           examPart: partByExam.get(exam.examId)?.[0] ?? null,
@@ -221,7 +221,7 @@ export async function registerCandidate(raw: unknown, verification?: unknown, cr
   }
 
   const store = await cookies();
-  if(inviteCode) store.delete('toprank_invite');
+  if (store.get('toprank_invite')) store.delete('toprank_invite');
   if (saved) store.delete(DRAFT_PASSWORD_COOKIE);
   store.set(SESSION_COOKIE, session.token, sessionCookieOptions(session.expiresAt));
   return { ok: true, redirectTo: "/app?plans=welcome" };

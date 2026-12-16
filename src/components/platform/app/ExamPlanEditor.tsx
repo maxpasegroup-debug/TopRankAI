@@ -1,5 +1,5 @@
 "use client";
-import { StudioSelect } from "./StudioSelect";
+import { earliestExamDate, targetDateHint } from "@/shared/exam-target-date";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -17,7 +17,7 @@ type Target = {
   examName: string;
   partCodes: string[];
   level: Level;
-  targetYear: number;
+  targetDate: string;
   dailyMinutes: number;
 };
 
@@ -65,7 +65,7 @@ export function ExamPlanEditor({ groups, initial, currentYear, initialSearch }: 
       examName: exam.name,
       partCodes: requiredPapers(exam.code, exam.parts),
       level: "INTERMEDIATE",
-      targetYear: currentYear + 1,
+      targetDate: "",
       dailyMinutes: 45,
     }]);
   }
@@ -75,7 +75,7 @@ export function ExamPlanEditor({ groups, initial, currentYear, initialSearch }: 
     setSelected((current) => current.map((item) => item.examId === examId ? { ...item, level, dailyMinutes: minutes } : item));
   }
 
-  function setField(examId: string, key: "targetYear" | "dailyMinutes", value: number) {
+  function setField(examId: string, key: "dailyMinutes", value: number) {
     setSelected((current) => current.map((item) => item.examId === examId ? { ...item, [key]: value } : item));
   }
 
@@ -84,6 +84,7 @@ export function ExamPlanEditor({ groups, initial, currentYear, initialSearch }: 
       toast.error("Keep at least one exam in your plan.");
       return;
     }
+    if (selected.some(item=>!item.targetDate || item.targetDate < earliestExamDate())) { toast.error(targetDateHint); return; }
     const goals: string[] = [];
     const practice = selected.filter(item => {
       const exam = examById.get(item.examId);
@@ -103,9 +104,9 @@ export function ExamPlanEditor({ groups, initial, currentYear, initialSearch }: 
         examId: item.examId,
         partCodes: item.partCodes,
         level: item.level,
-        targetYear: item.targetYear,
+        targetYear: Number(item.targetDate.slice(0,4)), targetDate:item.targetDate,
         dailyMinutes: item.dailyMinutes,
-      })), goals);
+      })), goals, selected.flatMap(item=>{const exam=examById.get(item.examId);return exam?.guideOnly ? [{code:exam.code,date:item.targetDate,level:item.level}] : []}));
       if (!result.ok) {
         toast.error(result.message, { id: toastId });
         return;
@@ -167,9 +168,7 @@ export function ExamPlanEditor({ groups, initial, currentYear, initialSearch }: 
                     {exam && <PaperChoices exam={exam} codes={item.partCodes} onChange={partCodes =>
                       setSelected(current => current.map(entry => entry.examId === exam.id ? { ...entry, partCodes } : entry))}/>}
                     <div className="tp-row tp-gap-12 tp-wrap tp-mt-8">
-                      <div className="exam-target-year"><StudioSelect label="Target year" value={String(item.targetYear)}
-                      options={Array.from({length: 8}, (_, index) => { const year = String(currentYear + index); return { value: year, label: year }; })}
-                      onChange={value => setField(item.examId, "targetYear", Number(value))} /></div>
+                      <label className="exam-target-year">Target date<input type="date" required min={earliestExamDate()} max={currentYear+8+"-12-31"} value={item.targetDate} onChange={e=>setSelected(selected.map(entry=>entry.examId===item.examId ? {...entry,targetDate:e.target.value} : entry))}/></label>
                       <label className="tp-xs tp-muted tp-row tp-gap-4">
                         Daily minutes
                         <input

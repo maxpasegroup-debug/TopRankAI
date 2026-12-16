@@ -16,6 +16,7 @@ export const coachStep = cache(async (userId:string, examId:string, reservedCred
     dream?.target ? getTrainingSessions(userId,dream.target) : [],
   ]);
   const context = {level:dream?.level, minutes:dream?.plan?.minutes, target:dream?.date,
+    generalSkills:resultOf(general)?.topics, generalFocus:resultOf(general)?.focus,
     circumstances:resultOf(general)?.circumstances, studyChallenge:resultOf(general)?.challenge, preferredFormat:resultOf(general)?.format, diagnostic:resultOf(check),
     correctionReviewed:!!check?.reviewedAt, reassessmentDue:check ? nextCheckDate(check) : null,
     sessions:sessions.map(s=>({kind:s.kind,status:s.status,cost:s.purchase?.cost}))};

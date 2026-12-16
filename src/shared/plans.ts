@@ -39,7 +39,6 @@ export type AiAllowance = {
 };
 
 export type PlanLimits = {
-  customTestsPerDay: number;
   freezesPerMonth: number;
   ai: AiAllowance;
 };
@@ -64,7 +63,6 @@ const free: Plan = {
   pricePaise: 0,
   icon: "book",
   limits: {
-    customTestsPerDay: 0,
     freezesPerMonth: 0,
     ai: {
       siaPerDay: 10,
@@ -90,7 +88,6 @@ const riser: Plan = {
   pricePaise: 9900,
   icon: "pulse",
   limits: {
-    customTestsPerDay: 2,
     freezesPerMonth: 1,
     ai: {
       siaPerDay: 40,
@@ -107,7 +104,7 @@ const riser: Plan = {
   },
   points: [
     "Choose your daily paper count",
-    "2 custom tests a day",
+    "Unlimited custom tests from the question bank",
     "Advanced analytics and printable report card",
     "Revision sheet and 1 streak freeze a month",
     "40 EVA doubts a day",
@@ -123,7 +120,6 @@ const scholar: Plan = {
   icon: "cap",
   highlight: true,
   limits: {
-    customTestsPerDay: 5,
     freezesPerMonth: 2,
     ai: {
       siaPerDay: 120,
@@ -140,7 +136,7 @@ const scholar: Plan = {
   },
   points: [
     "Choose your daily paper count",
-    "5 custom tests a day",
+    "Unlimited custom tests from the question bank",
     "Weekly report card with last week beside it",
     "2 streak freezes a month",
     "120 EVA doubts a day and 25 images",
@@ -155,7 +151,6 @@ const topper: Plan = {
   pricePaise: 59900,
   icon: "crown",
   limits: {
-    customTestsPerDay: 10,
     freezesPerMonth: 4,
     ai: {
       siaPerDay: 300,
@@ -172,7 +167,7 @@ const topper: Plan = {
   },
   points: [
     "Choose your daily paper count",
-    "10 custom tests a day",
+    "Unlimited custom tests from the question bank",
     "4 streak freezes a month",
     "Weekly report card with a 4-week trend",
     "300 EVA doubts a day and 80 images",
@@ -196,7 +191,7 @@ export function planForCode(code: string | null | undefined): Plan {
   if (!code) return free;
   if (isTrainingPlan(code)) {
     const tier = trainingPlans[code];
-    return { ...(code === "PRO_MONTHLY" ? topper : scholar), code, name: tier.name, pricePaise: tier.rupees * 100 };
+    return { ...(code === "PRO_MONTHLY" ? topper : scholar), code, points: [...tier.points], name: tier.name, pricePaise: tier.rupees * 100 };
   }
   if (isPlanCode(code)) return PLANS[code.replace("_MONTHLY", "") as PaidPlanId];
   if ((LEGACY_PLAN_CODES as readonly string[]).includes(code)) return scholar;
