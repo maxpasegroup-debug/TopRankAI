@@ -1,7 +1,7 @@
 import { validPaperCount } from "@/shared/daily-workload";
 import { monthStart } from "@/server/platform/pro";
 import { WalletActivityDisclosure } from "@/components/platform/app/WalletActivityDisclosure";
-import { isTrainingPlan } from "@/shared/training-wallet";
+import { standardBundles, isTrainingPlan } from "@/shared/training-wallet";
 import { liveCheckoutEnabled } from "@/server/platform/razorpay";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -97,6 +97,7 @@ export default async function WalletPage({
       ? { targetId: target.targetId, name: target.name, count, startMinutes }
       : undefined;
 
+  const activeMandate = mandates.find(item => item.product === subscription?.plan && item.state === "active");
   return (
     <div className="training-wallet">
       <header className="wallet-head">
@@ -106,7 +107,7 @@ export default async function WalletPage({
           </span>
           <h1>My AI Wallet</h1>
           <p>
-            {wallet.current ? "Manage your active membership and add credits when you need them." : "Choose a monthly plan for exams and revision."}
+            {wallet.current ? "Manage your active membership and add credits when you need them." : "Choose a membership for exams and revision."}
           </p>
         </div>
         <div className="wallet-balance">
@@ -141,6 +142,9 @@ export default async function WalletPage({
         </Link>
       </nav>}
       <TrainingWallet
+        initialMonths={params.months === "12" ? 12 : 1}
+        initialCredits={standardBundles.find(b => b.credits === Number(params.credits))?.credits ?? 100}
+        currentTerms={activeMandate ? {credits:activeMandate.credits, rupees:activeMandate.amountPaise / 100, months:activeMandate.billingMonths === 12 ? 12 : 1} : null}
         expiry={wallet.current && subscription?.endsAt ? date(subscription.endsAt) : undefined}
         initialPlan={
           typeof params.plan === "string" && isTrainingPlan(params.plan)
@@ -165,12 +169,12 @@ export default async function WalletPage({
           id: item.id,
           label: planLabel(item.product),
           plan: item.product,
-          state: item.state,
+          state: item.state, credits:item.credits, months:item.billingMonths === 12 ? 12 : 1,
         }))}
         schedule={schedule}
       />
       <p className="wallet-credit-note">
-        Monthly credits are spent first and expire at the end of your plan.
+        Monthly credits are spent first and expire at the end of each allowance month.
       </p>
       <Suspense
         fallback={

@@ -1,4 +1,5 @@
 "use client";
+import { SkillPlayfield } from "./SkillPlayfield";
 import { NumberClimb } from "./NumberClimb";
 import { ArcadeRounds } from "./ArcadeRounds";
 import { HintButton } from "./HintButton";
@@ -15,7 +16,7 @@ import {
 import { type GameId, type Puzzle } from "@/shared/brain-games";
 import { MosaicBoard, LanternBoard } from "./TileBoards";
 import { SudokuBoard } from "./SudokuBoard";
-const tips: Record<GameId, string> = {
+const tips: Partial<Record<GameId, string>> = {
   climb: "Scan a row at a time for the next number.",
   lanterns:
     "Start with a line that needs every square lit. Use its intersection with the other lines to narrow your choices.",
@@ -41,15 +42,16 @@ const tips: Record<GameId, string> = {
     "Tap the starting letter, then tap a neighbouring square for each direction.",
   memory: "Make a short story linking the words in their original order.",
   focus:
-    "Tap each matching tile to mark it. Mark both target shapes and leave every other shape clear.",
+    "Tap each matching tile to mark it. Scan left to right for the two targets.",
   logic: "Scale the equations until a symbol has matching coefficients, then subtract.",
 };
-const finishLabels: Record<GameId,string> = {
+const finishLabels: Partial<Record<GameId,string>> = {
   climb: "Finish climb", sudoku: "Finish board", lanterns: "Check lanterns", bridge: "Check word", hunt: "Check trail",
   mosaic: "Check mosaic", knight: "Check moves", outlier: "Check pick", mirror: "Check reflection",
   cipher: "Decode word", sprint: "Finish sprint", sequence: "Check rhythm", route: "Check route",
   memory: "Check recall", focus: "Check scan", logic: "Check balance",
 };
+const recallArt: Record<string,string> = {Pine:"🌲",Ink:"🖋️",Star:"⭐",Lake:"🏞️",Key:"🔑",Ruby:"💎",Moss:"🌿",Moon:"🌙",Pear:"🍐",Bell:"🔔"};
 export { GameClock } from "./GameClock";
 export function DailyGame({
   game,
@@ -163,7 +165,7 @@ export function DailyGame({
     >
       <input type="hidden" name="day" value={day} />
       <input type="hidden" name="game" value={game} />
-      {game === "sudoku" ? (
+      {puzzle.skill ? <SkillPlayfield board={puzzle.skill}/> : game === "sudoku" ? (
         <SudokuBoard size={puzzle.columns} cells={puzzle.cells} onSolved={submitSolved} />
       ) : game === "climb" ? (
         <NumberClimb cells={puzzle.cells} columns={puzzle.columns} onSolved={submitSolved} retry={Boolean(message) && !pending} />
@@ -201,11 +203,11 @@ export function DailyGame({
                     data-trail={(game === "route" || game === "hunt") && marked.includes(i) ? marked.lastIndexOf(i) + 1 : undefined}
                     onClick={() => mark(i)}
                   >
-                    {v}
+                    {game === "focus" && ["fox","owl","frog","rabbit"].includes(v) ? <i className={"meadow-animal meadow-"+v} role="img" aria-label={v}/> : v}
                   </button>
                 ) : (
                   <span key={i} data-unknown={v === "?" || undefined}>
-                    {v}
+                    {game === "memory" && <i aria-hidden="true" className="recall-object">{recallArt[v]}</i>}{v}
                   </span>
                 ),
               )}
@@ -282,7 +284,7 @@ export function DailyGame({
           ))}
         </>
       )}
-      <div className="game-controls">
+      {!puzzle.skill && <div className="game-controls">
         {game !== "sudoku" && (
           <HintButton aria-expanded={hint} onClick={() => setHint((v) => !v)}>
             Hint
@@ -293,7 +295,7 @@ export function DailyGame({
             {pending ? "Checking…" : finishLabels[game]}
           </button>
         )}
-      </div>
+      </div>}
       {hint && <p className="game-tip">{tips[game]}</p>}
       <p role="status">
         {notice ||

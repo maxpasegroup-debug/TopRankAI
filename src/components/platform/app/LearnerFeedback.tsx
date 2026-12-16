@@ -8,8 +8,8 @@ import { Icon } from "../Icon";
 import { toast } from "../AppToaster";
 import { feedbackCategories, feedbackCopy, maxFeedbackImages, maxFeedbackImageBytes, type FeedbackCategory, type FeedbackHistory } from "@/shared/learner-feedback";
 
-const moods = { FEEDBACK: "success", BUG_REPORT: "listening", SUGGESTION: "curious" } as const;
-const icons = { FEEDBACK: "message", BUG_REPORT: "flag", SUGGESTION: "spark" } as const;
+const moods = { EVA_SUPPORT: "listening", FEEDBACK: "success", BUG_REPORT: "listening", SUGGESTION: "curious" } as const;
+const icons = { EVA_SUPPORT: "message", FEEDBACK: "message", BUG_REPORT: "flag", SUGGESTION: "spark" } as const;
 const timestamp = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
 type Preview = { src: string; label: string };
 type DraftImage = Preview & { file: File };
@@ -58,6 +58,27 @@ export function LearnerFeedback({ initial }: { initial: FeedbackHistory }) {
     earlierHeight.current = null;
   }, [history]);
 
+  useEffect(() => {
+    let live = true;
+    const refresh = async () => {
+      if (document.hidden) return;
+      try {
+        const response = await fetch("/api/student/feedback", {cache:"no-store"});
+        if (!response.ok || !live) return;
+        const page: FeedbackHistory = await response.json();
+        if (!live) return;
+        setHistory(previous => {
+          const merged = new Map(previous.messages.map(row => [row.id,row]));
+          for (const row of page.messages) merged.set(row.id,row);
+          const messages = [...merged.values()];
+          return JSON.stringify(messages) === JSON.stringify(previous.messages) ? previous : {...previous,messages};
+        });
+      } catch { /* A later refresh retries. */ }
+    };
+    const timer = window.setInterval(refresh, 10000);
+    window.addEventListener("focus", refresh);
+    return () => { live = false; clearInterval(timer); window.removeEventListener("focus",refresh); };
+  }, []);
   function draftChanged() { requestKey.current = ""; setError(""); }
   function release(image: DraftImage) {
     URL.revokeObjectURL(image.src);

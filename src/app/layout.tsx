@@ -48,6 +48,9 @@ const bricolageExt = localFont({
   adjustFontFallback: false,
 });
 
+import { EvaSupport } from "@/components/platform/EvaSupport";
+import "@/styles/eva-support.css";
+
 export const metadata: Metadata = {
   title: {
     default: "TopRank AI — Daily exam preparation for India",
@@ -95,6 +98,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className="body-platform">
         <a className="tp-skip" href="#main">Skip to content</a>
         <AppInstallProvider>{children}</AppInstallProvider>
+        <EvaSupport />
         <ThemeSync />
         <RevealProvider />
         <AppToaster />

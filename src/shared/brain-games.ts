@@ -1,3 +1,6 @@
+import { skillGames } from "./skill-catalogue";
+import type { SkillBoard } from "./skill-boards/types";
+
 export const brainGames = [
   {
     id: "sudoku",
@@ -33,10 +36,10 @@ export const brainGames = [
   },
   {
     id: "focus",
-    instructions: "Look for the two target symbols. Tap every matching tile to mark it. Tap again to remove a mark before checking the board.",
+    instructions: "Find the two animals named above the board. Tap every matching animal, then check your scan. Tap again to undo a mark.",
     category: "Focus training",
     title: "Symbol scan",
-    detail: "Count targets among lookalike symbols.",
+    detail: "Spot both target animals in a meadow.",
     icon: "target",
   },
   {
@@ -127,6 +130,7 @@ export const brainGames = [
     detail: "Find the next number on a shuffled grid.",
     icon: "target",
   },
+  ...skillGames,
 ] as const;
 export const gameLevels = ["Easy", "Medium", "Hard"] as const;
 export type GameLevel = (typeof gameLevels)[number];
@@ -141,6 +145,7 @@ export function isGame(id: unknown): id is GameId {
   return brainGames.some((g) => g.id === id);
 }
 export type Puzzle = {
+  skill?: SkillBoard;
   prompt: string;
   cells: string[];
   columns: number;

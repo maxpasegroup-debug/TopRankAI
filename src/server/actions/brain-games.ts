@@ -1,5 +1,6 @@
 "use server";
-import { publicMessage } from "@/server/platform/public-message";
+import { gameBundleOperation, gameBundlePrice, inGameBundle } from "@/shared/skill-catalogue";
+import { publicMessage, StudyMessage } from "@/server/platform/public-message";
 import {activityPrices} from "@/shared/activity-prices";
 import {chargeActivity} from "@/server/platform/training-wallet";
 
@@ -24,8 +25,17 @@ export async function startGame(_:string,form:FormData) {
   if(day!==form.get("day")||!isGame(game))return "Reload to see today’s game.";
   try { await prisma.$transaction(async tx=>{
     await lockAccount(tx,user.id);
-    if (!await tx.brainGameResult.count({where:{userId:user.id, day, game}}))
-      await chargeActivity(tx,user.id,"game/"+day+"/"+game,activityPrices.game, { gameDifficulty: difficulty });
+    const operation = "game/"+day+"/"+game;
+    if (await tx.brainGameResult.count({where:{userId:user.id, day, game}}) ||
+        await tx.activityCharge.findUnique({where:{userId_operation:{userId:user.id,operation}}})) return;
+    if (inGameBundle(game)) {
+      const owned = await tx.activityCharge.findUnique({where:{userId_operation:{userId:user.id,operation:gameBundleOperation}}});
+      if (!owned) {
+        if (form.get("bundlePrice") !== String(gameBundlePrice)) throw new StudyMessage("Preview the collection and confirm its 100-credit unlock first.");
+        await chargeActivity(tx,user.id,gameBundleOperation,gameBundlePrice);
+      }
+    }
+    await chargeActivity(tx,user.id,operation,inGameBundle(game)?0:activityPrices.game,{gameDifficulty:difficulty});
   }); } catch(error) {return publicMessage(error, "The game could not be opened.")}
   revalidatePath("/app","layout");
   redirect("/app/brain/games/" + game);

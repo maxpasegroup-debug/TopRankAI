@@ -1,0 +1,39 @@
+.membership-period {display:flex;align-items:center;justify-content:center;width:fit-content;max-width:100%;margin:1rem auto;padding:.25rem;border:1px solid var(--tp-line);border-radius:1rem;background:var(--tp-surface);}
+.membership-period button,.membership-bundle select {background:transparent;color:inherit;font:inherit;border:0;border-radius:.75rem;padding:.65rem .9rem;cursor:pointer;}
+.membership-period button[aria-pressed=true] {background:var(--tp-brand);color:var(--tp-on-brand,#fff);}
+.membership-bundle {display:grid;gap:.35rem;font-weight:650;}
+.membership-bundle select {background:var(--tp-surface);color:var(--tp-ink);border:1px solid var(--tp-line);width:100%;}
+.inbox-answer,.inbox-answer label {display:grid;gap:.5rem;}
+.inbox-answer textarea {border:1px solid var(--tp-line);border-radius:.75rem;padding:.7rem;background:var(--tp-surface);color:inherit;}
+.inbox-answer button {justify-self:start;}
+.eva-help {position:fixed;z-index:48;right:max(1rem,env(safe-area-inset-right));bottom:max(1rem,env(safe-area-inset-bottom));color:var(--tp-ink,#271e22);font-size:1rem;}
+.eva-help-launch {display:grid;place-items:center;margin-left:auto;width:3.25rem;height:3.25rem;border:1px solid var(--tp-line,#cebac5);border-radius:50%;background:var(--tp-surface,#fff);color:var(--tp-brand,#82103e);box-shadow:0 3px 15px #26131c38;cursor:pointer;}
+.eva-help-launch .eva-portrait,.eva-help-panel header .eva-portrait {width:2.1rem;height:2.1rem;}
+.eva-help-panel {width:min(24rem,calc(100vw - 2rem));height:min(35rem,calc(100dvh - 6rem));display:flex;flex-direction:column;gap:.65rem;margin-bottom:.6rem;overflow:hidden;background:var(--tp-surface,#fff);border:1px solid var(--tp-line,#cebac5);border-radius:1.25rem;box-shadow:0 8px 35px #2913213b;animation:eva-help-open .2s ease-out;transform-origin:bottom right;}
+.eva-help-panel header {display:flex;align-items:center;gap:.65rem;padding:.8rem 1rem;border-bottom:1px solid var(--tp-line);}
+.eva-help-panel header h2 {font-size:1.05rem;line-height:1.35;margin:0;outline:0;}
+.eva-help-panel small {font-size:.8rem;color:var(--tp-muted);}
+.eva-help-panel header button,.eva-input-tools button {background:transparent;color:inherit;border:0;padding:.45rem;cursor:pointer;border-radius:.5rem;}
+.eva-help-panel header button,.eva-help-send {margin-left:auto;}
+.eva-help-log {padding:0 .85rem;display:flex;flex:1;min-height:0;overflow:auto;flex-direction:column;gap:.65rem;overscroll-behavior:contain;}
+.eva-help-turn {display:grid;gap:.55rem;}
+.eva-help-bubble,.eva-help-mine {align-self:start;justify-self:start;max-width:92%;padding:.7rem .9rem;font-size:.94rem;line-height:1.45;border-radius:1rem 1rem 1rem .25rem;background:var(--tp-bg,#f5eef1);margin:0;overflow-wrap:anywhere;white-space:pre-wrap;}
+.eva-help-bubble p {margin:.3rem 0 0;}
+.eva-help-mine {justify-self:end;align-self:end;background:#811443;color:white;border-radius:1rem 1rem .25rem 1rem;}
+.eva-help-mine img {display:block;max-width:100%;max-height:8rem;}
+.eva-help-prompts {display:grid;gap:.4rem;justify-items:end;margin-top:auto;padding-top:.5rem;}
+.eva-help-prompts button {border:1px solid var(--tp-line);border-radius:.8rem;background:var(--tp-surface);color:inherit;padding:.55rem .8rem;text-align:start;cursor:pointer;}
+.eva-help-panel form,.eva-study-composer {padding:.65rem;margin:0 .7rem .75rem;border:1px solid var(--tp-line);border-radius:1rem;}
+.eva-help-panel textarea,.eva-study-composer textarea {resize:vertical;background:transparent;color:inherit;border:0;font:inherit;font-size:1rem;width:100%;min-height:2.5rem;padding:.25rem .4rem;}
+.eva-help-controls {display:flex;align-items:center;gap:.5rem;}
+.eva-help-controls a {color:var(--tp-brand);font-size:.8rem;}
+.eva-help-panel [role=alert] {padding:0 .85rem;font-size:.85rem;}
+.eva-help-send {display:grid;place-items:center;color:white;background:#861541;border:0;border-radius:50%;width:2.4rem;height:2.4rem;cursor:pointer;}
+.eva-help-send:disabled {opacity:.5;}
+.eva-input-tools {display:inline-flex;align-items:center;gap:.25rem;}
+.eva-input-tools [aria-pressed=true] {background:var(--tp-brand);color:white;}
+.eva-study-composer {display:grid;gap:.4rem;margin:0;}
+.eva-study-composer .eva-help-controls>button:last-child {margin-left:auto;}
+@keyframes eva-help-open {from {opacity:0;transform:translateY(.6rem) scale(.97);}to{opacity:1;transform:none;}}
+@media(max-width:700px){.eva-help {bottom:calc(env(safe-area-inset-bottom) + 4.5rem);right:.75rem;}.eva-help-panel {height:min(31rem,calc(100dvh - 9.5rem));width:min(24rem,calc(100vw - 1.5rem));}}
+@media(prefers-reduced-motion:reduce){.eva-help-panel {animation:none;}}

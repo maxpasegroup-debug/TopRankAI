@@ -816,7 +816,9 @@ enum HelpRequestStatus {
 
 model HelpRequest {
   id        String @id @default(cuid())
-  userId    String
+  guestHash String?
+  autoReply String?
+  userId    String?
   requestKey String
   subject   String
   category  FeedbackCategory?
@@ -830,14 +832,17 @@ model HelpRequest {
   version   Int @default(0)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-  user      User @relation("HelpSender", fields: [userId], references: [id], onDelete: Cascade)
+  user      User? @relation("HelpSender", fields: [userId], references: [id], onDelete: Cascade)
   @@unique([userId, requestKey])
   @@index([userId, createdAt])
   @@index([status, createdAt])
   @@index([category, createdAt])
+  @@unique([guestHash, requestKey])
+  @@index([guestHash, createdAt])
 }
 
 enum FeedbackCategory {
+  EVA_SUPPORT
   FEEDBACK
   BUG_REPORT
   SUGGESTION
@@ -1465,6 +1470,7 @@ model SyllabusSource {
 }
 
 model BillingCheckout {
+  billingMonths Int @default(1)
   id          String   @id
   userId      String
   product     String

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { EVA, EvaPortrait } from "@/components/eva/eva-companion";
+import { EvaInputTools } from "./EvaInputTools";
 import { askEva } from "@/server/actions/eva-chat";
 type Turn = { id: string; prompt: string; reply: string };
 export function EvaChat({
@@ -93,7 +94,7 @@ export function EvaChat({
         )}
       </div>
       <form
-        className="chat-composer"
+        className="eva-study-composer"
         onSubmit={(e) => {
           e.preventDefault();
           send(input);
@@ -102,7 +103,8 @@ export function EvaChat({
         <label className="tp-sr" htmlFor="eva-message">
           Your question
         </label>
-        <input
+        <textarea rows={2}
+          onKeyDown={e=>{if(e.key==="Enter" && !e.shiftKey && !e.nativeEvent.isComposing){e.preventDefault();send(input);}}}
           id="eva-message"
           placeholder={noteTopic ? "Ask about this note…" : "Ask about your exam…"}
           value={input}
@@ -110,12 +112,20 @@ export function EvaChat({
           disabled={sending}
           onChange={(e) => setInput(e.target.value)}
         />
+        <div className="eva-help-controls"><EvaInputTools disabled={sending} accept=".txt,text/plain" onError={setError}
+          onText={text=>setInput(value=>(value+" "+text).trim().slice(0,1000))}
+          onFile={async file=>{try {
+            if (!file.name.toLowerCase().endsWith(".txt") || file.size>4000) {setError("Choose a short .txt study note of up to 1,000 characters.");return;}
+            const text=(await file.text()).trim(), combined=(input+" "+text).trim();
+            if(!text || combined.length>1000){setError("Your note and question must fit in 1,000 characters.");return;}
+            setInput(combined);setError("");
+          } catch {setError("This note couldn’t be read.");}}}/>
         <button
           className="tp-btn"
           disabled={sending || input.trim().length < 2}
         >
           Send · 1 credit
-        </button>
+        </button></div>
       </form>
       {error && <p role="alert">{error}</p>}
     </>

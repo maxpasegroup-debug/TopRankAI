@@ -60,13 +60,13 @@ const sections: PolicySection[] = [
     content: (
       <>
         <p>
-          {company.name} offers monthly training plans and one-time credit
+          {company.name} offers monthly and annual training plans and one-time credit
           packs. Checkout shows the total in INR, the number of credits and any
           recurring charge before you authorise payment on Razorpay. A purchase
           marked “demo” is a simulation and collects no money.
         </p>
         <p>
-          Monthly subscriptions renew for the number of billing cycles shown at
+          Annual memberships are billed upfront and credits refresh each month. Subscriptions renew for the number of billing cycles shown at
           checkout. You can cancel future charges in your wallet. Access for a
           paid period continues until its end. One-time packs have no recurring
           charge.

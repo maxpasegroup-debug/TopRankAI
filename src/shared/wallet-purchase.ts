@@ -1,6 +1,7 @@
 import { MAX_STORED_PAPERS } from "@/shared/daily-workload";
+import { standardBundles } from "./training-wallet";
 import { z } from "zod";
-export const walletAgreementVersion = "2026-12-09.1";
+export const walletAgreementVersion = "2026-12-16.1";
 export const livePurchaseConsent = z.object({
   agreement: z.literal(walletAgreementVersion),
   replaceUnpaidId: z.uuid().optional(),
@@ -18,6 +19,8 @@ export const walletPurchase = z.discriminatedUnion("kind", [
     kind: z.literal("plan"),
     id: z.uuid(),
     plan: z.enum(["STANDARD_MONTHLY", "PRO_MONTHLY"]),
+    credits: z.number().int().optional(),
+    months: z.union([z.literal(1), z.literal(12)]).default(1),
     schedule: z
       .object({
         targetId: z.string(),
@@ -31,4 +34,4 @@ export const walletPurchase = z.discriminatedUnion("kind", [
     id: z.uuid(),
     counts: z.array(z.number().int().min(0).max(99)).length(3),
   }),
-]);
+]).refine(order => order.kind === "pack" || order.credits === undefined || (order.plan === "PRO_MONTHLY" ? order.credits === 750 : standardBundles.some(b => b.credits === order.credits)), "Choose an available bundle.");

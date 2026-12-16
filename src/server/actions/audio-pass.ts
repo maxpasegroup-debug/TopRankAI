@@ -22,7 +22,7 @@ export async function unlockAudioPass(_: string, form: FormData) {
       const id = randomUUID();
       const spent = await chargeActivity(tx, user.id, "audio-pass/" + id, activityPrices.audioMonth);
       if (!spent) throw new Error("Missing audio pass debit");
-      await tx.audioPass.create({ data: { id, userId: user.id, start, end: audioPassEnd(start), ...spent } });
+      await tx.audioPass.create({ data: { id, userId: user.id, start, end: audioPassEnd(start), monthly: spent.monthly, purchased: spent.purchased, earned: spent.earned } });
     });
     if (result) return result;
   } catch (error) {

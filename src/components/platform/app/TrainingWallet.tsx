@@ -15,17 +15,21 @@ import { loadCheckout, openPaymentSheet } from "./razorpay-checkout";
 import { buyTrainingDemo } from "@/server/actions/training-wallet";
 import {
   packs,
-  packQuote,
+  packQuote, membershipQuote, standardBundles, type BillingMonths,
   trainingPlans,
   type TrainingPlan,
 } from "@/shared/training-wallet";
+import { BillingSwitch, BundleChoice, MembershipPrice } from "./MembershipOptions";
 import { Icon } from "../Icon";
 
 type Selection =
-  | { kind: "plan"; plan: TrainingPlan }
+  | { kind: "plan"; plan: TrainingPlan; months?: BillingMonths; credits?: number }
   | { kind: "pack"; counts: number[] };
 type Props = {
   initialPlan?: TrainingPlan;
+  initialMonths?: BillingMonths;
+  initialCredits?: number;
+  currentTerms?: {credits:number; rupees:number; months:BillingMonths} | null;
   paymentReturn: {
     received: boolean;
     refunded: boolean;
@@ -35,7 +39,7 @@ type Props = {
   current: string;
   expiry?: string;
   mode: "live" | "demo" | "closed";
-  subscriptions: { id: string; label: string; state: string; plan: string }[];
+  subscriptions: { id: string; label: string; state: string; plan: string; credits:number; months:BillingMonths }[];
 
   schedule?: {
     targetId: string;
@@ -48,7 +52,7 @@ const money = (rupees: number) => "₹" + rupees.toLocaleString("en-IN");
 
 export function TrainingWallet({
   current, expiry,
-  initialPlan,
+  initialPlan, initialMonths = 1, initialCredits = 100, currentTerms,
   schedule,
   mode,
   subscriptions,
@@ -56,6 +60,8 @@ export function TrainingWallet({
 }: Props) {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
+  const [months, setMonths] = useState<BillingMonths>(initialMonths);
+  const [standardCredits, setStandardCredits] = useState(initialCredits);
   const [pack, setPack] = useState(1);
   const [counts, setCounts] = useState([1, 0, 0]);
   const [order, setOrder] = useState<(Selection & { id: string }) | null>(null);
@@ -66,7 +72,7 @@ export function TrainingWallet({
   const activeMandate = subscriptions.find((item) => item.state !== "created");
   const unpaid = subscriptions.find((item) => item.state === "created");
   const replacing =
-    order?.kind === "plan" && unpaid && unpaid.plan !== order.plan
+    order?.kind === "plan" && unpaid && (unpaid.plan !== order.plan || unpaid.credits !== (order.credits ?? trainingPlans[order.plan].credits) || unpaid.months !== (order.months ?? 1))
       ? unpaid
       : null;
   const hasMandate = order?.kind === "plan" && !!activeMandate;
@@ -88,7 +94,7 @@ export function TrainingWallet({
   const quote = packQuote(quantities);
   const review =
     order?.kind === "plan"
-      ? trainingPlans[order.plan]
+      ? membershipQuote(order.plan, order.credits, order.months)
       : order
         ? packQuote(order.counts)
         : null;
@@ -104,7 +110,7 @@ export function TrainingWallet({
   useEffect(() => {
     if (initialPlan && !initialReviewed.current && mode !== "closed") {
       initialReviewed.current = true;
-      choose({ kind: "plan", plan: initialPlan });
+      choose({ kind: "plan", plan: initialPlan, months: initialMonths, credits: initialPlan === "STANDARD_MONTHLY" ? initialCredits : undefined });
     }
   }, [initialPlan, mode]);
   function confirm() {
@@ -208,14 +214,14 @@ export function TrainingWallet({
               : "Subscription status · " + item.state.replace(/_/g, " ").toLowerCase()}
           </p>
           {item.state === "created" &&
-            (item.plan === "STANDARD_MONTHLY" ||
-              item.plan === "PRO_MONTHLY") && (
+            ((item.plan === "STANDARD_MONTHLY" && standardBundles.some(b=>b.credits === item.credits)) ||
+              (item.plan === "PRO_MONTHLY" && item.credits === trainingPlans.PRO_MONTHLY.credits)) && (
               <button
                 type="button"
                 className="tp-btn tp-btn-ghost"
                 disabled={busy}
                 onClick={() =>
-                  choose({ kind: "plan", plan: item.plan as TrainingPlan })
+                  choose({ kind: "plan", plan: item.plan as TrainingPlan, months:item.months, credits:item.credits })
                 }
               >
                 Resume checkout
@@ -238,9 +244,13 @@ export function TrainingWallet({
           </button>
         </section>
       ))}
+      {current !== "PRO_MONTHLY" && <BillingSwitch value={months} change={setMonths} />}
       <div id="manage-subscription" className="wallet-offers" data-current={current || undefined}>
         {(Object.keys(trainingPlans) as TrainingPlan[]).filter(code=>current!=="PRO_MONTHLY" || code===current).map((code) => {
           const plan = trainingPlans[code];
+          const offered = membershipQuote(code, code === "STANDARD_MONTHLY" ? standardCredits : plan.credits, months);
+          const active = current === code;
+          const shown = active ? currentTerms : offered;
           return (
             <article
               key={code}
@@ -254,13 +264,9 @@ export function TrainingWallet({
                 size={26}
               />
               <div className="wallet-plan-title"><h2>{current==="STANDARD_MONTHLY" && code!==current?"Upgrade to Pro":plan.name}</h2>{current===code && <span className="wallet-expiry">{expiry ? "Expires "+expiry : "Current plan"}</span>}</div>
-              <p className="wallet-price">
-                {money(plan.rupees)} <small>/ month</small>
-              </p>
-              <small>Inclusive of GST</small>
-              <strong className="wallet-allowance">
-                {plan.credits} credits / month
-              </strong>
+              {shown && <MembershipPrice total={shown.rupees} months={shown.months} monthly={active ? shown.rupees / (shown.months === 12 ? 10 : 1) : offered.monthlyPrice} />}
+              {code === "STANDARD_MONTHLY" && !active ? <BundleChoice credits={standardCredits} change={setStandardCredits} />
+                : shown && <strong className="wallet-allowance">{shown.credits} credits / month</strong>}
               <ul>
                 {plan.points.map((point) => (
                   <li key={point}>
@@ -272,7 +278,7 @@ export function TrainingWallet({
               {code === current ? <strong className="wallet-current">✓ Current plan</strong> : <button
                 className="tp-btn"
                 disabled={mode === "closed" || busy}
-                onClick={() => choose({ kind: "plan", plan: code })}
+                onClick={() => choose({ kind: "plan", plan: code, credits: offered.credits, months })}
               >
                 {current==="STANDARD_MONTHLY"?"Review upgrade":"Choose " + plan.name}
               </button>}
@@ -369,14 +375,14 @@ export function TrainingWallet({
             <p>
               {order?.kind === "plan"
                 ? trainingPlans[order.plan].name +
-                  (mode === "live" ? " · monthly subscription" : " · one month")
+                  (order.months === 12 ? " · annual membership" : " · monthly membership")
                 : "One-time credit top-up"}
             </p>
             <div className="wallet-total">
               <strong>{money(review.rupees)}</strong>
               <span>
-                {order?.kind === "plan" ? "per month" : "one time"} ·{" "}
-                {review.credits} credits
+                {order?.kind === "plan" ? (order.months === 12 ? "per year" : "per month") : "one time"} ·{" "}
+                {review.credits} credits{order?.kind === "plan" ? " each month" : ""}
               </span>
             </div>
           </>
@@ -384,10 +390,10 @@ export function TrainingWallet({
         <p>
           {mode === "live"
             ? order?.kind === "plan"
-              ? "Authorise monthly billing for up to 12 payments. Cancel future charges from your wallet. Each paid month refreshes your monthly allowance."
+              ? order.months === 12 ? "Billed once a year for up to two annual payments. Your allowance refreshes each month. Cancel future renewal in your wallet." : "Authorise monthly billing for up to 12 payments. Cancel future charges from your wallet. Each paid month refreshes your monthly allowance."
               : "This is a one-time payment. Credits appear after Razorpay confirms payment."
             : order?.kind === "plan"
-              ? "Your demo plan starts today. It replaces your current plan and monthly allowance. Top-ups are retained. Renew manually after one month."
+              ? "Your demo plan starts today. It replaces your current plan and monthly allowance. Top-ups are retained. Renew manually at expiry."
               : "Credits will be added to your demo wallet."}
         </p>
         {replacing && (
@@ -409,7 +415,7 @@ export function TrainingWallet({
               onChange={(event) => setAgreed(event.target.checked)}
             />
             <span>
-              {upgrade && <><strong>Start Pro today at {money(trainingPlans.PRO_MONTHLY.rupees)}. </strong>Pro replaces your remaining Standard allowance with 500 monthly credits. Your top-ups carry over. {replacingRenewal && "Continuing stops Standard auto-renewal before checkout. If you close checkout, your paid Standard access lasts until expiry."} </>}I agree to the{" "}
+              {upgrade && <><strong>Start Pro today at {money(review?.rupees ?? 0)}. </strong>Pro replaces your remaining Standard allowance with 750 monthly credits. Your top-ups carry over. {replacingRenewal && "Continuing stops Standard auto-renewal before checkout. If you close checkout, your paid Standard access lasts until expiry."} </>}I agree to the{" "}
               <a href="/app/settings/terms#wallet" target="_blank" rel="noreferrer">
                 payment, cancellation and refund terms
               </a>{" "}
@@ -423,7 +429,7 @@ export function TrainingWallet({
                 review &&
                 " I authorise " +
                   money(review.rupees) +
-                  " per month for up to 12 payments."}
+                  (order.months === 12 ? " per year for up to two payments." : " per month for up to 12 payments.")}
             </span>
           </label>
         )}

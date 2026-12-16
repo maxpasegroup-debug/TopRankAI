@@ -5,7 +5,7 @@ import { walletPurchase } from "@/shared/wallet-purchase";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/server/db";
 import { requireAuth } from "@/server/auth/session";
-import { packQuote, trainingPlans } from "@/shared/training-wallet";
+import { packQuote, membershipQuote, trainingPlans } from "@/shared/training-wallet";
 import {
   balance,
   featureObject,
@@ -24,7 +24,7 @@ export async function buyTrainingDemo(raw: unknown) {
     return { ok: false, message: "Check your selection and try again." };
   const order = parsed.data;
   const quote =
-    order.kind === "plan" ? trainingPlans[order.plan] : packQuote(order.counts);
+    order.kind === "plan" ? membershipQuote(order.plan, order.credits, order.months) : packQuote(order.counts);
   if (!quote.credits)
     return { ok: false, message: "Select at least one pack." };
   try {
@@ -53,7 +53,7 @@ export async function buyTrainingDemo(raw: unknown) {
       if (order.kind === "pack" && !wallet.current) throw new Error("Activate Standard or Pro before adding credits.");
       const features = featureObject(sub?.features);
       const start = new Date();
-      const end = order.kind === "plan" ? renewalEnd(start, 1) : null;
+      const end = order.kind === "plan" ? renewalEnd(start, order.months) : null;
       if (order.kind === "plan" && (sub?.plan === order.plan || sub?.plan === "PRO_MONTHLY") && wallet.current)
         throw new Error(
           "This plan is already active. Choose a top-up to add credits.",
@@ -67,6 +67,8 @@ export async function buyTrainingDemo(raw: unknown) {
               endsAt: end,
               features: {
                 ...features,
+                annualAnchor: order.months === 12 ? start.toISOString() : null,
+                annualPeriod: 0, monthlyAllowance: quote.credits,
                 monthlyCredits: quote.credits,
                 extraCredits: wallet.extra,
               },

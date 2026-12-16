@@ -6,9 +6,9 @@ import type { GameId } from "@/shared/brain-games";
 type Props = { game: GameId | "challenge"; title: string };
 
 export function GameTutorialVideo({ game, title }: Props) {
-  return <video className="game-tutorial-film" controls playsInline preload="none"
-    aria-label={title + " worked example"} poster={"/game-demos/" + game + ".webp"}
-    src={"/game-demos/" + game + ".mp4"} />;
+  return <video className="game-tutorial-film" autoPlay muted loop playsInline disablePictureInPicture disableRemotePlayback preload="auto"
+    aria-label={title + " worked example"} poster={"/game-demos/" + game + ".webp?v=3"}
+    src={"/game-demos/" + game + ".mp4?v=3"} />;
 }
 
 export function GameTutorialButton({ game, title, instructions }: Props & { instructions: string }) {

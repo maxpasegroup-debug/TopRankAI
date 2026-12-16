@@ -223,6 +223,9 @@ export async function handleRazorpayEvent(input: unknown) {
         endsAt: end,
         features: {
           ...features,
+          annualAnchor: checkout.billingMonths === 12 ? (prior ? features.annualAnchor : new Date((entity?.current_start ?? payment.created_at) * 1000).toISOString()) : null,
+          annualPeriod: prior ? Number(features.annualPeriod ?? 0) : 0,
+          monthlyAllowance: checkout.credits - refundedCredits(refunded),
           monthlyCredits: Math.max(0, available - refundDelta),
           razorpayCycleEnd: end.getTime(),
           razorpayPayment: payment.id,

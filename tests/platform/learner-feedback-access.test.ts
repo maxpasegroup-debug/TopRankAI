@@ -41,7 +41,7 @@ describe("student feedback access", () => {
   it("limits pagination to the learner who owns the cursor", async () => {
     mock.anchor.mockResolvedValue(null);
     expect(await feedbackHistory("learner", "other-message")).toEqual({ messages: [], hasOlder: false });
-    expect(mock.anchor.mock.calls[0][0].where).toEqual({ id: "other-message", userId: "learner" });
+    expect(mock.anchor.mock.calls[0][0].where).toMatchObject({ id: "other-message", userId: "learner", OR:[{category:null},{category:{not:"EVA_SUPPORT"}}] });
     expect(mock.messages).not.toHaveBeenCalled();
   });
   it("returns a chronological page with only attachment IDs and existing team replies", async () => {
@@ -51,7 +51,7 @@ describe("student feedback access", () => {
       images: [{ id: "image-id", digest: "private", objectKey: "private" }] }));
     mock.messages.mockResolvedValue(rows);
     const page = await feedbackHistory("learner");
-    expect(mock.messages.mock.calls[0][0].where).toEqual({ userId: "learner" });
+    expect(mock.messages.mock.calls[0][0].where).toMatchObject({ userId: "learner", OR:[{category:null},{category:{not:"EVA_SUPPORT"}}] });
     expect(page.hasOlder).toBe(true);
     expect(page.messages).toHaveLength(20);
     expect(page.messages[0]).toMatchObject({ id: "2", images: [{ id: "image-id" }], response: "Thanks for sharing." });

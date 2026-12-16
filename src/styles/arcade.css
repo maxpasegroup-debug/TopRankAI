@@ -1190,3 +1190,16 @@
 .climb-grid button { aspect-ratio:1; padding:0; min-width:0; border-radius:.65rem; background:var(--tp-surface); color:var(--tp-ink); border:1px solid var(--tp-line); font:inherit; font-size:clamp(1.1rem,3.5vw,1.7rem); font-weight:700; cursor:pointer; }
 .climb-grid button:disabled { color:var(--tp-muted); background:var(--tp-brand-soft); opacity:.65; cursor:default; }
 .climb-grid button:focus-visible { outline:2px solid var(--tp-brand); }
+
+.meadow-animal{display:inline-block;width:2rem;height:2rem;vertical-align:middle;background:url('/brain-art/meadow.webp') no-repeat 0 center/400% 100%}
+.meadow-owl{background-position:33.333% center}.meadow-frog{background-position:66.666% center}.meadow-rabbit{background-position:100% center}
+.recall-object{display:block;font-style:normal;font-size:1.6em;line-height:1.2}.game-play .puzzle-grid.memory>span{min-width:0;display:block;text-align:center}
+:is(.room-pairs,.room-frogs,.room-burrow,.room-queens,.room-strings){--game:#3b7950}
+:is(.room-towers,.room-parcel,.room-flipstack,.room-jars,.room-recipe){--game:#976032}
+:is(.room-flood,.room-pipes,.room-ice,.room-scale,.room-slide){--game:#267a85}
+:is(.room-roost,.room-fireflies,.room-trio,.room-domino,.room-shells){--game:#765389}
+
+.game-room .game-play .puzzle-grid.focus{width:min(100%,24rem);padding:5px;gap:4px}
+.game-room .game-play .puzzle-grid.focus > button{display:grid;place-items:center;aspect-ratio:1;min-width:0;min-height:0;width:100%;padding:0;position:relative}
+.puzzle-grid.focus .meadow-animal{width:min(68%,2.5rem);height:auto;aspect-ratio:1}
+.game-play .puzzle-grid.focus button[aria-pressed=true]::after{position:absolute;right:3px;bottom:2px;font-size:.65rem}

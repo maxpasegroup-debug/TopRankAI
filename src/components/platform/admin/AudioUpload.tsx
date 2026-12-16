@@ -1,4 +1,5 @@
 "use client";
+import { AudioPlayer } from "@/components/platform/AudioPlayer";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 function MediaDrop({ cover, version }: { cover?: boolean; version: number }) {
@@ -18,7 +19,7 @@ function MediaDrop({ cover, version }: { cover?: boolean; version: number }) {
   }, [file]);
   return (
     <div className="ops-media" data-selected={Boolean(file)}>
-      {src && (cover ? <img alt="Selected recording cover" src={src} /> : <audio controls preload="metadata" src={src} />)}
+      {src && (cover ? <img alt="Selected recording cover" src={src} /> : <AudioPlayer key={src} label="Recording preview" preload="metadata" src={src} />)}
       <label className={file ? "ops-change" : "ops-drop"}>
         {file ? <strong>Change {cover ? "cover" : "audio"}</strong> : <>
         <strong>{cover ? "Cover image" : "Audio recording"}</strong>

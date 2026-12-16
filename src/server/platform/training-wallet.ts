@@ -3,6 +3,7 @@ import { rewardsWallet } from "./studio-rewards";
 import { TrainingAllowanceError } from "./ai-quota";
 import { prisma } from "@/server/db";
 import type { Prisma } from "@/generated/prisma/client";
+import { renewalEnd } from "@/shared/subscriptions";
 import { isTrainingPlan } from "@/shared/training-wallet";
 
 type Stored = {
@@ -12,9 +13,21 @@ type Stored = {
   status: string;
 };
 export function featureObject(value?: Prisma.JsonValue): Prisma.JsonObject {
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? value
-    : {};
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  if (typeof value.annualAnchor !== "string" || typeof value.monthlyAllowance !== "number") return value;
+  const anchor = new Date(value.annualAnchor), now = new Date();
+  if (!Number.isFinite(+anchor) || now < anchor || now >= renewalEnd(anchor, 12)) return value;
+  let period = (now.getUTCFullYear() - anchor.getUTCFullYear()) * 12 + now.getUTCMonth() - anchor.getUTCMonth();
+  if (now < renewalEnd(anchor, period)) period--;
+  return period > Number(value.annualPeriod ?? 0) ? {...value, annualPeriod:period, monthlyCredits:value.monthlyAllowance} : value;
+}
+function allowanceEnd(sub: Stored) {
+  const features = featureObject(sub.features);
+  if (sub.endsAt && typeof features.annualAnchor === "string") {
+    const boundary = renewalEnd(new Date(features.annualAnchor), Number(features.annualPeriod ?? 0) + 1);
+    if (Number.isFinite(+boundary) && boundary < sub.endsAt) return boundary;
+  }
+  return sub.endsAt;
 }
 function amount(value: Prisma.JsonValue | undefined) {
   return typeof value === "number" && Number.isSafeInteger(value) && value > 0
@@ -82,7 +95,7 @@ export async function reserveCredit(userId: string) {
         },
       },
     });
-    return { bucket, cycle: sub.endsAt?.getTime() } as const;
+    return { bucket, cycle: allowanceEnd(sub)?.getTime() } as const;
   });
 }
 export async function refundCredit(
@@ -100,7 +113,7 @@ export async function refundCredit(
     if (
       !sub ||
       (debit.bucket === "monthlyCredits" &&
-        sub.endsAt?.getTime() !== debit.cycle)
+        allowanceEnd(sub)?.getTime() !== debit.cycle)
     )
       return;
     const data = featureObject(sub.features);
@@ -133,7 +146,7 @@ export async function chargeActivity(tx: Prisma.TransactionClient, userId:string
   }
   await tx.subscription.update({where:{userId},data:{features:{...featureObject(sub.features),monthlyCredits:wallet.monthly-monthly,extraCredits:wallet.extra-needed}}});
   await tx.activityCharge.create({data:{userId,operation,cost,...details}});
-  return { monthly, purchased: needed, earned: remainder - needed };
+  return { monthly, purchased: needed, earned: remainder - needed, cycle: allowanceEnd(sub)?.toISOString() };
 }
 
 /** Settle under the same account lock as delivery or cancellation. Legacy papers have no reservation. */
@@ -164,7 +177,7 @@ export async function settlePreparation(tx: Prisma.TransactionClient, userId: st
         if (!refund) break;
       }
     }
-    const monthly = balance(sub).current && sub.endsAt?.toISOString() === debit.cycle ? refund : 0;
+    const monthly = balance(sub).current && allowanceEnd(sub)?.toISOString() === debit.cycle ? refund : 0;
     purchased += refund - monthly;
     await tx.subscription.update({ where: { userId }, data: { features: { ...features,
       monthlyCredits: amount(features.monthlyCredits) + monthly, extraCredits: amount(features.extraCredits) + purchased } } });

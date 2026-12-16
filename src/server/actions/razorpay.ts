@@ -8,7 +8,7 @@ import {
   type PaymentSession,
 } from "@/shared/wallet-purchase";
 import { z } from "zod";
-import { packQuote, trainingPlans } from "@/shared/training-wallet";
+import { packQuote, membershipQuote, trainingPlans } from "@/shared/training-wallet";
 import {
   checkPlan,
   gateway,
@@ -28,10 +28,10 @@ const pending = ["creating", "created"];
 async function discardUnpaidCheckout(
   userId: string,
   id: string,
-  nextProduct: string,
+  nextPlanId: string,
 ) {
   const item = await prisma.billingCheckout.findFirst({
-    where: { id, userId, product: { not: nextProduct }, planId: { not: null } },
+    where: { id, userId, planId: { not: nextPlanId } },
   });
   if (!item?.providerId) return false;
   if (["expired", "cancelled"].includes(item.state)) return true;
@@ -64,17 +64,17 @@ export async function openRazorpayCheckout(
   if (!consent.success)
     return {
       ok: false,
-      message: "Read and accept the payment terms before continuing.",
+      message: "Reopen AI Wallet to review the current price and accept the payment terms.",
     };
   const monthly = order.kind === "plan";
   const product = monthly ? order.plan : "TOPUP";
-  const quote = monthly ? trainingPlans[order.plan] : packQuote(order.counts);
+  const quote = monthly ? membershipQuote(order.plan, order.credits, order.months) : packQuote(order.counts);
   if (!quote.credits)
     return { ok: false, message: "Choose at least one pack." };
   let reserved = false;
   try {
     if (!monthly && !await hasPro(user.id)) return { ok: false, message: "Activate Standard or Pro before adding credits." };
-    const planId = monthly ? await checkPlan(order.plan) : null;
+    const planId = monthly ? await checkPlan(order.plan, quote.credits, order.months) : null;
     const expiresAt = new Date(Date.now() + 60 * 60_000);
     const amountPaise = quote.rupees * 100;
     if (monthly && consent.data.replaceUnpaidId) {
@@ -96,7 +96,7 @@ export async function openRazorpayCheckout(
         !(await discardUnpaidCheckout(
           user.id,
           consent.data.replaceUnpaidId,
-          product,
+          planId!,
         ))
       )
         return {
@@ -117,7 +117,7 @@ export async function openRazorpayCheckout(
         kind: order.kind,
         amountPaise,
         description: monthly
-          ? trainingPlans[order.plan].name + " monthly subscription"
+          ? trainingPlans[order.plan].name + (order.months === 12 ? " annual subscription" : " monthly subscription")
           : quote.credits + " training credits",
       },
     });
@@ -137,7 +137,8 @@ export async function openRazorpayCheckout(
               amountPaise,
               credits: quote.credits,
               currency: "INR",
-              billingCycles: monthly ? 12 : 1,
+              billingCycles: monthly ? (order.months === 12 ? 2 : 12) : 1,
+              billingMonths: monthly ? order.months : 1,
             }),
           },
         });
@@ -162,6 +163,7 @@ export async function openRazorpayCheckout(
           existing.userId !== user.id ||
           existing.product !== product ||
           existing.amountPaise !== amountPaise ||
+          existing.planId !== planId ||
           existing.credits !== quote.credits ||
           existing.expiresAt <= new Date() ||
           !pending.includes(existing.state)
@@ -202,7 +204,7 @@ export async function openRazorpayCheckout(
         });
         if (other) {
           if (
-            other.product === product &&
+            other.product === product && other.amountPaise === amountPaise && other.credits === quote.credits && other.planId === planId &&
             other.providerId &&
             pending.includes(other.state) &&
             other.expiresAt > new Date()
@@ -229,6 +231,7 @@ export async function openRazorpayCheckout(
           amountPaise,
           credits: quote.credits,
           expiresAt,
+          billingMonths: monthly ? order.months : 1,
           planId,
           ...(monthly && order.schedule ? { schedule: order.schedule } : {}),
         },
@@ -250,7 +253,7 @@ export async function openRazorpayCheckout(
         ? {
             ...options,
             plan_id: planId,
-            total_count: 12,
+            total_count: order.months === 12 ? 2 : 12,
             quantity: 1,
             customer_notify: 0,
           }

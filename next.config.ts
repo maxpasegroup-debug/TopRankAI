@@ -29,7 +29,7 @@ const nextConfig: NextConfig = {
           { key: "x-content-type-options", value: "nosniff" },
           { key: "x-frame-options", value: "DENY" },
           { key: "referrer-policy", value: "strict-origin-when-cross-origin" },
-          { key: "permissions-policy", value: "camera=(), microphone=(), geolocation=()" },
+          { key: "permissions-policy", value: "camera=(), microphone=(self), geolocation=()" },
         ],
       },
       {

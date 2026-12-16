@@ -16,10 +16,12 @@ export const trainingPlans = {
   },
   PRO_MONTHLY: {
     name: "Pro",
-    credits: 500,
-    rupees: 4999,
+    credits: 750,
+    rupees: 14999,
     points: [
-      "Everything in Standard",
+      "Personalised EVA AI coaching for each exam, with practice shaped by your goals and preparation history",
+      "Use your assessment results to choose the next topic and ask EVA to explain a missed question",
+      "All Standard features, including AI papers, voice input and study questions",
       "Four exam streak freezes a month",
       "Weekly report with a four-week trend",
     ],
@@ -28,6 +30,16 @@ export const trainingPlans = {
 export type TrainingPlan = keyof typeof trainingPlans;
 export function isTrainingPlan(value: string): value is TrainingPlan {
   return value === "STANDARD_MONTHLY" || value === "PRO_MONTHLY";
+}
+export type BillingMonths = 1 | 12;
+export const standardBundles = [
+  {credits: 100, rupees: 1649}, {credits: 275, rupees: 4399},
+  {credits: 550, rupees: 8359}, {credits: 1150, rupees: 16559}, {credits: 3000, rupees: 41259},
+] as const;
+export function membershipQuote(plan: TrainingPlan, credits: number = trainingPlans[plan].credits, months: BillingMonths = 1) {
+  const bundle = plan === "STANDARD_MONTHLY" ? standardBundles.find(b => b.credits === credits) : trainingPlans.PRO_MONTHLY;
+  if (!bundle || bundle.credits !== credits || (months !== 1 && months !== 12)) throw new Error("Choose an available credit bundle.");
+  return {credits, rupees: bundle.rupees * (months === 12 ? 10 : 1), monthlyPrice: bundle.rupees, months};
 }
 export const packs = [
   { credits: 100, rupees: 1200 },

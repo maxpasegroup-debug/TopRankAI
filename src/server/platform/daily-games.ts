@@ -1,4 +1,8 @@
 import { createHash } from "node:crypto";
+import { isSkillGame } from "@/shared/skill-catalogue";
+import { initialTurn } from "@/shared/skill-boards/types";
+import { playTurn } from "@/shared/skill-boards/rules";
+import { skillGame } from "./skill-games";
 import { knightPaths } from "@/shared/knight-paths";
 import { largerSudoku } from "./sudoku";
 import { offsetDay, sudokuSize, gameLevels, type GameLevel, type GameAnswer, type GameId, type Puzzle } from "@/shared/brain-games";
@@ -24,6 +28,7 @@ function generateGame(
     }
     return values;
   }
+  if (isSkillGame(game)) return skillGame(game, tier, roll);
   let prompt = "",
     cells: string[] = [],
     labels: string[] = [],
@@ -233,14 +238,26 @@ function generateGame(
     answers = positions.map(i => cells[i]);
     prompt = "Read the " + cells.length + " tiles, then cover them and recall " + positions.length + " positions.";
   } else if (game === "focus") {
-    const marks = shuffle(["◈", "◇", "◆", "○"]);
+    const marks = shuffle(day >= "2026-12-16" ? ["fox", "owl", "frog", "rabbit"] : ["◈", "◇", "◆", "○"]);
     columns = 5;
-    cells = shuffle([
-      ...Array(roll(5) + 3).fill(marks[0]),
-      ...Array(roll(6) + 3).fill(marks[1]),
-      ...Array(8 + tier * 4).fill(marks[2]),
-      ...Array(4 + tier * 3).fill(marks[3]),
-    ]);
+    if (day < "2026-12-17") {
+      cells = shuffle([
+        ...Array(roll(5) + 3).fill(marks[0]),
+        ...Array(roll(6) + 3).fill(marks[1]),
+        ...Array(8 + tier * 4).fill(marks[2]),
+        ...Array(4 + tier * 3).fill(marks[3]),
+      ]);
+      if (day === "2026-12-16") {
+        // Keep all target indices on already-started boards for the rollout day.
+        columns = cells.length <= 36 ? 6 : 8;
+        while (cells.length < columns * columns) cells.push(marks[2 + roll(2)]);
+      }
+    } else {
+      columns = 4 + tier * 2;
+      const area = columns * columns;
+      const symbols = Array.from({length:area}, (_,i) => marks[i < 4 ? i : roll(4)]);
+      cells = shuffle(symbols);
+    }
     labels = ["Marked squares"];
     answers = [cells.flatMap((symbol, i) => marks.slice(0, 2).includes(symbol) ? [i] : []).join("-")];
     prompt = "Mark every " + marks[0] + " and " + marks[1] + ". Tap a marked tile again to clear it.";
@@ -396,6 +413,10 @@ function generateGame(
 // Keep rounds issued before the rotation change reproducible for saved results.
 const rotationStarts = "2026-12-17";
 function boardIdentity(game: GameId, puzzle: Puzzle) {
+  if (puzzle.skill) {
+    const { cells, columns, goal, target } = puzzle.skill;
+    return JSON.stringify([cells, columns, goal, target]);
+  }
   if (game === "sudoku") return puzzle.cells.map(value => value ? "1" : "0").join("");
   if (game === "knight") return String(puzzle.cells.indexOf("♞"));
   if (game === "bridge") return [...puzzle.cells].sort().join("|");
@@ -437,6 +458,18 @@ function boardAnswer(game: GameId, puzzle: Puzzle, value: string) {
 
 export function reviewDailyGame(day: string, game: GameId, form: FormData, difficulty: GameLevel = "Easy"): GameAnswer[] | null {
   const { puzzle, answers } = dailyGame(day, game, difficulty);
+  if (puzzle.skill) {
+    const trail = form.get("answer0");
+    if (typeof trail !== "string" || trail.length > 12000 || !/^\d{1,3}(?:-\d{1,3})*$/.test(trail)) return null;
+    let state = initialTurn(puzzle.skill);
+    const moves = trail.split("-");
+    if (moves.length > 3000) return null;
+    for (const move of moves) {
+      if (state.done) return null;
+      state = playTurn(puzzle.skill,state,Number(move));
+    }
+    return state.done ? [{label:"Board solved", chosen:moves.length+" taps", expected:"Goal reached", correct:true}] : null;
+  }
   const review: GameAnswer[] = [];
   for (const [i, expected] of answers.entries()) {
     const field = form.get("answer" + i);

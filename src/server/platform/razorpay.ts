@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { trainingPlans, type TrainingPlan } from "@/shared/training-wallet";
+import { membershipQuote, trainingPlans, type BillingMonths, type TrainingPlan } from "@/shared/training-wallet";
 
 export function liveCheckoutEnabled() {
   return (
@@ -59,8 +59,10 @@ export async function gateway<T>(path: string, body?: object): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-export async function checkPlan(code: TrainingPlan) {
-  const id = razorpayPlan(code);
+export async function checkPlan(code: TrainingPlan, credits: number = trainingPlans[code].credits, months: BillingMonths = 1) {
+  const quote = membershipQuote(code, credits, months);
+  const key = "RAZORPAY_" + (code === "PRO_MONTHLY" ? "PRO" : "STANDARD") + "_" + credits + "_" + (months === 12 ? "ANNUAL" : "MONTHLY") + "_PLAN_ID";
+  const id = process.env[key] || (months === 1 && credits === trainingPlans[code].credits ? razorpayPlan(code) : undefined);
   if (!id || !/^plan_[a-zA-Z0-9]+$/.test(id))
     throw new Error("Monthly plan unavailable");
   const plan = await gateway<{
@@ -69,10 +71,10 @@ export async function checkPlan(code: TrainingPlan) {
     item: { amount: number; currency: string };
   }>("plans/" + id);
   if (
-    plan.period !== "monthly" ||
+    plan.period !== (months === 12 ? "yearly" : "monthly") ||
     plan.interval !== 1 ||
     plan.item.currency !== "INR" ||
-    plan.item.amount !== trainingPlans[code].rupees * 100
+    plan.item.amount !== quote.rupees * 100
   ) {
     throw new Error("Monthly plan configuration does not match");
   }

@@ -106,7 +106,7 @@ export async function respondToHelp(user: AuthUser, input: z.infer<typeof helpRe
     const changed = await tx.helpRequest.updateMany({ where: { id: input.id, version: input.version }, data: { status: input.status, response: input.response, version: { increment: 1 } } });
     if (changed.count !== 1) throw new ConflictApiError("Support request changed. Reload before replying.");
     const noticeId = "help:" + input.id + ":" + (input.version + 1);
-    await tx.notification.upsert({where:{id:noticeId},create:{id:noticeId,userId:current.userId,type:"SYSTEM",title:"Support request updated",body:"Your support request has a new response.",href:"/account/contact"},update:{}});
+    if (current.userId) await tx.notification.upsert({where:{id:noticeId},create:{id:noticeId,userId:current.userId,type:"SYSTEM",title:"Support request updated",body:"Your support request has a new response.",href:current.category === "EVA_SUPPORT" ? "/app?evaSupport=open" : current.category ? "/app/settings/feedback" : "/account/contact"},update:{}});
     await tx.auditEvent.create({ data: { actorId: user.id, entity: "HELP_REQUEST", entityId: input.id, action: `HELP_${input.status}` } });
     return { id: input.id, version: input.version + 1 };
   });

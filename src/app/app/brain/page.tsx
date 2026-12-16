@@ -1,3 +1,4 @@
+import { inGameBundle, gameBundleOperation } from "@/shared/skill-catalogue";
 import { GameTutorialButton } from "@/components/platform/app/GameTutorial";
 import { ArcadeFocus } from "@/components/platform/app/ArcadeFocus";
 import { lockedFeature } from "@/components/platform/app/SubscriptionPanel";
@@ -160,7 +161,7 @@ async function GameHub({
   const today = await brainDay(userId),
     yesterday = offsetDay(today, -1);
   const operationPrefix = "game/" + today + "/";
-  const [played, games, sessions, freezes, sub, rewards, purchases, challenge] = await Promise.all([
+  const [played, games, sessions, freezes, sub, rewards, purchases, challenge, collection] = await Promise.all([
     prisma.brainGameResult.groupBy({ by: ["day"], where: { userId } }),
     prisma.brainGameResult.findMany({
       where: { userId, day: today },
@@ -184,6 +185,7 @@ async function GameHub({
       where: { userId_day: { userId, day: today } },
       select: { startedAt: true, finishedAt: true },
     }),
+    prisma.activityCharge.findUnique({where:{userId_operation:{userId, operation:gameBundleOperation}},select:{operation:true}}),
   ]);
   const days = new Set([...played, ...sessions, ...freezes].map((x) => x.day)),
     done = new Set(games.map((g) => g.game)),
@@ -198,7 +200,7 @@ async function GameHub({
   function gameCard(game: (typeof brainGames)[number]) {
     const state = done.has(game.id) ? "finished" : unlocked.has(game.id) ? "started" : "new";
     return <ArcadeCard key={game.id} game={game} day={today} credits={credits}
-      state={state} initiallyOpen={launch === game.id}
+      lockedBundle={!collection && inGameBundle(game.id) && state === "new"} state={state} initiallyOpen={launch === game.id}
     />;
   }
   return (
@@ -214,7 +216,7 @@ async function GameHub({
         <section className="studio-panel">
           <h2>Today’s games</h2>
           <strong>
-            {done.size} / {brainGames.length} completed ·{" "}
+            {done.size} / {brainGames.filter(g=>collection || !inGameBundle(g.id) || done.has(g.id) || unlocked.has(g.id)).length} completed ·{" "}
             {brainStreak(days, today)} day streak
           </strong>
           <p>Finish a game or the daily challenge to keep your streak. </p>
@@ -237,8 +239,13 @@ async function GameHub({
       <section className="studio-panel">
         <h2>More games &amp; reasoning tests</h2>
         <div className="extra-arcade">
-          {brainGames.slice(6).map(gameCard)}
+          {brainGames.slice(6).filter(g => !inGameBundle(g.id)).map(gameCard)}
         </div>
+      </section>
+      <section className="studio-panel" id="game-collection">
+        <h2>Brain Studio collection</h2>
+        <p>{collection ? "Unlocked · 20 games. Your daily rounds are included." : "Unlock 20 games for 100 credits once. Preview any game before you buy."}</p>
+        <div className="extra-arcade">{brainGames.filter(g=>inGameBundle(g.id)).map(gameCard)}</div>
       </section>
       <ArcadeCard state={challengeState} day={today} credits={credits} initiallyOpen={launch === "challenge"} />
     </>

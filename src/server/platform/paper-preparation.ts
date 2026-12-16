@@ -113,7 +113,7 @@ export async function purchasePaper(userId:string, exam:CandidateExam, slot:numb
     if(await tx.paperPreparation.count({where:{sittingKey:key}})) throw new StudyMessage("This paper already has a preparation request.");
     const debit=await chargeActivity(tx,userId,operation,cost);
     if(!debit) throw new StudyMessage("The wallet could not reserve credits.");
-    await tx.activityCharge.update({where,data:{examId:exam.examId,paperState:"pending",paperDebit:{...debit,day,slot,targetId:exam.targetId,cycle:exam.monthlyUntil!.toISOString()}}});
+    await tx.activityCharge.update({where,data:{examId:exam.examId,paperState:"pending",paperDebit:{...debit,day,slot,targetId:exam.targetId,cycle:debit?.cycle ?? exam.monthlyUntil!.toISOString()}}});
     await tx.paperPreparation.createMany({data:jobs});
   });
 }

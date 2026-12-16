@@ -61,7 +61,7 @@ it("applies a new plan's allowance and keeps top-ups", async () => {
     expect.objectContaining({
       update: expect.objectContaining({
         plan: "PRO_MONTHLY",
-        features: { monthlyCredits: 500, extraCredits: 10 },
+        features: expect.objectContaining({ monthlyCredits: 750, extraCredits: 10 }),
       }),
     }),
   );

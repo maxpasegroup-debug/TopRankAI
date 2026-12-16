@@ -5,6 +5,18 @@ import { sudokuSolutions } from "@/server/platform/sudoku";
 import { knightPaths } from "@/shared/knight-paths";
 
 describe("daily Brain Studio games", () => {
+  it("fills every row and column of the animal board with playable targets and distractors", () => {
+    for (const level of gameLevels) {
+      for (let d = 0; d < 45; d++) {
+        const { puzzle, answers } = dailyGame(offsetDay("2026-12-16", d), "focus", level);
+        expect(puzzle.columns % 2).toBe(0);
+        expect(puzzle.cells.length).toBe(puzzle.columns ** 2);
+        expect(new Set(puzzle.cells).size).toBe(4);
+        const indices = answers[0].split("-").map(Number);
+        expect(indices.every(index => puzzle.prompt.split(".")[0].includes(puzzle.cells[index]))).toBe(true);
+      }
+    }
+  });
   it("shows legal shortest knight routes to every destination", () => {
     const paths = knightPaths(0, 5, 25);
     expect(paths.filter(path => path.length === 2).map(path => path[1])).toEqual([7, 11]);
@@ -23,6 +35,7 @@ describe("daily Brain Studio games", () => {
       const day = offsetDay("2026-12-16", d);
       const boards = gameLevels.map(level => {
         const { puzzle } = dailyGame(day, game.id, level);
+        if (puzzle.skill) return JSON.stringify([puzzle.skill.cells, puzzle.skill.columns, puzzle.skill.goal, puzzle.skill.target]);
         if (game.id === "sudoku") {
           expect(sudokuSolutions(puzzle.cells.map(Number), puzzle.columns)).toBe(1);
           return puzzle.cells.map(cell => cell ? "1" : "0").join("");

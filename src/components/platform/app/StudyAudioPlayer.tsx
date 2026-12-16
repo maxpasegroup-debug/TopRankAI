@@ -1,4 +1,5 @@
 "use client";
+import { AudioPlayer } from "@/components/platform/AudioPlayer";
 import { useRef, useState } from "react";
 export function StudyAudioPlayer({id,title,position,completed}:{id:string;title:string;position:number;completed:boolean}) {
   const [finished,setFinished]=useState(completed);
@@ -17,7 +18,7 @@ export function StudyAudioPlayer({id,title,position,completed}:{id:string;title:
       if(ended) setFinished(true);
     }).catch(()=>setFailed(true));
   }
-  return <div>{finished && <small>Completed</small>}<audio aria-label={title} controls preload="none" src={"/api/brain/audio/"+encodeURIComponent(id)}
+  return <div>{finished && <small>Completed</small>}<AudioPlayer label={title} preload="none" src={"/api/brain/audio/"+encodeURIComponent(id)}
     onLoadedMetadata={e=>{if(position>0 && position<e.currentTarget.duration) e.currentTarget.currentTime=position;}}
     onPlay={()=>{played.current=true;}}
     onTimeUpdate={e=>{if(!e.currentTarget.paused && Math.abs(e.currentTarget.currentTime-last.current)>=20) save(e.currentTarget.currentTime);}}

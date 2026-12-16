@@ -59,7 +59,7 @@ afterEach(() => {
 
 describe("embedded checkout", () => {
   it("requires the current agreement before reserving or contacting Razorpay", async () => {
-    for (const consent of [undefined, "outdated"]) {
+    for (const consent of [undefined, "outdated", "2026-12-09.1"]) {
       expect(
         await openRazorpayCheckout({
           id,
@@ -203,7 +203,7 @@ describe("embedded checkout", () => {
   it("lets the learner resume an unfinished checkout only for its matching plan", async () => {
     const item = {
       id: oldId,
-      product: "STANDARD_MONTHLY",
+      product: "STANDARD_MONTHLY", planId:"plan_fixture", credits:100, amountPaise:164900,
       providerId: "sub_example",
       state: "created",
       expiresAt: new Date(Date.now() + 60000),
@@ -215,7 +215,7 @@ describe("embedded checkout", () => {
       session: { checkoutId: oldId, providerId: "sub_example" },
     });
     for (const change of [
-      { product: "PRO_MONTHLY" },
+      { product: "PRO_MONTHLY" }, {credits:275}, {amountPaise:1649000}, {planId:"plan_old"},
       { state: "authenticated" },
       { state: "active" },
     ]) {
@@ -253,8 +253,7 @@ describe("embedded checkout", () => {
       where: {
         id: oldId,
         userId: "learner",
-        product: { not: "STANDARD_MONTHLY" },
-        planId: { not: null },
+        planId: { not: "plan_fixture" },
       },
     });
   });

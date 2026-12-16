@@ -4,7 +4,6 @@ import { includedPapers } from "@/shared/daily-workload";
 import { defaultPlan } from "@/shared/studio-plan";
 import { createHash } from "node:crypto";
 import { monthsAfter } from "@/shared/studio-policy";
-import { trainingPlans } from "@/shared/training-wallet";
 import { z } from "zod";
 import { checkRegistrationCode, consumeRegistrationCode, sendRegistrationCode } from "@/server/auth/registration-email";
 import { requiresVerifiedSignup } from "@/server/auth/recovery";
@@ -197,7 +196,7 @@ export async function registerCandidate(raw: unknown, verification?: unknown, cr
       await tx.subscription.create({
         data: grant && grant.count === 1 ? {
           userId: user.id, plan: "PRO_MONTHLY", status: "ACTIVE", startsAt, endsAt: monthsAfter(startsAt, 1),
-          features: { monthlyCredits: trainingPlans.PRO_MONTHLY.credits, extraCredits: 0, complimentary: true },
+          features: { monthlyCredits: 500, extraCredits: 0, complimentary: true },
         } : { userId: user.id, plan: "FREE", status: "ACTIVE", startsAt, features: { dailyExams: true, learningCentre: true, analytics: true, aiTutor: "limited" } },
       });
       await tx.auditEvent.create({
