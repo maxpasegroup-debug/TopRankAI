@@ -12,18 +12,20 @@ const mocks = vi.hoisted(() => ({
   findUnique: vi.fn(),
   other: vi.fn(),
   owned: vi.fn(),
+  update: vi.fn(),
   audit: vi.fn(),
   updateMany: vi.fn(),
   subscription: vi.fn(),
   transaction: vi.fn(),
   fetch: vi.fn(),
 }));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/server/platform/pro", () => ({ hasPro: async () => true }));
 vi.mock("@/server/auth/session", () => ({ requireAuth: mocks.user }));
 vi.mock("@/server/db", () => ({
   prisma: {
     $transaction: mocks.transaction,
-    billingCheckout: { updateMany: mocks.updateMany, findFirst: mocks.owned },
+    billingCheckout: { update: mocks.update, updateMany: mocks.updateMany, findFirst: mocks.owned },
   },
 }));
 
@@ -200,6 +202,51 @@ describe("embedded checkout", () => {
       }),
     );
   }
+  function switching() {
+    vi.stubEnv("RAZORPAY_STANDARD_100_ANNUAL_PLAN_ID", "plan_annual");
+    const endsAt = new Date(Date.now() + 86400_000);
+    mocks.subscription.mockResolvedValue({ plan: standard.plan, status: "ACTIVE", endsAt, features: {} });
+    mocks.fetch.mockResolvedValueOnce(Response.json({ period: "yearly", interval: 1, item: { amount: 1649000, currency: "INR" } }));
+    return { ...standard, switchAt: endsAt.toISOString(), months: 12, replaceRenewalId: oldId };
+  }
+  it("starts a reviewed annual renewal after paid access ends and waits for the old mandate to close", async () => {
+    const request = switching();
+    const prior = { id: oldId, state: "active", providerId: "sub_prior" };
+    mocks.other.mockResolvedValueOnce(prior).mockResolvedValueOnce(null);
+    mocks.owned.mockResolvedValueOnce(prior);
+    const start = Math.ceil(Date.parse(request.switchAt) / 1000);
+    mocks.fetch.mockResolvedValueOnce(Response.json({ id: "sub_next", start_at: start }));
+    mocks.fetch.mockResolvedValueOnce(Response.json({ status: "cancelled" }));
+    expect(await openRazorpayCheckout(request)).toMatchObject({ ok: true, session: { providerId: "sub_next" } });
+    expect(mocks.other.mock.calls[0][0].where).toMatchObject({ userId: "learner", state: "active", id: oldId, billingMonths: 1 });
+    expect(mocks.other.mock.calls[1][0].where.id).toEqual({ not: oldId });
+    expect(JSON.parse(mocks.fetch.mock.calls[1][1].body)).toMatchObject({ start_at: start, plan_id: "plan_annual", total_count: 2 });
+    expect(mocks.fetch.mock.calls[2][0]).toMatch(/sub_prior\/cancel$/);
+    expect(mocks.create.mock.calls[0][0].data).toMatchObject({ switchAt: new Date(request.switchAt), billingMonths: 12 });
+  });
+  it("keeps the current renewal if the gateway did not confirm a future start", async () => {
+    const request = switching();
+    mocks.other.mockResolvedValueOnce({ id: oldId }).mockResolvedValueOnce(null);
+    mocks.fetch.mockResolvedValueOnce(Response.json({ id: "sub_now" }));
+    expect(await openRazorpayCheckout(request)).toMatchObject({ ok: false });
+    expect(mocks.owned).not.toHaveBeenCalled();
+    expect(mocks.fetch).toHaveBeenCalledTimes(2);
+  });
+  it("refuses a forged switch date or unrelated renewal", async () => {
+    const request = switching();
+    expect(await openRazorpayCheckout({ ...request, switchAt: new Date(Date.now() + 120000).toISOString() })).toMatchObject({ ok: false });
+    expect(await openRazorpayCheckout(switching())).toMatchObject({ ok: false });
+    expect(mocks.create).not.toHaveBeenCalled();
+    expect(mocks.owned).not.toHaveBeenCalled();
+  });
+  it("also allows switching back to monthly after a paid annual period with no renewal", async () => {
+    const endsAt = new Date(Date.now() + 86400_000);
+    mocks.subscription.mockResolvedValue({ plan: standard.plan, status: "ACTIVE", endsAt, features: { annualAnchor: new Date().toISOString() } });
+    matchPrice();
+    mocks.fetch.mockResolvedValueOnce(Response.json({ id: "sub_next", start_at: Math.ceil(+endsAt / 1000) }));
+    expect(await openRazorpayCheckout({ ...standard, switchAt: endsAt.toISOString() })).toMatchObject({ ok: true });
+    expect(mocks.update).not.toHaveBeenCalled();
+  });
   it("lets the learner resume an unfinished checkout only for its matching plan", async () => {
     const item = {
       id: oldId,

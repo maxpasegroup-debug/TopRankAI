@@ -3,29 +3,27 @@ import { planBenefits, type TrainingPlan } from "@/shared/training-wallet";
 import { Icon } from "../Icon";
 
 export function PlanBenefits({ plan, active = false, audioPublished }: { plan: TrainingPlan; active?: boolean; audioPublished: boolean }) {
+  const links: Record<string, string | undefined> = {
+    spark: "/app/profile/personalization",
+    pulse: plan === "PRO_MONTHLY" ? "/app/brain#game-collection" : "/app/brain",
+    volume: audioPublished ? "/app/brain?view=audio" : undefined,
+    chart: "/app/reports/weekly",
+  };
   return (
-    <dl className="plan-benefits">
-      {planBenefits[plan].map(({ icon, title, detail }) => (
-        <div key={title}>
-          <dt>
-            <Icon name={icon} size={18} />
+    <ul className="membership-benefits">
+      {planBenefits[plan].map(({ icon, title, meta }) => {
+        const href = active && links[icon];
+        return (
+          <li key={icon}>
+            <span className="benefit-icon"><Icon name={icon} size={17} /></span>
             <span>
-              {title}
-              {plan === "PRO_MONTHLY" && (icon === "pulse" || icon === "volume") && (
-                <span className="pro-exclusive">Pro only</span>
-              )}
+              {href ? <Link href={href}>{title} ↗</Link> : title}
+              {icon === "volume" && !audioPublished && <small>Soon</small>}
             </span>
-          </dt>
-          <dd>
-            {icon === "volume" && !audioPublished && <strong>Recordings coming soon. </strong>}
-            {detail}
-            {active && plan === "PRO_MONTHLY" && icon === "pulse" && <Link href="/app/brain#game-collection">Explore the collection →</Link>}
-            {active && icon === "volume" && audioPublished && <Link href="/app/brain?view=audio">Explore the library →</Link>}
-            {active && icon === "spark" && <Link href="/app/profile/personalization">Personalize EVA →</Link>}
-            {active && icon === "chart" && <Link href="/app/reports/weekly">View weekly report →</Link>}
-          </dd>
-        </div>
-      ))}
-    </dl>
+            {meta && <span className="benefit-meta">{meta}</span>}
+          </li>
+        );
+      })}
+    </ul>
   );
 }

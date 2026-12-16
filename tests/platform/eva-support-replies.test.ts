@@ -1,3 +1,6 @@
+import { questions } from "@/shared/home-questions";
+import { brainGames } from "@/shared/brain-games";
+import { studentPages, studentTools } from "@/shared/student-navigation";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { supportAnswer, supportCorrection, supportFacts, supportHandoff, teamFollowUp } from "@/shared/eva-support";
 import { paidSupportAnswer, saveSupportReply } from "@/server/platform/eva-support";
@@ -31,6 +34,34 @@ describe("EVA Support quick replies", () => {
     ["how can i presonalize EVA?", supportFacts.personalize],
     ["can I review wrong answers?", supportFacts.results],
     ["game bundle", supportFacts.games],
+    ["hey bro how does eva work?", supportFacts.study],
+    ["wats ur name", supportFacts.study],
+    ["when will my paper be ready?", supportFacts.waiting],
+    ["how much is 200 credits", supportFacts.topup],
+    ["how many papers can I do?", supportFacts.workload],
+    ["can i switch from monthly to annual?", supportFacts.renewal],
+    ["NEET", supportFacts.coverage],
+    ["where is LIC AAO?", supportFacts.coverage],
+    ["how much time to prepare my exam", supportFacts.waiting],
+    ["can I do multiple exams?", supportFacts.multiple],
+    ["do topup credits expire?", supportFacts.expiry],
+    ["how do I register?", supportFacts.signup],
+    ["how are marks calculated?", supportFacts.scoring],
+    ["how can i set my dream", supportFacts.dream],
+    ["hw cn i set my dreem?", supportFacts.dream],
+    ["what is toprankai all about", supportFacts.about],
+    ["wtf is top rank ai", supportFacts.about],
+    ["What's TopRank AI about?", supportFacts.about],
+    ["how do I switch dreams?", supportFacts.switchDream],
+    ["remove my dream", supportFacts.removeDream],
+    ["change exam date on dream book", supportFacts.schedule],
+    ["what's my weekly report", supportFacts.weekly],
+    ["how to clear my notificatons", supportFacts.inbox],
+    ["where r my referral credits", supportFacts.referrals],
+    ["how do i cancel pro", supportFacts.renewal],
+    ["cost of a daily paper", supportFacts.paperCost],
+    ["custom test", supportFacts.custom],
+    ["how to view saved notes", supportFacts.notes],
     ["how many credits to retry?", supportFacts.games],
     ["brain audio", supportFacts.audio],
     ["i didn’t get my credits", supportHandoff],
@@ -39,10 +70,24 @@ describe("EVA Support quick replies", () => {
     ["hi, is this a shipment enquiry?", supportHandoff],
   ])("routes %s", (text, answer) => expect(supportAnswer(text)).toBe(answer));
 
-  it.each(["wtf", "what r u saying", "wht r u sayng", "that's not corect", "your answer about credits is wrong", "wdym?", "that didn’t help"])("prioritises corrections for %s", text => {
+  it.each(["wtf", "bro wtf", "what r u saying", "wht r u sayng", "that's not corect", "your answer about credits is wrong", "wdym?", "that didn’t help"])("prioritises corrections for %s", text => {
     expect(supportAnswer(text)).toBe(supportCorrection);
     expect(supportAnswer(text)).toMatch(/^Sorry/);
     expect(supportAnswer(text).endsWith(teamFollowUp)).toBe(true);
+  });
+
+  it.each(questions)("answers the published FAQ $q", ({ q, a }) => {
+    expect(supportAnswer(q)).toBe(a);
+  });
+  it("includes the actual prices in the answers", () => {
+    expect(supportAnswer("custom tests")).toContain("5 credits");
+    expect(Object.values(supportFacts).join(" ")).not.toContain("${");
+  });
+  it.each([...studentPages, ...studentTools])("covers menu item $label", ({ label }) => {
+    expect(supportAnswer("where is " + label)).not.toContain(teamFollowUp);
+  });
+  it.each(brainGames)("explains $title using the game’s own instructions", ({ title, instructions }) => {
+    expect(supportAnswer("how do i play " + title)).toContain(instructions);
   });
 
   it("handles short reactions without a generic handoff", () => {

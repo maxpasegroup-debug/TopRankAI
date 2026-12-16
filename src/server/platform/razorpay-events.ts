@@ -97,6 +97,8 @@ export async function handleRazorpayEvent(input: unknown) {
   });
   if (!checkout) return;
   const monthly = !!checkout.planId;
+  // An unissued replacement must never be resumable through a creation webhook.
+  if (checkout.switchAt && !checkout.providerId && !charge && !refund) return;
   if (
     event === "order.paid" &&
     (monthly || checkout.providerId?.startsWith("plink_"))

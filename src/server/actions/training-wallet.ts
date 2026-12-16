@@ -54,7 +54,9 @@ export async function buyTrainingDemo(raw: unknown) {
       const features = featureObject(sub?.features);
       const start = new Date();
       const end = order.kind === "plan" ? renewalEnd(start, order.months) : null;
-      if (order.kind === "plan" && (sub?.plan === order.plan || sub?.plan === "PRO_MONTHLY") && wallet.current)
+      const demoSwitch = order.kind === "plan" && sub?.plan === order.plan && order.switchAt &&
+        order.switchAt === sub.endsAt?.toISOString() && order.months !== (typeof features.annualAnchor === "string" ? 12 : 1);
+      if (order.kind === "plan" && (sub?.plan === order.plan || sub?.plan === "PRO_MONTHLY") && wallet.current && !demoSwitch)
         throw new Error(
           "This plan is already active. Choose a top-up to add credits.",
         );

@@ -17,7 +17,7 @@ import {
 } from "@/server/platform/razorpay";
 import { handleRazorpayEvent } from "@/server/platform/razorpay-events";
 import { savedScheduleConflict } from "@/server/platform/schedule-conflicts";
-import { balance, lockAccount } from "@/server/platform/training-wallet";
+import { balance, featureObject, lockAccount } from "@/server/platform/training-wallet";
 import { revalidatePath } from "next/cache";
 
 type CheckoutResult =
@@ -67,6 +67,10 @@ export async function openRazorpayCheckout(
       message: "Reopen AI Wallet to review the current price and accept the payment terms.",
     };
   const monthly = order.kind === "plan";
+  const switchAt = monthly && order.switchAt ? new Date(order.switchAt) : null;
+  const replaceId = consent.data.replaceRenewalId;
+  if ((replaceId && !switchAt) || (monthly && switchAt && (order.schedule || switchAt.getTime() <= Date.now())))
+    return { ok: false, message: "Refresh your wallet to review the current renewal date." };
   const product = monthly ? order.plan : "TOPUP";
   const quote = monthly ? membershipQuote(order.plan, order.credits, order.months) : packQuote(order.counts);
   if (!quote.credits)
@@ -75,7 +79,7 @@ export async function openRazorpayCheckout(
   try {
     if (!monthly && !await hasPro(user.id)) return { ok: false, message: "Activate Standard or Pro before adding credits." };
     const planId = monthly ? await checkPlan(order.plan, quote.credits, order.months) : null;
-    const expiresAt = new Date(Date.now() + 60 * 60_000);
+    const expiresAt = new Date(Math.min(Date.now() + 60 * 60_000, switchAt?.getTime() ?? Infinity));
     const amountPaise = quote.rupees * 100;
     if (monthly && consent.data.replaceUnpaidId) {
       if (order.schedule) {
@@ -123,7 +127,24 @@ export async function openRazorpayCheckout(
     });
     const reservation = await prisma.$transaction(async (tx) => {
       await lockAccount(tx, user.id);
-      if(monthly){const sub=await tx.subscription.findUnique({where:{userId:user.id}});if(balance(sub).current && (sub?.plan===product || sub?.plan==="PRO_MONTHLY"))return {error:"Your membership already includes this plan. You can add credits in the wallet."};}
+      if (monthly) {
+        const sub = await tx.subscription.findUnique({ where: { userId: user.id } });
+        if (switchAt) {
+          const currentMonths = typeof featureObject(sub?.features).annualAnchor === "string" ? 12 : 1;
+          if (!balance(sub).current || sub?.plan !== product || sub.endsAt?.getTime() !== switchAt.getTime() ||
+              order.months === currentMonths)
+            return { error: "Your membership changed. Refresh the wallet to review your billing period." };
+          if (replaceId) {
+            const previous = await tx.billingCheckout.findFirst({
+              where: { id: replaceId, userId: user.id, product, billingMonths: currentMonths,
+                state: "active", providerId: { not: null }, planId: { not: null } },
+            });
+            if (!previous) return { error: "Refresh your wallet to check the current renewal." };
+          }
+        } else if (balance(sub).current && (sub?.plan === product || sub?.plan === "PRO_MONTHLY")) {
+          return { error: "Your membership already includes this plan. You can add credits in the wallet." };
+        }
+      }
       const recordConsent = (id: string) =>
         tx.auditEvent.create({
           data: {
@@ -133,6 +154,7 @@ export async function openRazorpayCheckout(
             action: "PAYMENT_TERMS_ACCEPTED",
             detail: JSON.stringify({
               version: consent.data.agreement,
+              switchAt, replaceRenewalId: replaceId,
               product,
               amountPaise,
               credits: quote.credits,
@@ -162,6 +184,7 @@ export async function openRazorpayCheckout(
         if (
           existing.userId !== user.id ||
           existing.product !== product ||
+          existing.switchAt?.getTime() !== switchAt?.getTime() ||
           existing.amountPaise !== amountPaise ||
           existing.planId !== planId ||
           existing.credits !== quote.credits ||
@@ -185,6 +208,7 @@ export async function openRazorpayCheckout(
           where: {
             userId: user.id,
             planId: { not: null },
+            ...(replaceId ? { id: { not: replaceId } } : {}),
             OR: [
               { state: { in: pending }, expiresAt: { gt: new Date() } },
               {
@@ -204,6 +228,7 @@ export async function openRazorpayCheckout(
         });
         if (other) {
           if (
+            other.switchAt?.getTime() === switchAt?.getTime() &&
             other.product === product && other.amountPaise === amountPaise && other.credits === quote.credits && other.planId === planId &&
             other.providerId &&
             pending.includes(other.state) &&
@@ -231,6 +256,7 @@ export async function openRazorpayCheckout(
           amountPaise,
           credits: quote.credits,
           expiresAt,
+          switchAt,
           billingMonths: monthly ? order.months : 1,
           planId,
           ...(monthly && order.schedule ? { schedule: order.schedule } : {}),
@@ -247,12 +273,13 @@ export async function openRazorpayCheckout(
       expire_by: Math.floor(expiresAt.getTime() / 1000),
       notes: { toprank_checkout: order.id },
     };
-    const remote = await gateway<{ id: string }>(
+    const remote = await gateway<{ id: string; start_at?: number }>(
       monthly ? "subscriptions" : "orders",
       monthly
         ? {
             ...options,
             plan_id: planId,
+            ...(switchAt ? { start_at: Math.ceil(switchAt.getTime() / 1000) } : {}),
             total_count: order.months === 12 ? 2 : 12,
             quantity: 1,
             customer_notify: 0,
@@ -266,10 +293,17 @@ export async function openRazorpayCheckout(
     );
     if (!(monthly ? /^sub_[a-z0-9]+$/i : /^order_[a-z0-9]+$/i).test(remote.id))
       throw new Error("Invalid checkout reference");
-    await prisma.billingCheckout.updateMany({
+    if (switchAt && remote.start_at !== Math.ceil(switchAt.getTime() / 1000))
+      throw new Error("Unexpected renewal date");
+    // Create and validate the replacement before ending the old renewal. Never
+    // release the payment sheet while another mandate can charge for that date.
+    if (replaceId && !(await cancelWalletSubscription(replaceId)).ok)
+      throw new Error("Previous renewal still active");
+    const issued = await prisma.billingCheckout.updateMany({
       where: { id: order.id, state: "creating" },
       data: { state: "created", providerId: remote.id },
     });
+    if (!issued.count) throw new Error("Reservation no longer available");
     return session(order.id, remote.id);
   } catch {
     // No provider reference was returned to the browser. Release only our own

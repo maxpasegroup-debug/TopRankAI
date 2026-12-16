@@ -2,9 +2,7 @@
 import { EvaPortrait } from "@/components/eva/eva-companion";
 import {confirmAction} from "@/components/platform/AppToaster";
 
-import { useEffect, useRef, useState, useTransition } from "react";
-import { CreditCosts } from "./CreditCosts";
-import { PlanBenefits } from "./PlanBenefits";
+import { type ReactNode, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   openRazorpayCheckout,
@@ -20,19 +18,22 @@ import {
   trainingPlans,
   type TrainingPlan,
 } from "@/shared/training-wallet";
-import { BillingSwitch, BundleChoice, MembershipPrice } from "./MembershipOptions";
-import { Icon } from "../Icon";
+import { BillingSwitch, MembershipCard, money } from "./MembershipOptions";
 
 type Selection =
-  | { kind: "plan"; plan: TrainingPlan; months?: BillingMonths; credits?: number }
+  | { kind: "plan"; plan: TrainingPlan; months?: BillingMonths; credits?: number; switchAt?: string }
   | { kind: "pack"; counts: number[] };
 type Props = {
+  summary: ReactNode;
   audioPublished: boolean;
   initialPlan?: TrainingPlan;
   initialMonths?: BillingMonths;
   initialCredits?: number;
-  currentTerms?: {credits:number; rupees:number; months:BillingMonths} | null;
+  currentMonths: BillingMonths;
+  standardAllowance: number;
+  renewalAt?: string;
   paymentReturn: {
+    scheduled?: string;
     received: boolean;
     refunded: boolean;
     closed: boolean;
@@ -41,7 +42,7 @@ type Props = {
   current: string;
   expiry?: string;
   mode: "live" | "demo" | "closed";
-  subscriptions: { id: string; label: string; state: string; plan: string; credits:number; months:BillingMonths }[];
+  subscriptions: { id: string; label: string; switchDate?: string; state: string; plan: string; credits:number; months:BillingMonths }[];
 
   schedule?: {
     targetId: string;
@@ -50,11 +51,10 @@ type Props = {
     startMinutes: number;
   };
 };
-const money = (rupees: number) => "₹" + rupees.toLocaleString("en-IN");
 
 export function TrainingWallet({
-  current, expiry, audioPublished,
-  initialPlan, initialMonths = 1, initialCredits = 100, currentTerms,
+  current, expiry, audioPublished, summary,
+  initialPlan, initialMonths = 1, initialCredits = 100, currentMonths, standardAllowance, renewalAt,
   schedule,
   mode,
   subscriptions,
@@ -80,8 +80,12 @@ export function TrainingWallet({
   const hasMandate = order?.kind === "plan" && !!activeMandate;
   const upgrade = order?.kind==="plan" && order.plan==="PRO_MONTHLY" && current==="STANDARD_MONTHLY";
   const replacingRenewal = upgrade && hasMandate && activeMandate?.plan==="STANDARD_MONTHLY";
+  const scheduled = subscriptions.find(item => item.state === "authenticated" && item.switchDate);
+  const switching = order?.kind === "plan" && !!order.switchAt;
+  const replaceForSwitch = switching && activeMandate?.plan === current && activeMandate?.state === "active";
+  const mandateBlocked = hasMandate && !replacingRenewal && !replaceForSwitch;
   const awaitingConfirmation =
-    !!paymentReturn && !paymentReturn.received && !paymentReturn.closed;
+    !!paymentReturn && !paymentReturn.scheduled && !paymentReturn.received && !paymentReturn.closed;
   useEffect(() => {
     if (!awaitingConfirmation) return;
     let refreshes = 0;
@@ -101,7 +105,13 @@ export function TrainingWallet({
         ? packQuote(order.counts)
         : null;
   function choose(selection: Selection) {
-    if(selection.kind==="plan" && (selection.plan===current || current==="PRO_MONTHLY"))return;
+    if (selection.kind === "plan") {
+      if (scheduled || (current === "PRO_MONTHLY" && selection.plan !== current)) return;
+      if (selection.plan === current) {
+        if (!renewalAt || selection.months === currentMonths) return;
+        selection = { ...selection, switchAt: renewalAt };
+      }
+    }
     setNotice("");
     setError("");
     setAgreed(false);
@@ -114,9 +124,9 @@ export function TrainingWallet({
       initialReviewed.current = true;
       choose({ kind: "plan", plan: initialPlan, months: initialMonths, credits: initialPlan === "STANDARD_MONTHLY" ? initialCredits : undefined });
     }
-  }, [initialPlan, mode]);
+  }, [initialPlan, mode, initialMonths, initialCredits, current, currentMonths, renewalAt, scheduled]);
   function confirm() {
-    if (!order || busy || !agreed || (hasMandate && !replacingRenewal)) return;
+    if (!order || busy || !agreed || mandateBlocked) return;
     start(async () => {
       try {
         if (mode === "live") {
@@ -126,7 +136,8 @@ export function TrainingWallet({
             ...order,
             agreement: walletAgreementVersion,
             replaceUnpaidId: replacing?.id,
-            ...(order.kind === "plan" ? { schedule } : {}),
+            replaceRenewalId: replaceForSwitch ? activeMandate?.id : undefined,
+            ...(order.kind === "plan" && !switching ? { schedule } : {}),
           });
           if (!result.ok) {
             setError(result.message);
@@ -162,7 +173,7 @@ export function TrainingWallet({
         }
         const result = await buyTrainingDemo({
           ...order,
-          ...(order.kind === "plan" ? { schedule } : {}),
+          ...(order.kind === "plan" && !switching ? { schedule } : {}),
         });
         if (!result.ok) {
           setError(result.message);
@@ -184,7 +195,7 @@ export function TrainingWallet({
     <>
       {paymentReturn && (
         <section className="wallet-history" role="status">
-          {paymentReturn.received
+          {paymentReturn.scheduled ? "Billing change authorised for " + paymentReturn.scheduled + "." : paymentReturn.received
             ? paymentReturn.refunded
               ? "A refund was recorded. See your wallet history for the amount."
               : `Payment confirmed. ${paymentReturn.credits} credits were added to your wallet.`
@@ -207,84 +218,44 @@ export function TrainingWallet({
           Payments are temporarily unavailable. You can keep using your current plan.
         </p>
       )}
-      {subscriptions.map((item) => (
-        <section className="wallet-history" key={item.id}>
-          <h2>{item.label} subscription</h2>
-          <p>
-            {item.state === "created"
-              ? "Unfinished checkout. You can continue here or choose a different plan below."
-              : "Subscription status · " + item.state.replace(/_/g, " ").toLowerCase()}
-          </p>
-          {item.state === "created" &&
-            ((item.plan === "STANDARD_MONTHLY" && standardBundles.some(b=>b.credits === item.credits)) ||
-              (item.plan === "PRO_MONTHLY" && item.credits === trainingPlans.PRO_MONTHLY.credits)) && (
-              <button
-                type="button"
-                className="tp-btn tp-btn-ghost"
-                disabled={busy}
-                onClick={() =>
-                  choose({ kind: "plan", plan: item.plan as TrainingPlan, months:item.months, credits:item.credits })
-                }
-              >
-                Resume checkout
-              </button>
-            )}
-          <button
-            className="tp-btn tp-btn-ghost"
-            disabled={busy}
-            onClick={async () => {
-              if (!(await confirmAction({title:item.state==="created"?"Close this unfinished checkout?":"Cancel automatic renewal?",description:"Your paid access continues through the current period.",confirmLabel:item.state==="created"?"Close checkout":"Cancel renewal",cancelLabel:"Keep it"})))
-                return;
-              start(async () => {
-                const result = await cancelWalletSubscription(item.id);
-                setNotice(result.message);
-                router.refresh();
-              });
-            }}
-          >
-            {item.state === "created" ? "Close checkout" : "Cancel renewal"}
-          </button>
-        </section>
-      ))}
-      {current !== "PRO_MONTHLY" && <BillingSwitch value={months} change={setMonths} />}
-      <div id="manage-subscription" className="wallet-offers" data-current={current || undefined}>
-        {(Object.keys(trainingPlans) as TrainingPlan[]).filter(code=>current!=="PRO_MONTHLY" || code===current).map((code) => {
-          const plan = trainingPlans[code];
-          const offered = membershipQuote(code, code === "STANDARD_MONTHLY" ? standardCredits : plan.credits, months);
-          const active = current === code;
-          const shown = active ? currentTerms : offered;
-          return (
-            <article
-              key={code}
-              id={code === "PRO_MONTHLY" ? "pro-benefits" : undefined}
-              data-plan={code}
-              className={
-                "wallet-plan plan-offer " + (code === "PRO_MONTHLY" ? "wallet-pro" : "")
-              }
-            >
-              <Icon
-                name={code === "PRO_MONTHLY" ? "crown" : "layers"}
-                size={26}
-              />
-              <div className="wallet-plan-title"><h2>{current==="STANDARD_MONTHLY" && code!==current?"Upgrade to Pro":plan.name}</h2>{current===code && <span className="wallet-expiry">{expiry ? "Expires "+expiry : "Current plan"}</span>}</div>
-              {shown && <MembershipPrice total={shown.rupees} months={shown.months} monthly={active ? shown.rupees / (shown.months === 12 ? 10 : 1) : offered.monthlyPrice} />}
-              {code === "STANDARD_MONTHLY" && !active ? <BundleChoice credits={standardCredits} change={setStandardCredits} />
-                : shown && <strong className="wallet-allowance">{shown.credits} credits / month</strong>}
-              <PlanBenefits plan={code} active={active} audioPublished={audioPublished} />
-              {code === current ? <strong className="wallet-current">✓ Current plan</strong> : <button
-                className="tp-btn"
-                disabled={mode === "closed" || busy}
-                onClick={() => choose({ kind: "plan", plan: code, credits: offered.credits, months })}
-              >
-                {current==="STANDARD_MONTHLY"?"Review upgrade":"Choose " + plan.name}
-              </button>}
-            </article>
-          );
-        })}
-        <section className="wallet-packs">
-          <h2 id="top-up">Top up credits</h2>
-          <p>One-time packs. Top-up credits stay in your wallet until used.</p>
-          <CreditCosts />
+      {notice && <p role="status" className="wallet-notice">{notice}</p>}
+      <section className="membership-stage" aria-label="Membership plans" data-current={current}>
+        {summary}
+        <BillingSwitch value={months} change={setMonths} />
+        <div className="membership-grid">
+          {(Object.keys(trainingPlans) as TrainingPlan[]).map(code => {
+            const plan = trainingPlans[code];
+            const standard = code === "STANDARD_MONTHLY";
+            const active = code === current;
+            const included = standard && current === "PRO_MONTHLY";
+            const changing = active && months !== currentMonths;
+            const selectable = standard && !included && (!active || changing);
+            const credits = standard ? (active && !changing ? standardAllowance : standardCredits) : plan.credits;
+            const offered = membershipQuote(code, credits, months);
+            const blocked = mode === "closed" || busy || !!scheduled || (changing && !renewalAt);
+            return (
+              <MembershipCard key={code} plan={code} quote={offered} active={active}
+                changeCredits={selectable ? setStandardCredits : undefined} audioPublished={audioPublished}>
+                {included || (active && !changing) || scheduled ? (
+                  <span className="membership-action is-current">
+                    {included ? "Included in Pro" : scheduled && scheduled.plan === code
+                      ? (scheduled.months === 12 ? "Annual" : "Monthly") + " from " + scheduled.switchDate
+                      : active ? (months === 12 ? "Annual" : "Monthly") + " plan active" : "Renewal scheduled"}
+                  </span>
+                ) : (
+                  <button type="button" className="membership-action" disabled={blocked}
+                    onClick={() => choose({ kind: "plan", plan: code, credits: offered.credits, months })}>
+                    {changing ? (months === 12 ? "Switch to annual" : "Switch to monthly")
+                      : current === "STANDARD_MONTHLY" ? "Upgrade to Pro" : "Choose " + plan.name}
+                  </button>
+                )}
+              </MembershipCard>
+            );
+          })}
+        </div>
+      </section>
+      {current && <section className="wallet-topup" id="top-up">
+          <h2>Top up credits</h2>
           <fieldset>
             <legend className="tp-sr">Choose a credit pack</legend>
             {packs.map((item, i) => (
@@ -345,11 +316,49 @@ export function TrainingWallet({
           >
             {current ? `Review ${quote.credits} credits · ${money(quote.rupees)}` : "Activate a plan to add credits"}
           </button>
+      </section>}
+      {subscriptions.length > 0 && <div id="manage-subscription">
+      {subscriptions.map((item) => (
+        <section className="wallet-history" key={item.id}>
+          <h2>{item.label} · {item.months === 12 ? "Annual" : "Monthly"}</h2>
+          <p>
+            {item.state === "created"
+              ? "Unfinished checkout. You can continue here or choose a different plan above."
+              : item.switchDate && item.state === "authenticated" ? "Scheduled from " + item.switchDate
+              : "Subscription status · " + item.state.replace(/_/g, " ").toLowerCase()}
+          </p>
+          {item.state === "created" &&
+            ((item.plan === "STANDARD_MONTHLY" && standardBundles.some(b=>b.credits === item.credits)) ||
+              (item.plan === "PRO_MONTHLY" && item.credits === trainingPlans.PRO_MONTHLY.credits)) && (
+              <button
+                type="button"
+                className="tp-btn tp-btn-ghost"
+                disabled={busy}
+                onClick={() =>
+                  choose({ kind: "plan", plan: item.plan as TrainingPlan, months:item.months, credits:item.credits })
+                }
+              >
+                Resume checkout
+              </button>
+            )}
+          <button
+            className="tp-btn tp-btn-ghost"
+            disabled={busy}
+            onClick={async () => {
+              if (!(await confirmAction({title:item.state==="created"?"Close this unfinished checkout?":"Cancel automatic renewal?",description:"Your paid access continues through the current period.",confirmLabel:item.state==="created"?"Close checkout":"Cancel renewal",cancelLabel:"Keep it"})))
+                return;
+              start(async () => {
+                const result = await cancelWalletSubscription(item.id);
+                setNotice(result.message);
+                router.refresh();
+              });
+            }}
+          >
+            {item.state === "created" ? "Close checkout" : "Cancel renewal"}
+          </button>
         </section>
-      </div>
-      <p role="status" className="wallet-notice">
-        {notice}
-      </p>
+      ))}
+      </div>}
       <dialog
         ref={dialog}
         className="wallet-dialog"
@@ -398,7 +407,7 @@ export function TrainingWallet({
             checkout.
           </p>
         )}
-        {hasMandate && !replacingRenewal ? (
+        {mandateBlocked ? (
           <p role="status">
             You already have an authorised {activeMandate?.label} subscription.
             Manage its renewal in your wallet before starting another.
@@ -411,6 +420,7 @@ export function TrainingWallet({
               onChange={(event) => setAgreed(event.target.checked)}
             />
             <span>
+              {switching && mode === "live" && <><strong>New billing starts on {expiry}.</strong> Your current access and credits stay on their existing schedule until then. {replaceForSwitch && "Continuing stops your old automatic renewal before checkout. If you close checkout, you’ll need to authorise the new renewal later."} </>}
               {upgrade && <><strong>Start Pro today at {money(review?.rupees ?? 0)}. </strong>Pro replaces your remaining Standard allowance with 750 monthly credits. Your top-ups carry over. {replacingRenewal && "Continuing stops Standard auto-renewal before checkout. If you close checkout, your paid Standard access lasts until expiry."} </>}I agree to the{" "}
               <a href="/app/settings/terms#wallet" target="_blank" rel="noreferrer">
                 payment, cancellation and refund terms
@@ -429,7 +439,7 @@ export function TrainingWallet({
             </span>
           </label>
         )}
-        {schedule && order?.kind === "plan" && (
+        {schedule && !switching && order?.kind === "plan" && (
           <p>
             Your {schedule.name} schedule will change to {schedule.count} papers
             per day.
@@ -437,7 +447,7 @@ export function TrainingWallet({
         )}
         {error && <p role="alert">{error}</p>}
         <div className="path-actions">
-          {(!hasMandate || replacingRenewal) && (
+          {!mandateBlocked && (
             <button
               className="tp-btn"
               disabled={busy || !agreed}
@@ -446,7 +456,7 @@ export function TrainingWallet({
               {busy
                 ? "Opening checkout…"
                 : mode === "live" && review
-                  ? "Pay " + money(review.rupees)
+                  ? switching ? "Authorise new billing" : "Pay " + money(review.rupees)
                   : "Confirm demo purchase"}
             </button>
           )}

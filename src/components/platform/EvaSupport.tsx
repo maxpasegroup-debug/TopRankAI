@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { EvaPortrait } from "@/components/eva/eva-companion";
 import { Icon } from "./Icon";
 import { EvaMessageBar } from "./app/EvaMessageBar";
-import { supportPrompts } from "@/shared/eva-support";
+import { supportPrompts } from "@/shared/support-prompts";
 import type { FeedbackMessage } from "@/shared/learner-feedback";
 
 export function EvaSupport() {

@@ -1471,6 +1471,7 @@ model SyllabusSource {
 }
 
 model BillingCheckout {
+  switchAt      DateTime?
   billingMonths Int @default(1)
   id          String   @id
   userId      String

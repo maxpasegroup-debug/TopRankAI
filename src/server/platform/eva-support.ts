@@ -69,7 +69,7 @@ export async function paidSupportAnswer(input: Input) {
   for (const role of ["author", "review"] as const) {
     const result = await generateStructured({
       operation: "eva_support_reply", userId: input.userId, role,
-      system: instructions, prompt, schema: response, timeoutMs: 8000, maxOutputTokens: 400,
+      system: local.startsWith("Brain Studio → ") ? instructions + "\n" + local : instructions, prompt, schema: response, timeoutMs: 8000, maxOutputTokens: 400,
     });
     if (!result.ok) continue;
     const { action, reply } = result.data;

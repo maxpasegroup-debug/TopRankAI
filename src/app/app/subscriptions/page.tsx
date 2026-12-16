@@ -6,13 +6,12 @@ import { standardBundles, isTrainingPlan } from "@/shared/training-wallet";
 import { liveCheckoutEnabled } from "@/server/platform/razorpay";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Icon } from "@/components/platform/Icon";
 import { aiUsageSummary } from "@/server/platform/ai-quota";
 import { TrainingWallet } from "@/components/platform/app/TrainingWallet";
 import { requireAuth } from "@/server/auth/session";
 import { prisma } from "@/server/db";
 import { getSubscription } from "@/server/platform/subscriptions";
-import { balance } from "@/server/platform/training-wallet";
+import { balance, featureObject } from "@/server/platform/training-wallet";
 import { getCandidateExams } from "@/server/platform/candidate";
 import { formatPrice, planLabel } from "@/shared/subscriptions";
 import { planForSubscription } from "@/shared/plans";
@@ -81,6 +80,7 @@ export default async function WalletPage({
         where: { userId: user.id, ...lookup },
         select: {
           state: true,
+          switchAt: true,
           credits: true,
           charges: { select: { refundedPaise: true }, take: 1 },
         },
@@ -100,54 +100,37 @@ export default async function WalletPage({
       : undefined;
 
   const activeMandate = mandates.find(item => item.product === subscription?.plan && item.state === "active");
+  const features = featureObject(subscription?.features);
+  const currentMonths = activeMandate?.billingMonths === 12 || typeof features.annualAnchor === "string" ? 12 : 1;
+  const standardAllowance = standardBundles.find(b => b.credits === (activeMandate?.credits ?? features.monthlyAllowance))?.credits ?? 100;
+  const scheduled = returnedCheckout?.switchAt && returnedCheckout.state === "authenticated"
+    ? date(returnedCheckout.switchAt) : undefined;
   return (
     <div className="training-wallet">
-      <header className="wallet-head">
-        <div>
-          <span className="tp-section-label">
-            {mode === "demo" ? "Wallet · Demo purchases" : "Wallet"}
-          </span>
-          <h1>My AI Wallet</h1>
-          <p>
-            {wallet.current ? "Manage your active membership and add credits when you need them." : "Choose a membership for exams and revision."}
-          </p>
-        </div>
-        <div className="wallet-balance">
-          <span>{current.name} balance</span>
-          <strong>
-            {wallet.monthly + wallet.extra + rewards.available} credits
-          </strong>
-          <small>
-            {wallet.monthly} monthly · {wallet.extra} top-up ·{" "}
-            {rewards.available} earned
-            {wallet.current && subscription?.endsAt && (
-              <span>Access through {date(subscription.endsAt)}</span>
-            )}
-          </small>
-        </div>
-      </header>
-      {wallet.current && <nav className="wallet-actions" aria-label="Wallet actions">
-        <a href="#manage-subscription">
-          <Icon name="layers" />
-          <span>{wallet.current ? "Membership details" : "View plans"}</span>
-          <Icon name="chevron-right" size={16} />
-        </a>
-        <a href="#top-up">
-          <Icon name="plus" />
-          <span>Top up credits</span>
-          <Icon name="chevron-right" size={16} />
-        </a>
-        <Link href="/app/referrals">
-          <Icon name="star" />
-          <span>Rewards wallet</span>
-          <Icon name="chevron-right" size={16} />
-        </Link>
-      </nav>}
       <TrainingWallet
+        summary={(
+          <header className="wallet-summary">
+            <div>
+              <h1>{current.name} · {wallet.monthly + wallet.extra + rewards.available} credits</h1>
+              <span>{wallet.monthly} monthly · {wallet.extra} top-up · {rewards.available} earned</span>
+            </div>
+            <nav aria-label="Wallet actions">
+              {mode === "demo" && <span>Demo</span>}
+              {wallet.current && subscription?.endsAt && (
+                <span>{currentMonths === 12 ? "Annual" : "Monthly"} · Until {date(subscription.endsAt)}</span>
+              )}
+              {mandates.length > 0 && <a href="#manage-subscription">Manage renewal</a>}
+              {wallet.current && <a href="#top-up">Top up</a>}
+              <Link href="/app/referrals">Rewards</Link>
+            </nav>
+          </header>
+        )}
         audioPublished={audioPublished}
-        initialMonths={params.months === "12" ? 12 : 1}
-        initialCredits={standardBundles.find(b => b.credits === Number(params.credits))?.credits ?? 100}
-        currentTerms={activeMandate ? {credits:activeMandate.credits, rupees:activeMandate.amountPaise / 100, months:activeMandate.billingMonths === 12 ? 12 : 1} : null}
+        initialMonths={params.months === "12" ? 12 : params.months === "1" ? 1 : currentMonths}
+        initialCredits={standardBundles.find(b => b.credits === Number(params.credits))?.credits ?? standardAllowance}
+        currentMonths={currentMonths}
+        standardAllowance={standardAllowance}
+        renewalAt={wallet.current ? subscription?.endsAt?.toISOString() : undefined}
         expiry={wallet.current && subscription?.endsAt ? date(subscription.endsAt) : undefined}
         initialPlan={
           typeof params.plan === "string" && isTrainingPlan(params.plan)
@@ -157,6 +140,7 @@ export default async function WalletPage({
         paymentReturn={
           returnedCheckout
             ? {
+                scheduled,
                 received: returnedCheckout.charges.length > 0,
                 refunded: (returnedCheckout.charges[0]?.refundedPaise ?? 0) > 0,
                 closed: ["expired", "cancelled"].includes(
@@ -171,6 +155,7 @@ export default async function WalletPage({
         subscriptions={mandates.map((item) => ({
           id: item.id,
           label: planLabel(item.product),
+          switchDate: item.switchAt && item.switchAt > new Date() ? date(item.switchAt) : undefined,
           plan: item.product,
           state: item.state, credits:item.credits, months:item.billingMonths === 12 ? 12 : 1,
         }))}

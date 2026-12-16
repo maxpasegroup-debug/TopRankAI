@@ -4,6 +4,7 @@ import { z } from "zod";
 export const walletAgreementVersion = "2026-12-16.1";
 export const livePurchaseConsent = z.object({
   agreement: z.literal(walletAgreementVersion),
+  replaceRenewalId: z.uuid().optional(),
   replaceUnpaidId: z.uuid().optional(),
 });
 export type PaymentSession = {
@@ -21,6 +22,7 @@ export const walletPurchase = z.discriminatedUnion("kind", [
     plan: z.enum(["STANDARD_MONTHLY", "PRO_MONTHLY"]),
     credits: z.number().int().optional(),
     months: z.union([z.literal(1), z.literal(12)]).default(1),
+    switchAt: z.iso.datetime().optional(),
     schedule: z
       .object({
         targetId: z.string(),
