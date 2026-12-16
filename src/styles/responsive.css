@@ -88,7 +88,68 @@
 .profile-layout, .profile-settings { display: grid; gap: clamp(1rem, 2vw, 1.75rem); align-items: start; }
 .profile-layout > *, .profile-settings > * { min-width: 0; }
 .profile-settings .tp-grid-2 { grid-template-columns: minmax(0, 1fr); }
+.tp-student-workspace :is(.tp-page-head, .profile-layout, .evolution-actions, .wallet-topup) .tp-btn-ghost {
+  --btn-line: color-mix(in srgb, var(--tp-ink) 52%, var(--tp-surface));
+  --btn-bg: var(--tp-surface);
+  border: 1px solid var(--btn-line);
+  background: var(--btn-bg);
+  color: var(--tp-ink);
+}
+.tp-student-workspace :is(.tp-page-head, .profile-layout, .evolution-actions, .wallet-topup) .tp-btn-ghost:hover {
+  background: var(--tp-brand-soft);
+  border-color: var(--tp-brand);
+}
 @media (min-width: 64rem) {
   .profile-layout { grid-template-columns: minmax(0, 1.55fr) minmax(18rem, 1fr); }
-  .profile-settings { position: sticky; top: var(--profile-sticky-offset, 6rem); }
+}
+@media screen and (min-width: 64rem) and (min-height: 36rem) {
+  .tp-app.tp-student-workspace .tp-page:has(.profile-layout) {
+    height: calc(100dvh - 66px);
+    padding-block: clamp(.8rem, 2vh, 1.5rem);
+  }
+  .workspace-flow:has(> .profile-layout) {
+    height: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    row-gap: 1rem;
+  }
+  .tp-app .tp-page-head:has(+ .profile-layout) { margin: 0; padding: 1rem 1.4rem; align-items: center; }
+  .tp-app .tp-page-head:has(+ .profile-layout) h1 { font-size: 1.8rem; }
+  .tp-app .tp-page-head:has(+ .profile-layout) p { margin-top: .25rem; }
+  .profile-layout { grid-template-rows: minmax(0, 1fr); align-items: stretch; min-height: 0; }
+  .profile-editor, .profile-settings, .profile-editor .profile-fields { min-height: 0; }
+  .profile-layout .profile-editor { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0,1fr); }
+  .profile-settings, .profile-editor .profile-fields {
+    align-content: start;
+    overflow-y: auto;
+    scrollbar-width: none;
+    overscroll-behavior: contain;
+    scroll-padding-block: .6rem;
+  }
+  .profile-settings::-webkit-scrollbar, .profile-editor .profile-fields::-webkit-scrollbar { display: none; }
+  .profile-editor .profile-fields { margin: 0 -.35rem; padding: .4rem .35rem; }
+  .profile-editor > .tp-row-between:last-child { margin-top: .75rem; padding-top: .85rem; border-top: 1px solid var(--tp-line); gap: .75rem; }
+  .profile-settings { gap: 1rem; overflow-wrap: anywhere; }
+  .profile-settings > .tp-card { padding: clamp(1rem, 1.35vw, 1.45rem); }
+  .profile-settings > .tp-card:last-child { padding-bottom: 1.5rem; }
+}
+
+/* Keep the weekly tables in the page scroll, including long reports. */
+.tp-app .weekly-report .tp-table-wrap { overflow: visible; max-height: none; height: auto; }
+.tp-app .weekly-report .tp-table { min-width: 0; width: 100%; }
+.tp-app .weekly-report .tp-table :is(th, td) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding: .9rem clamp(.5rem, 1.1vw, 1rem);
+}
+.tp-app .weekly-report .tp-table th { position: static; }
+@media (max-width: 45rem) {
+  .tp-app .weekly-report { padding: .85rem; }
+  .tp-app .weekly-report .tp-table :is(th, td) { font-size: .78rem; letter-spacing: 0; padding: .6rem .35rem; text-transform: none; }
+  .tp-app .weekly-report .weekly-papers thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .weekly-papers, .weekly-papers tbody, .weekly-papers tr { display: block; }
+  .weekly-papers tr + tr { margin-top: .8rem; }
+  .weekly-papers td { display: flex; justify-content: space-between; gap: .75rem; text-align: right; }
+  .weekly-papers td::before { content: attr(data-label); color: var(--tp-muted); font-weight: 650; }
 }

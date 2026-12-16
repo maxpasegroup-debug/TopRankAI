@@ -20,7 +20,6 @@ const mocks = vi.hoisted(() => ({
   fetch: vi.fn(),
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/server/platform/pro", () => ({ hasPro: async () => true }));
 vi.mock("@/server/auth/session", () => ({ requireAuth: mocks.user }));
 vi.mock("@/server/db", () => ({
   prisma: {
@@ -74,7 +73,18 @@ describe("embedded checkout", () => {
     expect(mocks.fetch).not.toHaveBeenCalled();
     expect(mocks.create).not.toHaveBeenCalled();
   });
-  it("prices combined packs on the server and reuses the same checkout on retry", async () => {
+  it.each([null, { plan: "FREE", status: "ACTIVE", endsAt: new Date("2099-01-01") },
+    { plan: "STANDARD_MONTHLY", status: "EXPIRED", endsAt: new Date("2099-01-01") },
+    { plan: "PRO_MONTHLY", status: "ACTIVE", endsAt: new Date(0) },
+  ])("blocks a top-up without a current plan (%o)", async sub => {
+    mocks.subscription.mockResolvedValue(sub);
+    expect(await openRazorpayCheckout({ id, kind: "pack", counts: [1, 0, 0], agreement }))
+      .toMatchObject({ ok: false, message: expect.stringContaining("Activate Standard or Pro") });
+    expect(mocks.create).not.toHaveBeenCalled();
+    expect(mocks.fetch).not.toHaveBeenCalled();
+  });
+  it.each(["STANDARD_MONTHLY", "PRO_MONTHLY"])("prices combined packs for %s and reuses the same checkout on retry", async plan => {
+    mocks.subscription.mockResolvedValue({ plan, status: "ACTIVE", endsAt: new Date("2099-01-01"), features: {} });
     mocks.fetch.mockResolvedValueOnce(Response.json({ id: "order_fixture" }));
     const input = { id, kind: "pack", counts: [1, 1, 0], amount: 1, agreement };
     const expected = {
@@ -223,6 +233,27 @@ describe("embedded checkout", () => {
     expect(JSON.parse(mocks.fetch.mock.calls[1][1].body)).toMatchObject({ start_at: start, plan_id: "plan_annual", total_count: 2 });
     expect(mocks.fetch.mock.calls[2][0]).toMatch(/sub_prior\/cancel$/);
     expect(mocks.create.mock.calls[0][0].data).toMatchObject({ switchAt: new Date(request.switchAt), billingMonths: 12 });
+  });
+  it.each([1, 12])("changes only the Standard allowance at the next renewal (%i months)", async months => {
+    const endsAt = new Date(Date.now() + 86400_000);
+    const start = Math.ceil(+endsAt / 1000);
+    const features = { monthlyAllowance: 100, monthlyCredits: 2, annualAnchor: months === 12 ? new Date().toISOString() : null };
+    mocks.subscription.mockResolvedValue({ plan: standard.plan, status: "ACTIVE", endsAt, features });
+    vi.stubEnv("RAZORPAY_STANDARD_275_" + (months === 12 ? "ANNUAL" : "MONTHLY") + "_PLAN_ID", "plan_next");
+    const amount = months === 12 ? 4399000 : 439900;
+    mocks.fetch.mockResolvedValueOnce(Response.json({ period: months === 12 ? "yearly" : "monthly", interval: 1, item: { amount, currency: "INR" } }));
+    mocks.fetch.mockResolvedValueOnce(Response.json({ id: "sub_next", start_at: start }));
+    const request = { ...standard, switchAt: endsAt.toISOString(), credits: 275, months };
+    expect(await openRazorpayCheckout(request)).toMatchObject({ ok: true, session: { amountPaise: amount } });
+    expect(JSON.parse(mocks.fetch.mock.calls[1][1].body)).toMatchObject({ start_at: start, plan_id: "plan_next" });
+    expect(mocks.create.mock.calls[0][0].data).toMatchObject({ switchAt: endsAt, credits: 275, billingMonths: months });
+  });
+  it("does not replace an identical bundle even if the remaining credits differ", async () => {
+    const endsAt = new Date(Date.now() + 86400_000);
+    mocks.subscription.mockResolvedValue({ plan: standard.plan, status: "ACTIVE", endsAt, features: {monthlyCredits: 1, monthlyAllowance: 100} });
+    matchPrice();
+    expect(await openRazorpayCheckout({ ...standard, switchAt: endsAt.toISOString() })).toMatchObject({ ok: false });
+    expect(mocks.create).not.toHaveBeenCalled();
   });
   it("keeps the current renewal if the gateway did not confirm a future start", async () => {
     const request = switching();

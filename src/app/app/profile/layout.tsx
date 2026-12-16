@@ -50,7 +50,7 @@ export default async function ProfileLayout({ children }: { children: React.Reac
         />
 
 
-        <aside className="profile-settings">
+        <aside className="profile-settings" aria-label="Account settings" tabIndex={0}>
           {monthly && <section className="tp-card tp-card-pad"><h3>Personalize EVA</h3>
             <p>Update your exam experience, confidence and study routine.</p>
             <Link className="tp-btn tp-btn-soft" href="/app/profile/personalization" scroll={false}>Edit my preferences</Link>

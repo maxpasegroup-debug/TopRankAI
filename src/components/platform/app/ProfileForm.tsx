@@ -76,7 +76,7 @@ export function ProfileForm({ defaults }: { defaults: ProfileDefaults }) {
   }
 
   return (
-    <form className="tp-card tp-card-pad" onSubmit={submit}>
+    <form className="tp-card tp-card-pad profile-editor" onSubmit={submit}>
       <div className="tp-row-between" style={{ marginBottom: 16 }}>
         <div>
           <h2 style={{ fontSize: 18 }}>Personal details</h2>
@@ -84,8 +84,8 @@ export function ProfileForm({ defaults }: { defaults: ProfileDefaults }) {
         </div>
       </div>
 
-      <div className="tp-form-grid">
-        <div className="tp-field tp-span-2">
+      <div className="tp-form-grid profile-fields" role="region" aria-label="Edit personal details" tabIndex={0}>
+        <div className="tp-field">
           <label className="tp-label" htmlFor="profile-name">Full name <span>*</span></label>
           <input id="profile-name" className="tp-input" value={form.name} onChange={(event) => update("name", event.target.value)} required />
         </div>
@@ -114,7 +114,7 @@ export function ProfileForm({ defaults }: { defaults: ProfileDefaults }) {
           <input id="profile-phone" className="tp-input" value={form.phone} onChange={(event) => update("phone", event.target.value)} placeholder="+91 98765 43210" />
         </div>
         <div className="tp-field">
-          <label className="tp-label" htmlFor="profile-minutes">Daily revision time (minutes)</label><small className="tp-hint">Time for reviewing mistakes outside timed papers.</small>
+          <label className="tp-label" htmlFor="profile-minutes">Daily revision time (minutes)</label>
           <input
             id="profile-minutes"
             className="tp-input"
@@ -124,15 +124,16 @@ export function ProfileForm({ defaults }: { defaults: ProfileDefaults }) {
             value={form.dailyStudyMinutes}
             onChange={(event) => update("dailyStudyMinutes", Number(event.target.value))}
           />
-        </div>
-        <div className="tp-field tp-span-2">
-          <span className="tp-label">Profile picture</span>
-          <ImageDropzone value={form.avatarUrl} onChange={(url) => update("avatarUrl", url)} onBusyChange={setUploading} compact />
+          <small className="tp-hint">Time for reviewing mistakes outside timed papers.</small>
         </div>
         <div className="tp-field">
           <label className="tp-label" htmlFor="profile-timezone">Timezone</label>
           <input id="profile-timezone" className="tp-input" value={form.timezone} onChange={(event) => update("timezone", event.target.value)} />
           <span className="tp-hint">Scheduling uses Asia/Kolkata by default.</span>
+        </div>
+        <div className="tp-field tp-span-2">
+          <span className="tp-label">Profile picture</span>
+          <ImageDropzone value={form.avatarUrl} onChange={(url) => update("avatarUrl", url)} onBusyChange={setUploading} compact />
         </div>
       </div>
 

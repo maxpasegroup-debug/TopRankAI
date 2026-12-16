@@ -3,6 +3,7 @@ import { lockedFeature } from "@/components/platform/app/SubscriptionPanel";
 import { studyPrescription, paperStanding } from "@/shared/exam-standing";
 import "./report.css";
 import Link from "next/link";
+import { Icon } from "@/components/platform/Icon";
 import {
   PerformanceChart,
   Distribution,
@@ -139,7 +140,12 @@ export default async function Page({
           />
         </div>
       </header>
-      <EvolutionPeriod days={days} />
+      <div className="evolution-actions">
+        <EvolutionPeriod days={days} />
+        <Link href="/app/reports/weekly" className="tp-btn tp-btn-ghost">
+          <Icon name="chart" size={17} /> Weekly report card
+        </Link>
+      </div>
       <div className="evo-grid" data-empty={!total}>
         <div className="evo-column evo-left">
           <section className="evo-profile">

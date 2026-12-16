@@ -16,7 +16,7 @@ export const getDreamBook = cache(async (userId: string) => {
       where: { userId },
       select: { examGoalCodes: true, targetExamId: true, focusDreamCode:true, trainingPreferences: true, trainingSetupCompletedAt:true },
     }),
-    prisma.studyDream.findMany({ where: { userId } }),
+    prisma.studyDream.findMany({ where: { userId }, orderBy: [{ createdAt: "asc" }, { code: "asc" }] }),
     cookies(),
     prisma.user.findUnique({where:{id:userId},select:{timezone:true}}),
   ]);
@@ -61,6 +61,16 @@ export const getDreamBook = cache(async (userId: string) => {
       },
     ];
   });
+  // Registration choices retain their saved order. Older target-only records
+  // precede dreams added later, even if the catalogue lists those exams first.
+  const storedCodes = new Set(stored.map(row => canonicalExamCode(row.code)));
+  const ordered = new Set([
+    ...saved,
+    ...targets.map(target => canonicalExamCode(target.code)).filter(code => !storedCodes.has(code)),
+    ...storedCodes,
+  ]);
+  const positions = new Map([...ordered].map((code, index) => [code, index]));
+  dreams.sort((a, b) => (positions.get(a.code) ?? Infinity) - (positions.get(b.code) ?? Infinity));
   const chosen = jar.get(ACTIVE_EXAM_COOKIE)?.value;
   const active =
     dreams.find((d) => d.code === profile?.focusDreamCode) ??

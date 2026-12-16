@@ -93,7 +93,7 @@ export default async function WeeklyReportPage() {
         </div>
       </div>
 
-      <div className="tp-report-sheet">
+      <div className="tp-report-sheet weekly-report">
         <header className="tp-report-head">
           <div>
             <span className="tp-pro-badge"><Icon name="crown" size={13} /> Paid plan report</span>
@@ -183,20 +183,20 @@ export default async function WeeklyReportPage() {
           <h3>Papers this week</h3>
           {report.papers.length ? (
             <div className="tp-table-wrap" style={{ border: 0 }}>
-              <table className="tp-table tp-report-table">
+              <table className="tp-table tp-report-table weekly-papers">
                 <thead>
                   <tr><th>Date</th><th>Paper</th><th>Marks</th><th>Accuracy</th><th>Correct</th><th>Wrong</th><th>Skipped</th></tr>
                 </thead>
                 <tbody>
                   {report.papers.map((paper) => (
                     <tr key={paper.id}>
-                      <td className="tp-nowrap">{formatDate(paper.submittedAt, { day: "numeric", month: "short" })}</td>
-                      <td>{paper.dailyExam?.title ?? "Daily paper"}</td>
-                      <td>{toNumber(paper.obtainedMarks)} / {toNumber(paper.totalMarks)}</td>
-                      <td>{paper.correctCount + paper.incorrectCount ? toNumber(paper.accuracy).toFixed(1) + "%" : "—"}</td>
-                      <td>{paper.correctCount}</td>
-                      <td>{paper.incorrectCount}</td>
-                      <td>{paper.unansweredCount}</td>
+                      <td data-label="Date">{formatDate(paper.submittedAt, { day: "numeric", month: "short" })}</td>
+                      <td data-label="Paper">{paper.dailyExam?.title ?? "Daily paper"}</td>
+                      <td data-label="Marks">{toNumber(paper.obtainedMarks)} / {toNumber(paper.totalMarks)}</td>
+                      <td data-label="Accuracy">{paper.correctCount + paper.incorrectCount ? toNumber(paper.accuracy).toFixed(1) + "%" : "—"}</td>
+                      <td data-label="Correct">{paper.correctCount}</td>
+                      <td data-label="Wrong">{paper.incorrectCount}</td>
+                      <td data-label="Skipped">{paper.unansweredCount}</td>
                     </tr>
                   ))}
                 </tbody>

@@ -2,6 +2,10 @@
 .evolution-page .evo-grid { grid-template-areas:none; align-items:start; }
 .evo-column { display:flex; flex-direction:column; gap:14px; min-width:0; }
 .evo-column > * { min-width:0; overflow-wrap:anywhere; }
+.evolution-actions { display:flex; flex-wrap:wrap; align-items:end; gap:.75rem; }
+@media(max-width:32rem) {
+  .evolution-actions > * { flex:1 1 100%; }
+}
 .evo-center { container-type:inline-size; }
 .evo-kpis strong { white-space:nowrap; }
 .evo-kpis small { font-size:.79rem; }

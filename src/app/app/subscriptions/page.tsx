@@ -103,6 +103,8 @@ export default async function WalletPage({
   const features = featureObject(subscription?.features);
   const currentMonths = activeMandate?.billingMonths === 12 || typeof features.annualAnchor === "string" ? 12 : 1;
   const standardAllowance = standardBundles.find(b => b.credits === (activeMandate?.credits ?? features.monthlyAllowance))?.credits ?? 100;
+  const isPro = wallet.current && subscription?.plan === "PRO_MONTHLY";
+  const endLabel = activeMandate ? "Renews on" : "Access until";
   const scheduled = returnedCheckout?.switchAt && returnedCheckout.state === "authenticated"
     ? date(returnedCheckout.switchAt) : undefined;
   return (
@@ -111,13 +113,13 @@ export default async function WalletPage({
         summary={(
           <header className="wallet-summary">
             <div>
-              <h1>{current.name} · {wallet.monthly + wallet.extra + rewards.available} credits</h1>
+              <h1>{isPro ? "" : current.name + " · "}{wallet.monthly + wallet.extra + rewards.available} credits</h1>
               <span>{wallet.monthly} monthly · {wallet.extra} top-up · {rewards.available} earned</span>
             </div>
             <nav aria-label="Wallet actions">
               {mode === "demo" && <span>Demo</span>}
-              {wallet.current && subscription?.endsAt && (
-                <span>{currentMonths === 12 ? "Annual" : "Monthly"} · Until {date(subscription.endsAt)}</span>
+              {!isPro && wallet.current && subscription?.endsAt && (
+                <span>{currentMonths === 12 ? "Annual" : "Monthly"} · {standardAllowance.toLocaleString("en-IN")} credits/mo · {endLabel} {date(subscription.endsAt)}</span>
               )}
               {mandates.length > 0 && <a href="#manage-subscription">Manage renewal</a>}
               {wallet.current && <a href="#top-up">Top up</a>}
@@ -127,10 +129,11 @@ export default async function WalletPage({
         )}
         audioPublished={audioPublished}
         initialMonths={params.months === "12" ? 12 : params.months === "1" ? 1 : currentMonths}
-        initialCredits={standardBundles.find(b => b.credits === Number(params.credits))?.credits ?? standardAllowance}
+        initialCredits={params.plan === "STANDARD_MONTHLY" ? standardBundles.find(b => b.credits === Number(params.credits))?.credits ?? standardAllowance : standardAllowance}
         currentMonths={currentMonths}
         standardAllowance={standardAllowance}
         renewalAt={wallet.current ? subscription?.endsAt?.toISOString() : undefined}
+        endLabel={endLabel}
         expiry={wallet.current && subscription?.endsAt ? date(subscription.endsAt) : undefined}
         initialPlan={
           typeof params.plan === "string" && isTrainingPlan(params.plan)

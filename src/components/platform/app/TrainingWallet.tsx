@@ -18,7 +18,7 @@ import {
   trainingPlans,
   type TrainingPlan,
 } from "@/shared/training-wallet";
-import { BillingSwitch, MembershipCard, money } from "./MembershipOptions";
+import { BillingSwitch, CurrentPro, MembershipCard, money } from "./MembershipOptions";
 
 type Selection =
   | { kind: "plan"; plan: TrainingPlan; months?: BillingMonths; credits?: number; switchAt?: string }
@@ -32,6 +32,7 @@ type Props = {
   currentMonths: BillingMonths;
   standardAllowance: number;
   renewalAt?: string;
+  endLabel: string;
   paymentReturn: {
     scheduled?: string;
     received: boolean;
@@ -54,7 +55,7 @@ type Props = {
 
 export function TrainingWallet({
   current, expiry, audioPublished, summary,
-  initialPlan, initialMonths = 1, initialCredits = 100, currentMonths, standardAllowance, renewalAt,
+  initialPlan, initialMonths = 1, initialCredits = 100, currentMonths, standardAllowance, renewalAt, endLabel,
   schedule,
   mode,
   subscriptions,
@@ -65,6 +66,7 @@ export function TrainingWallet({
   const [months, setMonths] = useState<BillingMonths>(initialMonths);
   const [standardCredits, setStandardCredits] = useState(initialCredits);
   const [pack, setPack] = useState(1);
+  const isPro = current === "PRO_MONTHLY";
   const [counts, setCounts] = useState([1, 0, 0]);
   const [order, setOrder] = useState<(Selection & { id: string }) | null>(null);
   const [notice, setNotice] = useState("");
@@ -108,7 +110,8 @@ export function TrainingWallet({
     if (selection.kind === "plan") {
       if (scheduled || (current === "PRO_MONTHLY" && selection.plan !== current)) return;
       if (selection.plan === current) {
-        if (!renewalAt || selection.months === currentMonths) return;
+        const newAllowance = current === "STANDARD_MONTHLY" && selection.credits !== standardAllowance;
+        if (!renewalAt || (selection.months === currentMonths && !newAllowance)) return;
         selection = { ...selection, switchAt: renewalAt };
       }
     }
@@ -124,7 +127,7 @@ export function TrainingWallet({
       initialReviewed.current = true;
       choose({ kind: "plan", plan: initialPlan, months: initialMonths, credits: initialPlan === "STANDARD_MONTHLY" ? initialCredits : undefined });
     }
-  }, [initialPlan, mode, initialMonths, initialCredits, current, currentMonths, renewalAt, scheduled]);
+  }, [initialPlan, mode, initialMonths, initialCredits, current, currentMonths, standardAllowance, renewalAt, scheduled]);
   function confirm() {
     if (!order || busy || !agreed || mandateBlocked) return;
     start(async () => {
@@ -219,43 +222,52 @@ export function TrainingWallet({
         </p>
       )}
       {notice && <p role="status" className="wallet-notice">{notice}</p>}
-      <section className="membership-stage" aria-label="Membership plans" data-current={current}>
-        {summary}
-        <BillingSwitch value={months} change={setMonths} />
-        <div className="membership-grid">
-          {(Object.keys(trainingPlans) as TrainingPlan[]).map(code => {
-            const plan = trainingPlans[code];
-            const standard = code === "STANDARD_MONTHLY";
-            const active = code === current;
-            const included = standard && current === "PRO_MONTHLY";
-            const changing = active && months !== currentMonths;
-            const selectable = standard && !included && (!active || changing);
-            const credits = standard ? (active && !changing ? standardAllowance : standardCredits) : plan.credits;
-            const offered = membershipQuote(code, credits, months);
-            const blocked = mode === "closed" || busy || !!scheduled || (changing && !renewalAt);
-            return (
-              <MembershipCard key={code} plan={code} quote={offered} active={active}
-                changeCredits={selectable ? setStandardCredits : undefined} audioPublished={audioPublished}>
-                {included || (active && !changing) || scheduled ? (
-                  <span className="membership-action is-current">
-                    {included ? "Included in Pro" : scheduled && scheduled.plan === code
-                      ? (scheduled.months === 12 ? "Annual" : "Monthly") + " from " + scheduled.switchDate
-                      : active ? (months === 12 ? "Annual" : "Monthly") + " plan active" : "Renewal scheduled"}
-                  </span>
-                ) : (
-                  <button type="button" className="membership-action" disabled={blocked}
-                    onClick={() => choose({ kind: "plan", plan: code, credits: offered.credits, months })}>
-                    {changing ? (months === 12 ? "Switch to annual" : "Switch to monthly")
-                      : current === "STANDARD_MONTHLY" ? "Upgrade to Pro" : "Choose " + plan.name}
-                  </button>
-                )}
-              </MembershipCard>
-            );
-          })}
-        </div>
-      </section>
+      {isPro ? (
+        <section className="pro-wallet" aria-label="Your membership">
+          {summary}
+          <CurrentPro months={currentMonths} endLabel={endLabel} expiry={expiry} scheduled={scheduled}
+            disabled={busy || mode === "closed" || !renewalAt}
+            onSwitch={months => choose({ kind: "plan", plan: "PRO_MONTHLY", months })} />
+        </section>
+      ) : (
+        <section className="membership-stage" aria-label="Membership plans">
+          {summary}
+          <BillingSwitch value={months} change={setMonths} />
+          <div className="membership-grid">
+            {(Object.keys(trainingPlans) as TrainingPlan[]).map(code => {
+              const plan = trainingPlans[code];
+              const standard = code === "STANDARD_MONTHLY";
+              const active = code === current;
+              const changingPeriod = active && months !== currentMonths;
+              const changing = active && (changingPeriod || standardCredits !== standardAllowance);
+              const offered = membershipQuote(code, standard ? standardCredits : plan.credits, months);
+              const blocked = mode === "closed" || busy || (changing && !renewalAt);
+              return (
+                <MembershipCard key={code} plan={code} quote={offered} active={active} changing={changing}
+                  changeCredits={standard && !scheduled ? setStandardCredits : undefined} audioPublished={audioPublished}>
+                  {scheduled ? (
+                    <span className="membership-action is-current">
+                      {scheduled.plan === code
+                        ? (scheduled.months === 12 ? "Annual" : "Monthly") + " · " + scheduled.credits + " credits/mo from " + scheduled.switchDate
+                        : "Renewal scheduled"}
+                    </span>
+                  ) : active && !changing ? (
+                    <a href="#top-up" className="membership-action">Top up credits</a>
+                  ) : (
+                    <button type="button" className="membership-action" disabled={blocked}
+                      onClick={() => choose({ kind: "plan", plan: code, credits: offered.credits, months })}>
+                      {changingPeriod ? (months === 12 ? "Switch to annual" : "Switch to monthly")
+                        : changing ? "Change at renewal" : current ? "Upgrade to Pro" : "Choose " + plan.name}
+                    </button>
+                  )}
+                </MembershipCard>
+              );
+            })}
+          </div>
+        </section>
+      )}
       {current && <section className="wallet-topup" id="top-up">
-          <h2>Top up credits</h2>
+          <h2>Top up credits <span>One-time purchase</span></h2>
           <fieldset>
             <legend className="tp-sr">Choose a credit pack</legend>
             {packs.map((item, i) => (
@@ -311,10 +323,10 @@ export function TrainingWallet({
           )}
           <button
             className="tp-btn tp-btn-ghost"
-            disabled={mode === "closed" || busy || !quote.credits || !current}
+            disabled={mode === "closed" || busy || !quote.credits}
             onClick={() => choose({ kind: "pack", counts: quantities })}
           >
-            {current ? `Review ${quote.credits} credits · ${money(quote.rupees)}` : "Activate a plan to add credits"}
+            Review {quote.credits.toLocaleString("en-IN")} credits · {money(quote.rupees)}
           </button>
       </section>}
       {subscriptions.length > 0 && <div id="manage-subscription">

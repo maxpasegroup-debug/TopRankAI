@@ -10,7 +10,8 @@
 .eva-help-panel small {font-size:.8rem;color:var(--tp-muted);}
 .eva-help-panel header button {background:transparent;color:inherit;border:0;padding:.45rem;cursor:pointer;border-radius:.5rem;}
 .eva-help-panel header button {margin-left:auto;}
-.eva-help-log {padding:0 .85rem;display:flex;flex:1;min-height:0;overflow:auto;flex-direction:column;gap:.65rem;overscroll-behavior:contain;}
+.eva-help-log::-webkit-scrollbar { display: none; }
+.eva-help-log {scrollbar-width:none;padding:0 .85rem;display:flex;flex:1;min-height:0;overflow:auto;flex-direction:column;gap:.65rem;overscroll-behavior:contain;}
 .eva-help-turn {display:grid;gap:.55rem;}
 .eva-help-bubble,.eva-help-mine {align-self:start;justify-self:start;max-width:92%;padding:.7rem .9rem;font-size:.94rem;line-height:1.45;border-radius:1rem 1rem 1rem .25rem;background:var(--tp-bg,#f5eef1);margin:0;overflow-wrap:anywhere;white-space:pre-wrap;}
 .eva-help-bubble p {margin:.3rem 0 0;}

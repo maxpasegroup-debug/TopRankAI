@@ -220,6 +220,8 @@ function SupportPanel({ close }: { close: () => void }) {
             el.scrollHeight - el.scrollTop - el.clientHeight < 45;
         }}
         role="log"
+        tabIndex={0}
+        aria-label="EVA Support conversation"
         aria-live="polite"
       >
         {data?.hasOlder && (

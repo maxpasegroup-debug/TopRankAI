@@ -1,5 +1,4 @@
 "use server";
-import { hasPro } from "@/server/platform/pro";
 import { requireAuth } from "@/server/auth/session";
 import { prisma } from "@/server/db";
 import {
@@ -77,7 +76,6 @@ export async function openRazorpayCheckout(
     return { ok: false, message: "Choose at least one pack." };
   let reserved = false;
   try {
-    if (!monthly && !await hasPro(user.id)) return { ok: false, message: "Activate Standard or Pro before adding credits." };
     const planId = monthly ? await checkPlan(order.plan, quote.credits, order.months) : null;
     const expiresAt = new Date(Math.min(Date.now() + 60 * 60_000, switchAt?.getTime() ?? Infinity));
     const amountPaise = quote.rupees * 100;
@@ -127,21 +125,28 @@ export async function openRazorpayCheckout(
     });
     const reservation = await prisma.$transaction(async (tx) => {
       await lockAccount(tx, user.id);
+      const sub = await tx.subscription.findUnique({ where: { userId: user.id } });
+      const active = balance(sub).current;
+      if (!monthly && !active) return { error: "Activate Standard or Pro before adding credits." };
       if (monthly) {
-        const sub = await tx.subscription.findUnique({ where: { userId: user.id } });
         if (switchAt) {
-          const currentMonths = typeof featureObject(sub?.features).annualAnchor === "string" ? 12 : 1;
-          if (!balance(sub).current || sub?.plan !== product || sub.endsAt?.getTime() !== switchAt.getTime() ||
-              order.months === currentMonths)
+          const features = featureObject(sub?.features);
+          const currentMonths = typeof features.annualAnchor === "string" ? 12 : 1;
+          if (!active || sub?.plan !== product || sub.endsAt?.getTime() !== switchAt.getTime())
             return { error: "Your membership changed. Refresh the wallet to review your billing period." };
+          let allowance = features.monthlyAllowance ?? trainingPlans[order.plan].credits;
           if (replaceId) {
             const previous = await tx.billingCheckout.findFirst({
               where: { id: replaceId, userId: user.id, product, billingMonths: currentMonths,
                 state: "active", providerId: { not: null }, planId: { not: null } },
             });
             if (!previous) return { error: "Refresh your wallet to check the current renewal." };
+            allowance = previous.credits;
           }
-        } else if (balance(sub).current && (sub?.plan === product || sub?.plan === "PRO_MONTHLY")) {
+          const changingBundle = order.plan === "STANDARD_MONTHLY" && quote.credits !== allowance;
+          if (order.months === currentMonths && !changingBundle)
+            return { error: "This is your current plan. Choose Top up for extra credits." };
+        } else if (active && (sub?.plan === product || sub?.plan === "PRO_MONTHLY")) {
           return { error: "Your membership already includes this plan. You can add credits in the wallet." };
         }
       }
