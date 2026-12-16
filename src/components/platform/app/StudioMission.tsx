@@ -14,13 +14,18 @@ import { planWeek } from "@/shared/studio-plan";
 import { PrepareExamButton } from "./PrepareExamButton";
 import { EVA } from "@/components/eva/eva-companion";
 import { EvaInsight, StudioLink, type Book } from "./StudioLayout";
-import { Icon } from "../Icon";
+import { Icon, type IconName } from "../Icon";
 
 export const sessionIcons = {
   daily: "pen",
   weakness: "target",
   revision: "refresh",
 } as const;
+const markerIcons: Record<Session["status"], IconName> = {
+  Ready: "play", "Ready to prepare": "pen", "In progress": "play",
+  Completed: "check", Upcoming: "clock", Preparing: "refresh",
+  Reschedule: "calendar", Delayed: "clock", Locked: "lock",
+};
 export function SessionAction({
   session,
   code,
@@ -82,16 +87,7 @@ export function SessionRail({
       {sessions.map((s) => (
         <li key={s.kind} className="arena-session" data-state={s.status}>
           <span className="arena-marker" aria-hidden="true">
-            <Icon
-              name={
-                s.status === "Completed"
-                  ? "check"
-                  : s.status === "Locked"
-                    ? "lock"
-                    : "play"
-              }
-              size={13}
-            />
+            <Icon name={markerIcons[s.status]} size={15} />
           </span>
           <Icon name={sessionIcons[s.kind]} size={26} />
           <div className="arena-session-copy">

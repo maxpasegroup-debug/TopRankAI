@@ -268,8 +268,9 @@
 }
 .studio-dream-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
-  gap: 19px;
+  --dream-gap: 19px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(260px, calc((100% - 2 * var(--dream-gap)) / 3))), 1fr));
+  gap: var(--dream-gap);
 }
 .studio-dream {
   overflow: hidden;
@@ -302,6 +303,21 @@
 }
 .studio-dream dd {
   margin: 0;
+}
+.dream-card-actions {
+  display: flex;
+  align-items: stretch;
+  gap: clamp(6px, 1vw, 12px);
+}
+.dream-card-actions > form { display: flex; min-width: 0; margin: 0; }
+.tp-student-workspace .dream-card-actions :is(.world-link, .studio-action) {
+  margin: 0;
+  min-width: 0;
+  max-width: 100%;
+  padding-inline: clamp(8px, 1vw, 16px);
+  justify-content: center;
+  text-align: center;
+  white-space: normal;
 }
 .studio-dream details {
   margin-top: 16px;
@@ -685,9 +701,6 @@
   width: 100%;
   height: auto;
   filter: none;
-}
-.studio-dream-grid {
-  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
 }
 .studio-action:is(button),
 .studio-links button:not(.tp-btn) {
@@ -1112,9 +1125,10 @@
   padding: 0;
 }
 .arena-session {
+  --marker-size: 28px;
   position: relative;
   display: grid;
-  grid-template-columns: 28px 26px minmax(0, 1fr) auto;
+  grid-template-columns: var(--marker-size) 26px minmax(0, 1fr) auto;
   gap: clamp(9px, 1.5vw, 20px);
   align-items: center;
   padding: 19px 6px 19px 0;
@@ -1122,30 +1136,34 @@
 .arena-session + .arena-session {
   border-top: 1px solid var(--studio-edge);
 }
-.arena-session:not(:last-child)::before {
+.arena-session:not(:only-child)::before {
   content: "";
   position: absolute;
-  left: 13px;
-  top: 50%;
-  height: 100%;
-  border-left: 2px solid var(--studio-edge);
+  inset-inline-start: calc(var(--marker-size) / 2 - 1px);
+  inset-block: -1px 0;
+  border-inline-start: 2px solid var(--studio-edge);
+  pointer-events: none;
 }
+.arena-session:first-child::before { inset-block-start: 50%; }
+.arena-session:last-child::before { inset-block-end: 50%; }
 .arena-marker {
   z-index: 1;
   display: grid;
   place-items: center;
   border: 1px solid var(--studio-edge);
   border-radius: 50%;
-  height: 27px;
-  width: 27px;
+  height: var(--marker-size);
+  width: var(--marker-size);
+  box-sizing: border-box;
   color: var(--tp-muted);
   background: var(--studio-surface);
 }
 .arena-session[data-state="In progress"] .arena-marker,
 .arena-session[data-state="Ready"] .arena-marker,
 .arena-session[data-state="Completed"] .arena-marker {
-  background: var(--tp-brand);
-  color: var(--tp-on-brand, #fff);
+  background: var(--studio-surface);
+  color: var(--tp-brand);
+  border-color: currentColor;
 }
 .arena-cta {
   display: flex;
@@ -1200,8 +1218,9 @@
     min-height: 175px;
   }
   .arena-session {
-    grid-template-columns: 26px minmax(0, 1fr);
+    grid-template-columns: var(--marker-size) minmax(0, 1fr);
   }
+  .arena-marker { grid-row: 1 / 3; }
   .arena-session > svg {
     display: none;
   }

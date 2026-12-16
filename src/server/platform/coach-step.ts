@@ -28,7 +28,7 @@ export const coachStep = cache(async (userId:string, examId:string, reservedCred
   const focus=diagnostic?.focus || diagnostic?.nextTopic || "";
   if (check && (!check.submittedAt || diagnostic?.focus && !check.reviewedAt))
     return action("Continue my assessment",checkHref(dream.code),focus ? "Review your missed step in "+focus+"." : "Finish your current diagnostic.");
-  if ((!dream.date || localDateKey(new Date(),book.timezone)<=dream.date) && (!check || context.reassessmentDue && +context.reassessmentDue<=Date.now())) {
+  if (!check || (context.reassessmentDue && +context.reassessmentDue<=Date.now() && (!dream.date || localDateKey(new Date(),book.timezone)<=dream.date))) {
     const history=await prisma.learningCheck.findMany({where:{userId,scope:dream.code},select:{items:true}});
     const pool=await examCheckItems(prisma,userId,dream.exam.id,history.flatMap(itemsOf),focus,dream.level,resultOf(check)?.focusField);
     if (pool.length >= (focus ? 1 : 3)) return action("Open dream assessment",checkHref(dream.code),focus ? "Check "+focus+" with a fresh question." : "Measure your starting point on reviewed exam questions.");

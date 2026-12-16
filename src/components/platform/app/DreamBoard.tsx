@@ -68,21 +68,23 @@ export function DreamBoard({
                   </>
                 )}
               </dl>
-              <Link className="world-link" href={"/app/assessment?dream="+encodeURIComponent(d.code)}>My assessment</Link>
-              {d.exam.guideOnly ? null : d.plan ? (
-                <form action={chooseDream}>
-                  <input type="hidden" name="code" value={d.code} />
-                  <input type="hidden" name="to" value="/app/training" />
-                  <button className="studio-action">Start training</button>
-                </form>
-              ) : (
-                <button
-                  className="studio-action"
-                  onClick={() => setAction({ mode: "plan", code: d.code })}
-                >
-                  Create my Top Rank Plan
-                </button>
-              )}
+              <div className="dream-card-actions">
+                <Link className="world-link" href={"/app/assessment?dream="+encodeURIComponent(d.code)}>My assessment</Link>
+                {d.exam.guideOnly ? null : d.plan ? (
+                  <form action={chooseDream}>
+                    <input type="hidden" name="code" value={d.code} />
+                    <input type="hidden" name="to" value="/app/training" />
+                    <button className="studio-action">Start training</button>
+                  </form>
+                ) : (
+                  <button
+                    className="studio-action"
+                    onClick={() => setAction({ mode: "plan", code: d.code })}
+                  >
+                    Create my Top Rank Plan
+                  </button>
+                )}
+              </div>
             </div>
           </article>
         ))}

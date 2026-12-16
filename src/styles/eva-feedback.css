@@ -8,7 +8,7 @@ dialog.eva-confirm::backdrop { background:rgb(32 13 24 / 55%); }
 p[role="alert"]:not(:empty):not(:has(.eva-clay))::before,
 .wallet-notice[role="status"]:not(:empty)::before {
   content:""; display:inline-block; vertical-align:middle; width:2rem; height:2rem; margin-inline-end:.45rem;
-  background:center / contain no-repeat url("/brand/eva-still.webp");
+  background:center / contain no-repeat url("/brand/eva-portrait.webp");
   animation:eva-notice-nod .65s ease-in-out 2;
 }
 @keyframes eva-notice-nod { 50% { transform:rotate(-7deg) translateY(-2px); } }

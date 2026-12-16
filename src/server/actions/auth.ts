@@ -15,6 +15,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/server/db";
 import { hashPassword, verifyPassword } from "@/server/auth/password";
+import { Prisma } from "@/generated/prisma/client";
 import { createSession, revokeSession, sessionCookieOptions, SESSION_COOKIE } from "@/server/auth/session";
 import { ACCOUNT_POLICY_VERSION, latestEligibleBirthDate } from "@/shared/account-policy";
 import { ageFromDate } from "@/server/platform/utils";
@@ -208,7 +209,15 @@ export async function registerCandidate(raw: unknown, verification?: unknown, cr
       return createSession(user.id, tx);
     }, { timeout: 20_000 });
   } catch (error) {
-    return { ok: false, message: "We could not create the account. The email or phone number may already be in use." };
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      if (input.phone && await prisma.user.findUnique({ where: { phone: input.phone }, select: { id: true } })) {
+        return { ok: false, field: "phone", message: "This number is already linked to an account. Enter a different number or skip this optional step." };
+      }
+      if (await prisma.user.findUnique({ where: { email: input.email }, select: { id: true } })) {
+        return { ok: false, field: "email", message: "An account with this email already exists. Sign in or use a different email." };
+      }
+    }
+    return { ok: false, message: "We couldn’t finish creating your account. Your answers are saved. Please try again." };
   }
 
   const store = await cookies();

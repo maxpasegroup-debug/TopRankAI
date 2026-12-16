@@ -22,7 +22,7 @@ export async function startCheck(form:FormData) {
     const history = await tx.learningCheck.findMany({where:{userId:user.id,scope},orderBy:{startedAt:"desc"}});
     const last = history[0];
     if (last && (!last.submittedAt || scope === GENERAL)) return "";
-    if (dream?.date && localDateKey(new Date(),book.timezone) > dream.date) return "";
+    if (last && dream?.date && localDateKey(new Date(),book.timezone) > dream.date) return "";
     if (last) {
       const due = nextCheckDate(last);
       if (!due || +due > Date.now()) return "";

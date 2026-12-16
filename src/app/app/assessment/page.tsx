@@ -4,7 +4,7 @@ import { prisma } from "@/server/db";
 import { requireAuth } from "@/server/auth/session";
 import { assertStudent } from "@/server/student/service";
 import { getDreamBook } from "@/server/platform/studio-dreams";
-import { GENERAL, checkHref, circumstances, studyPreferences, examCheckItems, itemsOf, nextCheckDate, resultOf } from "@/server/platform/learning-check";
+import { GENERAL, checkHref, circumstances, studyPreferences, examCheckItems, generalItems, itemsOf, latestCheck, nextCheckDate, resultOf } from "@/server/platform/learning-check";
 import { startCheck, submitCheck, finishCorrection, saveStudyPreferences } from "@/server/actions/learning-check";
 import { formatDate, formatDateTime, localDateKey } from "@/server/platform/utils";
 
@@ -25,25 +25,39 @@ export default async function AssessmentPage({searchParams}:{searchParams:Promis
   const answers = (row?.answers ?? []) as number[];
   const due = row && nextCheckDate(row);
   const name = general ? "General ability" : dream!.exam.shortName || dream!.exam.name;
-  const another = general && book.active ? checkHref(book.active.code) : "/app/dream-book";
-  const afterTarget = !!dream?.date && localDateKey(new Date(Math.max(Date.now(), due?.getTime() ?? 0)), book.timezone) > dream.date;
+  const activeDream = book.active;
+  let hasExamCheck = false;
+  if (general && result && activeDream) {
+    const existing = await latestCheck(user.id, activeDream.code);
+    hasExamCheck = !!existing || (await examCheckItems(prisma,user.id,activeDream.exam.id,[],"",activeDream.level)).length >= 3;
+  }
+  const afterTarget = !!row?.submittedAt && !!dream?.date && localDateKey(new Date(Math.max(Date.now(), due?.getTime() ?? 0)), book.timezone) > dream.date;
   const canStart = !row || (due && +due <= Date.now());
   let enoughQuestions = true;
+  let questionCount = generalItems.length;
   if (dream && canStart && !afterTarget) {
     const used = await prisma.learningCheck.findMany({where:{userId:user.id,scope}, select:{items:true}});
     const pool = await examCheckItems(prisma,user.id,dream.exam.id,used.flatMap(itemsOf),result?.focus || result?.nextTopic || "",dream.level,result?.focusField);
-    enoughQuestions = pool.length >= (result?.focus || result?.nextTopic ? 1 : 3);
+    questionCount = pool.length;
+    enoughQuestions = questionCount >= (result?.focus || result?.nextTopic ? 1 : 3);
   }
-  const unavailable = afterTarget
-    ? <p>Your target date comes before the next check. <Link href="/app/dream-book">Update your target date in Dream Book</Link> to continue this plan.</p>
-    : <p>Fresh reviewed questions for this check aren’t available yet. <Link href="/app">See my other study activities</Link>.</p>;
+  const generalCheck = !general && !enoughQuestions ? await latestCheck(user.id, GENERAL) : null;
+  const unavailable = afterTarget && dream?.date
+    ? <><p>Your target date is {formatDate(new Date(dream.date + "T12:00Z"))}. Choose a later date to continue practising after it.</p>
+      <Link className="tp-btn" href={"/app/dream-book?edit=" + encodeURIComponent(scope)}>Edit target date</Link></>
+    : <><p>{row ? "There are no fresh questions available for this follow-up yet. Your earlier results are saved." : "The exam quiz for " + name + " isn’t available yet."}</p>
+      <p>{generalCheck?.submittedAt ? "Your general assessment is saved. Revisit your answers and review any missed skills." : "You can check your reasoning, reading and attention now with four general questions."}</p>
+      <Link className="tp-btn" href={checkHref(GENERAL)}>{generalCheck?.submittedAt ? "See my general results" : generalCheck ? "Continue general assessment" : "Take the general assessment"}</Link></>;
   return <div className="learning-page">
     <header><Link href="/app">← My World</Link><p className="tp-eyebrow">My Assessment</p><h1>{name}</h1>
-      <p>{general ? "Try four short activities in reasoning, attention, reading and numbers. EVA uses your answers to suggest where to begin." : "Find a starting point for this dream, review a missed idea, then try fresh questions on it."}</p>
+      <p>{general ? "Which study skill should you practise first? Try four questions about numbers, logic, attention and reading. Your answers show which skills to revisit." : "Which topic should you study first for " + name + "? A short quiz shows what you answered correctly and which topic to review next."}</p>
     </header>
     {params.notice === "bank" && enoughQuestions && <p role="status" className="tp-note">There aren’t enough fresh, reviewed questions for this check yet. Your earlier work is saved. You can continue with your other study activities.</p>}
     {params.notice === "incomplete" && <p role="alert">Choose one answer for each question before submitting.</p>}
-    {!row && <section className="world-card"><h2>{general ? "Your starting point" : "First diagnostic"}</h2><p>Work at your own pace. This check is free and separate from your introductory mock.</p>{enoughQuestions && !afterTarget ? <form action={startCheck}><input name="scope" type="hidden" value={scope}/><button className="tp-btn">Start assessment</button></form> : unavailable}</section>}
+    {!row && <section className="world-card"><h2>{!enoughQuestions ? "What you can do today" : general ? "Check your study skills" : "Find your first topic to practise"}</h2>
+      {enoughQuestions ? <><p>{questionCount} questions · Free · At your own pace</p>
+        <p>{general ? "When you finish, you’ll see your answers, explanations and your next step." : "You’ll see a breakdown by subject. Review a missed answer, then try fresh questions on that topic when available to see how you did."}</p>
+        <form action={startCheck}><input name="scope" type="hidden" value={scope}/><button className="tp-btn">Start assessment</button></form></> : unavailable}</section>}
     {row && !row.submittedAt && <form action={submitCheck} className="learning-form">
       <input type="hidden" name="id" value={row.id}/>
       {items.map((q,i)=><fieldset key={q.id} className="world-card"><legend>{i+1}. {q.stem}</legend>
@@ -61,7 +75,9 @@ export default async function AssessmentPage({searchParams}:{searchParams:Promis
         {items.map((q,i)=>answers[i]!==q.key && <details key={q.id}><summary>{q.stem}</summary><p>Your answer: {q.options[answers[i]]}</p><p><b>{q.options[q.key]}</b> · {q.explanation}</p></details>)}
       </section>
       <section className="world-card"><h2>Your next mission</h2>
-        {general ? <><p>Take your dream’s diagnostic to build a subject-specific plan.</p><Link className="tp-btn" href={another}>{book.active ? "Open dream diagnostic" : "Choose a dream"}</Link></> :
+        {general ? (hasExamCheck && activeDream
+          ? <><p>Use your {activeDream.exam.shortName || activeDream.exam.name} assessment to choose a subject to practise.</p><Link className="tp-btn" href={checkHref(activeDream.code)}>Open exam assessment</Link></>
+          : <><p>{activeDream ? "Open your study plan to see your other practice options." : "Choose an exam to plan your next practice session."}</p><Link className="tp-btn" href="/app/dream-book">Open Dream Book</Link></>) :
           result.focus && !row.reviewedAt ? <form action={finishCorrection}><p>Open the explanations above. Explain the missed step in your own words, then schedule a fresh check.</p><input type="hidden" name="id" value={row.id}/><button className="tp-btn">I reviewed my mistakes</button></form> :
           afterTarget || !enoughQuestions ? unavailable : due && +due <= Date.now() ? <form action={startCheck}><input type="hidden" name="scope" value={scope}/><button className="tp-btn">Start fresh reassessment</button></form> :
           <p>Your next {result.focus || result.nextTopic ? (result.focus || result.nextTopic) + " check" : "assessment"} opens {due && formatDateTime(due)} IST.</p>}

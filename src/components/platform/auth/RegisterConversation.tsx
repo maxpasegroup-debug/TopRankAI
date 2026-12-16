@@ -1,8 +1,6 @@
 "use client";
 import { earliestExamDate, targetDateHint } from "@/shared/exam-target-date";
 
-import { StudioSelect } from "../app/StudioSelect";
-
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
@@ -19,6 +17,7 @@ import { districtsFor } from "@/shared/india-districts";
 
 import { requiredPapers, selectedPapers, type StudyExam as RegistrationExam, type StudyGroup as Group } from "@/shared/paper-choices";
 import { PaperChoices } from "../PaperChoices";
+import { StudioSelect } from "../app/StudioSelect";
 import { phoneCountries, internationalPhone, restorePhone } from "@/shared/registration-phone";
 import type { CountryCode } from "libphonenumber-js/min";
 
@@ -159,6 +158,7 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
       setVerification(draft.verification && draft.verification.expiresAt > Date.now() ? draft.verification : null);
       setResendAt(draft.resendAt);
       let resumeStep = draft.step;
+      if (resumeStep === "phone" && draft.verification && draft.accepted) returnToReview.current = true;
       if (resumeStep === "review" && !choices.length) resumeStep = "exams";
       if (resumeStep === "review" && choices.some(item => !item.targetDate)) resumeStep = "plan";
       setIndex(Math.max(0, stepOrder.findIndex(item => item === resumeStep)));
@@ -218,7 +218,7 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
     if (step === "dob" && !profile.dateOfBirth) return "Choose your date of birth.";
     if (step === "dob" && profile.dateOfBirth > maxDob) return "You must be at least 15 years old.";
     if (step === "state" && !profile.state) return "Choose your state or union territory.";
-    if (step === "district" && !profile.district) return "Choose your district.";
+    if (step === "district" && !districts.includes(profile.district)) return "Choose your district.";
     if (step === "exams" && !selected.length) return "Choose at least one exam.";
     if (step === "plan" && selected.some(e => !e.targetDate || e.targetDate < earliestExamDate())) return targetDateHint;
     if (step === "exams" || step === "plan") {
@@ -235,6 +235,11 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
   function goTo(next: number) {
     setError("");
     setIndex(Math.max(0, Math.min(stepOrder.length - 1, next)));
+  }
+
+  function finishPhoneStep() {
+    goTo(returnToReview.current ? stepOrder.indexOf("review") : index + 1);
+    returnToReview.current = false;
   }
 
   function next() {
@@ -256,11 +261,16 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
       });
       return;
     }
-    goTo(index + 1);
+    if (step === "phone") finishPhoneStep();
+    else goTo(index + 1);
   }
 
   function skip() {
-    if (step === "phone") setAccount({ ...account, phone: "" });
+    if (step === "phone") {
+      setAccount(current => ({ ...current, phone: "" }));
+      finishPhoneStep();
+      return;
+    }
     if (step === "photo") update("avatarUrl", "");
     goTo(index + 1);
   }
@@ -331,6 +341,9 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
         }, verifyEmail && verification ? { challenge: verification.challenge, code } : undefined, credential?.id);
         if (!result.ok) {
           if (result.field === "password") { returnToReview.current = true; setCredential(null); goTo(stepOrder.indexOf("password")); }
+          if (result.field === "city") goTo(stepOrder.indexOf("district"));
+          if (result.field === "phone") returnToReview.current = true;
+          if (result.field === "state" || result.field === "email" || result.field === "phone") goTo(stepOrder.indexOf(result.field));
           setError(result.message);
           toast.error(result.message, { id: toastId });
           return;
@@ -479,7 +492,11 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
 
         {step === "phone" ? (
           <div className="signup-phone">
-            <StudioSelect label="Country code" value={phoneCountry} searchable options={phoneCountries.map(({code, dial, name}) => ({value:code, label:dial+" · "+name}))} onChange={value => setPhoneCountry(value as CountryCode)} />
+            <label className="tp-field"><span id="registration-country-label" className="tp-label">Country code</span>
+              <select className="tp-select" aria-labelledby="registration-country-label" value={phoneCountry} onChange={event => setPhoneCountry(event.target.value as CountryCode)}>
+                {phoneCountries.map(({code, dial, name}) => <option key={code} value={code}>{dial} · {name}</option>)}
+              </select>
+            </label>
             <label className="tp-field"><span className="tp-label">Mobile number (optional)</span>
               <input className="tp-input" type="tel" value={account.phone} autoComplete="tel-national" placeholder={phoneCountry === "IN" ? "98765 43210" : "Phone number"}
                 onChange={event => {
@@ -525,11 +542,24 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
         ) : null}
 
         {step === "state" ? (
-          <StudioSelect label="State or union territory" value={profile.state} searchable options={indianStates.map(value => ({value, label: value}))} onChange={state => setProfile(current => ({...current, state, district: ""}))} />
+          <label className="tp-field"><span id="registration-state-label" className="tp-label">State or union territory</span>
+            <select className="tp-select" aria-labelledby="registration-state-label" autoComplete="address-level1" aria-required="true" aria-invalid={Boolean(error)} value={profile.state} onChange={event => {
+              const state = event.target.value;
+              setProfile(current => ({...current, state, district: state === current.state ? current.district : ""}));
+            }}>
+              <option value="" disabled>Choose your state or union territory</option>
+              {indianStates.map(state => <option key={state} value={state}>{state}</option>)}
+            </select>
+          </label>
         ) : null}
 
         {step === "district" ? (
-          <StudioSelect label="District" value={profile.district} searchable options={districts.map(value => ({value, label: value}))} onChange={value => update("district", value)} />
+          <label className="tp-field"><span id="registration-district-label" className="tp-label">District</span>
+            <select className="tp-select" aria-labelledby="registration-district-label" autoComplete="address-level2" aria-required="true" aria-invalid={Boolean(error)} value={profile.district} onChange={event => update("district", event.target.value)}>
+              <option value="" disabled>Choose your district</option>
+              {districts.map(district => <option key={district} value={district}>{district}</option>)}
+            </select>
+          </label>
         ) : null}
 
         {step === "education" ? (

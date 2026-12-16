@@ -45,7 +45,7 @@
   user-select:none; -webkit-user-select:none; touch-action:pan-y;
 }
 .c10-eva-scene:not(:has(canvas[data-renderer])) {
-  background:url("/brand/eva-still.webp") center / auto 100% no-repeat;
+  background:url("/brand/eva-portrait.webp") center / auto 100% no-repeat;
 }
 .c10-eva-scene canvas { display:block; width:100%; height:100%; }
 .c10-eva-scene[data-compact] { flex:none; width:56px; height:56px; }

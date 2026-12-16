@@ -4,7 +4,7 @@ import type { Book } from "./StudioLayout";
 import { SessionAction } from "./StudioMission";
 import { prisma } from "@/server/db";
 import { getTrainingSessions } from "@/server/platform/studio-training";
-import { checkHref, GENERAL, latestCheck, resultOf, nextCheckDate } from "@/server/platform/learning-check";
+import { checkHref, examCheckItems, GENERAL, latestCheck, resultOf, nextCheckDate } from "@/server/platform/learning-check";
 import { formatDate, formatDateTime, localDateKey } from "@/server/platform/utils";
 
 export async function MyWorldDashboard({book,userId,paid}:{book:Book;userId:string;paid:boolean}) {
@@ -20,8 +20,9 @@ export async function MyWorldDashboard({book,userId,paid}:{book:Book;userId:stri
   const result = resultOf(diagnostic);
   const next = sessions.find(s=>s.status==="In progress") ?? sessions.find(s=>s.purchase || s.status==="Ready");
   const generalDone = !!general?.submittedAt;
-  const scope = generalDone && dream ? dream.code : GENERAL;
-  const check = generalDone && dream ? diagnostic : general;
+  const examUnavailable = generalDone && dream && !diagnostic && (await examCheckItems(prisma,userId,dream.exam.id,[],"",dream.level)).length < 3;
+  const scope = generalDone && dream && !examUnavailable ? dream.code : GENERAL;
+  const check = scope === GENERAL ? general : diagnostic;
   const lastPaperDay = papers[0]?.submittedAt && localDateKey(papers[0].submittedAt,book.timezone);
   const daysSincePaper = lastPaperDay ? Math.round((Date.parse(localDateKey(new Date(),book.timezone))-Date.parse(lastPaperDay))/86400000) : 0;
   const overdue = daysSincePaper > 1;
@@ -34,9 +35,10 @@ export async function MyWorldDashboard({book,userId,paid}:{book:Book;userId:stri
     <section className="world-card learning-lead"><h2><Icon name="target"/> My Assessment</h2>
       <p>{!generalDone ? "Start with a few questions about how you reason, read and notice details." :
         !dream ? "Your general assessment is saved. Choose a dream for a subject-specific starting point." :
+        examUnavailable ? "Your general assessment is saved. You can review your answers while the exam-specific quiz is unavailable." :
         !result ? "Find your starting point in "+(dream.exam.shortName || dream.exam.name)+"." :
         result.focus ? "Your latest check points to "+result.focus+". Review the explanation and try a fresh question." : "You answered every question on your latest check correctly."}</p>
-      <Link className="tp-btn" href={generalDone && !dream ? "/app/dream-book" : checkHref(scope)}>{!generalDone && !general ? "Start my assessment" : !dream && generalDone ? "Choose a dream" : check?.submittedAt ? "Review my assessment" : check ? "Continue assessment" : "Open dream diagnostic"}</Link>
+      <Link className="tp-btn" href={generalDone && !dream ? "/app/dream-book" : checkHref(scope)}>{!generalDone && !general ? "Start my assessment" : !dream && generalDone ? "Choose a dream" : examUnavailable ? "See my general results" : check?.submittedAt ? "Review my assessment" : check ? "Continue assessment" : "Open exam assessment"}</Link>
       {!paid && <Link href="/app/intro" className="world-link">Try the separate introductory mock</Link>}
     </section>
     <section className="world-card"><h2><Icon name="book"/> My Dreams</h2>
