@@ -1,3 +1,5 @@
+import { examDayStyle } from "@/server/platform/exam-day";
+import { coachingTips } from "@/shared/exam-day";
 import Link from "next/link";
 import { Icon } from "../Icon";
 import type { Book } from "./StudioLayout";
@@ -10,12 +12,13 @@ import { formatDate, formatDateTime, localDateKey } from "@/server/platform/util
 export async function MyWorldDashboard({book,userId,paid}:{book:Book;userId:string;paid:boolean}) {
   const dream = book.active;
   const target = dream?.target;
-  const [general,diagnostic,sessions,papers] = await Promise.all([
+  const [general,diagnostic,sessions,papers,style] = await Promise.all([
     latestCheck(userId,GENERAL),
     dream ? latestCheck(userId,dream.code) : null,
     target && paid ? getTrainingSessions(userId,target) : [],
     target && paid ? prisma.examAttempt.findMany({where:{userId,examId:target.examId,status:"SUBMITTED",dailyExam:{slot:{gte:0,lt:1000}}},orderBy:{submittedAt:"desc"},take:2,
       select:{submittedAt:true,correctCount:true,incorrectCount:true,dailyExamId:true}}) : [],
+    examDayStyle(userId),
   ]);
   const result = resultOf(diagnostic);
   const next = sessions.find(s=>s.status==="In progress") ?? sessions.find(s=>s.purchase || s.status==="Ready");
@@ -46,8 +49,9 @@ export async function MyWorldDashboard({book,userId,paid}:{book:Book;userId:stri
       <Link className="world-link" href="/app/dream-book">Open Dream Book →</Link>
     </section>
     <section className="world-card"><h2><Icon name="calendar"/> My Goals</h2>
-      {overdue && <p>Welcome back. Your last completed paper was {daysSincePaper} days ago.</p>}
-      {next && dream ? <><p>{next.status==="In progress" ? "Your paper is still open. Continue from your saved answer." : next.detail}</p><SessionAction session={next} code={dream.code} dailyCode={dream.exam.code}/></> :
+      {style && !dream?.waitingForResult && <p><strong>From your exam check-in</strong> · {coachingTips[style]}</p>}
+      {overdue && !dream?.waitingForResult && <p>Welcome back. Your last completed paper was {daysSincePaper} days ago.</p>}
+      {dream?.waitingForResult ? <><p>Your daily papers for {dream.exam.shortName || dream.exam.name} are paused while you wait for your result.</p><Link className="world-link" href="/app/dream-book">Manage my dream →</Link></> : next && dream ? <><p>{next.status==="In progress" ? "Your paper is still open. Continue from your saved answer." : next.detail}</p><SessionAction session={next} code={dream.code} dailyCode={dream.exam.code}/></> :
        <><p>{due ? "Your next assessment opens "+formatDateTime(due)+" IST." : result?.focus ? "Review the missed step in "+result.focus+"." : overdue ? "Review your last paper and choose one idea to practise today." : "Complete your starting assessment, then choose one topic for your next session."}</p><Link className="world-link" href={overdue && latest?.dailyExamId ? "/app/daily/"+latest.dailyExamId+"/result" : checkHref(scope)}>Open my next step →</Link></>}
     </section>
     <section className="world-card"><h2><Icon name="chart"/> My Progress</h2>

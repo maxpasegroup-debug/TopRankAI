@@ -36,10 +36,12 @@ export async function setActiveExam(code: string) {
   const user = await requireAuth();
   const target = await prisma.candidateExamTarget.findFirst({
     where: { userId: user.id, active: true, exam: { code, active: true } },
-    select: { id: true },
+    select: { examId: true },
   });
   if (!target) return { ok: false as const, message: "That exam is not in your plan." };
   const store = await cookies();
+  const focus={focusDreamCode:canonicalExamCode(code),targetExamId:target.examId};
+  await prisma.studentProfile.upsert({where:{userId:user.id},create:{userId:user.id,...focus},update:focus});
   store.set(ACTIVE_EXAM_COOKIE, code, { httpOnly: false, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 365 });
   return { ok: true as const };
 }

@@ -1,3 +1,4 @@
+import { canonicalExamCode } from "@/shared/exam-directory";
 import { includedPapers, paperCount } from "@/shared/daily-workload";
 import { isPaid, planForSubscription } from "@/shared/plans";
 import { cache } from "react";
@@ -15,6 +16,7 @@ export type CandidateExam = {
   shortName: string | null;
   category: string | null;
   level: "BEGINNER" | "INTERMEDIATE" | "ADVANCED" | "EXTREME";
+  waitingForResult?: boolean;
   papersPerDay: number;
   includedPapers: number;
   dailyStartMinutes: number;
@@ -48,7 +50,7 @@ export const getCandidateExams = cache(async (userId: string): Promise<Candidate
     where: { userId, active: true, exam: { active: true } },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     include: {
-      user: { select: { subscription: { select: { plan: true, status: true, endsAt: true } } } },
+      user: { select: { dreams: {where:{waitingForResult:true,archived:false},select:{code:true}}, subscription: { select: { plan: true, status: true, endsAt: true } } } },
       exam: {
         include: {
           configuration: true,
@@ -79,6 +81,7 @@ export const getCandidateExams = cache(async (userId: string): Promise<Candidate
       shortName: target.exam.shortName,
       category: target.exam.examCategory?.name ?? target.exam.category,
       level: target.preparationLevel,
+      waitingForResult: target.user.dreams?.some(d=>d.code===canonicalExamCode(target.exam.code)) ?? false,
       papersPerDay: count,
       includedPapers: includedPapers(target.preparationLevel),
       dailyStartMinutes: target.dailyStartMinutes,

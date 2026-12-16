@@ -39,10 +39,9 @@ export async function setCurrentDream(code: string) {
   const dream = book.dreams.find((d) => d.code === code);
   if (!dream)
     return { ok: false, message: "This dream is no longer in your book." };
-  if (dream.target)
-    await prisma.studentProfile.updateMany({
+  await prisma.studentProfile.updateMany({
       where: { userId: user.id },
-      data: { targetExamId: dream.target.examId },
+      data: { targetExamId: dream.target?.examId ?? null, focusDreamCode: dream.code },
     });
   await focus(dream.exam.code);
   return {
@@ -191,12 +190,13 @@ export async function saveDream(_: string, form: FormData) {
         update: data,
       });
     }
+    if (form.get("focus")==="yes") await tx.studentProfile.updateMany({where:{userId:user.id},data:{focusDreamCode:code,targetExamId:exam.guideOnly ? null : exam.id}});
     const conflict = await savedScheduleConflict(tx,user.id,new Set([exam.code]));
     if (conflict) throw new StudyMessage(conflict);
     return null;
   }).catch(error=>{if(error instanceof StudyMessage) return error.message; throw error;});
   if (problem) return problem;
-  if (!book.active) await focus(exam.code);
+  if (!book.active || form.get("focus")==="yes") await focus(exam.code);
   else revalidatePath("/app", "layout");
   return "";
 }

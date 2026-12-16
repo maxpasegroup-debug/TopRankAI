@@ -22,6 +22,7 @@ export type DreamData = Awaited<ReturnType<typeof dreamEditorData>>;
 export type DreamAction = {
   mode: "add" | "edit" | "plan" | "manage" | "remove";
   code?: string;
+  focusOnSave?: boolean;
 };
 
 export function DreamDialog({
@@ -179,6 +180,7 @@ export function DreamDialog({
       {exam && (mode === "edit" || mode === "plan" || mode === "add") && (
         <DreamEditor
           key={code + mode}
+          focusOnSave={mode==="add" && initial.focusOnSave}
           code={code}
           exam={exam}
           title={

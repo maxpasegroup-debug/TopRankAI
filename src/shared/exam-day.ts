@@ -1,0 +1,47 @@
+export const experiences = ["Better than expected", "About as expected", "Mixed", "Difficult"] as const;
+export const helpfulnessChoices = ["Very helpful", "Somewhat helpful", "I needed more support", "I hardly used EVA"] as const;
+export const coachingStyles = ["More worked examples", "Shorter explanations", "More timed practice", "More help with mistakes", "Keep the current approach"] as const;
+export type CoachingStyle = typeof coachingStyles[number];
+export const coachingTips: Record<CoachingStyle,string> = {
+  "Keep the current approach": "Keep your usual study routine and review one answer after your next practice set.",
+  "More worked examples": "Start with one worked example, then try a similar question on your own.",
+  "Shorter explanations": "Focus on one rule and one example at a time.",
+  "More timed practice": "Try a short timed set and review any questions you rushed.",
+  "More help with mistakes": "Pick one missed answer and retrace the step that led to it.",
+};
+
+const explanationStyles:Record<CoachingStyle,string> = {
+  "More worked examples":"Show the intermediate steps in a short worked solution.",
+  "Shorter explanations":"Give the essential rule and its application in a few sentences.",
+  "More timed practice":"Include an efficient solving route where appropriate.",
+  "More help with mistakes":"Explain one likely mistake and how to recognise it.",
+  "Keep the current approach":"",
+};
+
+export function explanationGuidance(style:CoachingStyle|null, prior:unknown, experience?:string|null, helpfulness?:string|null) {
+  const attempt = typeof prior==="object" && prior!==null && "kind" in prior ? prior : null;
+  const instructions = [style && explanationStyles[style]];
+  if (attempt?.kind==="first") instructions.push("Introduce the concept before applying it.");
+  if (attempt?.kind==="returning") instructions.push("Briefly connect the solution to a familiar exam technique.");
+  if (experience==="Difficult" || helpfulness==="I needed more support" ||
+      (attempt?.kind==="returning" && "experience" in attempt && attempt.experience==="It was difficult")) {
+    instructions.push("Explain why the first step works.");
+  }
+  return instructions.filter(Boolean).join(" ") || undefined;
+}
+
+export type ExamDayPrompt = {
+  code: string;
+  name: string;
+  date: string;
+  today: string;
+  alternatives: { code:string; name:string }[];
+};
+
+export function isCheckInDue(date:string, today:string, now:Date, previous?:{
+  completedAt:Date|null; remindOn:Date|null; remindAfter:Date|null;
+}) {
+  return Boolean(date && date <= today && !previous?.completedAt &&
+    (!previous?.remindOn || previous.remindOn.toISOString().slice(0,10) <= today) &&
+    (!previous?.remindAfter || previous.remindAfter <= now));
+}

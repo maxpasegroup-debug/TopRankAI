@@ -3,7 +3,7 @@ import { dailySchedule } from "@/shared/daily-workload";
 import { preparationWindow, sittingKey } from "@/server/platform/scheduled-sitting";
 
 const db=vi.hoisted(()=>({
-  candidateExamTarget:{findMany:vi.fn()}, paperPreparation:{createMany:vi.fn(),updateMany:vi.fn(),count:vi.fn()},
+  studyDream:{findUnique:vi.fn()}, candidateExamTarget:{findMany:vi.fn()}, paperPreparation:{createMany:vi.fn(),updateMany:vi.fn(),count:vi.fn()},
   activityCharge:{findUnique:vi.fn(),update:vi.fn()},
   notification:{createMany:vi.fn()}, $transaction:vi.fn(), studioRecording:{findFirst:vi.fn()},user:{findUnique:vi.fn()},
 }));
@@ -58,6 +58,9 @@ it("validates the shown quote, charges once and queues work only after wallet au
   const key=sittingKey(exam.targetId,day,0,opens,exam.level,partForSlot(exam,opens,0)!);
   const buy=(cost=5)=>purchasePaper("learner",exam,0,day,key,cost);
   await expect(buy(1)).rejects.toThrow(/quote/);
+  expect(wallet.chargeActivity).not.toHaveBeenCalled();
+  db.studyDream.findUnique.mockResolvedValueOnce({waitingForResult:true});
+  await expect(buy()).rejects.toThrow(/Resume/);
   expect(wallet.chargeActivity).not.toHaveBeenCalled();
   wallet.chargeActivity.mockRejectedValueOnce(new Error("Insufficient credits"));
   await expect(buy()).rejects.toThrow(/credits/);

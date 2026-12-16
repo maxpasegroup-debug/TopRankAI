@@ -14,7 +14,7 @@ export const getDreamBook = cache(async (userId: string) => {
     getCandidateExams(userId),
     prisma.studentProfile.findUnique({
       where: { userId },
-      select: { examGoalCodes: true, targetExamId: true, trainingPreferences: true },
+      select: { examGoalCodes: true, targetExamId: true, focusDreamCode:true, trainingPreferences: true },
     }),
     prisma.studyDream.findMany({ where: { userId } }),
     cookies(),
@@ -47,6 +47,7 @@ export const getDreamBook = cache(async (userId: string) => {
         exam,
         target,
         plan,
+        waitingForResult: row?.waitingForResult ?? false,
         title:
           row?.aspiration ||
           goalTitle(exam.category, exam.shortName || exam.name),
@@ -61,8 +62,10 @@ export const getDreamBook = cache(async (userId: string) => {
   });
   const chosen = jar.get(ACTIVE_EXAM_COOKIE)?.value;
   const active =
+    dreams.find((d) => d.code === profile?.focusDreamCode) ??
     dreams.find((d) => chosen && d.code === canonicalExamCode(chosen)) ??
-    dreams.find((d) => d.exam.id === profile?.targetExamId) ??
+    dreams.find((d) => d.exam.id === profile?.targetExamId && !d.waitingForResult) ??
+    dreams.find((d) => !d.waitingForResult) ??
     dreams[0] ??
     null;
   const preferencesJson = profile?.trainingPreferences;

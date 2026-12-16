@@ -1,0 +1,23 @@
+.exam-day-dialog {border:0;padding:0;width:min(42rem,calc(100% - 2rem));max-height:calc(100dvh - 2rem);overflow:auto;border-radius:1.25rem;color:var(--tp-ink);background:var(--tp-surface);margin:auto}
+.exam-day-dialog::backdrop {background:rgb(22 13 18 / 68%)}
+.exam-day-card {
+  display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:clamp(1rem,2vw,1.75rem);
+  padding:clamp(1.1rem,3vw,2.2rem);border:1px solid var(--tp-line);border-radius:1.25rem;
+  background:linear-gradient(135deg,var(--tp-brand-soft,var(--tp-surface)),var(--tp-surface) 68%);color:var(--tp-ink)
+}
+.exam-day-speaker {display:grid;justify-items:center;align-content:start;gap:.35rem;color:var(--tp-brand)}
+.exam-day-speaker .eva-portrait {width:3.6rem;height:3.6rem}
+.exam-day-content,.exam-day-fields {display:grid;gap:.85rem;min-width:0}
+.exam-day-content h2,.exam-day-content p {margin:0}
+.exam-day-content h2 {font-size:clamp(1.22rem,2.5vw,1.8rem);line-height:1.25;text-wrap:balance}
+.exam-day-content p,.exam-day-content small {color:var(--tp-muted);line-height:1.55}
+.exam-day-fields {border:0;margin:0;padding:0}
+.exam-day-options {display:flex;flex-wrap:wrap;gap:.55rem}
+.exam-day-fields button:not(.tp-btn) {font:inherit;color:var(--tp-ink);border:1px solid var(--tp-line);background:var(--tp-surface);border-radius:.75rem;padding:.6rem .9rem;cursor:pointer;min-height:44px}
+.exam-day-fields button[aria-pressed="true"],.exam-day-fields button:not(.tp-btn):hover {color:var(--tp-brand);border-color:var(--tp-brand)}
+.exam-day-fields label {display:grid;gap:.45rem;font-weight:600}
+.exam-day-fields input,.exam-day-fields textarea {font:inherit;color:var(--tp-ink);background:var(--tp-surface);border:1px solid var(--tp-line);border-radius:.7rem;padding:.7rem;max-width:100%;min-width:0}
+.exam-day-fields input {width:fit-content}
+.exam-day-fields textarea {resize:vertical}
+.exam-day-fields .exam-day-back {justify-self:start}
+@media(max-width:620px) {.exam-day-card {grid-template-columns:1fr}.exam-day-speaker {display:flex;align-items:center}.exam-day-speaker .eva-portrait{width:2.6rem;height:2.6rem}.exam-day-options button {flex:1 1 9rem}}

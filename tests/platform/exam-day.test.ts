@@ -1,0 +1,42 @@
+import { describe, expect, it, vi } from "vitest";
+import { explanationGuidance, isCheckInDue } from "@/shared/exam-day";
+import { writeDailyBatch } from "@/server/ai/daily-questions";
+import { generateStructured } from "@/server/ai/providers";
+vi.mock("@/server/db",()=>({prisma:{}}));
+vi.mock("@/server/ai/providers",()=>({claudeReviewSchema:()=>({}),generateStructured:vi.fn()}));
+
+describe("personal exam reflections",()=>{
+  const now=new Date("2026-12-15T18:30:00Z"), today="2026-12-16";
+  it("uses the local exam day, including a missed login and the selected reminder",()=>{
+    expect(isCheckInDue(today,today,now)).toBe(true);
+    expect(isCheckInDue("2026-12-15",today,now)).toBe(true);
+    expect(isCheckInDue("2026-12-17",today,now)).toBe(false);
+    const saved={completedAt:null,remindAfter:null,remindOn:null};
+    expect(isCheckInDue(today,today,now,{...saved,remindOn:new Date("2026-12-17")})).toBe(false);
+    expect(isCheckInDue(today,today,now,{...saved,remindOn:new Date(today)})).toBe(true);
+    expect(isCheckInDue(today,today,now,{...saved,remindAfter:new Date(+now+1)})).toBe(false);
+    expect(isCheckInDue(today,today,now,{...saved,remindAfter:now})).toBe(true);
+    expect(isCheckInDue(today,today,now,{...saved,completedAt:now})).toBe(false);
+  });
+
+  it.each(["private-exam","ranking"])("passes only appropriate guidance to the author and independent reviewer for %s",async examId=>{
+    const teaching=explanationGuidance("More worked examples",{kind:"returning",rank:3792,experience:"It was difficult",feedback:"private comment"});
+    expect(teaching).toMatch(/intermediate steps/);
+    expect(teaching).toMatch(/first step/);
+    expect(explanationGuidance(null,{kind:"first"})).toMatch(/concept/);
+    expect(explanationGuidance(null,null)).toBeUndefined();
+    const draft={text:"What is twelve divided by three?",options:["1","2","3","4"],numeric:null,choices:[3],explanation:"Twelve divided by three equals four.",difficulty:"EASY",diagram:null};
+    const generate=vi.mocked(generateStructured);
+    generate.mockReset();
+    generate.mockResolvedValueOnce({ok:true,provider:"openai",data:{questions:[draft]}} as Awaited<ReturnType<typeof generateStructured>>);
+    generate.mockResolvedValueOnce({ok:true,provider:"anthropic",data:{answers:[{id:0,clear:true,choices:[3],numeric:null,explanation:"Three groups of four make twelve."}]}} as Awaited<ReturnType<typeof generateStructured>>);
+    const rows=await writeDailyBatch({examId,exam:examId,section:"Math",topic:"Division",syllabus:"Basic arithmetic",references:[],recent:[],previous:[],kind:"SINGLE_CHOICE",count:1,teaching});
+    expect(rows[0]?.explanation).toContain("groups of four");
+    expect(generate.mock.calls[1][0].role).toBe("review");
+    for(const [request] of generate.mock.calls){
+      const data=JSON.parse(request.prompt);
+      expect(data.teaching).toBe(examId==="ranking" ? undefined : teaching);
+      expect(request.prompt).not.toMatch(/3792|private comment/);
+    }
+  });
+});

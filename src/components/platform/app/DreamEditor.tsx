@@ -33,6 +33,7 @@ export function DreamEditor({
   startMinutes,
   gapMinutes,
   planning,
+  focusOnSave,
   onDone,
 }: {
   code: string;
@@ -46,6 +47,7 @@ export function DreamEditor({
   startMinutes: number;
   gapMinutes: number;
   planning: boolean;
+  focusOnSave?: boolean;
   onDone: () => void;
 }) {
   const [name, setName] = useState(title),
@@ -111,6 +113,7 @@ export function DreamEditor({
       title: name.trim(),
       level: difficulty,
       date: target,
+      focus:focusOnSave ? "yes" : "no",
       plan: planning ? "yes" : "no",
       papers: String(papers),
       gap: String(papers > 1 ? gap : gapMinutes),

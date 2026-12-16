@@ -38,7 +38,7 @@ export async function restoreDirectoryTargets() {
       await prisma.$transaction(async tx=>{
         await lockAccount(tx,userId);
         const dream=await tx.studyDream.findUnique({where:{userId_code:{userId,code}}});
-        if(!dream?.targetDate || dream.archived) return;
+        if(!dream?.targetDate || dream.archived || dream.waitingForResult) return;
         const plan=(dream?.plan ?? {}) as Record<string,number>;
         await activateDirectoryDream(tx,userId,code,{level:dream?.level ?? "BEGINNER",date:dream.targetDate,count:plan.preferredPapers ?? 1,start:plan.preferredStartMinutes ?? 480,gap:plan.paperGapMinutes ?? 45,minutes:plan.minutes ?? 45});
       });

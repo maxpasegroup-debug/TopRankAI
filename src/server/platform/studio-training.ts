@@ -119,6 +119,7 @@ export async function getTrainingSessions(
   exam: CandidateExam,
   sourceId?: string,
 ): Promise<Session[]> {
+  if (exam.waitingForResult) return [];
   let day = todayDate();
   const firstPossible = new Date(Date.now() + 300000);
   if (localDateKey(firstPossible) !== day.toISOString().slice(0,10)) {

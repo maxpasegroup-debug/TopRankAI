@@ -1,3 +1,6 @@
+import { ExamDayConversation } from "@/components/platform/app/ExamDayConversation";
+import { getDreamBook } from "@/server/platform/studio-dreams";
+import { examDayPrompt } from "@/server/platform/exam-day";
 import "@/styles/plan-offers.css";
 import "@/styles/learning-journey.css";
 import { WelcomePlans } from "@/components/platform/app/PlanOffer";
@@ -28,8 +31,9 @@ export default async function CandidateLayout({ children }: { children: React.Re
 
   const [subscription,unread,rewards,profile]=await Promise.all([getSubscription(user.id),getUnreadNotificationCount(user.id),rewardsWallet(user.id),prisma.studentProfile.findUnique({ where: { userId: user.id }, select: { trainingSetupCompletedAt: true, welcomePlansPending: true, welcomeTourPending: true } })]);
   const paid = mockMonthlyActive(subscription);
-  const tourPending = profile?.welcomeTourPending;
-  const setup = paid && !tourPending && !profile?.trainingSetupCompletedAt ? await getSetupExams(user.id) : null;
+  const checkIn = await examDayPrompt(user.id,await getDreamBook(user.id));
+  const tourPending = !checkIn && profile?.welcomeTourPending;
+  const setup = !checkIn && paid && !tourPending && !profile?.trainingSetupCompletedAt ? await getSetupExams(user.id) : null;
   return (
     <AppShell
       user={{ name: user.name, email: user.email, avatarUrl: user.avatarUrl ?? null }}
@@ -40,7 +44,8 @@ export default async function CandidateLayout({ children }: { children: React.Re
       finishWelcomeTourAction={tourPending ? dismissWorkspaceTour : undefined}
       trainingSetup={setup && <EvaTrainingSetup {...setup} firstName={user.name.trim().split(/\s+/)[0]} />}
     >
-      {!tourPending && !paid && profile?.welcomePlansPending && <WelcomePlans />}
+      {checkIn && <ExamDayConversation key={checkIn.code+checkIn.date} prompt={checkIn} firstName={user.name.trim().split(/\s+/)[0]}/>}
+      {!checkIn && !tourPending && !paid && profile?.welcomePlansPending && <WelcomePlans />}
       {children}
     </AppShell>
   );

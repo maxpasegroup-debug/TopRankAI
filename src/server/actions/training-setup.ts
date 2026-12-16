@@ -17,13 +17,16 @@ import { canonicalExamCode } from "@/shared/exam-directory";
 import { isPaid, planForSubscription } from "@/shared/plans";
 import { selectedPapers } from "@/shared/paper-choices";
 import { levels, goalTitle } from "@/shared/studio-plan";
-import { startingPoints, intensities, type SetupAnswers } from "@/shared/training-setup";
+import { startingPoints, intensities, priorExperiences, type SetupAnswers } from "@/shared/training-setup";
 import { MAX_STORED_PAPERS } from "@/shared/daily-workload";
 
 const schema = z.object({
   startingPoint: z.enum(startingPoints), intensity: z.enum(intensities), firstExam: z.string().min(1),
   routines: z.array(z.object({
-    code: z.string().min(1), date:futureDate, level: z.enum(levels), minutes: z.number().int().min(15).max(1440),
+    code: z.string().min(1), date:futureDate, priorAttempt:z.discriminatedUnion("kind",[
+      z.object({kind:z.literal("first")}).strict(),
+      z.object({kind:z.literal("returning"),experience:z.enum(priorExperiences),rank:z.number().int().positive().max(2147483647).nullable()}).strict(),
+    ]), level: z.enum(levels), minutes: z.number().int().min(15).max(1440),
     papers: z.number().int().min(1).max(MAX_STORED_PAPERS), start: z.number().int().min(0).max(1439), gap: z.number().int().min(5).max(1440).default(45),
   })).min(1).max(250),
 });
@@ -40,8 +43,8 @@ export async function finishTrainingSetup(raw: SetupAnswers) {
   const codes = new Set(routines.map(r => r.code));
   const first = options.get(firstExam);
   if (!first || !codes.has(firstExam) || codes.size !== routines.length ||
-      book.dreams.some(d => !codes.has(d.code)) ||
-      routines.some(r => !options.has(r.code) || (!dreams.has(r.code) && (r.code !== firstExam || book.dreams.some(d => !d.exam.guideOnly)))))
+      book.dreams.some(d => !d.waitingForResult && !codes.has(d.code)) ||
+      routines.some(r => !options.has(r.code) || (!dreams.has(r.code) && (r.code !== firstExam || book.dreams.some(d => !d.waitingForResult && !d.exam.guideOnly)))))
     return "Your Dream Book has changed. Refresh this page to review your exams.";
   const selected = routines.find(r => r.code === firstExam)!;
   const result = await prisma.$transaction(async tx => {
@@ -56,7 +59,7 @@ export async function finishTrainingSetup(raw: SetupAnswers) {
       const targetDate = new Date(routine.date);
       const targetYear = targetDate.getUTCFullYear();
       const fields = {
-        targetDate,
+        targetDate, priorAttempt:routine.priorAttempt,
         level: routine.level,
         plan: { minutes: routine.minutes, intensity, subjects: dream?.plan?.subjects ?? [], preferredStartMinutes:routine.start, preferredPapers:routine.papers, paperGapMinutes:routine.gap },
       };
@@ -85,7 +88,7 @@ export async function finishTrainingSetup(raw: SetupAnswers) {
     }
     const conflict = await savedScheduleConflict(tx,user.id);
     if (conflict) throw new StudyMessage(conflict);
-    const settings = { targetExamId: first.guideOnly ? null : first.id, dailyStudyMins: selected.minutes, trainingSetupCompletedAt: new Date(),
+    const settings = { focusDreamCode:first.code, targetExamId: first.guideOnly ? null : first.id, dailyStudyMins: selected.minutes, trainingSetupCompletedAt: new Date(),
       trainingPreferences: { startingPoint, intensity }, examGoalCodes: [...new Set([...(profile?.examGoalCodes ?? []), ...codes])] };
     await tx.studentProfile.upsert({ where: { userId: user.id }, create: { userId: user.id, ...settings }, update: settings });
     await tx.user.update({ where: { id: user.id }, data: { dailyStudyMinutes: selected.minutes } });

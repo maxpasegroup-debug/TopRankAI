@@ -149,6 +149,7 @@ export async function StudioMission({
   sourceId?: string;
 }) {
   const d = book.active;
+  if (d?.waitingForResult) return <section className="studio-panel"><h2>Waiting for your result</h2><p>Your scheduled papers for {d.exam.shortName || d.exam.name} are paused. You can resume them from Dream Book whenever you’re ready.</p><Link className="studio-action" href="/app/dream-book">Open Dream Book</Link></section>;
   if (!d?.target || !d.plan) return <PlanNeeded book={book} />;
   const [sessions, schedule] = await Promise.all([
     getTrainingSessions(userId, d.target, sourceId),

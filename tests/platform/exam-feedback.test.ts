@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
     revisionQueue: { findFirst: vi.fn(), create: vi.fn() },
     performanceRecord: { upsert: vi.fn(), findUnique: vi.fn() },
     dailyGoal: { findMany: vi.fn() },
+    studentProfile: {upsert:vi.fn()},
     candidateExamTarget: { findFirst: vi.fn() },
     $transaction: vi.fn(),
   },
@@ -147,11 +148,12 @@ describe("deferred exam feedback", () => {
 
 describe("exam switching", () => {
   it("validates the selected exam before setting its cookie", async () => {
-    mocks.db.candidateExamTarget.findFirst.mockResolvedValue({ id: "target" });
+    mocks.db.candidateExamTarget.findFirst.mockResolvedValue({ examId: "exam" });
     expect(await setActiveExam("NEET")).toEqual({ ok: true });
     expect(mocks.db.candidateExamTarget.findFirst).toHaveBeenCalledWith({
-      where: { userId: "candidate", active: true, exam: { code: "NEET", active: true } }, select: { id: true },
+      where: { userId: "candidate", active: true, exam: { code: "NEET", active: true } }, select: { examId: true },
     });
+    expect(mocks.db.studentProfile.upsert).toHaveBeenCalledWith(expect.objectContaining({where:{userId:"candidate"},update:{focusDreamCode:"NEET",targetExamId:"exam"}}));
     expect(mocks.cookie).toHaveBeenCalledTimes(1);
   });
 

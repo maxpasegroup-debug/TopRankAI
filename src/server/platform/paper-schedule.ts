@@ -6,6 +6,7 @@ import { partForSlot, type CandidateExam } from "./candidate";
 import { formatDateTime, todayDate } from "./utils";
 
 export async function getPaperSchedule(userId: string, exam: CandidateExam, day = todayDate()) {
+  if (exam.waitingForResult) return [];
   const gap = exam.paperGapMinutes != null && validPaperGap(exam.paperGapMinutes) ? exam.paperGapMinutes : EXAM_BREAK_MINUTES;
   const [papers, lastSubmission] = await Promise.all([
     prisma.dailyExam.findMany({

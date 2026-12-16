@@ -168,6 +168,7 @@ model User {
   activityCharges ActivityCharge[]
   weeklyEntries WeeklyRankEntry[]
   dreams StudyDream[]
+  examDayCheckIns ExamDayCheckIn[]
   brainSessions BrainSession[]
   brainGames BrainGameResult[]
   brainFreezes BrainFreeze[]
@@ -344,6 +345,7 @@ model StudentProfile {
   userId         String   @unique
   examGoalCodes  String[] @default([])
   welcomePlansPending Boolean @default(true)
+  focusDreamCode String?
   welcomeTourPending Boolean @default(false)
   trainingSetupCompletedAt DateTime?
   trainingPreferences Json?
@@ -1551,7 +1553,27 @@ model PaidResource {
   @@id([kind, resourceId])
 }
 
+model ExamDayCheckIn {
+  userId String
+  code String
+  targetDate DateTime @db.Date
+  remindOn DateTime? @db.Date
+  remindAfter DateTime?
+  completedAt DateTime?
+  experience String?
+  helpfulness String?
+  coachingStyle String?
+  feedback String?
+  decision String?
+  nextDreamCode String?
+  user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+  @@id([userId,code,targetDate])
+  @@index([userId,completedAt])
+}
+
 model StudyDream {
+  priorAttempt Json?
+  waitingForResult Boolean @default(false)
   userId String
   code String
   aspiration String

@@ -1,3 +1,4 @@
+import { examDayMemory } from "./exam-day";
 import { balance } from "./training-wallet";
 import { rewardsWallet } from "./studio-rewards";
 import { localDateKey } from "./utils";
@@ -10,12 +11,13 @@ import { GENERAL, checkHref, examCheckItems, itemsOf, latestCheck, nextCheckDate
 export const coachStep = cache(async (userId:string, examId:string, reservedCredits=0) => {
   const book = await getDreamBook(userId);
   const dream = book.dreams.find(d=>d.exam.id===examId);
-  const [general,check,sessions] = await Promise.all([
+  const [general,check,sessions,reflection] = await Promise.all([
     latestCheck(userId,GENERAL),
     dream ? latestCheck(userId,dream.code) : null,
     dream?.target ? getTrainingSessions(userId,dream.target) : [],
+    examDayMemory(userId,dream?.code),
   ]);
-  const context = {level:dream?.level, minutes:dream?.plan?.minutes, target:dream?.date,
+  const context = {examDay:reflection, waitingForResult:dream?.waitingForResult ?? false, level:dream?.level, minutes:dream?.plan?.minutes, target:dream?.date,
     generalSkills:resultOf(general)?.topics, generalFocus:resultOf(general)?.focus,
     circumstances:resultOf(general)?.circumstances, studyChallenge:resultOf(general)?.challenge, preferredFormat:resultOf(general)?.format, diagnostic:resultOf(check),
     correctionReviewed:!!check?.reviewedAt, reassessmentDue:check ? nextCheckDate(check) : null,
@@ -23,6 +25,7 @@ export const coachStep = cache(async (userId:string, examId:string, reservedCred
   const action=(label:string,href:string,reason:string)=>({label,href,reason,context});
   const ongoing=sessions.find(s=>s.status==="In progress" && s.href);
   if (ongoing?.href) return action("Resume paper",ongoing.href,"Your timed paper is still open.");
+  if (dream?.waitingForResult) return action("Open Dream Book","/app/dream-book","Your daily practice is paused while you wait for the result. Resume when you feel ready.");
   if (!general?.submittedAt) return action("Open general assessment",checkHref(GENERAL),"Start with a short check of reasoning, reading and attention.");
   if (!dream) return action("Open Dream Book","/app/dream-book","Choose an active exam to see a training plan.");
   const diagnostic=resultOf(check);

@@ -1,6 +1,8 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useTransition } from "react";
+import { resumeDreamLearning } from "@/server/actions/exam-day";
+import { toast } from "../AppToaster";
 import { chooseDream } from "@/server/actions/studio-dreams";
 import { dreamImage } from "@/shared/studio-plan";
 import { Icon } from "../Icon";
@@ -14,6 +16,15 @@ export function DreamBoard({
   initial: DreamAction | null;
 }) {
   const { book } = data;
+  const [resuming, startResume]=useTransition();
+  function resume(code:string) {
+    startResume(async()=>{
+      try {
+        const result=await resumeDreamLearning(code);
+        if (result.ok) toast.success(result.message); else toast.error(result.message);
+      } catch {toast.error("Couldn’t resume your dream. Please try again.");}
+    });
+  }
   const [action, setAction] = useState(initial);
   function close() {
     setAction(null);
@@ -54,7 +65,7 @@ export function DreamBoard({
                 <dd>{d.level[0] + d.level.slice(1).toLowerCase()}</dd>
                 <dt>Daily papers</dt>
                 <dd>
-                  {d.target?.papersPerDay ?? d.plan?.preferredPapers ??
+                  {d.waitingForResult ? "Paused until your result" : d.target?.papersPerDay ?? d.plan?.preferredPapers ??
                     (d.exam.guideOnly ? "Guide only" : "Set a schedule")}
                 </dd>
                 {(d.target || d.plan?.preferredStartMinutes != null) && <>
@@ -66,7 +77,7 @@ export function DreamBoard({
               </dl>
               <div className="dream-card-actions">
                 <Link className="world-link" href={"/app/assessment?dream="+encodeURIComponent(d.code)}>My assessment</Link>
-                {d.exam.guideOnly ? null : d.plan ? (
+                {d.waitingForResult ? <button className="studio-action" disabled={resuming} onClick={()=>resume(d.code)}>Resume learning</button> : d.exam.guideOnly ? null : d.plan ? (
                   <form action={chooseDream}>
                     <input type="hidden" name="code" value={d.code} />
                     <input type="hidden" name="to" value="/app/training" />

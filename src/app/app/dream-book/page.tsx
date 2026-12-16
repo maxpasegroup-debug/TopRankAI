@@ -9,6 +9,7 @@ export default async function Page({
 }: {
   searchParams: Promise<{
     add?: string;
+    focus?: string;
     edit?: string;
     plan?: string;
     goal?: string;
@@ -20,7 +21,7 @@ export default async function Page({
   const initial: DreamAction | null = dream
     ? { code, mode: q.plan && !dream.exam.guideOnly ? "plan" : "edit" }
     : q.add || data.book.options.some((e) => canonicalExamCode(e.code) === code)
-      ? { mode: "add", code }
+      ? { mode: "add", code, focusOnSave:q.focus==="1" }
       : null;
   return (
     <div className="studio-stack">
