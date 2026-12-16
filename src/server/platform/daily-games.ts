@@ -1,14 +1,16 @@
 import { createHash } from "node:crypto";
+import { knightPaths } from "@/shared/knight-paths";
 import { largerSudoku } from "./sudoku";
-import { sudokuSize, gameLevels, type GameLevel, type GameAnswer, type GameId, type Puzzle } from "@/shared/brain-games";
-export function dailyGame(
+import { offsetDay, sudokuSize, gameLevels, type GameLevel, type GameAnswer, type GameId, type Puzzle } from "@/shared/brain-games";
+function generateGame(
   day: string,
   game: GameId,
-  difficulty: GameLevel = "Easy",
+  difficulty: GameLevel,
+  variant = 0,
 ): { puzzle: Puzzle; answers: string[] } {
   const tier = gameLevels.indexOf(difficulty);
   let seed = createHash("sha256")
-    .update(day + "/" + game + (tier ? "/" + difficulty : ""))
+    .update(day + "/" + game + (tier ? "/" + difficulty : "") + (variant ? "/variant/" + variant : ""))
     .digest()
     .readUInt32LE();
   function roll(max: number) {
@@ -142,10 +144,11 @@ export function dailyGame(
     answers = [names.join("-")];
     prompt =
       "Rebuild the square. Place a piece by tapping it, then a board slot. Inner symbols must touch their match and blank edges face outwards.";
-  } else if (game === "sudoku" && tier > 0) {
+  } else if (game === "sudoku" && (tier > 0 || day >= rotationStarts)) {
     columns = sudokuSize(difficulty);
     ({ cells, labels, answers } = largerSudoku(columns, shuffle));
-    prompt = "Use 1 to " + columns + " once in each row, column and outlined " + columns / 3 + " × 3 box.";
+    const box = columns === 4 ? "2 × 2" : columns / 3 + " × 3";
+    prompt = "Use 1 to " + columns + " once in each row, column and outlined " + box + " box.";
   } else if (game === "sudoku") {
     const digits = shuffle(["1", "2", "3", "4"]),
       hidden = [1, 3, 4, 7, 8, 10, 13];
@@ -241,20 +244,8 @@ export function dailyGame(
     cells = Array.from({ length: 25 }, (_, i) =>
       i === start ? "♞" : String.fromCharCode(65 + i),
     );
-    const distances = Array<number>(cells.length).fill(-1);
-    distances[start] = 0;
-    let frontier = [start];
-    for (let depth = 1; depth <= tier + 1; depth++) {
-      const next: number[] = [];
-      for (const from of frontier) {
-        for (let to = 0; to < cells.length; to++) {
-          const dx = Math.abs(to % 5 - from % 5), dy = Math.abs(Math.floor(to / 5) - Math.floor(from / 5));
-          if (dx * dy === 2 && distances[to] < 0) { distances[to] = depth; next.push(to); }
-        }
-      }
-      frontier = next;
-    }
-    const reachable = cells.flatMap((_, i) => distances[i] === tier + 1 ? [i] : []);
+    const paths = knightPaths(start, columns, cells.length);
+    const reachable = cells.flatMap((_, i) => paths[i].length === tier + 2 ? [i] : []);
     answers = [
       reachable
         .map((i) => cells[i])
@@ -262,8 +253,9 @@ export function dailyGame(
         .join(""),
     ];
     labels = ["Reachable squares"];
-    prompt =
-      `Mark every square whose shortest route from the knight takes ${tier + 1} ${tier ? "moves" : "move"}. Each move is two squares along one axis and one along the other.`;
+    const jumps = tier + 1;
+    prompt = "Start at " + String.fromCharCode(65 + start) + " (♞). Find all " + reachable.length + " landing squares whose shortest route takes exactly " +
+      jumps + (jumps === 1 ? " jump." : " jumps.") + " Each jump goes two squares straight and one sideways. Tap the landing squares, then check your moves.";
   } else if (game === "outlier") {
     const groups = tier ? [
       ["Viola", "Cello", "Violin", "Harp", "Lute"], ["Oboe", "Flute", "Bassoon", "Piccolo", "Clarinet"],
@@ -393,6 +385,35 @@ export function dailyGame(
     },
     answers,
   };
+}
+
+// Keep rounds issued before the rotation change reproducible for saved results.
+const rotationStarts = "2026-12-17";
+function boardIdentity(game: GameId, puzzle: Puzzle) {
+  if (game === "sudoku") return puzzle.cells.map(value => value ? "1" : "0").join("");
+  if (game === "knight") return String(puzzle.cells.indexOf("♞"));
+  if (game === "bridge") return [...puzzle.cells].sort().join("|");
+  return JSON.stringify([puzzle.cells, puzzle.prompt, puzzle.rowTotals, puzzle.columnTotals, puzzle.pieces]);
+}
+
+export function dailyGame(day: string, game: GameId, difficulty: GameLevel = "Easy") {
+  const board = generateGame(day, game, difficulty);
+  const daysSinceLaunch = (Date.parse(day) - Date.parse(rotationStarts)) / 86400000;
+  if (daysSinceLaunch < 0 || daysSinceLaunch % 2 !== 0) return board;
+
+  // Alternating dates check both fixed neighbours. This works without stored state
+  // even when a student changes difficulty, skips a day, or resumes on another device.
+  const neighbours = new Set<string>();
+  for (const adjacent of [offsetDay(day, -1), offsetDay(day, 1)]) {
+    for (const level of gameLevels) neighbours.add(boardIdentity(game, generateGame(adjacent, game, level).puzzle));
+  }
+  let candidate = board;
+  for (let variant = 1; variant <= 128; variant++) {
+    if (!neighbours.has(boardIdentity(game, candidate.puzzle))) return candidate;
+    candidate = generateGame(day, game, difficulty, variant);
+  }
+  if (!neighbours.has(boardIdentity(game, candidate.puzzle))) return candidate;
+  throw new Error("Could not generate a distinct daily board.");
 }
 
 // Convert the board's internal tile IDs into the moves a learner actually saw.

@@ -191,6 +191,8 @@ export function DailyGame({
                   <button
                     key={i}
                     type="button"
+                    disabled={game === "knight" && v === "♞"}
+                    aria-label={game === "knight" && v === "♞" ? "Knight starts at " + String.fromCharCode(65 + i) : undefined}
                     aria-pressed={marked.includes(i)}
                     data-trail={(game === "route" || game === "hunt") && marked.includes(i) ? marked.lastIndexOf(i) + 1 : undefined}
                     onClick={() => mark(i)}

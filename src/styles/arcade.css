@@ -1149,3 +1149,18 @@
 .tp-student-workspace .workspace-flow .game-room { min-height:100svh; border:0; border-radius:0; }
 .game-room .game-toolbar { padding-inline:max(1rem,calc((100% - 62rem)/2)); }
 .game-room .game-stage { box-sizing:border-box; width:100%; }
+.game-launch-cover + .game-launch-body > h2 { padding-inline-end: 2.7rem; }
+.game-launch-cover .game-launch-close { z-index: 1; }
+.game-tutorial-film { display:block; width:100%; height:auto; aspect-ratio:3/2; border-radius:.8rem; background:#151722; margin:.75rem 0 1rem; }
+.game-help header { display:flex; gap:1rem; justify-content:space-between; align-items:center; }
+.game-help .game-tutorial-film { margin-bottom:0; }
+.game-room .game-toolbar { flex-wrap:wrap; }
+.knight-review { display:grid; gap:.75rem; justify-items:center; }
+.knight-review p { margin:0; }
+.knight-map { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:0; width:min(100%,19rem); aspect-ratio:1; position:relative; }
+.knight-map > :is(div,button) { display:grid; place-items:center; border:1px solid var(--tp-line); font:inherit; color:var(--tp-muted); background:var(--tp-surface); padding:0; }
+.knight-map button { cursor:pointer; font-weight:700; }
+.knight-map button,.knight-map [data-start=true] { color:var(--tp-ink); background:var(--tp-brand-soft); }
+.knight-map button[aria-pressed=true] { box-shadow:inset 0 0 0 2px var(--tp-brand); }
+.knight-map span { z-index:1; background:inherit; border-radius:.3rem; padding:0 .2em; }
+.knight-map svg { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; color:var(--tp-brand); }

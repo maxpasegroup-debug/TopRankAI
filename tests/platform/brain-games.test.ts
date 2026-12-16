@@ -2,8 +2,38 @@ import { describe, it, expect } from "vitest";
 import { brainGames, gameLevels, offsetDay, brainStreak, sudokuSize } from "@/shared/brain-games";
 import { dailyGame, reviewDailyGame } from "@/server/platform/daily-games";
 import { sudokuSolutions } from "@/server/platform/sudoku";
+import { knightPaths } from "@/shared/knight-paths";
 
 describe("daily Brain Studio games", () => {
+  it("shows legal shortest knight routes to every destination", () => {
+    const paths = knightPaths(0, 5, 25);
+    expect(paths.filter(path => path.length === 2).map(path => path[1])).toEqual([7, 11]);
+    for (const [destination, path] of paths.entries()) {
+      expect(path[0]).toBe(0);
+      expect(path.at(-1)).toBe(destination);
+      path.slice(1).forEach((to, i) => {
+        const from = path[i];
+        expect(Math.abs(to % 5 - from % 5) * Math.abs(Math.floor(to / 5) - Math.floor(from / 5))).toBe(2);
+      });
+    }
+  });
+  it.each(brainGames)("rotates $title across dates and difficulty changes", game => {
+    let previous: string[] = [];
+    for (let d = 0; d <= 35; d++) {
+      const day = offsetDay("2026-12-16", d);
+      const boards = gameLevels.map(level => {
+        const { puzzle } = dailyGame(day, game.id, level);
+        if (game.id === "sudoku") {
+          expect(sudokuSolutions(puzzle.cells.map(Number), puzzle.columns)).toBe(1);
+          return puzzle.cells.map(cell => cell ? "1" : "0").join("");
+        }
+        if (game.id === "knight") return String(puzzle.cells.indexOf("♞"));
+        return JSON.stringify([puzzle.cells, puzzle.prompt, puzzle.pieces, puzzle.rowTotals, puzzle.columnTotals]);
+      });
+      expect(boards.some(board => previous.includes(board))).toBe(false);
+      previous = boards;
+    }
+  });
   it("shares the same daily boards and generates valid solutions", () => {
     for (let n = 0; n < 31; n++) {
       const date = offsetDay("2026-12-01", n);

@@ -1,3 +1,5 @@
+import { KnightRouteReview } from "@/components/platform/app/KnightRouteReview";
+import { GameTutorialButton } from "@/components/platform/app/GameTutorial";
 import { ArcadeFocus } from "@/components/platform/app/ArcadeFocus";
 import { lockedFeature } from "@/components/platform/app/SubscriptionPanel";
 import Link from "next/link";
@@ -55,6 +57,7 @@ export default async function Page({
             end={result ? +result.solvedAt : undefined}
           />
         )}
+        <GameTutorialButton game={game} title={item.title} instructions={item.instructions} />
         <ArcadeFocus />
       </header>
       <section className="game-stage">
@@ -71,7 +74,8 @@ export default async function Page({
             {game === "sequence" && <p className="result-sequence">
               {[...puzzle.cells.slice(0, -answers.length), ...answers].join(" · ")}
             </p>}
-            {review.length > 0 && (game === "focus"
+            {game === "knight" && <KnightRouteReview cells={puzzle.cells} columns={puzzle.columns} destinations={answers[0]} chosen={review[0]?.chosen} />}
+            {game !== "knight" && review.length > 0 && (game === "focus"
               ? <SymbolScanReview answer={review[0]} />
               : <GameAnswerReview answers={review} />)}
             <p>

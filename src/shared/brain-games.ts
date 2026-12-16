@@ -49,10 +49,10 @@ export const brainGames = [
   },
   {
     id: "knight",
-    instructions: "Move two squares in one direction and one sideways. Mark the squares the knight can first reach in the requested number of moves.",
+    instructions: "Start at the knight. Easy asks for every destination one L-shaped jump away. Medium asks for two jumps and Hard for three. Count the shortest route to each square, then mark its landing square.",
     category: "Spatial logic",
     title: "Knight’s reach",
-    detail: "Find the squares a knight can reach in one move.",
+    detail: "Mark the destinations at the requested jump distance.",
     icon: "compass",
   },
   {

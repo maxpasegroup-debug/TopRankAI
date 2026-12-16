@@ -1,5 +1,6 @@
 "use client";
 
+import { GameTutorialVideo } from "./GameTutorial";
 import Link from "next/link";
 import { useActionState, useEffect, useId, useRef, useState } from "react";
 import { activityPrices } from "@/shared/activity-prices";
@@ -83,7 +84,6 @@ function LaunchDialog({ game, day, credits, close }: {
         if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dismiss();
       }}>
       <header className="game-launch-cover">
-        <BoardArt game={theme} />
         <button autoFocus type="button" className="game-launch-close" aria-label="Close game instructions" disabled={busy} onClick={dismiss}><Icon name="x" /></button>
       </header>
       <div className="game-launch-body">
@@ -91,6 +91,7 @@ function LaunchDialog({ game, day, credits, close }: {
         <h2 id={heading}>{game.title}</h2>
         <h3>How to play</h3>
         <p>{game.instructions}</p>
+        <GameTutorialVideo game={game.id} title={game.title} />
         <div className="game-launch-price">
           <Icon name="wallet" size={20} />
           <strong>{cost} credit</strong><span>{credits} available</span>
