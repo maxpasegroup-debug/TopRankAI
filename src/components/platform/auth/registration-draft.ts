@@ -4,7 +4,7 @@ const key = "toprank.registration.v1";
 const lifetime = 24 * 60 * 60 * 1000;
 const draft = z.object({
   touched: z.number(),
-  step: z.string(),
+  step: z.string(), editing: z.boolean().optional(),
   name: z.string(), email: z.string(), phone: z.string(), phoneCountry: z.string().optional(),
   profile: z.object({
     dateOfBirth: z.string(), gender: z.string(), state: z.string(), district: z.string(),

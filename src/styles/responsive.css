@@ -21,6 +21,19 @@
   position: sticky; inset-block-end: 0; z-index: 2; padding-block: .65rem max(.65rem, env(safe-area-inset-bottom));
   margin-block-start: auto; background: var(--tp-surface); border-block-start: 1px solid var(--tp-line);
 }
+.tp-signup-layout [data-step="review"] .signup-actions { position: static; }
+.tp-signup-layout .signup-review { margin: 0; padding: 0; list-style: none; }
+.tp-signup-layout .signup-review > li { margin: 0; }
+.tp-signup-layout [data-step="review"] button[aria-label^="Edit "] {
+  border: 1px solid color-mix(in srgb, var(--tp-brand) 34%, var(--tp-line));
+  min-height: 38px;
+}
+@media (max-width: 30rem) {
+  .tp-signup-layout [data-step="review"] .signup-actions { flex-wrap: nowrap; }
+  .tp-signup-layout [data-step="review"] .signup-actions > div { flex: 1; }
+  .tp-signup-layout [data-step="review"] .signup-actions button { min-height: 44px; height: auto; padding-inline: .65rem; white-space: normal; }
+  .tp-signup-layout [data-step="review"] .signup-actions button[type="submit"] { width: 100%; }
+}
 @media (min-width: 64rem) {
   .tp-register-stage .tp-auth-layout.tp-signup-layout {
     grid-template-columns: minmax(14rem,.57fr) minmax(0,1.43fr);
