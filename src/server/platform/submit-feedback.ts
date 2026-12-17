@@ -1,6 +1,7 @@
 import { readForm } from "@/server/api/bounded-form";
 import { getProSubscription } from "./pro";
-import { paidSupportAnswer, saveSupportReply } from "./eva-support";
+import { includedChat } from "@/server/ai/eva-policy";
+import { paidSupportAnswer, saveSupportReply, includedFacts } from "./eva-support";
 import { activityPrices } from "@/shared/activity-prices";
 import { supportAnswer, supportHandoff } from "@/shared/eva-support";
 import { z } from "zod";
@@ -50,7 +51,7 @@ export async function submitFeedback(request: Request, support = false) {
             previous.images.some((image, i) => image.digest !== images[i].digest)) return { status: 409 as const };
         return { status: 200 as const, entry: feedbackMessage(previous) };
       }
-      if (membership && form.get("replyPrice") !== String(activityPrices.eva))
+      if (membership && !includedChat() && form.get("replyPrice") !== String(activityPrices.eva))
         return { status: 412 as const };
       const recent = await tx.helpRequest.count({ where: { userId: user.id, category: { not: null }, createdAt: { gt: new Date(Date.now() - 3_600_000) } } });
       if (recent >= 20) return { status: 429 as const };
@@ -62,7 +63,7 @@ export async function submitFeedback(request: Request, support = false) {
         attachments.push({ objectKey, digest: image.digest, position });
       }
       const saved = await tx.helpRequest.create({ data: { userId: user.id, requestKey, category, subject: feedbackCopy[category].label,
-        message, autoReply: support && !membership ? supportAnswer(message) : null, images: { create: attachments } }, select: feedbackMessageSelect });
+        message, autoReply: support && !membership ? includedFacts(supportAnswer(message)) : null, images: { create: attachments } }, select: feedbackMessageSelect });
       return { status: 201 as const, entry: feedbackMessage(saved) };
     }, { timeout: 70_000 });
     if (outcome.status === 409) return fail("This submission has already been used for another message.", 409);

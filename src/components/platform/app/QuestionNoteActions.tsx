@@ -22,7 +22,7 @@ export function QuestionNoteActions({ source, questionId, note, library = false 
     })) return;
     start(async () => {
       try {
-        const result = await writeQuestionNote({ source, questionId, previous: note });
+        const result = await writeQuestionNote({ source, questionId, previous: note, confirmation:crypto.randomUUID() });
         if (!result.id) { toast.error(result.error || "Please reopen this note."); return; }
         toast.success(note ? "Notes updated." : "Saved to Notes.");
         router.push("/app/notes?note=" + result.id);

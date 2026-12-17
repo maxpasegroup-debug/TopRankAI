@@ -14,6 +14,7 @@ import { getSubscription } from "@/server/platform/subscriptions";
 import { rewardsWallet } from "@/server/platform/studio-rewards";
 import { StudioHero } from "@/components/platform/app/StudioLayout";
 import { requireStudyUser } from "@/server/platform/study-access";
+import { evaRevision } from "@/server/ai/eva-policy";
 import { dailyChallenge, challengeItems } from "@/server/platform/studio-brain";
 import { GameAnswerReview } from "@/components/platform/app/GameAnswerReview";
 import type { GameAnswer } from "@/shared/brain-games";
@@ -301,7 +302,7 @@ async function GameHub({
           {brainGames.filter(g => inGameBundle(g.id)).map(gameCard)}
         </GameGrid>
       )}
-      <ArcadeCard state={challengeState} day={today} member={wallet.current} credits={credits} initiallyOpen={launch === "challenge"} />
+      <ArcadeCard firstIncluded={evaRevision()} state={challengeState} day={today} member={wallet.current} credits={credits} initiallyOpen={launch === "challenge"} />
     </>
   );
 }

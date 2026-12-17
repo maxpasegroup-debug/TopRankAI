@@ -47,7 +47,8 @@ function BoardArt({ game }: { game: GameId }) {
   );
 }
 
-function LaunchDialog({ game, day, member, credits, close }: {
+function LaunchDialog({ game, day, member, credits, close, firstIncluded }: {
+  firstIncluded?:boolean;
   game: Game;
   day: string;
   member?: boolean;
@@ -59,7 +60,7 @@ function LaunchDialog({ game, day, member, credits, close }: {
   const [level, setLevel] = useState<GameLevel>("Easy");
   const [error, action, busy] = useActionState(game.id === "challenge" ? startChallenge : startGame, "");
   const theme = game.id === "challenge" ? "memory" : game.id;
-  const included = inGameBundle(game.id);
+  const included = inGameBundle(game.id) || (firstIncluded && game.id==="challenge");
   const cost = included ? 0 : activityPrices.game;
 
   useEffect(() => {
@@ -102,7 +103,7 @@ function LaunchDialog({ game, day, member, credits, close }: {
         <p>{game.instructions}</p>
         <GameTutorialVideo game={game.id} title={game.title} />
         <div className="game-launch-price">
-          {included ? <><Icon name="crown" size={20}/><strong>Plays and retries included with Pro</strong></> :
+          {included ? <><Icon name="crown" size={20}/><strong>{firstIncluded ? "Today’s first challenge is included" : "Plays and retries included with Pro"}</strong></> :
             <><Icon name="wallet" size={20} /><strong>{cost} credit per round</strong><span>{credits} available</span></>}
         </div>
         <p className="game-launch-timing"><Icon name="clock" size={16} />{skillGames.some(g=>g.id===game.id) ? "Take your time. You can undo moves or restart before saving the solved board." : game.id === "sudoku" || game.id === "climb" ? "The timer starts when you play. Finish the last move to save automatically." : "The timer starts when you play. Your first result counts for today."}</p>
@@ -133,7 +134,8 @@ function LaunchDialog({ game, day, member, credits, close }: {
   );
 }
 
-export function ArcadeCard({ game = challenge, state, day, member = false, credits, initiallyOpen = false }: {
+export function ArcadeCard({ game = challenge, state, day, member = false, credits, initiallyOpen = false, firstIncluded }: {
+  firstIncluded?:boolean;
   game?: Game;
   state: PlayState;
   day: string;
@@ -173,7 +175,7 @@ export function ArcadeCard({ game = challenge, state, day, member = false, credi
   return (
     <>
       <button type="button" ref={trigger} className={classes} aria-label={label} aria-haspopup="dialog" onClick={() => setOpen(true)}>{contents}</button>
-      {open && <LaunchDialog member={member} game={game} day={day} credits={credits} close={close} />}
+      {open && <LaunchDialog firstIncluded={firstIncluded} member={member} game={game} day={day} credits={credits} close={close} />}
     </>
   );
 }

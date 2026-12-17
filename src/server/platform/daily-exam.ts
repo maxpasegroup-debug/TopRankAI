@@ -1,5 +1,9 @@
 import { StudyMessage } from "./public-message";
 import { dailyPaperCost } from "@/shared/activity-prices";
+import { paperPrice } from "./eva-inventory";
+import { TrainingAllowanceError } from "./ai-quota";
+import { approvedInventory } from "@/server/question/authoring";
+import { evaRevision } from "@/server/ai/eva-policy";
 import { chargeActivity, featureObject, settlePreparation } from "./training-wallet";
 import { frozenQuestions } from "./frozen-paper";
 import { attemptAnswerSchema as answerSchema } from "./validation";
@@ -591,6 +595,8 @@ export async function ensureDailyExam(userId: string, exam: CandidateExam, slot 
   try {
     const created = await prisma.$transaction(async tx => {
       await lockAccount(tx,userId);
+      if(evaRevision() && (await approvedInventory(tx,plan.picks.map(q=>q.questionId))).size!==part.totalQuestions)
+        throw new StudyMessage("This paper needs a fresh review. No credits were spent.");
       const target=await tx.candidateExamTarget.findFirst({where:{id:exam.targetId,active:true},select:{preparationLevel:true,dailyStartMinutes:true,paperGapMinutes:true,examParts:true,dailyPaperCount:true}});
       if(!target || target.preparationLevel!==exam.level || target.dailyStartMinutes!==exam.dailyStartMinutes || target.paperGapMinutes!==(exam.paperGapMinutes ?? 45) || (target.dailyPaperCount!==null && slot>=target.dailyPaperCount) || (target.examParts.length && !target.examParts.includes(part.code))) throw new StudyMessage("The paper schedule changed.");
       return tx.dailyExam.create({
@@ -629,7 +635,8 @@ export async function ensureDailyExam(userId: string, exam: CandidateExam, slot 
     await ensureGoals(userId, exam, plan.picks.length, revisionDue);
     await recordPaperReady(created);
     return created;
-  } catch {
+  } catch (error) {
+    if (error instanceof TrainingAllowanceError || error instanceof StudyMessage) throw error;
     // Concurrent request created today's paper first.
     const fallback = await prisma.dailyExam.findFirst({
       where: { userId, examId: exam.examId, scheduledDate: today, slot },
@@ -641,7 +648,7 @@ export async function ensureDailyExam(userId: string, exam: CandidateExam, slot 
   }
 }
 
-export async function startDailyExam(userId: string, dailyExamId: string) {
+export async function startDailyExam(userId: string, dailyExamId: string, confirmedCost?:number) {
   const dailyExam = await prisma.dailyExam.findFirst({
     where: { id: dailyExamId, userId },
     include: { attempt: true },
@@ -670,7 +677,11 @@ export async function startDailyExam(userId: string, dailyExamId: string) {
     const resumed = await tx.examAttempt.findUnique({ where: { dailyExamId }, select: { id: true } });
     if (resumed) return resumed.id;
 
-    if (!prepaid) await chargeActivity(tx,userId,"exam/"+dailyExamId,dailyPaperCost(dailyExam.aiGeneratedCount));
+    if (!prepaid) {
+      const cost=paperPrice(dailyExam.questionIds.length);
+      if(evaRevision() && confirmedCost!==cost) throw new StudyMessage("Refresh the paper and confirm its current price.");
+      await chargeActivity(tx,userId,"exam/"+dailyExamId,cost);
+    }
     await frozenQuestions(dailyExam, tx);
     const attempt = await tx.examAttempt.create({ data: {
       dailyExamId, userId, examId: dailyExam.examId, status: "IN_PROGRESS",

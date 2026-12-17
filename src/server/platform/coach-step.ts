@@ -67,5 +67,5 @@ export const coachStep = cache(async (userId:string, examId:string, reservedCred
       return action(game.label,"/app/brain?play="+game.id,game.why+" The game costs 1 credit.");
   }
   if (daily?.finishedAt) return action("Review today’s challenge","/app/brain?view=challenge","Your challenge is complete. Revisit your answers and explanations.");
-  return action("Open daily brain challenge","/app/brain?play=challenge","Use 1 credit for today’s attention or reasoning challenge while you wait for your next paper.");
+  return action("Open daily brain challenge","/app/brain?play=challenge","Try today’s attention or reasoning challenge while you wait for your next paper.");
 });

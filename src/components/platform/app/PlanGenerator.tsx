@@ -14,7 +14,7 @@ export function PlanGenerator({ code }: { code: string }) {
     if(!await confirmAction({title:'Generate a study plan?',description:'A study plan from EVA costs 1 credit. You can always view basic suggestions for free.',confirmLabel:'Create plan · 1 credit'}))return;
     const toastId = toast.loading("Building a study plan…");
     startTransition(async () => {
-      const result = await requestStudyPlan(code);
+      const result = await requestStudyPlan(code, "plan/1/"+crypto.randomUUID());
       if (!result.ok) {
         toast.error(result.message, { id: toastId });
         return;

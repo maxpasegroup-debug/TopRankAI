@@ -1,6 +1,7 @@
 import { reviewQuestions } from "./question-review";
 import { z } from "zod";
 import { aiConfiguration } from "@/server/env";
+import { evaRevision } from "./eva-policy";
 import { generateStructured, type AiResult, type ResponseSchema } from "./providers";
 
 export const generatedQuestionSchema = z.object({
@@ -582,7 +583,7 @@ export type FeedbackInput = {
 };
 
 export async function generateExamFeedback(input: FeedbackInput): Promise<{ feedback: ExamFeedback; aiGenerated: boolean }> {
-  if (!aiConfiguration().enabled) return { feedback: fallbackFeedback(input), aiGenerated: false };
+  if (evaRevision() || !aiConfiguration().enabled) return { feedback: fallbackFeedback(input), aiGenerated: false };
   const result = await generateStructured({
     operation: "exam_feedback",
     userId: input.userId,
@@ -636,6 +637,7 @@ export function fallbackFeedback(input: FeedbackInput): ExamFeedback {
 }
 
 export type NotesInput = {
+  requestKey?: string;
   image?:string;
   examName: string;
   subjectName: string;
@@ -650,7 +652,7 @@ export type NotesInput = {
 export function generateStudyNotes(input: NotesInput): Promise<AiResult<StudyNotes>> {
   const syllabus = (input.syllabusText ?? "").trim().slice(0, 2_000);
   return generateStructured({
-    operation: "study_notes", image:input.image,
+    operation: "study_notes", image:input.image, requestKey:input.requestKey,
     userId: input.userId,
     examId: input.examId,
     temperature: 0.35,
@@ -674,6 +676,7 @@ export function generateStudyNotes(input: NotesInput): Promise<AiResult<StudyNot
 }
 
 export type PlanInput = {
+  requestKey?: string;
   coaching?:Awaited<ReturnType<typeof import("@/server/platform/exam-day").examGuidance>>;
   examName: string;
   level: string;
@@ -685,9 +688,9 @@ export type PlanInput = {
 };
 
 export async function suggestStudyPlan(input: PlanInput): Promise<{ plan: StudyPlanSuggestion; aiGenerated: boolean }> {
-  if (!aiConfiguration().enabled) return { plan: fallbackPlan(input), aiGenerated: false };
+  if (!evaRevision() && !aiConfiguration().enabled) return { plan: fallbackPlan(input), aiGenerated: false };
   const result = await generateStructured({
-    operation: "study_plan",
+    operation: "study_plan", requestKey:input.requestKey,
     userId: input.userId,
     examId: input.examId,
     temperature: 0.5,

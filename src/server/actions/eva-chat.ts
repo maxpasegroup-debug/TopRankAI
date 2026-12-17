@@ -1,4 +1,5 @@
 "use server";
+import { includedChat } from "@/server/ai/eva-policy";
 import { recentExamReview } from "@/server/platform/apex-history";
 import { insufficientCredits } from "@/shared/activity-prices";
 import { publicMessage, StudyMessage } from "@/server/platform/public-message";
@@ -25,6 +26,7 @@ export async function askEva(input: {
   requestId: string;
   threadId?: string | null;
 }) {
+  if(includedChat()) return {error:"Please reload Talk to EVA to use the included chat."};
   const parsed = z
     .object({
       question: z.string().trim().min(2).max(1000),

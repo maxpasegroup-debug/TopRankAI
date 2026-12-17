@@ -15,7 +15,8 @@ import {
 } from "@/server/platform/feedback-history";
 import { supportLifetime } from "@/shared/learner-feedback";
 import { supportAnswer } from "@/shared/eva-support";
-import { supportOperation } from "@/server/platform/eva-support";
+import { includedChat } from "@/server/ai/eva-policy";
+import { supportOperation, includedFacts } from "@/server/platform/eva-support";
 
 const cookieName = "toprank_eva_guest";
 const json = (data: unknown, status = 200) =>
@@ -66,6 +67,7 @@ export async function GET(request: Request) {
     messages,
     hasOlder: page.hasOlder,
     cutoff: cutoff.toISOString(),
+    included:includedChat(),
     paid: user ? await hasPro(user.id) : false,
     signedIn: !!user,
   });
@@ -127,7 +129,7 @@ export async function POST(request: Request) {
         message,
         category: "EVA_SUPPORT",
         subject: "Asked through EVA Support",
-        autoReply: supportAnswer(message),
+          autoReply: includedFacts(supportAnswer(message)),
       },
       select: feedbackMessageSelect,
     });

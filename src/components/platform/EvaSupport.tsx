@@ -49,6 +49,7 @@ export function EvaSupport() {
 type History = {
   messages: FeedbackMessage[];
   paid: boolean;
+  included?:boolean;
   signedIn: boolean;
   hasOlder: boolean;
   cutoff: string;
@@ -149,7 +150,7 @@ function SupportPanel({ close }: { close: () => void }) {
     key.current ||= crypto.randomUUID();
     body.set("requestKey", key.current);
     body.set("category", "EVA_SUPPORT");
-    if (data.paid) body.set("replyPrice", String(activityPrices.eva));
+    if (data.paid && !data.included) body.set("replyPrice", String(activityPrices.eva));
     body.set("message", message.trim());
     if (file) body.append("images", file);
     try {
@@ -324,7 +325,7 @@ function SupportPanel({ close }: { close: () => void }) {
         )}
         {data?.paid && (
           <small className="eva-support-price" id="eva-support-price">
-            AI reply · {activityPrices.eva} credit &nbsp;·&nbsp; Team replies are free
+            {data.included ? "Chat included under fair use · Team replies are free" : <>AI reply · {activityPrices.eva} credit &nbsp;·&nbsp; Team replies are free</>}
           </small>
         )}
         <EvaMessageBar

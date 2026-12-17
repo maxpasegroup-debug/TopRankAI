@@ -1,6 +1,8 @@
 "use server";
 import { savedScheduleConflict } from "@/server/platform/schedule-conflicts";
-import { lockAccount } from "@/server/platform/training-wallet";
+import { lockAccount, chargeActivity } from "@/server/platform/training-wallet";
+import { evaRevision } from "@/server/ai/eva-policy";
+import { checkFunding } from "@/server/ai/eva-spend";
 import { publicMessage } from "@/server/platform/public-message";
 
 import { revalidatePath } from "next/cache";
@@ -77,10 +79,10 @@ export async function requestScheduledPaper(code: string, slot: number, day: str
   }
 }
 
-export async function beginDailyExam(dailyExamId: string) {
+export async function beginDailyExam(dailyExamId: string, confirmedCost?:number) {
   const user = await requireAuth();
   try {
-    const attemptId = await startDailyExam(user.id, dailyExamId);
+    const attemptId = await startDailyExam(user.id, dailyExamId,confirmedCost);
     return { ok: true as const, data: { attemptId } };
   } catch (error) {
     if (error instanceof SubscriptionRequired) return { ok: false as const, paywall: true, message: error.message };
@@ -170,7 +172,8 @@ export async function dismissRevisionItem(id: string) {
   return { ok: true as const };
 }
 
-export async function requestStudyPlan(code: string): Promise<PlatformActionResult<{ plan: StudyPlanSuggestion; aiGenerated: boolean }>> {
+export async function requestStudyPlan(code: string, confirmation?:string): Promise<PlatformActionResult<{ plan: StudyPlanSuggestion; aiGenerated: boolean }>> {
+  if(evaRevision() && !confirmation?.match(/^plan\/1\/[0-9a-f-]{36}$/)) return {ok:false,message:"Confirm the one-credit plan first."};
   const user = await requireStudyUser();
   const exam = await getSelectedExam(user.id, code);
   if (!exam) return { ok: false, message: "Choose an exam first." };
@@ -179,7 +182,8 @@ export async function requestStudyPlan(code: string): Promise<PlatformActionResu
     getPlannerData(user.id, exam),examGuidance(user.id,canonicalExamCode(exam.code),exam.examId),
   ]);
   try {
-    const result = await withTrainingCredit(user.id, "plans", () => suggestStudyPlan({
+    const generate = () => suggestStudyPlan({
+      requestKey:confirmation,
       examName: exam.name,
       level: exam.level,
       daysToExam: planner.daysToExam,
@@ -188,7 +192,13 @@ export async function requestStudyPlan(code: string): Promise<PlatformActionResu
       coaching,
       userId: user.id,
       examId: exam.examId,
-    }), result => result.aiGenerated);
+    });
+    const result = evaRevision() ? await generate() : await withTrainingCredit(user.id,"plans",generate,r=>r.aiGenerated);
+    if(evaRevision() && result.aiGenerated) await prisma.$transaction(async tx=>{
+      await lockAccount(tx,user.id);
+      await checkFunding(tx,user.id,confirmation!,1);
+      await chargeActivity(tx,user.id,confirmation!,1);
+    });
     return { ok: true, data: result };
   } catch (error) {
     return {ok:false, message:error instanceof TrainingAllowanceError ? error.message : "Could not prepare the plan."};

@@ -1,6 +1,7 @@
 "use client";
 
 import { activityPrices } from "@/shared/activity-prices";
+import { reviewedPaperPrice } from "@/shared/eva-training";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "../Icon";
@@ -16,7 +17,8 @@ const difficulties = [
   { value: "HARD", label: "Hard" },
 ] as const;
 
-export function CustomTestBuilder({ code, name, options, positiveMarks, negativeMarks }: {
+export function CustomTestBuilder({ code, name, options, positiveMarks, negativeMarks, revised }: {
+  revised?:boolean;
   code: string;
   name: string;
   options: CustomTestOptions;
@@ -188,7 +190,7 @@ export function CustomTestBuilder({ code, name, options, positiveMarks, negative
 
       <div className="tp-row-between tp-gap-12 tp-wrap" style={{ marginTop: 20 }}>
         <p className="tp-xs tp-faint" style={{ margin: 0 }}>
-          Build your test for free. Starting it uses {activityPrices.exam} credits.
+          Build your test for free. Starting it uses {revised?reviewedPaperPrice(Math.min(count,maxCount)):activityPrices.exam} credits.
         </p>
         <button type="submit" className="tp-btn" disabled={disabled}>
           {pending ? <><span className="tp-spinner" /> Building paper…</> : <>Build test <Icon name="arrow-right" size={15} /></>}

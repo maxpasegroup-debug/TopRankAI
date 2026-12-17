@@ -16,8 +16,10 @@ import { eligibleRepeat, exposureHistory, pruneExposureReferences } from "./ques
 import { examLevels } from "./scheduled-sitting";
 import { writeDailyBatch } from "@/server/ai/daily-questions";
 import { getCandidateExams, partForSlot, type CandidateExam } from "./candidate";
-import { dailyPaperCost } from "@/shared/activity-prices";
-import { chargeActivity, featureObject, lockAccount, settlePreparation } from "./training-wallet";
+import { assignInventory, paperPrice as dailyPaperCost } from "./eva-inventory";
+import { recentExamReview } from "./apex-history";
+import { evaRevision } from "@/server/ai/eva-policy";
+import { chargeActivity, checkActivityBalance, featureObject, lockAccount, settlePreparation } from "./training-wallet";
 import { restoreDirectoryTargets } from "./directory-training";
 import { getPaperSchedule } from "./paper-schedule";
 import { sittingKey, preparationWindow } from "./scheduled-sitting";
@@ -63,7 +65,7 @@ export async function schedulePapers() {
       }
     }
   }
-  if(adminJobs.length) await prisma.paperPreparation.createMany({data:adminJobs,skipDuplicates:true});
+  if(!evaRevision() && adminJobs.length) await prisma.paperPreparation.createMany({data:adminJobs,skipDuplicates:true});
 }
 let nextCatalogueCheck=0;
 
@@ -96,6 +98,7 @@ export async function purchasePaper(userId:string, exam:CandidateExam, slot:numb
   const key=sittingKey(exam.targetId,day,slot,sitting.startsAt,exam.level,part);
   const cost=dailyPaperCost(part.totalQuestions);
   if(key!==expectedKey || cost!==quote) throw new StudyMessage("Your schedule or credit quote changed. Refresh Training Arena.");
+  const priorities=evaRevision()?(await recentExamReview(userId,exam.examId)).priorities.map(t=>t.title):[];
   const jobs:Job[]=[];
   part.sections.forEach((section,index)=>{
     for(const [kind,count] of questionQuotas(section)) {
@@ -113,6 +116,14 @@ export async function purchasePaper(userId:string, exam:CandidateExam, slot:numb
     const dream=await tx.studyDream.findUnique({where:{userId_code:{userId,code:canonicalExamCode(exam.code)}},select:{waitingForResult:true}});
     if(dream?.waitingForResult) throw new StudyMessage("Resume this dream in Dream Book before preparing a paper.");
     if(await tx.paperPreparation.count({where:{sittingKey:key}})) throw new StudyMessage("This paper already has a preparation request.");
+    if(evaRevision()){
+      await checkActivityBalance(tx,userId,cost);
+      await assignInventory(tx,userId,exam,part,date,key,priorities);
+      await tx.activityCharge.create({data:{userId,operation,cost:0,examId:exam.examId,paperState:"pending",
+        paperDebit:{day,slot,targetId:exam.targetId,confirmedCost:cost}}});
+      await tx.paperPreparation.createMany({data:jobs.map(job=>({...job,state:"ready",written:job.quantity}))});
+      return;
+    }
     const debit=await chargeActivity(tx,userId,operation,cost);
     if(!debit) throw new StudyMessage("The wallet could not reserve credits.");
     // Create only the selected discipline, atomically with the order.
@@ -127,7 +138,7 @@ export async function purchasePaper(userId:string, exam:CandidateExam, slot:numb
     }
     await tx.activityCharge.update({where,data:{examId:exam.examId,paperState:"pending",paperDebit:{...debit,day,slot,targetId:exam.targetId,cycle:debit.cycle ?? null}}});
     await tx.paperPreparation.createMany({data:jobs});
-  });
+  },{timeout:20000});
 }
 
 async function refundUnavailablePapers() {
@@ -150,7 +161,7 @@ async function refundUnavailablePapers() {
       if (!await settlePreparation(tx, order.userId, key, 0, "refunded")) return;
       await tx.paperPreparation.updateMany({ where: { sittingKey: key }, data: { state: "superseded", lease: null } });
       await tx.notification.create({ data: { id: "paper-refunded-" + key, userId: order.userId, type: "DAILY_EXAM",
-        title: "Paper preparation refunded", body: "Your paper could not be delivered for this sitting. We returned " + order.cost + " credits. Choose another start time to try again.", href: "/app/training" } });
+        title: "Paper preparation closed", body: order.cost ? "Your paper could not be delivered for this sitting. We returned " + order.cost + " credits. Choose another start time to try again." : "This sitting closed before delivery. No credits were spent.", href: "/app/training" } });
     });
   }
 }
@@ -389,12 +400,12 @@ export function startPaperPreparation() {
   async function schedule() {
     if(pendingSchedule) return;
     pendingSchedule=true;
-    try { await scheduleRanking(); } catch { logger.warn("Unable to schedule Ranking Test"); }
+    if(!evaRevision()) try { await scheduleRanking(); } catch { logger.warn("Unable to schedule Ranking Test"); }
     try { await schedulePapers(); await refundUnavailablePapers(); } catch { logger.warn("Unable to check exam schedules"); } finally { pendingSchedule=false; }
   }
   let claiming=false;
   async function work() {
-    if(claiming || workers>=8) return;
+    if(evaRevision() || claiming || workers>=8) return;
     claiming=true;
     try {
       const rows=await claimWork(8-workers);

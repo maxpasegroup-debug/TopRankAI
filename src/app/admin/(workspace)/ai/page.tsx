@@ -1,4 +1,6 @@
 import { requireRole } from "@/server/auth/session";
+import { EvaCosts } from "./EvaCosts";
+import { evaRevision, includedChat } from "@/server/ai/eva-policy";
 import { costInRupees, getInrQuote } from "@/server/admin/inr-costs";
 import { providerCost } from "@/server/admin/provider-costs";
 import { prisma } from "@/server/db";
@@ -23,13 +25,16 @@ export default async function AdminAiPage() {
     <header className="tp-page-head"><div><h1>AI usage</h1><p>{start.toLocaleDateString("en-IN", {month:"long",year:"numeric",timeZone:"UTC"})} · Month to date (UTC)</p></div></header>
     <section className="tp-admin-grid">
       {([[ "OpenAI", config.model, openai ],[ "Anthropic", config.reviewer, anthropic ]] as const).map(([name, model, billed]) =>
-        <article className="tp-admin-stat" key={name}><strong>{name}</strong><span>{model}</span><p>Provider-reported cost</p><b>{costInRupees(billed, quote)}</b></article>)}
+        <article className="tp-admin-stat" key={name}><strong>{name}</strong><span>{evaRevision()?(name==="Anthropic"?"Haiku 5.5 · Sonnet 5.5":"No pilot route"):includedChat() && name==="Anthropic"?model+" · Haiku 5.5 chat":model}</span><p>Provider-reported cost</p><b>{costInRupees(billed, quote)}</b>
+          {typeof billed==="number" && <p>Difference from recorded usage · {costInRupees(billed-models.filter(m=>m.provider===name.toLowerCase()).reduce((s,m)=>s+Number(m._sum.estimatedUsd??0),0),quote)}</p>}
+        </article>)}
     </section>
     <section className="tp-card tp-card-pad"><h2>Metered usage</h2><p>Estimates use recorded tokens and model prices. All costs use the {quote.date} reference rate of ₹{quote.rate} per US dollar. Coverage counts calls with a recorded price.</p>
       {models.length ? <div className="tp-table-wrap"><table className="tp-table"><thead><tr><th>Provider / model</th><th>Calls</th><th>Input tokens</th><th>Output tokens</th><th>Estimated cost (₹)</th><th>Coverage</th></tr></thead><tbody>
         {models.map(m => <tr key={m.provider + m.model}><th>{m.provider} · {m.model}</th><td>{m._count._all}</td><td>{m._sum.inputTokens?.toLocaleString() ?? "—"}</td><td>{m._sum.outputTokens?.toLocaleString() ?? "—"}</td><td>{costInRupees(m._sum.estimatedUsd == null ? null : Number(m._sum.estimatedUsd), quote)}</td><td>{m._count.estimatedUsd} / {m._count._all}</td></tr>)}
       </tbody></table></div> : <p>No calls recorded this month.</p>}
     </section>
+    {includedChat() && <EvaCosts start={start} enabled full={evaRevision()}/>}
     <section className="tp-card tp-card-pad"><h2>Paper preparation</h2>{queue.length ? <div className="tp-table-wrap"><table className="tp-table"><thead><tr><th>Scheduled day</th><th>Status</th><th>Batches</th></tr></thead><tbody>{queue.map(q => <tr key={q.day+q.state}><th>{q.day}</th><td>{q.state}</td><td>{q._count._all}</td></tr>)}</tbody></table></div> : <p>No upcoming batches scheduled yet.</p>}</section>
   </div>;
 }

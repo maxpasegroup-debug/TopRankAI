@@ -30,18 +30,26 @@ const draft = z.object({ action: z.literal("CREATE"), code: z.string().regex(/^[
 export const questionMutationSchema = z.union([draft, z.object({ action: z.enum(["REVIEW", "PUBLISH", "ARCHIVE"]), id,
   fingerprint: z.string().regex(/^[a-f0-9]{64}$/), evidence }).strict()]);
 
-export async function questionRevision(tx: Prisma.TransactionClient, questionId: string) {
-  return tx.question.findUnique({ where: { id: questionId }, select: { id: true, code: true, text: true, type: true, difficulty: true,
+const revisionFields = { id: true, code: true, text: true, type: true, difficulty: true,
     chapterId: true, subjectId: true, lessonId: true, supersedesId: true, explanation: true, language: true, numericalAnswer: true,
     options: { orderBy: { code: "asc" }, select: { id: true, code: true, text: true, isCorrect: true, active: true } },
-    exams: { orderBy: { examId: "asc" }, select: { id: true, examId: true, marks: true, negativeMarks: true, scoringMode: true, active: true } } } });
+    exams: { orderBy: { examId: "asc" }, select: { id: true, examId: true, marks: true, negativeMarks: true, scoringMode: true, active: true } } } satisfies Prisma.QuestionSelect;
+export async function questionRevision(tx: Prisma.TransactionClient, questionId: string) {
+  return tx.question.findUnique({ where: { id: questionId }, select: revisionFields });
 }
 export async function assertQuestionReviewed(tx: Prisma.TransactionClient, questionId: string) {
   const record = await questionRevision(tx, questionId);
-  if (!record?.explanation?.trim() || !record.exams.length) throw new ValidationApiError("An explanation and scored exam links are required");
   const where = { entity_entityId: { entity: "QUESTION", entityId: questionId } };
   const review = await tx.contentEditorialRecord.findUnique({ where });
   const source = await tx.contentSource.findUnique({ where });
+  return validateRevision(record, review, source);
+}
+function validateRevision(
+  record: Awaited<ReturnType<typeof questionRevision>>,
+  review: import("@/generated/prisma/client").ContentEditorialRecord | null,
+  source: import("@/generated/prisma/client").ContentSource | null,
+) {
+  if (!record?.explanation?.trim() || !record.exams.length) throw new ValidationApiError("An explanation and scored exam links are required");
   const fingerprint = editorialFingerprint(record);
   if (!review?.reviewerId || review.authorId === review.reviewerId || !review.reviewedAt || !review.reviewEvidence ||
       review.reviewedRevision !== review.revision || review.reviewedFingerprint !== fingerprint ||
@@ -52,6 +60,37 @@ export async function assertQuestionReviewed(tx: Prisma.TransactionClient, quest
     negativeMarks: link.negativeMarks.toString(), numericalAnswer: record.numericalAnswer, options: record.options.filter(o => o.active) },
     record.type === "NUMERICAL" ? { numerical: record.numericalAnswer ?? "" } : { optionIds: record.options.filter(o => o.active && o.isCorrect).map(o => o.id) });
   return record;
+}
+
+// Machine drafts need explicit staff approval. Editorial revisions require both
+// current signatures, even if an older approval timestamp is still present.
+export async function approvedInventory(tx: Prisma.TransactionClient, ids: string[]) {
+  const result = new Set<string>();
+  for (let i = 0; i < ids.length; i += 500) {
+    const batch = ids.slice(i, i + 500);
+    const where = { entity: "QUESTION", entityId: { in: batch } };
+    const [reviews, sources, approved] = await Promise.all([
+      tx.contentEditorialRecord.findMany({ where }),
+      tx.contentSource.findMany({ where }),
+      tx.question.findMany({where: {id:{in:batch}, status:"PUBLISHED",active:true,
+        reviewStatus:"REVIEWED",sourceType:"AI_GENERATED",approvedAt:{not:null},approvedById:{not:null}},select:{id:true}}),
+    ]);
+    const editorial = new Map(reviews.map(row=>[row.entityId,row]));
+    const licences = new Map(sources.map(row=>[row.entityId,row]));
+    for (const row of approved) if (!editorial.has(row.id) && !licences.has(row.id)) result.add(row.id);
+    if (!editorial.size) continue;
+    const records = await tx.question.findMany({where:{id:{in:[...editorial.keys()]},status:"PUBLISHED",
+      active:true,reviewStatus:"REVIEWED",sourceType:{not:"SEED"}},select:revisionFields});
+    for (const row of records) {
+      try {
+        validateRevision(row, editorial.get(row.id) ?? null, licences.get(row.id) ?? null);
+        result.add(row.id);
+      } catch {
+        // A stale fingerprint or invalid answer key disqualifies this item.
+      }
+    }
+  }
+  return result;
 }
 export async function assertQuestionParentsPublished(tx: Prisma.TransactionClient, record: NonNullable<Awaited<ReturnType<typeof questionRevision>>>) {
   const published = { status: "PUBLISHED" as const, active: true };

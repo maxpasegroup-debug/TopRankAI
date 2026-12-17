@@ -1,5 +1,6 @@
 import type { Prisma, LearningCheck } from "@/generated/prisma/client";
 import { prisma } from "@/server/db";
+import { evaRevision } from "@/server/ai/eva-policy";
 import { balance } from "./training-wallet";
 import { localDateKey } from "./utils";
 import { getDreamBook } from "./studio-dreams";
@@ -10,7 +11,8 @@ import { recommend, skillsRound } from "./discovery-rules";
 
 export const jsonValue=(data:unknown)=> JSON.parse(JSON.stringify(data)) as Prisma.InputJsonValue;
 export async function policy(db:Prisma.TransactionClient) {
-  return (await db.assessmentPolicy.findUnique({where:{id:"current"}}))?.rules as unknown as Policy ?? defaultPolicy;
+  const rules=(await db.assessmentPolicy.findUnique({where:{id:"current"}}))?.rules as unknown as Policy ?? defaultPolicy;
+  return evaRevision() ? {...rules,prices:{...rules.prices,strategy:0,intensive:0}} : rules;
 }
 export async function memberTier(db:Prisma.TransactionClient,userId:string):Promise<Tier> {
   const sub=await db.subscription.findUnique({where:{userId}});

@@ -22,7 +22,7 @@ export function featureObject(value?: Prisma.JsonValue): Prisma.JsonObject {
   if (now < renewalEnd(anchor, period)) period--;
   return period > Number(value.annualPeriod ?? 0) ? {...value, annualPeriod:period, monthlyCredits:value.monthlyAllowance} : value;
 }
-function allowanceEnd(sub: Stored) {
+export function allowanceEnd(sub: Stored) {
   const features = featureObject(sub.features);
   if (sub.endsAt && typeof features.annualAnchor === "string") {
     const boundary = renewalEnd(new Date(features.annualAnchor), Number(features.annualPeriod ?? 0) + 1);
@@ -130,16 +130,25 @@ export async function refundCredit(
   });
 }
 
-/** The caller holds the user row lock and commits the activity in this same transaction. */
-export async function chargeActivity(tx: Prisma.TransactionClient, userId:string, operation:string, cost:number,
-  details?:{prompt:string;reply:string;examId:string;threadId?:string|null} | {gameDifficulty: import("@/shared/brain-games").GameLevel}) {
-  const key = {userId_operation:{userId,operation}};
-  if (await tx.activityCharge.findUnique({where:key})) return;
+async function activityFunding(tx: Prisma.TransactionClient, userId:string, cost:number) {
   const sub=await tx.subscription.findUnique({where:{userId}}), wallet=balance(sub);
   const monthly=Math.min(cost,wallet.monthly), remainder=cost-monthly;
   const earned=remainder ? await rewardsWallet(userId,tx) : null;
   if (!sub || wallet.extra+(earned?.available??0)<remainder)
     throw new TrainingAllowanceError(insufficientCredits(wallet.monthly+wallet.extra+(earned?.available??0),cost,wallet.current));
+  return {sub, wallet, monthly, remainder, earned};
+}
+
+export async function checkActivityBalance(tx: Prisma.TransactionClient, userId:string, cost:number) {
+  await activityFunding(tx,userId,cost);
+}
+
+/** The caller holds the user row lock and commits the activity in this same transaction. */
+export async function chargeActivity(tx: Prisma.TransactionClient, userId:string, operation:string, cost:number,
+  details?:{prompt:string;reply:string;examId:string;threadId?:string|null} | {gameDifficulty: import("@/shared/brain-games").GameLevel}) {
+  const key = {userId_operation:{userId,operation}};
+  if (await tx.activityCharge.findUnique({where:key})) return;
+  const { sub, wallet, monthly, remainder, earned } = await activityFunding(tx,userId,cost);
   let needed=remainder;
   for(const award of (earned?.rows??[]).filter(r=>r.available>0).sort((a,b)=>+a.end-+b.end)){
     const amount=Math.min(needed,award.available); if (!amount) break;
@@ -159,6 +168,15 @@ export async function settlePreparation(tx: Prisma.TransactionClient, userId: st
   if (receipt.paperState !== "pending") {
     if (state === "delivered" && receipt.paperState === "refunded") throw new Error("This preparation was cancelled.");
     return false;
+  }
+  const confirmed=featureObject(receipt.paperDebit).confirmedCost;
+  if(typeof confirmed==="number"){
+    if(state==="delivered"){
+      if(!Number.isSafeInteger(confirmed) || confirmed<=0) throw new Error("Invalid confirmed price");
+      await chargeActivity(tx,userId,"exam/"+key,confirmed);
+    }
+    await tx.activityCharge.update({where,data:{paperState:state}});
+    return true;
   }
   const cost = Math.min(receipt.cost, finalCost);
   let refund = receipt.cost - cost;

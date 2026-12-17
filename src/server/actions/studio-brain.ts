@@ -1,4 +1,5 @@
 "use server";
+import { evaRevision } from "@/server/ai/eva-policy";
 import { publicMessage } from "@/server/platform/public-message";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -24,7 +25,7 @@ export async function startChallenge(_: string, form: FormData) {
     try { await prisma.$transaction(async tx=>{
       await lockAccount(tx,user.id);
       const started=await tx.brainSession.updateMany({where:{...key,startedAt:null},data:{startedAt:new Date(), difficulty:gameLevels.indexOf(level) + 1}});
-      if(started.count) await chargeActivity(tx,user.id,"challenge/"+s.day,activityPrices.game);
+      if(started.count && !evaRevision()) await chargeActivity(tx,user.id,"challenge/"+s.day,activityPrices.game);
     }); } catch(error) {return publicMessage(error, "Unable to start this challenge.")}
   }
   revalidatePath("/app","layout");

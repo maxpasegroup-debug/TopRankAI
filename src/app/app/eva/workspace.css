@@ -1,0 +1,247 @@
+.eva-desk.eva-room {
+  width: 100%;
+  margin-inline: auto;
+  max-width: 1150px;
+  padding: clamp(8px, 1.4vw, 22px);
+  gap: 12px;
+  color: var(--tp-ink);
+}
+.eva-room .eva-chat-header {
+  gap: 10px;
+}
+.eva-room .eva-chat-header h1 {
+  font-size: clamp(1.3rem, 2vw, 1.75rem);
+  letter-spacing: -0.045em;
+}
+.eva-room .eva-chat-tools {
+  border: 0;
+  padding: 0;
+  gap: 8px;
+}
+.eva-room .eva-chat-tools :is(summary, .tp-btn) {
+  background: var(--tp-surface);
+  color: var(--tp-ink);
+  border: 1px solid var(--tp-line-strong);
+  list-style: none;
+}
+.eva-selection {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  min-width: 0;
+}
+.eva-room .eva-selection strong {
+  color: var(--tp-brand);
+  font-size: 0.86rem;
+}
+.eva-room .dream-picker {
+  max-width: min(100%, 19rem);
+}
+.eva-room .eva-flow {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.eva-flow > * {
+  flex: none;
+  width: min(100%, 47rem);
+  overflow-wrap: anywhere;
+}
+.eva-flow .eva-hello {
+  margin-block: auto;
+  text-align: center;
+  padding: 16px 4px 36px;
+}
+.eva-room .eva-hello .eva-portrait {
+  width: 76px;
+  height: 76px;
+  display: inline-flex;
+  filter: drop-shadow(0 8px 14px #8c163524);
+}
+.eva-hello h2 {
+  font-size: clamp(1.5rem, 2.8vw, 2.45rem);
+  margin: 18px auto 30px;
+  max-width: 25ch;
+  text-wrap: balance;
+  letter-spacing: -0.045em;
+  line-height: 1.16;
+}
+.eva-hello > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 38rem;
+  margin: auto;
+  gap: 10px;
+}
+.eva-hello button,
+.eva-offer button {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--tp-ink);
+  font: inherit;
+  font-weight: 550;
+  font-size: 0.92rem;
+  cursor: pointer;
+  border: 1px solid var(--tp-line-strong);
+  background: var(--tp-surface);
+  padding: 14px 16px;
+  border-radius: 17px;
+  text-align: left;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.eva-hello button span {
+  color: var(--tp-brand);
+  font-size: 1.1em;
+}
+.eva-hello button:hover,
+.eva-offer button:hover {
+  background: var(--tp-brand-soft);
+  border-color: var(--tp-brand);
+}
+.eva-flow article {
+  margin: 0 0 1rem;
+  padding-inline: 4px;
+}
+.eva-flow p {
+  white-space: pre-wrap;
+  line-height: 1.65;
+  margin: 0;
+}
+.eva-flow .eva-self {
+  margin: 8px 0 22px auto;
+  width: fit-content;
+  max-width: 85%;
+  background: var(--tp-brand-soft);
+  padding: 10px 17px;
+  border-radius: 21px 21px 5px 21px;
+}
+.eva-response {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.eva-response .eva-portrait {
+  width: 32px;
+  height: 32px;
+  flex: none;
+}
+.eva-response > div {
+  min-width: 0;
+}
+.eva-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  cursor: pointer;
+  color: var(--tp-muted);
+  border: 0;
+  font: inherit;
+  font-size: 0.8rem;
+  padding: 9px 2px;
+}
+.eva-offer {
+  border: 1px solid var(--tp-line-strong);
+  border-radius: 20px;
+  padding: 18px;
+  background: var(--tp-surface);
+  margin: 0 0 12px;
+}
+.eva-offer p {
+  font-size: 0.9rem;
+  color: var(--tp-muted);
+  margin: 0.3em 0 0.8em;
+}
+.eva-offer button {
+  display: inline-flex;
+  padding: 10px 14px;
+  margin: 4px;
+}
+.eva-offer button:first-of-type {
+  background: #8b123d;
+  color: white;
+}
+.eva-room .eva-compose {
+  flex: none;
+  width: min(100%, 49rem);
+  margin: 0 auto;
+  min-width: 0;
+}
+.eva-room .eva-compose .eva-message-bar {
+  padding: 9px;
+  background: var(--tp-surface);
+  border: 1px solid var(--tp-line-strong);
+  box-shadow: 0 10px 36px #55062412;
+}
+.eva-room .eva-message-bar:focus-within {
+  box-shadow: 0 9px 32px #8a184321;
+  border-color: var(--tp-brand);
+}
+.eva-room .eva-compose :is(small, .eva-usage) {
+  display: block;
+  text-align: center;
+  color: var(--tp-muted);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  padding: 10px 0 2px;
+}
+.eva-room .eva-usage summary {
+  cursor: pointer;
+  list-style: none;
+}
+.eva-room .eva-usage p {
+  margin: 6px auto;
+  max-width: 68ch;
+}
+.eva-room [role="alert"] {
+  color: var(--tp-brand);
+  font-size: 0.9rem;
+  margin: 6px;
+}
+@media (min-width: 701px) and (max-width: 1450px) {
+  .eva-room .eva-compose {
+    width: min(49rem, calc(100% - 110px));
+  }
+}
+@media (max-width: 700px) {
+  .eva-room .eva-chat-header p {
+    font-size: 0.78rem;
+  }
+  .eva-room .eva-hello {
+    padding: 8px 2px;
+  }
+  .eva-room .eva-hello h2 {
+    margin: 8px auto 18px;
+  }
+  .eva-room .eva-hello .eva-portrait {
+    width: 50px;
+    height: 50px;
+  }
+  .eva-room .eva-hello button {
+    font-size: 0.84rem;
+    padding: 10px;
+    gap: 4px;
+  }
+  .eva-room .eva-compose .eva-message-bar {
+    padding: 4px;
+  }
+  .eva-room .eva-compose :is(small, .eva-usage) {
+    font-size: 0.73rem;
+    padding-inline-end: 48px;
+  }
+  .eva-room .eva-history-menu {
+    inset-inline-start: auto;
+    inset-inline-end: -1rem;
+    width: min(70vw, 16rem);
+  }
+}

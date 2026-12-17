@@ -1,6 +1,6 @@
 import { StudyMessage } from "@/server/platform/public-message";
 import { activeBlock, paperBlocks, timingLabel } from "@/server/platform/paper-clock";
-import { dailyPaperCost } from "@/shared/activity-prices";
+import { paperPrice } from "@/server/platform/eva-inventory";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Icon } from "@/components/platform/Icon";
@@ -84,7 +84,7 @@ export default async function DailyExamPlayerPage({ params }: { params: Promise<
             {warning ? (
               <Link className="tp-btn" href="/app/training?view=history">View paper history</Link>
             ) : (
-              <StartExamButton prepaid={featureObject(daily.configSnapshot).preparationPaid === true} cost={dailyPaperCost(daily.aiGeneratedCount)} dailyExamId={daily.id} />
+              <StartExamButton prepaid={featureObject(daily.configSnapshot).preparationPaid === true} cost={paperPrice(daily.questionIds.length)} dailyExamId={daily.id} />
             )}
           </section>
 

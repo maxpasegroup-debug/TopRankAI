@@ -233,6 +233,7 @@ model User {
   streakFreezes       StreakFreeze[]
   subscription        Subscription?
   aiUsageLogs         AIUsageLog[]
+  aiSpend             AiSpend[]
 
   @@index([role])
   @@index([status])
@@ -1429,6 +1430,34 @@ model Subscription {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([status, endsAt])
+}
+
+/// Expense commitments, in millionths of a rupee. Never a student credit balance.
+model AiSpend {
+  id String @id @default(cuid())
+  userId String?
+  user User? @relation(fields:[userId], references:[id], onDelete:SetNull)
+  period String
+  tier String
+  bucket String
+  operation String
+  requestKey String
+  provider String
+  model String
+  reserved Int
+  committed Int
+  actual Int?
+  status String @default("HELD")
+  createdAt DateTime @default(now())
+  settledAt DateTime?
+  input Int?
+  output Int?
+  cacheRead Int?
+  cacheWrite Int?
+  fx Int
+  @@unique([userId,requestKey])
+  @@index([userId,period,bucket])
+  @@index([createdAt])
 }
 
 model AIUsageLog {

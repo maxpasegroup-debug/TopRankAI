@@ -6,6 +6,7 @@ import { getActiveExam } from "@/server/platform/active";
 import { getActivePlan } from "@/server/platform/pro";
 import { getCustomTestOptions, listCustomTests } from "@/server/platform/custom-tests";
 import { CustomTestBuilder } from "@/components/platform/app/CustomTestBuilder";
+import { evaRevision } from "@/server/ai/eva-policy";
 import { formatDate, percent, toNumber } from "@/server/platform/utils";
 
 export const dynamic = "force-dynamic";
@@ -62,7 +63,7 @@ export default async function PracticePage() {
         </div>
       </div>
 
-      <CustomTestBuilder
+      <CustomTestBuilder revised={evaRevision()}
         code={exam.code}
         name={exam.shortName ?? exam.name}
         options={options}

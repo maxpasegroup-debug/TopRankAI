@@ -1,0 +1,309 @@
+import { revalidatePath } from "next/cache";
+import { requireRole } from "@/server/auth/session";
+import { prisma } from "@/server/db";
+import { currentPolicy, cycle } from "@/server/ai/eva-spend";
+import {
+  defaults,
+  limits,
+  MICRO,
+  policyEvent,
+  policySchema,
+  type Policy,
+} from "@/server/ai/eva-policy";
+
+async function updateBudget(form: FormData) {
+  "use server";
+  const actor = await requireRole(["PLATFORM_ADMIN"]);
+  const next = policySchema.parse(Object.fromEntries(form));
+  // The append-only audit entry is also the policy version. No configuration write can bypass it.
+  await prisma.auditEvent.create({
+    data: {
+      actorId: actor.id,
+      action: "SET",
+      entity: policyEvent,
+      entityId: "global",
+      detail: JSON.stringify(next),
+    },
+  });
+  revalidatePath("/admin/ai");
+}
+const money = (n: number) =>
+  "₹" +
+  n.toLocaleString("en-IN", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 4,
+  });
+const controls: Record<Exclude<keyof Policy, "routing">, string> = {
+  standardChat: "Standard chat ₹",
+  standardAssessment: "Standard assessments ₹",
+  standardTraining: "Standard training ₹",
+  standardLimit: "Standard AI replies",
+  proChat: "Pro chat ₹",
+  proAssessment: "Pro assessments ₹",
+  proTraining: "Pro training ₹",
+  proLimit: "Pro AI replies",
+  fx: "Budget exchange rate ₹ per USD",
+};
+export async function EvaCosts({
+  start,
+  enabled,
+  full,
+}: {
+  full: boolean;
+  start: Date;
+  enabled: boolean;
+}) {
+  const [policy, spend, charges, messages, payments, versions, support] =
+    await Promise.all([
+      currentPolicy(),
+      prisma.aiSpend.groupBy({
+        by: ["userId", "bucket", "status"],
+        where: { createdAt: { gte: start } },
+        _sum: { actual: true, committed: true },
+        _count: { _all: true },
+      }),
+      prisma.activityCharge.groupBy({
+        by: ["userId"],
+        where: {
+          createdAt: { gte: start },
+          cost: { gt: 0 },
+          OR: [{ paperState: null }, { paperState: "delivered" }],
+        },
+        _sum: { cost: true },
+      }),
+      prisma.activityCharge.groupBy({
+        by: ["userId"],
+        where: {
+          operation: { startsWith: "eva/" },
+          createdAt: { gte: start },
+          reply: { not: null },
+        },
+        _count: { _all: true },
+      }),
+      prisma.billingCharge.findMany({
+        where: { paidAt: { gte: start } },
+        select: {
+          amountPaise: true,
+          refundedPaise: true,
+          checkout: { select: { userId: true } },
+        },
+      }),
+      prisma.auditEvent.findMany({
+        where: { entity: policyEvent },
+        take: 5,
+        orderBy: { createdAt: "desc" },
+        include: { actor: { select: { name: true } } },
+      }),
+      prisma.helpRequest.groupBy({
+        by: ["userId"],
+        where: {
+          userId: { not: null },
+          category: "EVA_SUPPORT",
+          createdAt: { gte: start },
+        },
+        _count: { _all: true },
+      }),
+    ]);
+  const ids = new Set(
+    [
+      ...spend,
+      ...charges,
+      ...messages,
+      ...support,
+      ...payments.map((p) => p.checkout),
+    ].flatMap((r) => (r.userId ? [r.userId] : [])),
+  );
+  const [users, cycles] = await Promise.all([
+    prisma.user.findMany({
+      where: { id: { in: [...ids] } },
+      select: { id: true, name: true, subscription: true },
+    }),
+    prisma.aiSpend.groupBy({
+      by: ["userId", "period", "bucket"],
+      where: { period: { gt: new Date().toISOString(), not: "lifetime" } },
+      _sum: { committed: true },
+      _count: { _all: true },
+    }),
+  ]);
+  const total = spend.reduce((s, r) => s + (r._sum.committed ?? 0), 0) / MICRO;
+  const known = spend.reduce((s, r) => s + (r._sum.actual ?? 0), 0) / MICRO;
+  const duration =
+    Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 1) - +start;
+  const forecast = (total * duration) / Math.max(86400000, Date.now() - +start);
+  return (
+    <section className="tp-card tp-card-pad tp-stack tp-gap-16">
+      <h2>EVA spending · {enabled ? full ? "Pilot enabled" : "Chat and support only" : "Pilot off"}</h2>
+      {!full && <p>Only study chat and AI support use these limits. Paper generation, assessments and other training still use their existing policies. The figures below exclude those provider costs.</p>}
+      <p>
+        Month to date · {money(known)} metered · {money(total - known)} awaiting
+        reconciliation · {money(forecast)} forecast at this pace
+      </p>
+      <p>
+        Spending includes unresolved reservations. Messages include support.
+        Average chat cost uses completed AI replies. Contribution uses captured
+        payments less refunds, estimated GST, processing and committed AI spend.
+        Annual payments appear in the month paid.
+      </p>
+      <div className="tp-table-wrap">
+        <table className="tp-table">
+          <thead>
+            <tr>
+              {[
+                "Student",
+                "Messages",
+                "Chat / average",
+                "Training credits",
+                "Training ₹",
+                "Assessments ₹",
+                "Top-up / referral / promo ₹",
+                "Failed / uncertain ₹",
+                "Current allowance cycle",
+                full ? "Cash contribution" : "Receipts less chat costs",
+              ].map((s) => (
+                <th key={s}>{s}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {users.map((user) => {
+              const rows = spend.filter((r) => r.userId === user.id);
+              const amount = (bucket?: string) =>
+                rows
+                  .filter((r) => !bucket || r.bucket === bucket)
+                  .reduce((sum, r) => sum + (r._sum.committed ?? 0), 0) / MICRO;
+              const failed =
+                rows
+                  .filter((r) => r.status !== "SETTLED")
+                  .reduce((s, r) => s + (r._sum.committed ?? 0), 0) / MICRO;
+              const replies = rows
+                .filter((r) => r.bucket === "chat" && r.status === "SETTLED")
+                .reduce((s, r) => s + r._count._all, 0);
+              const count = [...messages, ...support]
+                .filter((r) => r.userId === user.id)
+                .reduce((s, r) => s + r._count._all, 0);
+              const cash = payments
+                .filter((p) => p.checkout.userId === user.id)
+                .reduce(
+                  (s, p) =>
+                    s +
+                    ((p.amountPaise - p.refundedPaise) / 1.18 -
+                      p.amountPaise * 0.0236) /
+                      100,
+                  0,
+                );
+              const period = cycle(user.subscription);
+              const p = limits(
+                policy,
+                user.subscription?.plan === "PRO_MONTHLY",
+              );
+              const active = cycles.filter(
+                (r) => r.userId === user.id && r.period === period,
+              );
+              const used =
+                active.reduce((s, r) => s + (r._sum.committed ?? 0), 0) / MICRO;
+              const buckets = (full ? ["chat", "assessment", "training"] as const : ["chat"] as const).map(
+                (k) => {
+                  const row = active.find((r) => r.bucket === k),
+                    n = (row?._sum.committed ?? 0) / MICRO;
+                  return (
+                    <div key={k}>
+                      {n >= p[k] * 0.8 ? "⚠ " : ""}
+                      {k} · {money(n)} / {p[k]}{" "}
+                      {k === "chat" &&
+                        " · " +
+                          (row?._count._all ?? 0) +
+                          "/" +
+                          p.replies +
+                          " calls"}
+                    </div>
+                  );
+                },
+              );
+              return (
+                <tr key={user.id}>
+                  <th>
+                    {user.name}
+                    <br />
+                    <small>{user.id}</small>
+                  </th>
+                  <td>{count}</td>
+                  <td>
+                    {money(amount("chat"))} /{" "}
+                    {replies ? money(amount("chat") / replies) : "—"}
+                  </td>
+                  <td>
+                    {charges.find((c) => c.userId === user.id)?._sum.cost ?? 0}
+                  </td>
+                  <td>{money(amount("training"))}</td>
+                  <td>{money(amount("assessment"))}</td>
+                  <td>
+                    {["topup", "referral", "promotion"]
+                      .map((k) => money(amount(k)))
+                      .join(" / ")}
+                  </td>
+                  <td>{money(failed)}</td>
+                  <td>
+                    {period === "inactive" ? (
+                      "Inactive"
+                    ) : (
+                      <>
+                        {buckets}
+                        <strong>
+                          {(full ? p.total : p.chat) ? Math.round((used / (full ? p.total : p.chat)) * 100) : 100}%
+                          · {money(Math.max(0, (full ? p.total : p.chat) - used))} left
+                        </strong>
+                      </>
+                    )}
+                  </td>
+                  <td>{money(cash - amount())}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      {!users.length && <p>No student activity recorded this month.</p>}
+      <details>
+        <summary>Budget limits and routing</summary>
+        <form action={updateBudget} className="tp-stack tp-gap-16">
+          <p>
+            Limits can be reduced or paused. Raising a limit beyond the approved
+            ceiling requires a policy review. Changes apply to new requests.
+          </p>
+          <div className="tp-admin-grid">
+            {(Object.keys(controls) as (keyof typeof controls)[]).map((key) => (
+              <label key={key}>
+                {controls[key]}
+                <input
+                  name={key}
+                  type="number"
+                  required
+                  min={key === "fx" ? 100 : 0}
+                  max={key === "fx" ? 250 : defaults[key]}
+                  defaultValue={policy[key]}
+                />
+              </label>
+            ))}
+          </div>
+          <label>
+            Model routing{" "}
+            <select name="routing" defaultValue={policy.routing}>
+              <option value="economy">Haiku only</option>
+              <option value="adaptive">
+                Haiku + Sonnet for confirmed complex work
+              </option>
+              <option value="paused">Pause provider calls</option>
+            </select>
+          </label>
+          <button className="tp-btn">Save and record change</button>
+        </form>
+        <h3>Recent policy changes</h3>
+        {versions.map((v) => (
+          <p key={v.id} style={{ overflowWrap: "anywhere" }}>
+            {v.createdAt.toISOString()} · {v.actor.name} · {v.detail}
+          </p>
+        ))}
+      </details>
+    </section>
+  );
+}

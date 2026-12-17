@@ -11,7 +11,8 @@ import { sittingKey } from "./scheduled-sitting";
 import { getPaperSchedule } from "./paper-schedule";
 import { todayDate, localDateKey, formatDateTime } from "./utils";
 import { lockAccount } from "./training-wallet";
-import { dailyPaperCost } from "@/shared/activity-prices";
+import { paperPrice as dailyPaperCost } from "./eva-inventory";
+import { evaRevision } from "@/server/ai/eva-policy";
 
 export type FocusKind = "weakness" | "revision";
 export type TrainingKind = "daily" | FocusKind;
@@ -20,7 +21,7 @@ export type Session = {
   title: string;
   detail: string;
   status: "Ready" | "Ready to prepare" | "In progress" | "Completed" | "Upcoming" | "Preparing" | "Reschedule" | "Delayed" | "Locked";
-  purchase?: { slot: number; day: string; key: string; cost: number };
+  purchase?: { slot: number; day: string; key: string; cost: number; reviewed?:boolean };
   count?: number;
   minutes?: number;
   marks?: number;
@@ -171,14 +172,15 @@ export async function getTrainingSessions(
   const canOpen=!!next?.available && complete;
   const purchase=key && part && next && !batches.length && !next.hasPaper && next.status==="SCHEDULED" &&
     +next.startsAt<=Date.now()+PREPARATION_MS && (!next.slot || schedule[next.slot-1]?.status==="SUBMITTED")
-    ? {key, day:localDateKey(day), slot:next.slot, cost:dailyPaperCost(part.totalQuestions)} : undefined;
+    ? {key, day:localDateKey(day), slot:next.slot, cost:dailyPaperCost(part.totalQuestions),...(evaRevision()?{reviewed:true}:{})} : undefined;
   const pendingFormat = part?.name ?? exam.name;
   const daily: Session = paper
     ? existing("daily", paper)
     : !supportsFullPaper(part, exam.code) ? {kind:"daily", title:titles.daily, status:"Locked", detail:!part && singlePaperChoice(exam.code) ? "Edit this dream in Dream Book and choose your "+(exam.code==="AISSEE"?"entrance class.":"exam subject.") : "EVA needs a verified official format for "+pendingFormat+" before preparing this paper. No credits have been spent."} : {
         kind: "daily",
         title: titles.daily,
-        detail: delayed ? "Preparation stopped. Check your wallet for the refund and choose a new start time." : preparing ? checked+" of "+totalQuestions+" questions are ready. We’ll let you know when your paper is complete." : purchase ? "Reserve " + purchase.cost + " credits to prepare this paper. Starting or resuming it is included." : next?.available
+        detail: purchase?.reviewed ? "Confirm " + purchase.cost + " credits. You’ll only pay when your full reviewed paper is delivered." :
+          delayed ? "Preparation stopped. Check your wallet and choose a new start time." : preparing ? checked+" of "+totalQuestions+" questions are ready. We’ll let you know when your paper is complete." : purchase ? "Reserve " + purchase.cost + " credits to prepare this paper. Starting or resuming it is included." : next?.available
           ? "Your paper is ready."
           : next
             ? complete ? "Verified. Your paper opens at " + formatDateTime(next.startsAt) + " IST." : "Choose Prepare exam from " + formatDateTime(new Date(+next.startsAt - PREPARATION_MS)) + " IST."

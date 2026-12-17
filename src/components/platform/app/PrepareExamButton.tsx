@@ -40,7 +40,7 @@ export function PrepareExamButton({
       if (purchase) {
         const result = await requestScheduledPaper(code, purchase.slot, purchase.day, purchase.key, purchase.cost);
         if (!result.ok) showError(result.message, toastId);
-        else toast.success("Please allow about 10 minutes for EVA to prepare your exam. We’ll let you know when it’s ready.", { id: toastId });
+        else toast.success(purchase.reviewed?"Your reviewed questions are ready. Open the paper at your scheduled time.":"Please allow about 10 minutes for EVA to prepare your exam. We’ll let you know when it’s ready.", { id: toastId });
         router.refresh();
         return;
       }

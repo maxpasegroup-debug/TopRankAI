@@ -1,3 +1,4 @@
+import { evaRevision, includedChat } from "@/server/ai/eva-policy";
 import { z } from "zod";
 import { generateStructured } from "@/server/ai/providers";
 import { prisma } from "@/server/db";
@@ -30,7 +31,22 @@ ${Object.values(supportFacts).join("\n")}`;
 
 type Input = { userId: string; requestId: string; plan: string; message: string; createdAt: Date; attached: boolean };
 
-const freeReply = (reply: string) => ({ reply, cost: 0 });
+export function includedFacts(answer:string){
+  if(!includedChat()) return answer;
+  if(!evaRevision() && (answer===supportFacts.challenge || answer===supportFacts.custom || answer===supportFacts.paperCost)) return answer;
+  if(answer===supportFacts.challenge) return "Open Brain Studio for your included first daily challenge. Each retry costs one training credit.";
+  if(answer===supportFacts.custom || answer===supportFacts.paperCost) return "Check your quote before starting. Reviewed practice costs 3 credits for 10 or 25 questions, 6 for 50, 10 for 100 and 15 for a 180-question paper. A prepared paper never costs extra to resume.";
+  if(answer===supportFacts.supportCost || answer===supportFacts.credits)
+    return "Regular chat and AI support share your paid plan’s fair-use allowance. They never spend training credits. Quick answers and team replies are free. Open AI Wallet for training credits.";
+  if(answer===supportFacts.study) return "Ask study questions in Talk to EVA. Paid plans include conversations under fair use. Confirm a quoted training activity only when you’re ready.";
+  return answer;
+}
+export function supportInstructions(local:string) {
+  const answer=local!==supportHandoff ? [local] : Object.values(supportFacts);
+  const facts=[supportFacts.study,supportFacts.supportCost,supportFacts.credits,...answer];
+  return instructions.split("Product facts:")[0]+"Product facts:\n"+[...new Set(facts.map(includedFacts))].join("\n");
+}
+const freeReply = (reply: string) => ({ reply:includedFacts(reply), cost: 0 });
 const noCredit = "You need a credit for an AI reply. No credit was spent. " + teamFollowUp;
 export const supportOperation = (id: string) => "support/" + id;
 
@@ -44,8 +60,9 @@ export async function paidSupportAnswer(input: Input) {
   // balance check happens under the account lock when the reply is saved.
   const wallet = balance(await prisma.subscription.findUnique({ where: { userId: input.userId } }));
   const available = wallet.monthly + wallet.extra;
-  if (!wallet.current || (available < activityPrices.eva &&
-      available + (await rewardsWallet(input.userId)).available < activityPrices.eva))
+  if(!wallet.current && includedChat()) return freeReply(local);
+  if (!includedChat() && (!wallet.current || (available < activityPrices.eva &&
+      available + (await rewardsWallet(input.userId)).available < activityPrices.eva)))
     return freeReply(noCredit);
 
   const recent = await prisma.helpRequest.findMany({
@@ -66,18 +83,21 @@ export async function paidSupportAnswer(input: Input) {
     message: input.message,
     screenshotForTeamOnly: input.attached,
   });
-  for (const role of ["author", "review"] as const) {
+  const facts=includedChat() ? supportInstructions(local) : instructions;
+  for (const role of (includedChat() ? ["author"] as const : ["author", "review"] as const)) {
     const result = await generateStructured({
       operation: "eva_support_reply", userId: input.userId, role,
-      system: local.startsWith("Brain Studio → ") ? instructions + "\n" + local : instructions, prompt, schema: response, timeoutMs: 8000, maxOutputTokens: 400,
+      requestKey:supportOperation(input.requestId),
+      system: local.startsWith("Brain Studio → ") ? facts + "\n" + local : facts, prompt, schema: response, timeoutMs: includedChat()?18000:8000, maxOutputTokens: includedChat()?700:400,
     });
     if (!result.ok) continue;
     const { action, reply } = result.data;
     if (action === "correction") return freeReply(supportCorrection);
     if (action === "team") return freeReply(supportHandoff);
-    if (reply && !/https?:\/\/|www\./i.test(reply)) return { reply, cost: activityPrices.eva };
+    if (reply && !/https?:\/\/|www\./i.test(reply)) return { reply, cost: includedChat()?0:activityPrices.eva };
   }
 
+  if(includedChat()) return freeReply(local);
   return freeReply("I couldn’t connect to my AI tools just now. No credit was spent. " + local);
 }
 
@@ -90,6 +110,7 @@ export async function saveSupportReply(userId: string, id: string, answer: { rep
     const current = await tx.helpRequest.findUniqueOrThrow({ where, select: feedbackMessageSelect });
     if (current.autoReply || current.response) return feedbackMessage(current);
     let { reply, cost } = answer;
+    if(includedChat()) cost=0;
     if (cost) {
       try {
         const debit = await chargeActivity(tx, userId, supportOperation(id), cost);

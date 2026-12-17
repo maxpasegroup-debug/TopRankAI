@@ -23,7 +23,7 @@ export function StartExamButton({ dailyExamId, prepaid, cost }: { dailyExamId: s
     setCreditNotice("");
     const toastId = toast.loading("Opening the paper…");
     startTransition(async () => {
-      const result = await beginDailyExam(dailyExamId);
+      const result = await beginDailyExam(dailyExamId,cost);
       if (!result.ok) {
         if ("paywall" in result && result.paywall) {
           toast.dismiss(toastId);

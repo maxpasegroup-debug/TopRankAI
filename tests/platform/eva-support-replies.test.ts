@@ -1,7 +1,7 @@
 import { questions } from "@/shared/home-questions";
 import { brainGames } from "@/shared/brain-games";
 import { studentPages, studentTools } from "@/shared/student-navigation";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { supportAnswer, supportCorrection, supportFacts, supportHandoff, teamFollowUp } from "@/shared/eva-support";
 import { paidSupportAnswer, saveSupportReply } from "@/server/platform/eva-support";
 
@@ -110,6 +110,7 @@ describe("paid support replies", () => {
   const input = { userId: "student", plan: "PRO_MONTHLY", message: "heyy", requestId: "latest", createdAt: new Date(), attached: false };
   beforeEach(() => {
     vi.resetAllMocks();
+    vi.stubEnv("EVA_INCLUDED_CHAT", "false");
     mock.account.mockResolvedValue({ plan: input.plan, status: "ACTIVE", endsAt: new Date(Date.now() + 60_000), features: { monthlyCredits: 2 } });
     mock.reward.mockResolvedValue({ available: 0 });
     mock.history.mockResolvedValue([{ message: "What is an assessment?", autoReply: "Open Dream Book.", response: null }]);
@@ -142,7 +143,26 @@ describe("paid support replies", () => {
     expect(mock.generate).not.toHaveBeenCalled();
   });
 
+  afterEach(() => vi.unstubAllEnvs());
   const row = { ...input, id: "latest", images: [], response: null, autoReply: null };
+  it.each(["PRO_MONTHLY", "STANDARD_MONTHLY"])("includes chat at zero wallet balance on %s", async plan => {
+    vi.stubEnv("EVA_INCLUDED_CHAT","chat-only");
+    mock.account.mockResolvedValue({plan,status:"ACTIVE",endsAt:new Date(Date.now()+60_000),features:{}});
+    mock.generate.mockResolvedValue({ok:true,data:{action:"answer",reply:"Hello!"}});
+    expect(await paidSupportAnswer({...input,plan})).toEqual({cost:0,reply:"Hello!"});
+    expect(mock.generate).toHaveBeenCalledTimes(1);
+    mock.current.mockResolvedValue(row);
+    mock.update.mockResolvedValue({...row,autoReply:"Hello!"});
+    expect(await saveSupportReply(input.userId,row.id,{reply:"Hello!",cost:1})).toMatchObject({creditsSpent:0});
+    expect(mock.charge).not.toHaveBeenCalled();
+  });
+  it("uses local help without a second provider charge or a wallet debit when the allowance is exhausted", async ()=>{
+    vi.stubEnv("EVA_INCLUDED_CHAT","chat-only");
+    mock.generate.mockResolvedValue({ok:false});
+    expect(await paidSupportAnswer(input)).toEqual({reply:supportAnswer(input.message),cost:0});
+    expect(mock.generate).toHaveBeenCalledTimes(1);
+    expect(mock.charge).not.toHaveBeenCalled();
+  });
   it("saves and charges only once even if a reply is delivered twice", async () => {
     const answer = { reply: "Hello there!", cost: 1 };
     const saved = { ...row, autoReply: answer.reply };

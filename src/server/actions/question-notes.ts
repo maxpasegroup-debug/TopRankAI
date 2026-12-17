@@ -1,4 +1,6 @@
 "use server";
+import { evaRevision } from "@/server/ai/eva-policy";
+import { checkFunding } from "@/server/ai/eva-spend";
 import { insufficientCredits } from "@/shared/activity-prices";
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
@@ -14,6 +16,7 @@ import { rewardsWallet } from "@/server/platform/studio-rewards";
 import { activityPrices } from "@/shared/activity-prices";
 
 const request = z.object({
+  confirmation:z.uuid().optional(),
   source: z.string().min(1).max(180), questionId: z.string().min(1).max(180),
   previous: z.object({ id: z.uuid(), version: z.number().int().positive() }).optional(),
 });
@@ -21,7 +24,9 @@ export async function writeQuestionNote(input: z.infer<typeof request>) {
   const user = await requireStudyUser();
   const parsed = request.safeParse(input);
   if (!parsed.success) return { error: "Open a question from your submitted exam." };
-  const { source, questionId, previous } = parsed.data;
+  const { source, questionId, previous, confirmation } = parsed.data;
+  if(evaRevision() && !confirmation) return {error:"Please confirm the one-credit note."};
+  const requestKey="note/1/"+confirmation;
   const where = { userId_source_questionId: { userId: user.id, source, questionId } };
   const existing = await prisma.learnerExamNote.findUnique({ where });
   if (existing && !previous) return { id: existing.id };
@@ -36,6 +41,7 @@ export async function writeQuestionNote(input: z.infer<typeof request>) {
   const figure = q.attemptId ? await prisma.questionFigure.findUnique({where:{questionId:parsed.data.questionId},select:{png:true}}) : null;
   const teaching = q.examCode ? await paperExplanationGuidance(user.id,canonicalExamCode(q.examCode)) : undefined;
   const generated = await generateStudyNotes({
+    requestKey,
     image:figure ? Buffer.from(figure.png).toString('base64') : undefined,
     userId: user.id, examId: q.attemptId ? q.examId : undefined, examName: q.examName, subjectName: q.topic, topicTitle: q.topic,
     topicDescription: "Explain the concept tested in this question and how to solve it. Use the supplied marking evidence. Address any recorded mistake." + (teaching ? " " + teaching : ""),
@@ -49,6 +55,7 @@ export async function writeQuestionNote(input: z.infer<typeof request>) {
     if (!previous && current) return { id: current.id };
     if (previous && (current?.id !== previous.id || current.version !== previous.version))
       return { error: "This note changed while EVA was writing. Open the latest version." };
+    if(evaRevision()) await checkFunding(tx,user.id,requestKey,1);
     const { evidence: _evidence, ...details } = q;
     const topic = generated.data.title || q.topic;
     const saved = current

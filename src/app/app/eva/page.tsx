@@ -8,6 +8,10 @@ import { EvaChat } from "@/components/platform/app/EvaChat";
 import { GoalPicker } from "@/components/platform/app/StudioLayout";
 import { prisma } from "@/server/db";
 import { z } from "zod";
+import { evaRevision, includedChat } from "@/server/ai/eva-policy";
+import { fairUse } from "@/server/ai/eva-spend";
+import { EvaWorkspace } from "@/components/platform/app/EvaWorkspace";
+import "./workspace.css";
 export const metadata = { title: "Talk to EVA" };
 
 export default async function Page({
@@ -26,7 +30,9 @@ export default async function Page({
   });
   const requestedNote = requestedChat.success ? await noteForThread(requestedChat.data) : null;
   const exam = requestedNote?.examId ?? book.active?.exam.id ?? "general";
-  const nextStep = await coachStep(user.id,exam);
+  const revised=includedChat();
+  const nextStep = revised ? null : await coachStep(user.id,exam);
+  const allowance=revised && membership?await fairUse(user.id):null;
   const historyPage = Math.max(
     1,
     Math.min(10000, Number.parseInt(params.history || "1") || 1),
@@ -60,15 +66,17 @@ export default async function Page({
   const href = (id: string, p = historyPage) =>
     "/app/eva?chat=" + encodeURIComponent(id) + "&history=" + p;
   return (
-    <section className="studio-panel eva-chat-page eva-desk">
+    <section className={revised?"eva-desk eva-chat-page eva-room":"studio-panel eva-chat-page eva-desk"}>
       <header className="eva-chat-header">
         <div>
-          <h1>Talk to EVA{apex ? " Apex" : membership ? " Focus" : ""}</h1>
-          <p>{note?.examName || book.active?.exam.name || "Your preparation"} · 1 credit per reply</p>
+          <h1>Talk to EVA{revised ? "" : apex ? " Apex" : membership ? " Focus" : ""}</h1>
+          {revised ? <p>Your personal AI training companion.</p> :
+          <p>{note?.examName || book.active?.exam.name || "Your preparation"} · 1 credit per reply</p>}
         </div>
-        {note ? <Link className="tp-btn tp-btn-soft tp-btn-sm" href={"/app/notes?note=" + note.id}>Note · {note.topic}</Link> : <GoalPicker book={book} />}
+        <div className="eva-selection">{revised && <strong>{apex?"EVA Apex":membership?"EVA Focus":"EVA · Free"}</strong>}
+        {note ? <Link className="tp-btn tp-btn-soft tp-btn-sm" href={"/app/notes?note=" + note.id}>{revised?note.examName+" · ":"Note · "}{note.topic}</Link> : <GoalPicker book={book} />}</div>
       </header>
-      <p className="eva-next-step">{nextStep.reason} <Link className="world-link" href={nextStep.href}>{nextStep.label} →</Link></p>
+      {nextStep && <p className="eva-next-step">{nextStep.reason} <Link className="world-link" href={nextStep.href}>{nextStep.label} →</Link></p>}
       <div className="eva-chat-tools">
         <Link className="tp-btn" href={href(fresh, 1)}>
           ＋ New chat
@@ -102,7 +110,10 @@ export default async function Page({
             Load earlier messages
           </Link>
         )}
-        <EvaChat
+        {revised ? <EvaWorkspace trainingOffers={evaRevision()} key={exam+"/"+active+"/"+limit} examId={exam} threadId={active}
+          name={user.name?.trim().split(/\s+/)[0]||"there"} member={!!allowance} allowance={allowance}
+          initial={rows.slice(0,limit).reverse().map(r=>({id:r.operation,prompt:r.prompt!,reply:r.reply!}))}/>
+         : <EvaChat
           member={!!membership} apex={apex}
           key={exam + "/" + active + "/" + limit}
           examId={exam}
@@ -116,7 +127,7 @@ export default async function Page({
               prompt: r.prompt!,
               reply: r.reply!,
             }))}
-        />
+        />}
     </section>
   );
 }
