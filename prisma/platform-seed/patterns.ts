@@ -1,3 +1,4 @@
+import { additionalPapers } from "../../src/server/platform/additional-papers";
 import type { ExamPattern } from "../../src/server/platform/patterns";
 
 /**
@@ -187,23 +188,7 @@ export const examPatterns: Record<string, ExamPattern> = {
       ],
     }],
   },
-  CAT: {
-    note: "CAT 2025/2026 pattern: 68 questions, 204 marks, 120 minutes. TITA questions have no negative marking.",
-    parts: [{
-      code: "PAPER",
-      name: "CAT paper",
-      durationMinutes: 120,
-      totalQuestions: 68,
-      totalMarks: 204,
-      verified: true,
-      sourceUrl: "https://iimcat.ac.in/",
-      sections: [
-        { name: "VARC", subjectCode: "ENGLISH", questionCount: 24, mcqCount: 24, marksPerQuestion: 3, negativeMarks: 1, totalMarks: 72 },
-        { name: "DILR", subjectCode: "LOGICAL_REASONING", questionCount: 22, mcqCount: 22, marksPerQuestion: 3, negativeMarks: 1, totalMarks: 66 },
-        { name: "Quantitative Aptitude", subjectCode: "QUANTITATIVE_APTITUDE", questionCount: 22, mcqCount: 22, marksPerQuestion: 3, negativeMarks: 1, totalMarks: 66 },
-      ],
-    }],
-  },
+  CAT: { parts:additionalPapers.CAT },
   UPSC_CSE: {
     note: "The Civil Services Examination also has a descriptive Mains stage (9 papers, 1750 marks). This blueprint covers the two objective Prelims papers.",
     parts: [
@@ -291,43 +276,7 @@ export const examPatterns: Record<string, ExamPattern> = {
       },
     ],
   },
-  IBPS_PO: {
-    note: "IBPS PO 2026 has Preliminary and Main examinations. Prelims marks are not uniform per question; section marks are shown instead. Mains includes a descriptive paper.",
-    parts: [
-      {
-        code: "PRELIMS",
-        name: "Preliminary examination",
-        description: "100 questions, 100 marks, 60 minutes.",
-        durationMinutes: 60,
-        totalQuestions: 100,
-        totalMarks: 100,
-        verified: true,
-        sourceUrl: "https://www.ibps.in/wp-content/uploads/Detailed-Notification_CRP-PO-XVI_Final_V1_30.06.2026.pdf",
-        sections: [
-          { name: "English Language", subjectCode: "ENGLISH", questionCount: 30, mcqCount: 30, marksPerQuestion: 0, negativeMarks: 0.25, totalMarks: 30 },
-          { name: "Quantitative Aptitude", subjectCode: "QUANTITATIVE_APTITUDE", questionCount: 35, mcqCount: 35, marksPerQuestion: 0, negativeMarks: 0.25, totalMarks: 30 },
-          { name: "Reasoning Ability", subjectCode: "LOGICAL_REASONING", questionCount: 35, mcqCount: 35, marksPerQuestion: 0, negativeMarks: 0.25, totalMarks: 40 },
-        ],
-      },
-      {
-        code: "MAINS",
-        name: "Main examination",
-        description: "170 objective questions plus a 2-question descriptive paper. 200 objective marks + 25 descriptive marks.",
-        durationMinutes: 190,
-        totalQuestions: 172,
-        totalMarks: 225,
-        verified: true,
-        sourceUrl: "https://www.ibps.in/wp-content/uploads/Detailed-Notification_CRP-PO-XVI_Final_V1_30.06.2026.pdf",
-        sections: [
-          { name: "Reasoning", subjectCode: "LOGICAL_REASONING", questionCount: 40, mcqCount: 40, marksPerQuestion: 0, negativeMarks: 0.25, totalMarks: 60 },
-          { name: "General / Economy / Banking Awareness", subjectCode: "GENERAL_AWARENESS", questionCount: 50, mcqCount: 50, marksPerQuestion: 0, negativeMarks: 0.25, totalMarks: 60 },
-          { name: "English Language", subjectCode: "ENGLISH", questionCount: 40, mcqCount: 40, marksPerQuestion: 0, negativeMarks: 0.25, totalMarks: 20 },
-          { name: "Data Analysis & Interpretation", subjectCode: "QUANTITATIVE_APTITUDE", questionCount: 40, mcqCount: 40, marksPerQuestion: 0, negativeMarks: 0.25, totalMarks: 60 },
-          { name: "Descriptive Paper (Essay & Comprehension)", questionCount: 2, marksPerQuestion: 0, negativeMarks: 0, totalMarks: 25, note: "Descriptive; 30 minutes." },
-        ],
-      },
-    ],
-  },
+  IBPS_PO: { parts:additionalPapers.IBPS_PO },
   NDA: {
     note: "NDA has two objective papers and both are compulsory. Mathematics and the General Ability Test are separate papers.",
     parts: [
@@ -374,45 +323,8 @@ export const examPatterns: Record<string, ExamPattern> = {
       ],
     }],
   },
-  NATA: {
-    note: "NATA 2026 is one test with two compulsory parts: an offline drawing part and an online MCQ/NCQ part. There is no negative marking.",
-    parts: [{
-      code: "FULL",
-      name: "NATA full test",
-      description: "Part A: drawing and composition (3 questions, 80 marks, 90 minutes). Part B: 50 MCQ/NCQ questions, 120 marks, 90 minutes.",
-      durationMinutes: 180,
-      totalQuestions: 53,
-      totalMarks: 200,
-      verified: true,
-      sourceUrl: "https://www.nata.in/assets/pdf/nata-brochure-final.pdf",
-      sections: [
-        { name: "A1 — Composition and Colour", subjectCode: "DESIGN_APTITUDE", questionCount: 1, marksPerQuestion: 0, negativeMarks: 0, totalMarks: 25 },
-        { name: "A2 — Sketching & Composition", subjectCode: "DESIGN_APTITUDE", questionCount: 1, marksPerQuestion: 0, negativeMarks: 0, totalMarks: 25 },
-        { name: "A3 — 3D Composition", subjectCode: "DESIGN_APTITUDE", questionCount: 1, marksPerQuestion: 0, negativeMarks: 0, totalMarks: 30 },
-        { name: "Part B — MCQ (42) + NCQ (8)", subjectCode: "DESIGN_APTITUDE", questionCount: 50, mcqCount: 42, marksPerQuestion: 0, negativeMarks: 0, totalMarks: 120, note: "Online adaptive test; no negative marking." },
-      ],
-    }],
-  },
-  UCEED: {
-    note: "UCEED 2026 is one paper with two compulsory parts. Part A is objective; Part B is two subjective drawing/design questions.",
-    parts: [{
-      code: "FULL",
-      name: "UCEED full paper",
-      description: "Part A: 57 questions, 200 marks, 2 hours. Part B: 2 questions, 100 marks, 1 hour.",
-      durationMinutes: 180,
-      totalQuestions: 59,
-      totalMarks: 300,
-      verified: true,
-      sourceUrl: "https://www.uceed.iitb.ac.in/2026/question-paper.html",
-      sections: [
-        { name: "Part A — Numerical Answer Type", subjectCode: "DESIGN_APTITUDE", questionCount: 14, numericalCount: 14, marksPerQuestion: 4, negativeMarks: 0, totalMarks: 56 },
-        { name: "Part A — Multiple Select", subjectCode: "DESIGN_APTITUDE", questionCount: 15, mcqCount: 15, marksPerQuestion: 0, negativeMarks: 1, totalMarks: 60, note: "Partial marking applies; negative marking for wrong selections." },
-        { name: "Part A — Multiple Choice", subjectCode: "DESIGN_APTITUDE", questionCount: 28, mcqCount: 28, marksPerQuestion: 3, negativeMarks: 0.71, totalMarks: 84 },
-        { name: "Part B — Sketching", questionCount: 1, marksPerQuestion: 0, negativeMarks: 0, totalMarks: 50, note: "Subjective evaluation." },
-        { name: "Part B — Design Aptitude", questionCount: 1, marksPerQuestion: 0, negativeMarks: 0, totalMarks: 50, note: "Subjective evaluation." },
-      ],
-    }],
-  },
+  NATA: { parts:additionalPapers.NATA },
+  UCEED: { parts:additionalPapers.UCEED },
   NIFT_ENTRANCE: {
     note: "NIFT 2026 is programme-specific. B.Des candidates take GAT and CAT; B.F.Tech candidates take GAT only. Shortlisted B.Des candidates then take a Situation Test. Marks below are from the published NIFT pattern; confirm the current prospectus for your programme.",
     parts: [

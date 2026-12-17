@@ -1,4 +1,5 @@
-import { activeBlock, paperBlocks } from "@/server/platform/paper-clock";
+import { StudyMessage } from "@/server/platform/public-message";
+import { activeBlock, paperBlocks, timingLabel } from "@/server/platform/paper-clock";
 import { dailyPaperCost } from "@/shared/activity-prices";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -22,7 +23,12 @@ export default async function DailyExamPlayerPage({ params }: { params: Promise<
   let paper;
   try {
     paper = await getAttemptPaper(user.id, id);
-  } catch {
+  } catch (error) {
+    if (error instanceof StudyMessage && error.message!=="Daily exam not found.") return (
+      <section className="tp-card tp-card-pad"><p role="alert">{error.message}</p>
+        <a className="tp-btn tp-btn-accent tp-mt-16" href={"/app/daily/"+encodeURIComponent(id)}>Reload paper</a>
+      </section>
+    );
     notFound();
   }
 
@@ -31,6 +37,7 @@ export default async function DailyExamPlayerPage({ params }: { params: Promise<
   const daily = paper.dailyExam;
   const meta = paper.meta;
   const blocks = paperBlocks(daily.configSnapshot);
+  const {practiceNote,adaptive}=featureObject(daily.configSnapshot);
   const marking = readPaperQuestions(daily.configSnapshot);
 
   if (paper.state === "NOT_STARTED") {
@@ -85,15 +92,17 @@ export default async function DailyExamPlayerPage({ params }: { params: Promise<
             <h3 style={{ fontSize: 17, marginBottom: 12 }}>Before you begin</h3>
             <div className="tp-stack tp-gap-12 tp-small tp-muted">
               <p><strong style={{ color: "var(--tp-ink)" }}>One attempt.</strong> Submitting ends the paper for today.</p>
+              {typeof practiceNote==="string" && <p>{practiceNote}</p>}
               {marking.some(q=>q.partialCredit) &&
                 <p>For multiple-select questions, a complete answer earns 4 marks. If you choose only some correct options, you earn 1 mark per correct selection. Choosing any wrong option costs 1 mark.</p>}
               {marking.some(q=>q.qualifyingOnly) &&
                 <p>English is qualifying only. Your ranking score excludes these marks.</p>}
-              {paperMarkingRules(daily.configSnapshot).map(rule => <p key={rule.marks + "/" + rule.penalty}>
+              {paperMarkingRules(daily.configSnapshot).map(rule => <p key={rule.section + "/" + rule.marks + "/" + rule.penalty}>
                 <strong>{rule.section || "Marking"}</strong><br />
-                Correct +{rule.marks} · Incorrect {rule.hasPenalty ? "−" + rule.penalty : "0"} · Unanswered 0
+                {rule.openResponse ? <>Up to {rule.marks} marks · EVA estimate</> :
+                  <>Correct +{rule.marks} · Incorrect {rule.hasPenalty ? "−" + rule.penalty : "0"} · Unanswered 0</>}
               </p>)}
-              {blocks && <p><strong>Timed sections</strong><br/>{blocks.map(b=>b.minutes).join(" + ")} minutes. Each section closes automatically. You cannot go back.</p>}
+              {blocks && <p><strong>Timed sections</strong><br/>{timingLabel(blocks)}. Each section closes automatically. You cannot go back.</p>}
               <p><strong style={{ color: "var(--tp-ink)" }}>Time limit.</strong> Your timer keeps running if you refresh the page or leave the exam.</p>
             </div>
             <div className="tp-note tp-mt-16">
@@ -122,7 +131,7 @@ export default async function DailyExamPlayerPage({ params }: { params: Promise<
 
       <DailyPlayer
         key={paper.attempt.id + "/" + (block?.number ?? 0)}
-        block={block ? {number:block.number,count:block.count,previousAnswers:draft.filter(a=>!block.ids.includes(a.questionId) && a.selected.length).length,total:daily.questionIds.length} : undefined}
+        block={block ? {adaptive:adaptive===true,number:block.number,count:block.count,previousAnswers:draft.filter(a=>!block.ids.includes(a.questionId) && a.selected.length).length,total:daily.questionIds.length} : undefined}
         dailyExamId={daily.id}
         attemptId={paper.attempt.id}
         initialDraft={block ? draft.filter(a=>block.ids.includes(a.questionId)) : draft}

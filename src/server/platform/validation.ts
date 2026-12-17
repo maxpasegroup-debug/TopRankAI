@@ -94,7 +94,7 @@ export const syllabusProgressSchema = z.object({
 
 export const attemptAnswerSchema = z.array(z.object({
   questionId: z.string().min(1).max(100),
-  selected: z.array(z.string().max(120)).max(8).default([]),
+  selected: z.union([z.array(z.string().max(120)).max(8),z.tuple([z.string().max(6000)])]).default([]),
   timeSpentSeconds: z.number().int().min(0).max(86_400).default(0),
   flagged: z.boolean().default(false),
 })).max(300);

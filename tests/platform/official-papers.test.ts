@@ -13,7 +13,7 @@ describe("official paper rules", () => {
     expect(part.sections.map(s=>[s.questionCount,s.marksPerQuestion,s.negativeMarks])).toEqual([[45,4,1],[45,4,1],[90,4,1]]);
     expect([part.totalQuestions,part.durationMinutes,part.totalMarks]).toEqual([180,180,720]);
     expect(supportsFullPaper({...part,totalQuestions:90},"NEET")).toBe(false);
-    expect(supportsFullPaper(examPatterns.UCEED.parts[0],"UCEED")).toBe(false);
+    expect(supportsFullPaper(examPatterns.UCEED.parts[0],"UCEED")).toBe(true);
     expect(supportsFullPaper(examPatterns.JEE_MAIN.parts[0],"JEE_MAIN")).toBe(true);
     expect(supportsFullPaper(keralaDegreePrelim,"KERALA_PSC")).toBe(true);
     expect(keralaDegreePrelim.sections[0].negativeMarks).toBe(1/3);

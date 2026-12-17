@@ -1,4 +1,5 @@
 "use client";
+import { advanceAdaptiveItem } from "@/server/actions/adaptive-paper";
 import { scoreReplay } from "@/server/actions/replay";
 import { pageWindow } from "@/shared/page-window";
 
@@ -34,8 +35,8 @@ export function DailyPlayer({
   totalMarks,
   practice,
 }: {
-  block?: { number: number; count: number; previousAnswers: number; total: number };
-  practice?: { expiresAt: number | null };
+  block?: { adaptive?:boolean; number: number; count: number; previousAnswers: number; total: number };
+  practice?: { expiresAt: number | null; objectiveOnly?:boolean };
   dailyExamId: string;
   attemptId: string;
   initialDraft: (AnswerState & { questionId: string })[];
@@ -47,6 +48,8 @@ export function DailyPlayer({
   totalMarks: number;
 }) {
   const router = useRouter();
+  const [uploading,setUploading]=useState(false);
+  const adaptive=!!block?.adaptive && block.number>1;
   const moreBlocks = !!block && block.number < block.count;
   const [result, setResult] = useState<Awaited<ReturnType<typeof scoreReplay>>>(null);
   const [expired, setExpired] = useState(false);
@@ -207,11 +210,29 @@ export function DailyPlayer({
   );
 
   async function confirmSubmit() {
-    if (pending || navigating.current || submittedRef.current) return;
+    if (uploading || pending || navigating.current || submittedRef.current) return;
+    if (moreBlocks && adaptive) {
+      navigating.current=true;
+      setSaving(true);
+      if (await persist(0,answers)) {
+        try {
+          if (await advanceAdaptiveItem(attemptId,current.id,revision.current)) {
+            try { window.localStorage.removeItem(storageKey); } catch { /* Optional. */ }
+            router.refresh();
+            return;
+          }
+          setSaveError("This question has changed. Reload to continue.");
+          router.refresh();
+        } catch { setSaveError("Could not open the next question. Try again."); }
+      }
+      navigating.current=false;
+      setSaving(false);
+      return;
+    }
     if (moreBlocks) { void advance(0); return; }
     const confirmed = await confirmAction({
       title: "Submit this paper?",
-      description: practiceOnly ? "Your practice score is temporary. This won’t update My Evolution or your original result." : `You answered ${answeredCount+(block?.previousAnswers ?? 0)} of ${block?.total ?? paper.length} questions and flagged ${flaggedCount}${block ? " in this section" : ""}. Once submitted, the paper is scored immediately and cannot be reopened.`,
+      description: practiceOnly ? "Your practice score is temporary. This won’t update My Evolution or your original result." : `You answered ${answeredCount+(block?.previousAnswers ?? 0)} of ${block?.total ?? paper.length} questions and flagged ${flaggedCount}${block ? " in this section" : ""}. Submitting locks your answers for marking.`,
       confirmLabel: "Submit and score",
       cancelLabel: "Keep working",
     });
@@ -241,7 +262,7 @@ export function DailyPlayer({
         level: "over",
         seconds: 0,
         title: moreBlocks ? "Section complete" : "Time is up",
-        detail: moreBlocks ? "Opening the next section…" : "Scoring your paper now.",
+        detail: adaptive && moreBlocks ? "Opening the next question…" : moreBlocks ? "Opening the next section…" : "Scoring your paper now.",
       });
       return;
     }
@@ -305,7 +326,7 @@ export function DailyPlayer({
   }, [answers, index, hydrated, practiceOnly]);
 
   async function advance(target: number) {
-    if (navigating.current || submittedRef.current || remaining === 0) return;
+    if (uploading || navigating.current || submittedRef.current || remaining === 0) return;
     navigating.current = true;
     setSaving(true);
     const elapsed = Math.max(0, Math.round((Date.now() - questionEnteredAt.current) / 1000));
@@ -326,7 +347,7 @@ export function DailyPlayer({
   }
 
   function goTo(next: number) {
-    if (navigating.current || submittedRef.current || remaining === 0) return;
+    if (uploading || navigating.current || submittedRef.current || remaining === 0) return;
     const target = Math.max(0, Math.min(paper.length - 1, next));
     if (!enteredSections.current.has(paper[target].section)) { setSectionTarget(target); showQuestion(); }
     else void advance(target);
@@ -417,13 +438,13 @@ export function DailyPlayer({
                 type="button"
                 className="tp-btn tp-btn-accent tp-btn-sm"
                 onClick={() => void confirmSubmit()}
-                disabled={pending || locked}
+                disabled={pending || locked || uploading}
               >
-                {moreBlocks ? "Review section" : pending ? "Scoring…" : "Submit"}
+                {moreBlocks ? adaptive ? "Next question" : "Review section" : pending ? "Scoring…" : "Submit"}
               </button>
             </div>
           </div>
-          {block && <p role="status" className="tp-small tp-mt-8">Timed section {block.number} of {block.count} · {moreBlocks ? "Review these answers before the next section opens automatically." : "Last section. Submit to finish the paper."}</p>}
+          {block && <p role="status" className="tp-small tp-mt-8">{adaptive ? "Part B · Question "+(block.number-1)+" of "+(block.count-1)+" · 108 seconds each. You cannot return to an earlier question." : block.adaptive ? "Part A · Attach your work before Part B starts automatically." : <>Timed section {block.number} of {block.count} · {moreBlocks ? "Review these answers before the next section opens automatically." : "Last section. Submit to finish the paper."}</>}</p>}
           {practice && <p className="tp-small tp-muted tp-mt-8">Free practice · No effect on My Evolution. Return in this tab to resume. The clock keeps running.</p>}
           {locked && saveError && <button className="studio-action" disabled={pending} onClick={() => submit(true)}>Retry scoring</button>}
           <div className="tp-meter tp-mt-16"><span style={{ width: `${((index + 1) / paper.length) * 100}%` }} /></div>
@@ -505,7 +526,7 @@ export function DailyPlayer({
                 <p role="status">{saving ? "EVA is saving your progress and opening the section…" : "Your next section is ready. The paper timer continues."}</p>
                 <div className="c10-question-controls"><button className="c10-back-button" disabled={saving || locked} onClick={() => setSectionTarget(null)}>Back</button>
                   <button className="c10-next-button" disabled={saving || locked} onClick={() => void advance(sectionTarget)}>Yes, continue</button></div>
-              </div> : hydrated && <EvaPaperQuestion moreBlocks={moreBlocks} key={current.id} question={current} index={index} total={paper.length}
+              </div> : hydrated && <EvaPaperQuestion onUploadChange={setUploading} attemptId={practiceOnly ? undefined : attemptId} adaptive={adaptive} moreBlocks={moreBlocks} key={current.id} question={current} index={index} total={paper.length}
                 selected={answers[current.id]?.selected ?? []} flagged={answers[current.id]?.flagged ?? false}
                 saving={saving} locked={locked || saving || pending} onRevealChange={onReveal}
                 onSelect={id => choose(current, id)} onNumber={value => setNumerical(current, value)}
@@ -594,11 +615,11 @@ export function DailyPlayer({
           <div className="tp-row tp-gap-8 tp-xs tp-muted"><span className="tp-pill" style={{ width: 14, height: 14, padding: 0, borderRadius: 4 }} /> Not answered</div>
         </div>
 
-        <button type="button" className="tp-btn tp-btn-accent tp-btn-block tp-mt-16" onClick={() => void confirmSubmit()} disabled={pending || locked}>
-          {moreBlocks ? "Review section" : pending ? "Scoring…" : "Submit paper"}
+        <button type="button" className="tp-btn tp-btn-accent tp-btn-block tp-mt-16" onClick={() => void confirmSubmit()} disabled={pending || locked || uploading}>
+          {moreBlocks ? adaptive ? "Next question" : "Review section" : pending ? "Scoring…" : "Submit paper"}
         </button>
         <p className="tp-xs tp-faint tp-mt-8" style={{ lineHeight: 1.5 }}>
-          {practice ? "Practice only. Unanswered questions carry no penalty." : <>Your paper is submitted automatically after {durationMinutes} minutes. Unanswered questions carry no penalty.
+          {practice ? practice.objectiveOnly ? "This replay covers objective questions only. Your original written and creative work stays in your results." : "Practice only. Unanswered questions carry no penalty." : <>Your paper is submitted automatically after {durationMinutes} minutes. Unanswered questions carry no penalty.
           Saved answers follow your account. Leaving the paper keeps the timer running.</>}
         </p>
       </aside>

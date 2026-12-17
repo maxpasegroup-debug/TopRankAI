@@ -71,6 +71,7 @@ function submittedSource(
     orderBy: [{ submittedAt: "desc" }, { id: "desc" }],
     select: {
       correctCount: true,
+      _count:{select:{answers:{where:{question:{type:{in:["DRAWING","WRITTEN"]}}}}}},
       dailyExam: {
         select: {
           id: true,
@@ -202,7 +203,8 @@ export async function getTrainingSessions(
       })
     : [];
   const focused = (["weakness", "revision"] as const).map((kind): Session => {
-    const missed = previous && source ? previous.questionIds.length - source.correctCount : 0;
+    const objectiveCount=previous && source ? previous.questionIds.length-source._count.answers : 0;
+    const missed=source ? objectiveCount-source.correctCount : 0;
     const found = saved.find(
       (row) => featureObject(row.configSnapshot).trainingKind === kind && (kind === "revision" || row.questionIds.length === missed || row.status === "IN_PROGRESS"),
     );
@@ -210,7 +212,7 @@ export async function getTrainingSessions(
     const count =
       kind === "weakness"
         ? missed
-        : previous?.questionIds.length;
+        : objectiveCount;
     return {
       kind,
       title: titles[kind],
@@ -229,9 +231,9 @@ export async function getTrainingSessions(
         ? "Submit a practice exam to unlock this session."
         : kind === "weakness"
           ? count
-            ? "Retry every incorrect or unanswered question from " + previous.title + "."
+            ? "Retry incorrect or unanswered objective questions from " + previous.title + "."
             : "You answered every question correctly in " + previous.title + "."
-          : "Repeat " +
+          : "Repeat the objective questions from " +
             previous.title +
             (count === 1 ? "." : " in a new question order."),
     };
@@ -264,7 +266,7 @@ export async function prepareFocusExam(
       },
       select: { id: true, status: true, questionIds: true },
     });
-    const missed = source.dailyExam.questionIds.length - source.correctCount;
+    const missed = source.dailyExam.questionIds.length - source._count.answers - source.correctCount;
     const saved = candidates.find(p => kind === "revision" || p.questionIds.length === missed || p.status === "IN_PROGRESS");
     if (saved) return saved.id;
     const original = await tx.dailyExam.findUniqueOrThrow({
@@ -281,10 +283,11 @@ export async function prepareFocusExam(
       },
     });
     const correct = new Set(original.attempt?.answers.map((a) => a.questionId));
-    const wrong = new Set(original.questionIds.filter(id => !correct.has(id)));
-    const ids = focusQuestionIds(kind, original.questionIds, wrong);
-    if (!ids.length) return null;
     const contents = await frozenQuestions(original, tx);
+    const objective=contents.filter(q=>q.type!=="DRAWING" && q.type!=="WRITTEN").map(q=>q.id);
+    const wrong = new Set(objective.filter(id => !correct.has(id)));
+    const ids = focusQuestionIds(kind, objective, wrong);
+    if (!ids.length) return null;
     const byId = new Map(contents.map((q) => [q.id, q]));
     const snapshot = featureObject(original.configSnapshot);
     const weights = new Map(
@@ -302,6 +305,8 @@ export async function prepareFocusExam(
         link = byWeight.get(questionId);
       return {
         questionId,
+        ...(weight?.partialCredit===true ? {partialCredit:true} : {}),
+        ...(weight?.qualifyingOnly===true ? {qualifyingOnly:true} : {}),
         section: String(weight?.section ?? byId.get(questionId)!.subject.name),
         marks:
           Number(weight?.marks) > 0
@@ -322,7 +327,7 @@ export async function prepareFocusExam(
       original.questionIds.length,
       original.durationMinutes,
     );
-    const totalMarks = paper.reduce((sum, q) => sum + q.marks, 0);
+    const totalMarks = paper.reduce((sum, q) => q.qualifyingOnly ? sum : sum + q.marks, 0);
     const created = await tx.dailyExam.create({
       data: {
         ...base,

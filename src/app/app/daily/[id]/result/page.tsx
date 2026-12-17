@@ -22,6 +22,7 @@ const statusPill: Record<string, string> = {
   CORRECT: "tp-pill-ok",
   INCORRECT: "tp-pill-danger",
   UNANSWERED: "",
+  EVALUATED: "tp-pill-warn",
 };
 
 export default async function DailyExamResultPage({
@@ -121,7 +122,8 @@ export default async function DailyExamResultPage({
             {firstAttempt?.id === attempt.id ? paperStanding({ ...info, scorePercent, marks: info.obtainedMarks, maxMarks: info.totalMarks }, true) : feedback?.summary ?? `You answered ${info.correctCount} correctly and ${info.incorrectCount} incorrectly, with ${info.unansweredCount} left blank.`}
           </p>
           <div className="tp-result-facts">
-            <span className="tp-result-fact">Accuracy <b>{info.accuracy.toFixed(1)}%</b></span>
+            {review.some(q=>q.status==="EVALUATED") && <span className="tp-result-fact">EVA reviewed <b>{review.filter(q=>q.status==="EVALUATED").length}</b></span>}
+            <span className="tp-result-fact">Objective accuracy <b>{info.accuracy.toFixed(1)}%</b></span>
             <span className="tp-result-fact">Correct <b>{info.correctCount}</b></span>
             <span className="tp-result-fact">Incorrect <b>{info.incorrectCount}</b></span>
             <span className="tp-result-fact">Unanswered <b>{info.unansweredCount}</b></span>
@@ -134,7 +136,8 @@ export default async function DailyExamResultPage({
       <section className="tp-card tp-card-pad tp-mt-24">
         <div className="tp-row-between" style={{ marginBottom: 14 }}>
           <h3 style={{ fontSize: 17 }}>Subject breakdown</h3>
-          <span className="tp-xs tp-faint">Answer accuracy · correct ÷ attempted</span>
+          <span className="tp-xs tp-faint">Objective accuracy · correct ÷ attempted</span>
+          {typeof info.practiceNote==="string" && <p className="tp-small tp-muted">{info.practiceNote}</p>}
         </div>
         {subjectBreakdown.length ? (
           <div className="tp-grid tp-grid-3">
@@ -273,7 +276,15 @@ export default async function DailyExamResultPage({
                   <p className="tp-question-text" style={{ fontSize: 16 }}>{item.text}</p>
                   {item.figureAlt && <img alt={item.figureAlt} src={"/api/questions/"+encodeURIComponent(item.id)+"/figure"} style={{width:"min(100%,360px)"}} />}
 
-                  {item.type === "NUMERICAL" ? (
+                  {item.type==="DRAWING" || item.type==="WRITTEN" ? <div className="tp-stack tp-gap-12">
+                    <strong>Your work</strong>
+                    {!item.selected[0] ? <p>Not answered</p> : item.type==="WRITTEN"
+                      ? <p style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{item.selected[0]}</p>
+                      : <img alt="Your uploaded work" src={"/api/exam-drawings/"+encodeURIComponent(item.selected[0])}
+                          style={{maxWidth:"100%",maxHeight:420,objectFit:"contain"}}/>}
+                    {item.evaluation && <aside className="tp-explain"><strong>EVA’s estimate · {item.marksAwarded} marks</strong>
+                      <p>{item.evaluation}</p></aside>}
+                  </div> : item.type === "NUMERICAL" ? (
                     <div className="tp-note tp-mt-16">
                       <strong>Correct answer:</strong> {item.numericalAnswer ?? "—"}
                       <div style={{ marginTop: 4 }}>
@@ -298,7 +309,7 @@ export default async function DailyExamResultPage({
 
                   {item.explanation ? (
                     <div className="tp-explain">
-                      <strong>Explanation</strong>
+                      <strong>{item.type==="DRAWING" || item.type==="WRITTEN" ? "Marking guide" : "Explanation"}</strong>
                       {item.explanation}
                     </div>
                   ) : null}

@@ -13,5 +13,5 @@ export default async function ReplayPage({ params }: { params: Promise<{ id: str
   const { paper, durationMinutes, totalMarks, expiresAt } = data;
   return <DailyPlayer key={id} dailyExamId={id} attemptId="" initialDraft={[]} initialIndex={0}
     initialRevision={0} paper={paper} remainingSeconds={durationMinutes * 60}
-    durationMinutes={durationMinutes} totalMarks={totalMarks} practice={{ expiresAt }} />;
+    durationMinutes={durationMinutes} totalMarks={totalMarks} practice={{ expiresAt, objectiveOnly:data.objectiveOnly }} />;
 }

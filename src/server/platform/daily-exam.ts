@@ -2,7 +2,8 @@ import { StudyMessage } from "./public-message";
 import { dailyPaperCost } from "@/shared/activity-prices";
 import { chargeActivity, featureObject, settlePreparation } from "./training-wallet";
 import { frozenQuestions } from "./frozen-paper";
-import { z } from "zod";
+import { attemptAnswerSchema as answerSchema } from "./validation";
+import { evaluateResponse } from "@/server/ai/open-response";
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/server/db";
 import { fallbackFeedback, type ExamFeedback } from "@/server/ai/tasks";
@@ -21,13 +22,6 @@ import { questionQuotas, matchesOfficialPaper, supportsFullPaper, type PatternPa
 import { addDays, formatDate, formatDateTime, localDateKey, percent, todayDate, toNumber } from "./utils";
 
 import { activeBlock, mergeBlock } from "./paper-clock";
-const answerSchema = z.array(z.object({
-  questionId: z.string().min(1).max(100),
-  selected: z.array(z.string().max(120)).max(8).default([]),
-  timeSpentSeconds: z.number().int().min(0).max(24 * 3600).default(0),
-  flagged: z.boolean().default(false),
-})).max(300);
-
 type Breakdown = Record<string, { total: number; correct: number; incorrect: number; unanswered: number; marks: number }>;
 
 export type PaperMode = "FULL_MOCK" | "PRACTICE_SET" | "CUSTOM_TEST";
@@ -41,7 +35,7 @@ export type PaperMeta = {
   sectionCoverage: { name: string; required: number; selected: number }[];
 };
 
-type PaperPlanQuestion = { partialCredit?:boolean; qualifyingOnly?:boolean; questionId: string; section: string | null; marks: number; negativeMarks: number };
+type PaperPlanQuestion = { openResponse?:boolean; partialCredit?:boolean; qualifyingOnly?:boolean; questionId: string; section: string | null; marks: number; negativeMarks: number };
 
 type PoolItem = {
   questionId: string;
@@ -229,6 +223,7 @@ export function readPaperQuestions(snapshot: unknown): PaperPlanQuestion[] {
       section: typeof row.section === "string" ? row.section : null,
       marks: asNumber(row.marks),
       negativeMarks: asNumber(row.negativeMarks),
+      ...(row.openResponse===true ? {openResponse:true} : {}),
       ...(row.partialCredit===true ? {partialCredit:true} : {}),
       ...(row.qualifyingOnly===true ? {qualifyingOnly:true} : {}),
     }];
@@ -236,17 +231,17 @@ export function readPaperQuestions(snapshot: unknown): PaperPlanQuestion[] {
 }
 
 export function paperMarkingRules(snapshot: unknown) {
-  const rules = new Map<string, {sections:Set<string>; marks:number; penalty:number}>();
+  const rules = new Map<string, {sections:Set<string>; marks:number; penalty:number; openResponse:boolean}>();
   for (const q of readPaperQuestions(snapshot)) {
-    const key = q.marks + "/" + q.negativeMarks;
-    const group = rules.get(key) ?? {sections:new Set<string>(), marks:q.marks, penalty:q.negativeMarks};
+    const key = q.marks + "/" + q.negativeMarks + "/" + !!q.openResponse;
+    const group = rules.get(key) ?? {sections:new Set<string>(), marks:q.marks, penalty:q.negativeMarks,openResponse:!!q.openResponse};
     if (q.section) group.sections.add(q.section);
     rules.set(key, group);
   }
   return Array.from(rules.values(), g => ({
-    section:Array.from(g.sections).join(", "), marks:g.marks,
-    penalty:Math.abs(g.penalty - g.marks / 3) < .00001 ? "⅓ of the question’s marks" : String(Number(g.penalty.toFixed(3))),
-    hasPenalty:g.penalty>0,
+    section:Array.from(g.sections).join(", "), marks:Number(g.marks.toFixed(3)),
+    penalty:Math.abs(g.penalty-g.marks/4)<.00001 ? "¼ of the question’s marks" : Math.abs(g.penalty - g.marks / 3) < .00001 ? "⅓ of the question’s marks" : String(Number(g.penalty.toFixed(3))),
+    hasPenalty:g.penalty>0,openResponse:g.openResponse,
   }));
 }
 
@@ -279,6 +274,7 @@ function selectPaperQuestions(pool: PoolItem[], part: PatternPart, recent: Set<s
     picks.push({
       questionId: item.questionId,
       section: sectionName,
+      ...(section?.response ? {openResponse:true} : {}),
       ...(section?.partialCredit ? {partialCredit:true} : {}),
       ...(section?.qualifyingOnly ? {qualifyingOnly:true} : {}),
       marks,
@@ -370,13 +366,13 @@ function hashValue(value: string) {
   return hash >>> 0;
 }
 
-function addToBreakdown(bucket: Breakdown, key: string, status: "CORRECT" | "INCORRECT" | "UNANSWERED", marks: number) {
+function addToBreakdown(bucket: Breakdown, key: string, status: "CORRECT" | "INCORRECT" | "UNANSWERED" | "EVALUATED", marks: number) {
   const row = bucket[key] ?? { total: 0, correct: 0, incorrect: 0, unanswered: 0, marks: 0 };
   row.total += 1;
   row.marks += marks;
   if (status === "CORRECT") row.correct += 1;
   else if (status === "INCORRECT") row.incorrect += 1;
-  else row.unanswered += 1;
+  else if (status==="UNANSWERED") row.unanswered += 1;
   bucket[key] = row;
 }
 
@@ -610,6 +606,8 @@ export async function ensureDailyExam(userId: string, exam: CandidateExam, slot 
           formatVersion: 2,
           preparationPaid: await settlePreparation(tx,userId,runKey,dailyPaperCost(generated),"delivered"),
           ...plan.meta,
+          ...(part.description ? {practiceNote:part.description} : {}),
+          ...(exam.code==="NATA" ? {adaptive:true} : {}),
           ...(part.blocks ? {blocks:part.blocks} : {}),
           level: exam.level,
           durationMinutes: plan.durationMinutes,
@@ -692,7 +690,7 @@ export async function getAttemptPaper(userId: string, dailyExamId: string) {
   const meta = readPaperMeta(dailyExam.configSnapshot);
   if (!dailyExam.attempt) return { state: "NOT_STARTED" as const, dailyExam, meta };
   if (dailyExam.attempt.status === "SUBMITTED") return { state: "SUBMITTED" as const, attemptId: dailyExam.attempt.id, dailyExam, meta };
-  if (dailyExam.attempt.deadline.getTime() <= Date.now()) {
+  if (dailyExam.attempt.reviewStartedAt || dailyExam.attempt.deadline.getTime() <= Date.now()) {
     await submitDailyExam(userId, dailyExam.attempt.id, dailyExam.attempt.draftAnswers);
     return { state: "SUBMITTED" as const, attemptId: dailyExam.attempt.id, dailyExam, meta };
   }
@@ -718,7 +716,8 @@ export async function submitDailyExam(userId: string, attemptId: string, rawAnsw
   });
   if (!attempt) throw new StudyMessage("Attempt not found.");
   if (attempt.status === "SUBMITTED") return { attemptId, alreadySubmitted: true };
-  const expired = attempt.deadline.getTime() <= Date.now();
+  const submissionTime=Date.now();
+  const expired = !!attempt.reviewStartedAt || attempt.deadline.getTime() <= Date.now();
   if (!expired && revision !== undefined && revision !== attempt.draftRevision)
     throw new StudyMessage("Your paper was updated in another session. Reload before submitting.");
   const block = activeBlock(attempt.dailyExam, attempt.deadline);
@@ -739,6 +738,45 @@ export async function submitDailyExam(userId: string, attemptId: string, rawAnsw
   const answerByQuestion = new Map(answers.map((answer) => [answer.questionId, answer]));
   const snapshotPaper = new Map(readPaperQuestions(attempt.dailyExam.configSnapshot).map((item) => [item.questionId, item]));
   const topicIndex = await loadTopicIndex(attempt.examId, [...new Set(questions.map((question) => question.subject.id))]);
+
+  const responses = questions.filter(q=>(q.type==="DRAWING" || q.type==="WRITTEN") && answerByQuestion.get(q.id)?.selected[0]?.trim());
+  const evaluations = new Map<string,{marks:number;feedback:string}>();
+  for (const answer of answers) {
+    if (questionById.get(answer.questionId)?.type!=="WRITTEN" && answer.selected.some(value=>value.length>120))
+      throw new StudyMessage("This response exceeds the allowed length.");
+  }
+  let reviewStartedAt:Date|null=null;
+  if (responses.length) {
+    const work = await Promise.all(responses.map(async q=>{
+      const selected=answerByQuestion.get(q.id)!.selected;
+      const maximum=snapshotPaper.get(q.id)?.marks;
+      if (selected.length!==1 || !maximum || !q.explanation) throw new StudyMessage("Please check your written or uploaded answer.");
+      const photo=q.type==="DRAWING" ? await prisma.examDrawing.findFirst({
+        where:{id:selected[0],attemptId,questionId:q.id},select:{png:true},
+      }) : null;
+      if (q.type==="DRAWING" && !photo) throw new StudyMessage("Please attach your work before submitting.");
+      return {id:q.id,text:q.text,rubric:q.explanation,maximum,
+        ...(photo ? {image:Buffer.from(photo.png).toString("base64")} : {writing:selected[0]})};
+    }));
+    // Freeze the submitted draft before the network calls. A retry after a provider
+    // outage must score the same work, and concurrent tabs must not double-submit.
+    const started=new Date();
+    reviewStartedAt=started;
+    const lease=await prisma.examAttempt.updateMany({
+      where:{id:attemptId,userId,status:"IN_PROGRESS",draftRevision:attempt.draftRevision,
+        OR:[{reviewStartedAt:null},{reviewStartedAt:{lt:new Date(+started-90000)}}]},
+      data:{reviewStartedAt:started,draftAnswers:answers},
+    });
+    if (!lease.count) throw new StudyMessage("Your answers are being reviewed or have changed. Reload shortly.");
+    try {
+      await Promise.all(work.map(async ({id,...response})=>{
+        evaluations.set(id,await evaluateResponse({...response,userId,examId:attempt.examId}));
+      }));
+    } catch {
+      await prisma.examAttempt.updateMany({where:{id:attemptId,reviewStartedAt:started},data:{reviewStartedAt:new Date(0)}});
+      throw new StudyMessage("Your answers are saved. EVA could not finish marking them. Retry scoring shortly.");
+    }
+  }
 
   let totalMarks = 0;
   let obtainedMarks = 0;
@@ -766,8 +804,9 @@ export async function submitDailyExam(userId: string, attemptId: string, rawAnsw
     if (!snapshotQuestion?.qualifyingOnly) totalMarks += marks;
     const submitted = answerByQuestion.get(questionId);
     const selected = submitted?.selected ?? [];
-    const status = gradeAnswer(question, selected);
-    let awarded = 0;
+    const evaluation=evaluations.get(questionId);
+    const status = evaluation ? "EVALUATED" : question.type==="WRITTEN" || question.type==="DRAWING" ? "UNANSWERED" : gradeAnswer(question,selected);
+    let awarded = evaluation?.marks ?? 0;
     if (status === "CORRECT") {
       awarded = marks;
       correctCount += 1;
@@ -777,7 +816,7 @@ export async function submitDailyExam(userId: string, attemptId: string, rawAnsw
       incorrectCount += 1;
       if (!partial) negativeMarks += penalty;
       revisionItems.push({ questionId, topicId: resolvedTopic?.id ?? null });
-    } else {
+    } else if (status==="UNANSWERED") {
       unansweredCount += 1;
     }
     if (!snapshotQuestion?.qualifyingOnly) obtainedMarks += awarded;
@@ -792,6 +831,7 @@ export async function submitDailyExam(userId: string, attemptId: string, rawAnsw
       selected,
       status,
       marksAwarded: awarded,
+      evaluation:evaluation?.feedback,
       timeSpentSeconds: submitted?.timeSpentSeconds ?? 0,
       flagged: submitted?.flagged ?? false,
     });
@@ -801,7 +841,7 @@ export async function submitDailyExam(userId: string, attemptId: string, rawAnsw
   const accuracy = answered ? Math.round((correctCount / answered) * 10000) / 100 : 0;
   const scorePercent = totalMarks ? Math.round((obtainedMarks / totalMarks) * 10000) / 100 : 0;
   const timeTakenSeconds = Math.max(0, Math.min(
-    Math.floor((Date.now() - attempt.startedAt.getTime()) / 1000),
+    Math.floor((Math.min(+attempt.deadline, submissionTime) - attempt.startedAt.getTime()) / 1000),
     attempt.dailyExam.durationMinutes * 60,
   ));
   const recordDate = attempt.dailyExam.scheduledDate;
@@ -838,7 +878,7 @@ export async function submitDailyExam(userId: string, attemptId: string, rawAnsw
     examId: attempt.examId,
   };
   const recorded = await prisma.$transaction(async (tx) => {
-    const claimed = await tx.examAttempt.updateMany({ where: { id: attemptId, status: "IN_PROGRESS", ...(!expired && revision !== undefined ? { draftRevision: revision } : {}) }, data: { status: "SUBMITTED" } });
+    const claimed = await tx.examAttempt.updateMany({ where: { id: attemptId, status: "IN_PROGRESS", reviewStartedAt, ...(!expired && revision !== undefined ? { draftRevision: revision } : {}) }, data: { status: "SUBMITTED",reviewStartedAt:null } });
     if (!claimed.count) {
       if (revision !== undefined && await tx.examAttempt.count({ where: { id: attemptId, status: "IN_PROGRESS" } }))
         throw new StudyMessage("Your saved answers changed. Reload before submitting.");
@@ -1017,6 +1057,7 @@ export async function getAttemptResult(userId: string, attemptId: string) {
       explanation: question.explanation,
       numericalAnswer: question.numericalAnswer,
       status: answer.status,
+      evaluation:answer.evaluation,
       marksAwarded: toNumber(answer.marksAwarded),
       selected: Array.isArray(answer.selected) ? answer.selected.map(String) : [],
       options: question.options.map((option) => ({ id: option.id, code: option.code, text: option.text, isCorrect: option.isCorrect })),
@@ -1071,6 +1112,7 @@ export async function getAttemptResult(userId: string, attemptId: string) {
     attempt: {
       id: attempt.id,
       examName: attempt.exam.name,
+      practiceNote:featureObject(attempt.dailyExam.configSnapshot).practiceNote,
       examCode: attempt.exam.code,
       examId: attempt.examId,
       officialUrl: (await officialSyllabus(attempt.exam.code, attempt.examId))?.url ?? null,

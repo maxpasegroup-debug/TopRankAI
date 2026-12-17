@@ -1,3 +1,4 @@
+import { reviewedParts } from "./additional-papers";
 import { gateCs, jeeAdvanced } from "./engineering-papers";
 
 export type PatternSection = {
@@ -7,6 +8,7 @@ export type PatternSection = {
   mcqCount?: number;
   numericalCount?: number;
   multiCount?: number;
+  response?: "DRAWING" | "WRITTEN";
   partialCredit?: boolean;
   sharedStem?: boolean;
   marksPerQuestion: number;
@@ -384,9 +386,9 @@ export const keralaDegreePrelim: PatternPart = {
 export function supportsFullPaper(part: PatternPart | null | undefined, examCode?: string): part is PatternPart {
   if (!part?.verified || !part.sourceUrl || !part.durationMinutes || !part.sections.length) return false;
   if (!Number.isSafeInteger(part.durationMinutes) || part.durationMinutes < 1 || !Number.isSafeInteger(part.totalQuestions) || part.totalQuestions < 1) return false;
-  if (part.blocks && (!part.blocks.every(b => Number.isSafeInteger(b.minutes) && b.minutes > 0 && Number.isSafeInteger(b.questions) && b.questions > 0) ||
+  if (part.blocks && (!part.blocks.every(b => Number.isSafeInteger(b.minutes*60) && b.minutes > 0 && Number.isSafeInteger(b.questions) && b.questions > 0) ||
       part.blocks.reduce((n,b) => n+b.questions,0) !== part.totalQuestions ||
-      part.blocks.reduce((n,b) => n+b.minutes,0) !== part.durationMinutes)) return false;
+      part.blocks.reduce((n,b) => n+b.minutes*60,0) !== part.durationMinutes*60)) return false;
   if (new Set(part.sections.map(s=>s.name)).size !== part.sections.length) return false;
   // CAT's stored split omits type-in answers and their distinct marking.
   if (examCode === "GATE_CS" && (!part.sections.some(s => s.numericalCount) || !part.sections.some(s => s.multiCount))) return false;
@@ -400,7 +402,8 @@ export function supportsFullPaper(part: PatternPart | null | undefined, examCode
     section.marksPerQuestion > 0 && section.negativeMarks >= 0 &&
     (!section.partialCredit || (section.multiCount === section.questionCount && section.marksPerQuestion === 4)) &&
     (!section.sharedStem || (section.numericalCount === 2 && section.questionCount === 2)) &&
-    (section.mcqCount ?? 0) + (section.numericalCount ?? 0) + (section.multiCount ?? 0) === section.questionCount) &&
+    (!section.response || (section.questionCount===1 && section.negativeMarks===0)) &&
+    questionQuotas(section).reduce((n,[,count])=>n+count,0) === section.questionCount) &&
     part.sections.reduce((n, s) => n + s.questionCount, 0) === part.totalQuestions &&
     part.totalMarks > 0 && Math.abs(part.sections.reduce((n, s) => s.qualifyingOnly ? n : n + s.questionCount * s.marksPerQuestion, 0) - part.totalMarks) < .001;
 }
@@ -430,6 +433,7 @@ export function readExamPattern(value: unknown): ExamPattern | null {
           if (typeof row.name !== "string") return [];
           return [{
             name: row.name,
+            ...(row.response==="DRAWING" || row.response==="WRITTEN" ? {response:row.response as PatternSection["response"]} : {}),
             subjectCode: typeof row.subjectCode === "string" ? row.subjectCode : undefined,
             questionCount: asNumber(row.questionCount),
             mcqCount: typeof row.mcqCount === "number" ? row.mcqCount : undefined,
@@ -468,6 +472,8 @@ export function readExamPattern(value: unknown): ExamPattern | null {
 // Apply reviewed directory papers to existing targets too, including those saved
 // before a format was available. Never use a legacy generic practice placeholder.
 export function examPattern(code:string, value:unknown): ExamPattern | null {
+  const reviewed=reviewedParts(code);
+  if (reviewed) return {parts:reviewed};
   const saved=readExamPattern(value);
   const defaults=directoryDefaultParts(code);
   if (defaults.length) return {parts:defaults};
@@ -506,10 +512,13 @@ export function questionQuotas(section: PatternSection) {
     ["NUMERICAL", section.numericalCount ?? 0],
     ["SINGLE_CHOICE", section.mcqCount ?? 0],
     ["MULTIPLE_CHOICE", section.multiCount ?? 0],
+    ["WRITTEN", section.response==="WRITTEN" ? 1 : 0],
+    ["DRAWING", section.response==="DRAWING" ? 1 : 0],
   ] as const;
 }
 
 export function sectionRange(section: PatternSection) {
+  if (section.response) return section.response==="DRAWING" ? "1 photo submission" : "1 written answer";
   const parts: string[] = [];
   if (section.multiCount) parts.push(`${section.multiCount} multiple-select`);
   if (section.mcqCount) parts.push(`${section.mcqCount} MCQ`);

@@ -1,5 +1,6 @@
 "use client";
 
+import { timingLabel } from "@/server/platform/paper-clock";
 import { useState } from "react";
 import type { PatternPart } from "@/server/platform/patterns";
 
@@ -22,7 +23,7 @@ export function ExamPaperFormats({ parts, note }: { parts: PatternPart[]; note?:
             <h3 className="text-lg font-bold">{part.name}</h3>
             <p className="mt-2">{part.totalQuestions} questions · {part.totalMarks} marks · {part.durationMinutes} minutes</p>
             {part.description && <p className="tp-small tp-muted mt-2">{part.description}</p>}
-            {part.blocks && <p className="tp-small mt-3">Timed sections · {part.blocks.map(b=>b.minutes).join(" + ")} minutes</p>}
+            {part.blocks && <p className="tp-small mt-3">Timed sections · {timingLabel(part.blocks)}</p>}
             {note && <p className="tp-small tp-muted mt-3">{note}</p>}
             {part.sourceUrl && <a className="tp-link tp-small mt-4 inline-block" href={part.sourceUrl}
               target="_blank" rel="noopener noreferrer">View exam source ↗</a>}
@@ -30,8 +31,9 @@ export function ExamPaperFormats({ parts, note }: { parts: PatternPart[]; note?:
           <div className="tp-stack tp-gap-12">
             {part.sections.map(s => <div className="tp-snapshot-row tp-small" key={s.name}>
               <span>{s.name}{s.partialCredit && <small className="block">Partial credit available</small>}</span>
-              <span>{s.questionCount} Q · +{s.marksPerQuestion} / {s.negativeMarks
-                ? "−" + (s.negativeMarks === s.marksPerQuestion/3 ? "⅓ of marks" : s.negativeMarks) : "0"}</span>
+              {s.response ? <span>{s.response==="DRAWING" ? "Photo" : "Written"} · {s.totalMarks} marks</span> :
+              <span>{s.questionCount} Q · +{Number(s.marksPerQuestion.toFixed(3))} / {s.negativeMarks
+                ? "−" + (s.negativeMarks === s.marksPerQuestion/3 ? "⅓ of marks" : s.negativeMarks===s.marksPerQuestion/4 ? "¼ of marks" : s.negativeMarks) : "0"}</span>}
             </div>)}
             <p className="tp-xs tp-muted">Marks shown for correct and wrong answers. Unanswered questions score zero.</p>
           </div>

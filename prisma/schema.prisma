@@ -45,6 +45,8 @@ enum QuestionType {
   SINGLE_CHOICE
   MULTIPLE_CHOICE
   NUMERICAL
+  DRAWING
+  WRITTEN
 }
 
 enum QuestionDifficulty {
@@ -87,6 +89,7 @@ enum ExamAttemptStatus {
 }
 
 enum AnswerStatus {
+  EVALUATED
   CORRECT
   INCORRECT
   UNANSWERED
@@ -1185,7 +1188,18 @@ model ExamPaperSnapshot {
   dailyExam DailyExam @relation(fields: [dailyExamId], references: [id], onDelete: Cascade)
 }
 
+model ExamDrawing {
+  id         String @id @default(cuid())
+  attemptId  String
+  questionId String
+  png        Bytes
+  attempt    ExamAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+
+  @@unique([attemptId, questionId])
+}
+
 model ExamAttempt {
+  drawings ExamDrawing[]
   examNotes LearnerExamNote[]
   id              String   @id @default(cuid())
   dailyExamId     String   @unique
@@ -1210,6 +1224,7 @@ model ExamAttempt {
   draftAnswers    Json     @default("[]")
   draftIndex      Int      @default(0)
   draftRevision   Int      @default(0)
+  reviewStartedAt DateTime?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
@@ -1229,6 +1244,7 @@ model UserAnswer {
   position     Int
   selected     Json     @default("[]")
   status       AnswerStatus @default(UNANSWERED)
+  evaluation   String?
   marksAwarded Decimal  @default(0) @db.Decimal(7, 2)
   timeSpentSeconds Int  @default(0)
   flagged      Boolean  @default(false)

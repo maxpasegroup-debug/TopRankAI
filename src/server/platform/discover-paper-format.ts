@@ -1,3 +1,4 @@
+import { reviewedParts } from "./additional-papers";
 import { z } from "zod";
 import { generateStructured } from "@/server/ai/providers";
 import { prisma } from "@/server/db";
@@ -23,7 +24,7 @@ type Source = {text:string; hash:string};
 
 // The directory includes exam families. A published, identifiable paper is the unit of verification.
 export async function discoverPaperFormat(exam: {id:string;code:string;name:string;officialUrl:string|null}, loadDocument:(url:string)=>Promise<Source>) {
-  if (!exam.officialUrl || directoryDefaultParts(exam.code).length ||
+  if (!exam.officialUrl || reviewedParts(exam.code) || directoryDefaultParts(exam.code).length ||
       ["GATE_CS","JEE_ADVANCED","NIFT_ENTRANCE"].includes(exam.code)) return;
   const config=await prisma.examConfiguration.findUnique({where:{examId:exam.id},select:{sections:true,verifiedAt:true}});
   const stored=readExamPattern(config?.sections);

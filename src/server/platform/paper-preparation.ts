@@ -4,6 +4,7 @@ import { examGuidance } from "./exam-day";
 import { focusFirst } from "./coaching";
 import { StudyMessage } from "./public-message";
 import { createHash, randomUUID } from "node:crypto";
+import { writeOpenPrompt } from "@/server/ai/open-response";
 import { prisma } from "@/server/db";
 import { logger } from "@/server/logger";
 import type { PaperPreparation, Prisma } from "@/generated/prisma/client";
@@ -254,7 +255,7 @@ async function prepareBatch(job: PaperPreparation, lease: string) {
   }
   const teaching = guidance?.teaching;
   let history = await exposureHistory(job);
-  let repeat = subject && section && !section.sharedStem && job.level ? eligibleRepeat(history, job, subject.id, section.name, examLevels[job.level].difficulty) : undefined;
+  let repeat = subject && section && !section.sharedStem && !section.response && exam?.code!=="NATA" && job.level ? eligibleRepeat(history, job, subject.id, section.name, examLevels[job.level].difficulty) : undefined;
   if (repeat && job.level) {
     const cutoff = addDays(new Date(job.day+"T00:00:00Z"),-7).toISOString().slice(0,10);
     const recentStems = history.filter(q=>q.lastDay>=cutoff).map(q=>q.text);
@@ -285,11 +286,18 @@ async function prepareBatch(job: PaperPreparation, lease: string) {
     orderBy:[{createdAt:"desc"},{id:"asc"}], take:12, select:{text:true},
   }) : [];
   const avoid = [...new Set([...sameTopic.map(q=>q.text), ...recent])].slice(0,24);
-  let questions=await writeDailyBatch({teaching,sharedStem:section?.sharedStem,textOnly:section?.sharedStem,format:blueprint && section ? {
+  // NATA draws from a mix of independently checked difficulty levels.
+  const adaptive = exam?.code==="NATA" && !section?.response;
+  const level = adaptive ? (["BEGINNER","INTERMEDIATE","ADVANCED"] as const)[job.batch%3] : job.level ?? undefined;
+  const recentExamples=avoid.map(s=>s.slice(0,400));
+  let questions=section?.response && blueprint && level
+    ? await writeOpenPrompt({examId:job.examId,paper:blueprint.name,section:section.name,kind:section.response,
+      marks:section.marksPerQuestion,syllabus:scope,level,teaching,recent:recentExamples})
+    : await writeDailyBatch({teaching,sharedStem:section?.sharedStem,textOnly:section?.sharedStem,format:blueprint && section ? {
     paper:blueprint.name, questionCount:blueprint.totalQuestions, totalMarks:blueprint.totalMarks, durationMinutes:blueprint.durationMinutes,
-    sectionCount:section.questionCount, options:section.options ?? 4, blocks:blueprint.blocks, correct:section.marksPerQuestion, incorrect:-section.negativeMarks, blank:0, source:blueprint.sourceUrl,
-  } : undefined,level:job.level ?? undefined,examId:job.examId,exam:exam?.name ?? "Platform Ranking Test",section:section?.name ?? "General aptitude",topic,
-    count:count-(repeat ? 1 : 0),kind:ranking?"SINGLE_CHOICE":job.kind,syllabus:scope,references,previous,recent:avoid.map(s=>s.slice(0,400)),
+    sectionCount:section.questionCount, options:section.options ?? 4, blocks:adaptive ? undefined : blueprint.blocks, correct:section.marksPerQuestion, incorrect:-section.negativeMarks, blank:0, source:blueprint.sourceUrl,
+  } : undefined,level,examId:job.examId,exam:exam?.name ?? "Platform Ranking Test",section:section?.name ?? "General aptitude",topic,
+    count:count-(repeat ? 1 : 0),kind:ranking?"SINGLE_CHOICE":job.kind,syllabus:scope,references,previous,recent:recentExamples,
     questionFocus:!ranking && !job.written && !job.failures && job.batch % 5 === 0 && count > 1
       ? "If appropriate for the syllabus topic, include one original question requiring interpretation of a labelled graph or diagram. Otherwise use text only."
       : questionFocus[(job.batch + job.written + job.failures) % questionFocus.length]});
@@ -326,7 +334,7 @@ async function prepareBatch(job: PaperPreparation, lease: string) {
           items.push({id:checksum,text:q.text,choices:q.options.map((text,i)=>({id:String(i),text})),correctId:String(q.choices[0])}); added++; continue;
         }
         const id=randomUUID(), marks=section!.marksPerQuestion||1, negativeMarks=section!.negativeMarks;
-        const inserted=await tx.question.createMany({data:[{id,code:"EVA-"+checksum.slice(0,24),checksum,text:q.text,subjectId:subject!.id,topicId,type:job.kind==="NUMERICAL"?"NUMERICAL":job.kind==="MULTIPLE_CHOICE"?"MULTIPLE_CHOICE":"SINGLE_CHOICE",
+        const inserted=await tx.question.createMany({data:[{id,code:"EVA-"+checksum.slice(0,24),checksum,text:q.text,subjectId:subject!.id,topicId,type:section!.response ?? (job.kind==="NUMERICAL"?"NUMERICAL":job.kind==="MULTIPLE_CHOICE"?"MULTIPLE_CHOICE":"SINGLE_CHOICE"),
           numericalAnswer:q.numeric,difficulty:q.difficulty,status:"PUBLISHED",active:true,sourceType:"AI_GENERATED",source:references.join(" "),syllabusRef:topic,
           explanation:q.explanation,reviewStatus:"REVIEWED",approvedAt:new Date(),marks,negativeMarks,figureAlt:q.image?q.diagram!.alt:null,
           tags:[...(job.sittingKey ? ["scheduled:"+job.sittingKey] : []),"eva-reviewed","day:"+job.day,"sitting:"+job.part+"/"+job.slot,"section:"+job.section]}],skipDuplicates:true});

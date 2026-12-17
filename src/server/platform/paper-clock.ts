@@ -31,3 +31,30 @@ export function mergeBlock<T extends {questionId:string}>(block: ReturnType<type
   if (incoming.some(a=>!ids.has(a.questionId))) return null;
   return [...saved.filter(a=>!ids.has(a.questionId)),...incoming];
 }
+
+export function timingLabel(blocks:NonNullable<PatternPart["blocks"]>) {
+  const [first,...next]=blocks;
+  if (first && next.length && next.every(b=>b.questions===1 && b.minutes===next[0].minutes))
+    return first.minutes+" minutes, then "+next.length+" × "+(next[0].minutes*60)+" seconds";
+  return blocks.map(b=>b.minutes).join(" + ")+" minutes";
+}
+
+// Adapt within the remaining items of the same response type. Never alter
+// section quotas, the set of frozen questions, or an earlier answer.
+export function adaptiveOrder(ids:string[],index:number,questions:{id:string;type:string;difficulty:string}[],correct:boolean) {
+  const byId=new Map(questions.map(q=>[q.id,q]));
+  const current=byId.get(ids[index]), next=byId.get(ids[index+1]);
+  if (!current || !next) return ids;
+  const levels=["EASY","MEDIUM","HARD"];
+  const target=Math.max(0,Math.min(2,levels.indexOf(current.difficulty)+(correct ? 1 : -1)));
+  const order=[...ids];
+  let best=index+1, distance=Infinity;
+  for (let i=best;i<ids.length;i++) {
+    const candidate=byId.get(ids[i]);
+    if (candidate?.type!==next.type) continue;
+    const difference=Math.abs(levels.indexOf(candidate.difficulty)-target);
+    if (difference<distance) { distance=difference; best=i; }
+  }
+  [order[index+1],order[best]]=[order[best],order[index+1]];
+  return order;
+}

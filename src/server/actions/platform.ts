@@ -108,14 +108,21 @@ export async function savePaperDraft(attemptId: string, revision: number, index:
     const invalid = answered.some(a => {
       const q = types.get(a.questionId);
       if (!q || (q.type !== "MULTIPLE_CHOICE" && a.selected.length !== 1)) return true;
+      if (q.type==="WRITTEN") return false;
+      if (q.type==="DRAWING") return a.selected[0].length>120;
+      if (a.selected.some(value=>value.length>120)) return true;
       return q.type !== "NUMERICAL" && a.selected.some(id => !q.options.some(option => option.id === id));
     });
+    for (const a of answered.filter(a=>types.get(a.questionId)?.type==="DRAWING")) {
+      if (!await prisma.examDrawing.count({where:{id:a.selected[0],attemptId,questionId:a.questionId}}))
+        return {ok:false as const,message:"Please attach your work again."};
+    }
     if (invalid) return { ok: false as const, message: "One answer does not match the options on this paper. Reload to check your selection." };
   }
   const draftAnswers = mergeBlock(block,block ? attemptAnswerSchema.parse(attempt.draftAnswers) : [],parsed.data);
   if (!draftAnswers || (block && Date.now()>=block.end)) return {ok:false as const,message:"This section is over. Open the current section to continue."};
   const changed = await prisma.examAttempt.updateMany({
-    where: { id: attemptId, userId: user.id, status: "IN_PROGRESS", deadline: { gt: new Date() }, draftRevision: revision },
+    where: { id: attemptId, userId: user.id, status: "IN_PROGRESS", reviewStartedAt:null, deadline: { gt: new Date() }, draftRevision: revision },
     data: { draftAnswers, draftRevision: { increment: 1 }, draftIndex: index + (block?.start ?? 0) },
   });
   if (!changed.count) return { ok: false as const, message: "The paper changed in another session or the timer ended. Reload to open the latest saved paper." };

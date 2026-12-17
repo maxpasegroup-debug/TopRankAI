@@ -17,9 +17,12 @@ async function loadReplay(userId: string, id: string) {
   });
   if (!attempt?.submittedAt) return null;
   const daily = attempt.dailyExam;
-  const questions = await frozenQuestions(daily);
-  const paper = playerQuestions(daily, questions);
-  if (!paper.length || paper.length !== daily.questionIds.length) return null;
+  const frozen=await frozenQuestions(daily);
+  if (frozen.length!==daily.questionIds.length) return null;
+  // A replay has no new submission, upload or paid evaluation.
+  const questions=frozen.filter(q=>q.type!=="WRITTEN" && q.type!=="DRAWING");
+  const paper=playerQuestions(daily,questions).map((q,i)=>({...q,position:i+1}));
+  if (!paper.length || paper.length!==questions.length) return null;
   const plan = new Map(readPaperQuestions(daily.configSnapshot).map(row => [row.questionId, row]));
   const missing = daily.questionIds.filter(id => !plan.get(id)?.marks);
   const links = missing.length ? await prisma.questionExam.findMany({
@@ -36,14 +39,24 @@ async function loadReplay(userId: string, id: string) {
   });
   const expiresAt = +attempt.submittedAt + REDO_WINDOW_MS;
   if (expiresAt <= Date.now()) return null;
-  return { paper, answers, expiresAt, durationMinutes: daily.durationMinutes };
+  const blocks=(daily.configSnapshot as {blocks?:{questions:number;minutes:number}[]}|null)?.blocks;
+  const objectiveOnly=questions.length!==frozen.length;
+  const included=new Set(questions.map(q=>q.id));
+  let start=0;
+  const timedMinutes=blocks?.reduce((sum,block)=>{
+    const ids=daily.questionIds.slice(start,start+block.questions);
+    start+=block.questions;
+    return sum+block.minutes*ids.filter(id=>included.has(id)).length/block.questions;
+  },0);
+  const durationMinutes=objectiveOnly && timedMinutes ? Math.round(timedMinutes) : daily.durationMinutes;
+  return { paper, answers, expiresAt, durationMinutes, objectiveOnly };
 }
 
 export async function openReplay(userId: string, id: string) {
   const data = await loadReplay(userId, id);
   if (!data) return null;
   const { paper, expiresAt, durationMinutes, answers } = data;
-  return { paper, expiresAt, durationMinutes, totalMarks: Number(answers.reduce((sum, q) => q.qualifyingOnly ? sum : sum + q.marks, 0).toFixed(2)) };
+  return { paper, expiresAt, durationMinutes, objectiveOnly:data.objectiveOnly, totalMarks: Number(answers.reduce((sum, q) => q.qualifyingOnly ? sum : sum + q.marks, 0).toFixed(2)) };
 }
 
 export async function gradeReplay(userId: string, id: string, responses: { questionId: string; selected: string[] }[]) {
