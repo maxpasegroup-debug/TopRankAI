@@ -12,7 +12,7 @@ async function prepareDuePapers() {
   const now = new Date();
   const day = todayDate();
   const users = await prisma.candidateExamTarget.findMany({
-    where: { active: true, user: { status: "ACTIVE", studentProfile: { trainingSetupCompletedAt: { not: null } }, subscription: { status: "ACTIVE", endsAt: { gt: now } } } },
+    where: { active: true, user: { status: "ACTIVE", subscription: { status: "ACTIVE", endsAt: { gt: now } } } },
     distinct: ["userId"], select: { userId: true },
   });
   for (const { userId } of users) {

@@ -5,7 +5,7 @@ const actions = [
   { title: "Start Practice", href: "/practice/question" },
   { title: "Revise Today", href: "/learn/revision" },
   { title: "Talk to Tara", href: "/tara/chat/study" },
-  { title: "Take Mock Test", href: "/app/training/mocks" },
+  { title: "Take a paper", href: "/app/training" },
 ];
 
 export function QuickActionGrid() {

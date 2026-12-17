@@ -41,7 +41,7 @@ export const coachStep = cache(async (userId:string, examId:string, reservedCred
   if (!dream) return action("Open Dream Book","/app/dream-book","Choose an active exam to see a training plan.");
   const diagnostic=resultOf(check);
   const focus=diagnostic?.focus || diagnostic?.nextTopic || "";
-  if (check && (!check.submittedAt || diagnostic?.focus && !check.reviewedAt))
+  if (check && (!check.submittedAt || discovery.tier!=="free" && diagnostic?.focus && !check.reviewedAt))
     return action("Continue my assessment",checkHref(dream.code),focus ? "Review your missed step in "+focus+"." : "Finish your current diagnostic.");
   if (discovery.next.day<=discovery.today && (!dream.date || discovery.today<=dream.date)) {
     const {items,run}=await prepare(prisma,discovery);
@@ -53,7 +53,7 @@ export const coachStep = cache(async (userId:string, examId:string, reservedCred
   const available = wallet.monthly + wallet.extra + rewards.available - reservedCredits;
   const accessible = sessions.filter(s => (s.href || dream.code === book.active?.code) && (!s.purchase || s.purchase.cost <= available));
   const ready=accessible.find(s=>s.kind==="weakness" && s.status==="Ready") ?? accessible.find(s=>s.status==="Ready" || s.purchase);
-  if (ready) return action(ready.purchase ? "Review paper preparation" : ready.title,ready.href ?? "/app/training",ready.purchase ? "Your paper can be prepared for up to "+ready.purchase.cost+" credits." : ready.detail);
+  if (ready) return action(ready.purchase ? "Review paper preparation" : ready.title,ready.href ?? "/app/training",ready.purchase ? "Your paper can be prepared for "+ready.purchase.cost+" credits." : ready.detail);
   const day = localDateKey(new Date(),book.timezone);
   const daily = await prisma.brainSession.findUnique({where:{userId_day:{userId,day}},select:{startedAt:true,finishedAt:true}});
   if (daily?.startedAt && !daily.finishedAt) return action("Resume brain challenge","/app/brain?view=challenge","Continue the challenge you started today.");

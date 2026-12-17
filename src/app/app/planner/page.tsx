@@ -51,14 +51,6 @@ export default async function PlannerPage() {
         </div>
       </div>
 
-      {!freeze.pro ? (
-        <ProUpsell
-          compact
-          title="Plan further with a paid plan"
-          body="Set your daily paper count, build custom tests and protect a missed day with streak freezes."
-          points={["Your choice of daily papers per exam", "Custom tests and report cards", "Up to 4 streak freezes a month"]}
-        />
-      ) : null}
 
       <div className="tp-dash">
         <div className="tp-stack tp-gap-20">
@@ -221,7 +213,7 @@ export default async function PlannerPage() {
               </div>
               <div className="tp-row-between tp-small">
                 <span className="tp-muted">Daily paper mode</span>
-                <span style={{ fontWeight: 600 }}>Full mock or practice set</span>
+                <span style={{ fontWeight: 600 }}>Full paper or practice set</span>
               </div>
             </div>
           </section>

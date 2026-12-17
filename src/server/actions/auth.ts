@@ -1,4 +1,5 @@
 "use server";
+import { loginBonus } from "@/shared/activity-prices";
 
 import { includedPapers } from "@/shared/daily-workload";
 import { defaultPlan } from "@/shared/studio-plan";
@@ -196,8 +197,8 @@ export async function registerCandidate(raw: unknown, verification?: unknown, cr
       await tx.subscription.create({
         data: grant && grant.count === 1 ? {
           userId: user.id, plan: "PRO_MONTHLY", status: "ACTIVE", startsAt, endsAt: monthsAfter(startsAt, 1),
-          features: { monthlyCredits: 500, extraCredits: 0, complimentary: true },
-        } : { userId: user.id, plan: "FREE", status: "ACTIVE", startsAt, features: { dailyExams: true, learningCentre: true, analytics: true, aiTutor: "limited" } },
+          loginBonusAt: startsAt, features: { monthlyCredits: 500, extraCredits: loginBonus, complimentary: true },
+        } : { userId: user.id, plan: "FREE", status: "ACTIVE", startsAt, loginBonusAt:startsAt, features: { extraCredits:loginBonus, dailyExams: true, learningCentre: true, analytics: true, aiTutor: "limited" } },
       });
       await tx.auditEvent.create({
         data: { actorId: user.id, action: "ACCOUNT_REGISTERED", entity: "User", entityId: user.id, detail: JSON.stringify({ exams: input.exams.map((exam) => exam.examId) }) },

@@ -89,7 +89,7 @@ describe("EVA Support quick replies", () => {
     expect(supportAnswer(q)).toBe(a);
   });
   it("includes the actual prices in the answers", () => {
-    expect(supportAnswer("custom tests")).toContain("5 credits");
+    expect(supportAnswer("custom tests")).toContain("10 credits");
     expect(Object.values(supportFacts).join(" ")).not.toContain("${");
   });
   it.each([...studentPages, ...studentTools])("covers menu item $label", ({ label }) => {

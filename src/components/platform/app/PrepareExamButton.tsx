@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { EvaCompanion } from "@/components/eva/eva-companion";
 import { Icon } from "../Icon";
 import { toast } from "../AppToaster";
@@ -24,14 +24,22 @@ export function PrepareExamButton({
   icon?: "play" | "spark" | "refresh";
 }) {
   const router = useRouter();
+  const [creditNotice,setCreditNotice]=useState("");
+  function showError(message:string,id:ReturnType<typeof toast.loading>){
+    if(message.includes("AI Wallet")){
+      toast.dismiss(id);
+      setCreditNotice(message);
+    } else toast.error(message,{id});
+  }
   const [pending, startTransition] = useTransition();
 
   function prepare() {
+    setCreditNotice("");
     const toastId = toast.loading("Preparing today's paper…");
     startTransition(async () => {
       if (purchase) {
         const result = await requestScheduledPaper(code, purchase.slot, purchase.day, purchase.key, purchase.cost);
-        if (!result.ok) toast.error(result.message, { id: toastId });
+        if (!result.ok) showError(result.message, toastId);
         else toast.success("Please allow about 5 minutes for EVA to prepare your exam. We’ll let you know when it’s ready.", { id: toastId });
         router.refresh();
         return;
@@ -40,10 +48,10 @@ export function PrepareExamButton({
       if (!result.ok) {
         if ("paywall" in result && result.paywall) {
           toast.dismiss(toastId);
-          router.push("/app?plans=required");
+          router.push("/app/subscriptions");
           return;
         }
-        toast.error(result.message, { id: toastId });
+        showError(result.message, toastId);
         return;
       }
       toast.success("Today's paper is ready.", { id: toastId });
@@ -53,6 +61,7 @@ export function PrepareExamButton({
 
   return (
     <div className="tp-stack tp-gap-8">
+      {creditNotice && <p role="alert">{creditNotice} <a className="tp-btn tp-btn-soft" href="/app/subscriptions">Open AI Wallet</a></p>}
       {pending && <div className="tp-row tp-gap-8" role="status"><EvaCompanion compact context={{ phase: "preparing" }} />{purchase ? "EVA is preparing your exam. Please allow about 5 minutes." : "Opening your paper…"}</div>}
       <button type="button" className={className} onClick={prepare} disabled={pending}>
         {pending ? "Preparing…" : label} {pending ? null : <Icon name={icon} size={16} />}

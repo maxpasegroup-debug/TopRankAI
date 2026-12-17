@@ -1,6 +1,5 @@
 import type { AuthUser } from "@/server/auth/session";
 import { getJourney, getMissionBoard } from "@/server/journey/service";
-import { getMockRevision } from "@/server/mock/service";
 import { getPracticeRevision } from "@/server/practice/revision";
 import { assertStudent } from "@/server/student/service";
 import { calendarDay } from "@/shared/study-calendar";
@@ -26,9 +25,7 @@ export async function getSiaGuidance(user: AuthUser, timezoneValue = "Asia/Kolka
     skippedUnavailable++;
   }
   const practice = (await getPracticeRevision(user)).entries.find(entry => entry.available && entry.incorrect && !entry.reviewed);
-  if (practice) return { ...base, reason: "PRACTICE_REVISION", skippedUnavailable, suggestion: "Review your latest incorrect practice answer, then retry when ready.", href: "/app/training/mocks/revision" };
-  const revision = (await getMockRevision(user)).find(entry => !entry.reviewedAt);
-  if (revision) return { ...base, reason: "MOCK_REVISION", skippedUnavailable, suggestion: `Review ${revision.subject} from your saved mock attempt (${revision.reasons.join(", ").toLowerCase()}).`, href: "/app/training/mocks/revision" };
+  if (practice) return { ...base, reason: "PRACTICE_REVISION", skippedUnavailable, suggestion: "Review your latest incorrect practice answer, then retry when ready.", href: "/app/training?view=history" };
   const future = tasks.find(task => task.dueDate.toISOString().slice(0, 10) > today);
   if (future) return { ...base, reason: "FUTURE_PLAN", skippedUnavailable, suggestion: `Your next scheduled mission is on ${future.dueDate.toISOString().slice(0, 10)}. Review your board before adding work today.`, href: "/app" };
   const lesson = await nextAccessibleLesson(user, journey.profile.targetExamId);

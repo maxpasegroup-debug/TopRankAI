@@ -12,27 +12,27 @@ export function Submit({children}:{children:React.ReactNode}) {
   return <button type="submit" className="tp-btn" disabled={pending}>{pending?"Saving…":children}</button>;
 }
 
-export function Interview({scope,values,start,done,back}:{
-  scope:string;values:Answers;start:number;done:string;back:string;
+export function Interview({scope,values,fields,done,back,voice}:{
+  scope:string;values:Answers;fields:string[];voice:boolean;done:string;back:string;
 }) {
   const router=useRouter();
   const [answers,setAnswers]=useState(values);
-  const [position,setPosition]=useState(start);
+  const [position,setPosition]=useState(0);
   const [pending,transition]=useTransition();
   const [error,setError]=useState(false);
-  const questions=scope==="general"?interview:checkIn.filter(q=>q[0]!=="score" || answers.attempt!=="First attempt");
+  const questions=(scope==="general"?interview:checkIn).filter(q=>fields.includes(q[0]) && (q[0]!=="score" || answers.attempt!=="First attempt"));
   const index=Math.min(position,questions.length-1);
   const [field,prompt,...options]=questions[index];
   const last=index===questions.length-1;
-  function save(answer:string,move:"next"|"finish"|"pause"){
-    const finish=move==="finish" || (move==="next" && last);
-    const next=move==="pause"?index:index+1;
+  function save(answer:string){
+    const finish=last || (field==="attempt" && answer==="First attempt" && questions[index+1]?.[0]==="score" && index+2===questions.length);
+    const next=index+1;
     setError(false);
     transition(async()=>{
       try{
         await saveInterview({scope,field,answer,finish,position:next});
         setAnswers(prev=>({...prev,[field]:answer,...(field==="attempt" && answer==="First attempt"?{score:""}:{})}));
-        if(finish || move==="pause"){router.push(finish?done:back);return;}
+        if(finish){router.push(done);return;}
         setPosition(next);
       } catch {setError(true);}
     });
@@ -40,22 +40,61 @@ export function Interview({scope,values,start,done,back}:{
   return <section className="discovery-card discovery-talk">
     <div className="discovery-eva"><EVA compact state={pending?"thinking":"curious"}/><span>EVA · {scope==="general"?"Getting to know you":"Your exam check-in"}</span></div>
     <h2 aria-live="polite">{prompt}</h2>
+    {voice && <ReadPrompt text={prompt+" "+options.join(". ")}/>}
     <div className="discovery-answers" key={field}>
-      {options.map(option=><button type="button" key={option} disabled={pending} aria-pressed={answers[field]===option} onClick={()=>save(option,"next")}>{option}</button>)}
+      {options.map(option=><button type="button" key={option} disabled={pending} aria-pressed={answers[field]===option} onClick={()=>save(option)}>{option}</button>)}
     </div>
-    <p>Optional · Tap an answer to save it. Skip to leave this blank or remove an earlier answer.</p>
+    <p>Choose an answer to continue. I’ll save it so you can pause anytime.</p>
     {error && <p role="alert">I couldn’t save your choice. Please try again.</p>}
     <div className="discovery-actions">
       {index>0 && <button type="button" disabled={pending} onClick={()=>setPosition(index-1)}>Back</button>}
-      <button type="button" disabled={pending} onClick={()=>save("","next")}>Skip</button>
-      <button type="button" disabled={pending} onClick={()=>save(answers[field]??"","pause")}>Pause</button>
-      <button type="button" className="tp-btn" disabled={pending} onClick={()=>save(answers[field]??"","finish")}>Finish for now</button>
+      <button type="button" disabled={pending} onClick={()=>router.push(back)}>Pause</button>
     </div>
   </section>;
 }
 
-export function Prompt({scope,id,index,count,stem,options,preview,subject}:{
-  scope:string;id:string;index:number;count:number;stem:string;options:string[];preview?:string;subject:string;
+function ReadPrompt({text}:{text:string}) {
+  const [enabled,setEnabled]=useState(false);
+  useEffect(()=>{
+    if(!window.speechSynthesis) return;
+    setEnabled(true);
+    return ()=>window.speechSynthesis.cancel();
+  },[text]);
+  if(!enabled) return null;
+  return <div className="discovery-actions"><button onClick={()=>{
+    speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+  }}>Read aloud</button><button onClick={()=>speechSynthesis.cancel()}>Stop</button></div>;
+}
+
+export function Preparing(){
+  const router=useRouter();
+  useEffect(()=>{
+    const timer=setInterval(()=>{if(!document.hidden)router.refresh();},10000);
+    return ()=>clearInterval(timer);
+  },[router]);
+  return <p role="status">I’m preparing and reviewing questions against the syllabus. This can take a few minutes. You can leave this page and return later.</p>;
+}
+
+export function DreamPicker({options,current,editing}:{options:{name:string;code:string}[];current:string;editing:boolean}){
+  const router=useRouter();
+  return <label className="dream-picker">Selected dream
+    <select value={current} onChange={e=>router.push("/app/assessment?dream="+encodeURIComponent(e.target.value)+(editing?"&view=preferences":""))}>
+      {options.map(d=><option key={d.code} value={d.code}>{d.name}</option>)}
+    </select>
+  </label>;
+}
+
+function Pace({limit}:{limit:number}){
+  const [remaining,setRemaining]=useState(limit);
+  useEffect(()=>{
+    const timer=setInterval(()=>{if(!document.hidden)setRemaining(s=>Math.max(0,s-1));},1000);
+    return ()=>clearInterval(timer);
+  },[]);
+  return <b role="timer" className="discovery-eva">{remaining?"Target pace · "+remaining+"s left":"Time target reached · Finish at your own pace"}</b>;
+}
+
+export function Prompt({scope,id,index,count,stem,options,preview,subject,pace}:{
+  scope:string;id:string;index:number;count:number;stem:string;options:string[];preview?:string;subject:string;pace?:number;
 }){
   const [show,setShow]=useState(!!preview);
   const [choice,setChoice]=useState<number|null>(null);
@@ -71,11 +110,11 @@ export function Prompt({scope,id,index,count,stem,options,preview,subject}:{
     track();document.addEventListener("visibilitychange",track);
     return ()=>{document.removeEventListener("visibilitychange",track);started.current=0;};
   },[show]);
-  function submit(skip:boolean){
-    if(pending || (choice===null && !skip)) return;
+  function submit(){
+    if(pending || choice===null) return;
     const data=new FormData();
     const seconds=(elapsed.current+(started.current?performance.now()-started.current:0))/1000;
-    Object.entries({id,scope,seconds,cursor:index,intent:skip?"skip":"answer",choice:choice??-1}).forEach(([k,v])=>data.set(k,String(v)));
+    Object.entries({id,scope,seconds,cursor:index,intent:"answer",choice}).forEach(([k,v])=>data.set(k,String(v)));
     transition(()=>answerDiscovery(data));
   }
   return <section className="discovery-card discovery-question" data-brain={scope==="general"}>
@@ -86,6 +125,7 @@ export function Prompt({scope,id,index,count,stem,options,preview,subject}:{
       <p className="discovery-preview">{preview}</p>
       <button type="button" className="tp-btn" onClick={()=>setShow(false)}>Hide and continue</button>
     </> : <>
+      {!!pace && <Pace limit={pace}/>}
       <h2>{stem}</h2>
       <div className="discovery-answers">
         {options.map((option,i)=><button key={i} type="button" disabled={pending} aria-pressed={choice===i} onClick={()=>setChoice(i)}>
@@ -93,8 +133,7 @@ export function Prompt({scope,id,index,count,stem,options,preview,subject}:{
         </button>)}
       </div>
       <div className="discovery-actions">
-        <button type="button" disabled={pending} onClick={()=>submit(true)}>Leave unanswered</button>
-        <button type="button" disabled={pending || choice===null} className="tp-btn" onClick={()=>submit(false)}>
+        <button type="button" disabled={pending || choice===null} className="tp-btn" onClick={submit}>
           {pending?"Saving…":index===count-1?"Finish and see results":"Save and continue"}</button>
       </div>
     </>}

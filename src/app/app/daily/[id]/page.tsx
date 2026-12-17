@@ -1,5 +1,4 @@
 import { dailyPaperCost } from "@/shared/activity-prices";
-import { hasPro } from "@/server/platform/pro";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Icon } from "@/components/platform/Icon";
@@ -43,7 +42,7 @@ export default async function DailyExamPlayerPage({ params }: { params: Promise<
             {meta ? (
               <div className="tp-row tp-gap-8 tp-wrap" style={{ marginTop: 10 }}>
                 <span className={`tp-pill ${meta.mode === "FULL_MOCK" ? "tp-pill-ok" : meta.mode === "CUSTOM_TEST" ? "tp-pill-brand" : "tp-pill-warn"}`}>
-                  {meta.mode === "FULL_MOCK" ? "Full-length mock" : meta.mode === "CUSTOM_TEST" ? (meta.trainingLabel ?? "Custom test") : "Practice set"}
+                  {meta.mode === "FULL_MOCK" ? "Full-length paper" : meta.mode === "CUSTOM_TEST" ? (meta.trainingLabel ?? "Custom test") : "Practice set"}
                 </span>
                 <span className="tp-pill">
                   {meta.mode === "FULL_MOCK"
@@ -75,7 +74,7 @@ export default async function DailyExamPlayerPage({ params }: { params: Promise<
             {warning ? (
               <Link className="tp-btn" href="/app/training?view=history">View paper history</Link>
             ) : (
-              <StartExamButton prepaid={featureObject(daily.configSnapshot).preparationPaid === true} cost={dailyPaperCost(daily.aiGeneratedCount)} paid={await hasPro(user.id)} dailyExamId={daily.id} />
+              <StartExamButton prepaid={featureObject(daily.configSnapshot).preparationPaid === true} cost={dailyPaperCost(daily.aiGeneratedCount)} dailyExamId={daily.id} />
             )}
           </section>
 

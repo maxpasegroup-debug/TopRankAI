@@ -36,7 +36,7 @@ export async function schedulePapers() {
     await restoreDirectoryTargets();
     nextCatalogueCheck=Date.now()+60000;
   }
-  const users = await prisma.candidateExamTarget.findMany({distinct:["userId"],where:{active:true,user:{status:"ACTIVE",studentProfile:{trainingSetupCompletedAt:{not:null}},subscription:{status:"ACTIVE",endsAt:{gt:now}}}},select:{userId:true}});
+  const users = await prisma.candidateExamTarget.findMany({distinct:["userId"],where:{active:true,user:{status:"ACTIVE",subscription:{status:"ACTIVE",endsAt:{gt:now}}}},select:{userId:true}});
   const adminJobs:Job[]=[];
   for (const {userId} of users) {
     for (const exam of await getCandidateExams(userId)) {
@@ -54,7 +54,7 @@ export async function schedulePapers() {
           const key=sittingKey(exam.targetId,day,sitting.slot,sitting.startsAt,exam.level,part);
           const remaining=Math.max(1,Math.ceil((+sitting.startsAt-+now)/60000));
           await prisma.notification.createMany({skipDuplicates:true,data:[{id:"paper-reminder-"+key,userId,type:"DAILY_EXAM",
-            title:"Prepare your paper · "+remaining+" min until your exam",body:(exam.shortName || exam.name)+" starts at "+sitting.startsAt.toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit",timeZone:"Asia/Kolkata"})+" IST. Open Training Arena and choose Prepare exam to spend up to "+dailyPaperCost(part.totalQuestions)+" credits.",
+            title:"Prepare your paper · "+remaining+" min until your exam",body:(exam.shortName || exam.name)+" starts at "+sitting.startsAt.toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit",timeZone:"Asia/Kolkata"})+" IST. Open Training Arena and choose Prepare exam to spend "+dailyPaperCost(part.totalQuestions)+" credits.",
             href:"/app/training/open?exam="+encodeURIComponent(exam.code)}]});
         }
       }
@@ -88,7 +88,7 @@ export async function purchasePaper(userId:string, exam:CandidateExam, slot:numb
   const now=new Date(), date=new Date(day+"T00:00:00Z");
   if(day!==localDateKey(now) && day!==localDateKey(new Date(+now+300000))) throw new StudyMessage("Refresh Training Arena for today's schedule.");
   const schedule=await getPaperSchedule(userId,exam,date), sitting=schedule[slot], part=partForSlot(exam,date,slot);
-  if(!exam.monthlyUntil || exam.monthlyUntil<=now || !sitting || !supportsFullPaper(part,exam.code) || sitting.status!=="SCHEDULED" || sitting.hasPaper ||
+  if(!sitting || !supportsFullPaper(part,exam.code) || sitting.status!=="SCHEDULED" || sitting.hasPaper ||
      +sitting.startsAt>+now+300000 || (slot>0 && schedule[slot-1]?.status!=="SUBMITTED")) throw new StudyMessage("This sitting is unavailable. Refresh your schedule.");
   const key=sittingKey(exam.targetId,day,slot,sitting.startsAt,exam.level,part);
   const cost=dailyPaperCost(part.totalQuestions);
@@ -114,7 +114,7 @@ export async function purchasePaper(userId:string, exam:CandidateExam, slot:numb
     if(await tx.paperPreparation.count({where:{sittingKey:key}})) throw new StudyMessage("This paper already has a preparation request.");
     const debit=await chargeActivity(tx,userId,operation,cost);
     if(!debit) throw new StudyMessage("The wallet could not reserve credits.");
-    await tx.activityCharge.update({where,data:{examId:exam.examId,paperState:"pending",paperDebit:{...debit,day,slot,targetId:exam.targetId,cycle:debit?.cycle ?? exam.monthlyUntil!.toISOString()}}});
+    await tx.activityCharge.update({where,data:{examId:exam.examId,paperState:"pending",paperDebit:{...debit,day,slot,targetId:exam.targetId,cycle:debit.cycle ?? null}}});
     await tx.paperPreparation.createMany({data:jobs});
   });
 }
@@ -128,7 +128,7 @@ async function refundUnavailablePapers() {
     const exam = (await getCandidateExams(order.userId)).find(target => target.targetId === debit.targetId);
     const date = new Date(String(debit.day) + "T00:00:00Z");
     const slot = Number(debit.slot);
-    const live = exam && exam.monthlyUntil && +exam.monthlyUntil > Date.now();
+    const live = !!exam;
     const sitting = live ? (await getPaperSchedule(order.userId, exam!, date))[slot] : undefined;
     const part = live && partForSlot(exam!, date, slot);
     const current = sitting && part && sittingKey(exam!.targetId, String(debit.day), slot, sitting.startsAt, exam!.level, part) === key;
@@ -148,6 +148,11 @@ async function refundUnavailablePapers() {
 const rankingTopics = ["logical deduction","quantitative reasoning","English comprehension","data interpretation","number reasoning","verbal reasoning","probability and ratios","logical sequencing","critical reading"];
 const questionFocus = ["identify a defining property","apply a rule to an example","distinguish related concepts","interpret an observation","reason from a changed condition","recognise a common misconception"];
 async function prepareBatch(job: PaperPreparation, lease: string) {
+  if(job.kind==="DIAGNOSTIC") {
+    const {prepareDiagnosticBatch}=await import("./assessment-bank");
+    await prepareDiagnosticBatch(job,lease);
+    return;
+  }
   if (job.kind==="SOURCES") {
     await refreshExamSources(job.examId);
     await prisma.paperPreparation.updateMany({where:{id:job.id,lease},data:{state:"ready",lease:null,written:1,detail:null}});
@@ -159,7 +164,7 @@ async function prepareBatch(job: PaperPreparation, lease: string) {
     learnerId=target?.userId;
     const exam=target?.active ? (await getCandidateExams(target.userId)).find(e=>e.targetId===job.targetId) : null;
     const day=new Date(job.day+"T00:00:00Z");
-    const schedule=exam && exam.monthlyUntil && exam.monthlyUntil>new Date() ? await getPaperSchedule(target!.userId,exam,day) : [];
+    const schedule=exam ? await getPaperSchedule(target!.userId,exam,day) : [];
     const slot=schedule[job.slot],part=exam && partForSlot(exam,day,job.slot);
     if(!exam || !slot || !supportsFullPaper(part, exam.code) || slot.status!=="SCHEDULED" || sittingKey(exam.targetId,job.day,job.slot,slot.startsAt,exam.level,part)!==job.sittingKey) {
       await prisma.paperPreparation.updateMany({where:{id:job.id,lease},data:{state:"superseded",lease:null}});
@@ -334,7 +339,7 @@ async function claimWork(limit:number) {
     UPDATE "PaperPreparation" SET lease=${lease},"availableAt"=${until}
     WHERE id IN (SELECT id FROM "PaperPreparation" WHERE state='pending' AND "availableAt"<=${now}
       AND (("sittingKey" IS NOT NULL AND day>=${day} AND "opensAt"<=${new Date(+now+300000)}) OR (kind='SOURCES' AND day=${day})
-        OR (kind='RANKING' AND day=${sundayWindow(now).latest} AND "opensAt"<=${now}))
+        OR kind='DIAGNOSTIC' OR (kind='RANKING' AND day=${sundayWindow(now).latest} AND "opensAt"<=${now}))
       ORDER BY "opensAt" ASC NULLS LAST,batch,section,id FOR UPDATE SKIP LOCKED LIMIT ${limit}) RETURNING *`;
   return rows;
 }
@@ -345,8 +350,11 @@ async function finishClaim(job:PaperPreparation) {
   try { await prepareBatch(job,lease); }
   catch(error) {
     const failures=job.failures+1;
-    const detail=error instanceof Error && /^(Exam section|Verified syllabus|Question author:|Answer reviewer:|No questions|No unique|Figure provider HTTP)/.test(error.message) ? error.message : "Provider or storage temporarily unavailable";
-    await prisma.paperPreparation.updateMany({where:{id:job.id,lease},data:{lease:null,failures,detail,state:failures>=6?"failed":"pending",availableAt:new Date(Date.now()+Math.min(300,10*2**(failures-1))*1000)}});
+    const diagnostic=job.kind==="DIAGNOSTIC";
+    const unavailable=error instanceof Error && error.message.startsWith("Verified syllabus");
+    const attempts=diagnostic?(unavailable?1:2):6;
+    const detail=diagnostic?job.detail:error instanceof Error && /^(Exam section|Verified syllabus|Question author:|Answer reviewer:|No questions|No unique|Figure provider HTTP)/.test(error.message) ? error.message : "Provider or storage temporarily unavailable";
+    await prisma.paperPreparation.updateMany({where:{id:job.id,lease},data:{lease:null,failures,detail,state:failures>=attempts?"failed":"pending",availableAt:new Date(Date.now()+Math.min(300,10*2**(failures-1))*1000)}});
     logger.warn({kind:job.kind,failures},"Scheduled exam preparation deferred");
   }
 }

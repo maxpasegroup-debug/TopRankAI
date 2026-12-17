@@ -114,7 +114,7 @@ export default async function WalletPage({
           <header className="wallet-summary">
             <div>
               <h1>{isPro ? "" : current.name + " · "}{wallet.monthly + wallet.extra + rewards.available} credits</h1>
-              <span>{wallet.monthly} monthly · {wallet.extra} top-up · {rewards.available} earned</span>
+              <span>{wallet.monthly} monthly · {wallet.extra} bonus &amp; top-up · {rewards.available} earned</span>
             </div>
             <nav aria-label="Wallet actions">
               {mode === "demo" && <span>Demo</span>}

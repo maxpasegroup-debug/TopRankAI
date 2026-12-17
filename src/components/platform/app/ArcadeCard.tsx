@@ -43,10 +43,11 @@ function BoardArt({ game }: { game: GameId }) {
   );
 }
 
-function LaunchDialog({ game, day, credits, lockedBundle, close }: {
+function LaunchDialog({ game, day, member, credits, lockedBundle, close }: {
   lockedBundle: boolean;
   game: Game;
   day: string;
+  member?: boolean;
   credits: number;
   close: () => void;
 }) {
@@ -117,7 +118,10 @@ function LaunchDialog({ game, day, credits, lockedBundle, close }: {
           <input type="hidden" name="day" value={day} />
           {error && <p role="alert">{error}</p>}
           {credits < cost ? (
-            <Link href="/app/subscriptions#top-up" className="arcade-primary">Top up credits</Link>
+            <>
+              <p role="alert">{credits===0?"You’re out of credits.":"You need "+(cost-credits)+" more credits."} {member?"Top up to continue.":"Choose a plan to keep playing."}</p>
+              <Link href={member?"/app/subscriptions#top-up":"/app/subscriptions"} className="arcade-primary">{member?"Top up credits":"View plans"}</Link>
+            </>
           ) : (
             <button className="arcade-primary" disabled={busy}>
               <Icon name="play" size={17} />{busy ? "Opening…" : lockedBundle ? "Unlock and play · " + cost + " credits" : "Spend 1 credit and play"}
@@ -129,11 +133,12 @@ function LaunchDialog({ game, day, credits, lockedBundle, close }: {
   );
 }
 
-export function ArcadeCard({ game = challenge, state, day, credits, initiallyOpen = false, lockedBundle = false }: {
+export function ArcadeCard({ game = challenge, state, day, member = false, credits, initiallyOpen = false, lockedBundle = false }: {
   lockedBundle?: boolean;
   game?: Game;
   state: PlayState;
   day: string;
+  member?: boolean;
   credits: number;
   initiallyOpen?: boolean;
 }) {
@@ -169,7 +174,7 @@ export function ArcadeCard({ game = challenge, state, day, credits, initiallyOpe
   return (
     <>
       <button type="button" ref={trigger} className={classes} aria-label={label} aria-haspopup="dialog" onClick={() => setOpen(true)}>{contents}</button>
-      {open && <LaunchDialog game={game} day={day} credits={credits} lockedBundle={lockedBundle} close={close} />}
+      {open && <LaunchDialog member={member} game={game} day={day} credits={credits} lockedBundle={lockedBundle} close={close} />}
     </>
   );
 }

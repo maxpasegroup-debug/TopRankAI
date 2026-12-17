@@ -7,8 +7,8 @@ import { jsonValue, policy } from "@/server/platform/discovery";
 import { activities, intervals, modelChoices, weights, type Activity } from "@/shared/discovery";
 import "./policy.css";
 export const metadata={title:"Assessment settings"};
-const names=Object.keys(activities) as Activity[];
-const frequencies=Object.keys(intervals) as (keyof typeof intervals)[];
+const names=["strategy","intensive"] as Activity[];
+const frequencies=["final","correction"] as (keyof typeof intervals)[];
 const factors=Object.keys(weights) as (keyof typeof weights)[];
 async function save(form:FormData){
   "use server";
@@ -49,8 +49,8 @@ export default async function AssessmentSettings({searchParams}:{searchParams:Pr
     <form action={save} className="assessment-policy">
       {status && <p role="status">{status==="saved"?"Assessment settings saved.":"Check the amounts, periods and weights. The weights must total 100%."}</p>}
       <section className="ops-card"><h2>Credits and plan allowances</h2>
-        <p>Check a plan to include that activity at no extra cost. Personal questions and the first academic diagnostic are always free. Short samples are free.</p>
-        <label className="policy-confirm"><input name="verified" type="checkbox" defaultChecked={rules.enabled}/> I’ve verified operating costs. Enable assessment charges for new sessions.</label>
+        <p>Scheduled checks are included. Comprehensive reviews run every 90, 30 or 15 days for Basic, Hybrid and Elite Hybrid. Check a plan to include optional AI reports.</p>
+        <label className="policy-confirm"><input name="verified" type="checkbox" defaultChecked={rules.enabled}/> I’ve verified operating costs. Enable charges for optional AI reports.</label>
         <div className="policy-row"><b>Activity</b><b>Credits</b><b>Standard</b><b>Pro</b></div>
         {names.map(name=><div className="policy-row" key={name}>
           <label htmlFor={name}>{activities[name]}</label>

@@ -1,4 +1,5 @@
 "use server";
+import { insufficientCredits } from "@/shared/activity-prices";
 import { publicMessage, StudyMessage } from "@/server/platform/public-message";
 import { coachingTips } from "@/shared/exam-day";
 import { coachStep } from "@/server/platform/coach-step";
@@ -78,7 +79,7 @@ export async function askEva(input: {
   const wallet = balance(sub);
   if (wallet.monthly + wallet.extra + earned.available < 1)
     return {
-      error: "You need 1 credit for an EVA reply. Top up in AI Wallet.",
+      error: insufficientCredits(0,1,wallet.current),
     };
   const question = parsed.data.question,
     name = dream?.exam.shortName || dream?.exam.name || "your exam";

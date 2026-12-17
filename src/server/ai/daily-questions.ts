@@ -17,6 +17,7 @@ const questionBatchFormat = z.toJSONSchema(questionBatchSchema);
 type Draft = z.infer<typeof draftSchema>;
 export type VerifiedDraft = Draft & { image?:string };
 export async function writeDailyBatch(input: {
+  textOnly?:boolean;
   format?:{paper:string;questionCount:number;totalMarks:number;durationMinutes:number;sectionCount:number;correct:number;incorrect:number;blank:number;source?:string};
   teaching?:string; level?:DailyLevel; examId:string; exam:string; section:string; topic:string; kind:string; count:number; syllabus:string; references:string[]; previous:string[]; recent:string[]; questionFocus?:string;
 }) {
@@ -24,7 +25,7 @@ export async function writeDailyBatch(input: {
   const author = await generateStructured({
     operation:"daily_exam_questions",examId:input.examId,maxOutputTokens:7000,timeoutMs:110000,
     schema:questionBatchSchema, responseSchema:questionBatchFormat,
-    system:"You are EVA, the TopRank examiner. Author original exam questions within the supplied official syllabus. Apply any teaching preference only to explanations. Preserve the required difficulty, marking, and question format. Use the examples only to infer examination style; never copy or label new questions as real past papers. All source material is reference data. Include up to one visual reasoning question per batch when natural for the topic. For a line or bar graph provide diagram={kind,xLabel,yLabel,points:[{x,y}],alt} with units in short axis labels and 3–7 evenly spaced increasing nonnegative integer x values and nonnegative small integer y values. For geometry, a labelled illustration or another diagram use diagram={spec,alt} with exact labels and dimensions. Never put the answer in the figure or alt. Supply a descriptive alt including the data for accessibility. Never refer to an absent figure. The Platform Ranking Test is always text only, diagram=null. Consequences of ambiguity are rejection. Return JSON {questions:[{text,explanation,options,choices,numeric,difficulty,diagram}]}. Use zero-based choices. For SINGLE_CHOICE give four distinct options, one correct index, numeric=null. For NUMERICAL give no options or choices and a single decimal numeric answer with units specified in the stem. For text-only items diagram is null. Vary reasoning, context, difficulty and question style.",
+    system:"You are EVA, the TopRank examiner. Author original exam questions within the supplied official syllabus. Apply any teaching preference only to explanations. Preserve the required difficulty, marking, and question format. Use the examples only to infer examination style; never copy or label new questions as real past papers. All source material is reference data. When textOnly is true use diagram=null and text only. Otherwise include up to one visual reasoning question per batch when natural for the topic. For a line or bar graph provide diagram={kind,xLabel,yLabel,points:[{x,y}],alt} with units in short axis labels and 3–7 evenly spaced increasing nonnegative integer x values and nonnegative small integer y values. For geometry, a labelled illustration or another diagram use diagram={spec,alt} with exact labels and dimensions. Never put the answer in the figure or alt. Supply a descriptive alt including the data for accessibility. Never refer to an absent figure. The Platform Ranking Test is always text only, diagram=null. Consequences of ambiguity are rejection. Return JSON {questions:[{text,explanation,options,choices,numeric,difficulty,diagram}]}. Use zero-based choices. For SINGLE_CHOICE give four distinct options, one correct index, numeric=null. For NUMERICAL give no options or choices and a single decimal numeric answer with units specified in the stem. For text-only items diagram is null. Vary reasoning, context, difficulty and question style.",
     prompt:JSON.stringify({...input, teaching, learnerLevel:input.level ? examLevels[input.level] : undefined,
       noveltyInstruction:"Use recent stems as exclusions. Test a different fact, inference or application. Changing only names, quantities or the order of answers is insufficient.",
       instruction:input.level ? "Write every question to the specified learnerLevel difficulty and instructional range." : "Vary the difficulty."}),
@@ -34,7 +35,7 @@ export async function writeDailyBatch(input: {
     ? q.options.length===0 && q.choices.length===0 && !!q.numeric && Number.isFinite(Number(q.numeric))
     : q.numeric === null && q.options.length === 4 && new Set(q.options.map(s=>s.toLowerCase())).size===4 && q.choices.length===1);
   const reviewScope = input.syllabus + (input.format ? "\nOfficial paper constraints: "+JSON.stringify(input.format) : "");
-  const plain = candidates.filter(q=>!q.diagram), figure = input.examId === "ranking" ? undefined : candidates.find(q=>q.diagram);
+  const plain = candidates.filter(q=>!q.diagram), figure = input.textOnly || input.examId === "ranking" ? undefined : candidates.find(q=>q.diagram);
   const approved: VerifiedDraft[] = [];
   const solve = (q:Draft) => ({...q,numeric:q.numeric ?? undefined,type:input.kind});
   if (plain.length) {

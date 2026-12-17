@@ -11,10 +11,7 @@ import { aiConfiguration } from "@/server/env";
 import { finishExamFeedback, isExamFeedbackPending } from "./exam-feedback";
 import { EXAM_BREAK_MINUTES } from "@/shared/daily-workload";
 import { partForSlot } from "./candidate";
-import { hasPro } from "./pro";
 import { lockAccount } from "./training-wallet";
-import { mockMonthlyActive } from "@/shared/daily-workload";
-import { SubscriptionRequired } from "./study-access";
 import { officialSyllabus } from "./official-syllabus";
 import { sittingKey } from "./scheduled-sitting";
 import { getPaperSchedule, checkPaperSlot } from "./paper-schedule";
@@ -493,7 +490,6 @@ export async function recordPaperReady(paper: { id: string; status: string; user
 export async function ensureDailyExam(userId: string, exam: CandidateExam, slot = 0) {
   const today = todayDate();
   const part = partForSlot(exam, today, slot);
-  if (!await hasPro(userId)) throw new SubscriptionRequired();
   const sitting = await checkPaperSlot(userId, exam, slot, today);
   const existing = await prisma.dailyExam.findFirst({
     where: { userId, examId: exam.examId, scheduledDate: today, slot },
@@ -580,7 +576,7 @@ export async function ensureDailyExam(userId: string, exam: CandidateExam, slot 
   const freshDay = "day:" + today.toISOString().slice(0, 10);
   const freshSlot = "sitting:" + (part?.code ?? "") + "/" + slot;
   const freshIds = new Set(pool.filter(row => row.question.tags.includes(freshDay) && row.question.tags.includes(freshSlot)).map(row => row.questionId));
-  const paperLabel = plan.mode === "FULL_MOCK" ? "full mock" : "practice set";
+  const paperLabel = plan.mode === "FULL_MOCK" ? "full paper" : "practice set";
   const generated = plan.picks.filter(pick => freshIds.has(pick.questionId)).length;
 
   try {
@@ -654,15 +650,14 @@ export async function startDailyExam(userId: string, dailyExamId: string) {
   const prepaid = featureObject(dailyExam.configSnapshot).preparationPaid === true;
   if (!prepaid && !isCustomPaper(dailyExam.configSnapshot) && !matchesOfficialPaper(dailyExam, partForSlot(exam,dailyExam.scheduledDate,dailyExam.slot),exam.code))
     throw new StudyMessage("This paper has been replaced. Open Training Arena for your complete scheduled paper.");
-  if (!prepaid && await hasPro(userId) && !isCustomPaper(dailyExam.configSnapshot)) {
+  if (!prepaid && !isCustomPaper(dailyExam.configSnapshot)) {
     await checkPaperSlot(userId, exam, dailyExam.slot, dailyExam.scheduledDate);
   }
   return prisma.$transaction(async tx => {
     await lockAccount(tx, userId);
     const resumed = await tx.examAttempt.findUnique({ where: { dailyExamId }, select: { id: true } });
     if (resumed) return resumed.id;
-    const subscription = await tx.subscription.findUnique({ where: { userId } });
-    if (!mockMonthlyActive(subscription) && !prepaid) throw new SubscriptionRequired();
+
     if (!prepaid) await chargeActivity(tx,userId,"exam/"+dailyExamId,dailyPaperCost(dailyExam.aiGeneratedCount));
     await frozenQuestions(dailyExam, tx);
     const attempt = await tx.examAttempt.create({ data: {

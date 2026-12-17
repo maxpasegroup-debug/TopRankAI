@@ -1,4 +1,5 @@
 "use server";
+import { insufficientCredits } from "@/shared/activity-prices";
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -31,7 +32,7 @@ export async function writeQuestionNote(input: z.infer<typeof request>) {
   const [sub, earned] = await Promise.all([prisma.subscription.findUnique({ where: { userId: user.id } }), rewardsWallet(user.id)]);
   const wallet = balance(sub);
   if (wallet.monthly + wallet.extra + earned.available < activityPrices.note)
-    return { error: "You need 1 credit to generate notes." };
+    return { error: insufficientCredits(0,1,wallet.current) };
   const figure = q.attemptId ? await prisma.questionFigure.findUnique({where:{questionId:parsed.data.questionId},select:{png:true}}) : null;
   const teaching = q.examCode ? await paperExplanationGuidance(user.id,canonicalExamCode(q.examCode)) : undefined;
   const generated = await generateStudyNotes({

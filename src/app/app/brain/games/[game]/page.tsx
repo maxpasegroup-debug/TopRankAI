@@ -3,7 +3,6 @@ import { latestRetry } from "@/server/platform/brain-retry";
 import { KnightRouteReview } from "@/components/platform/app/KnightRouteReview";
 import { GameTutorialButton } from "@/components/platform/app/GameTutorial";
 import { ArcadeFocus } from "@/components/platform/app/ArcadeFocus";
-import { lockedFeature } from "@/components/platform/app/SubscriptionPanel";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { GameAnswerReview, SymbolScanReview } from "@/components/platform/app/GameAnswerReview";
@@ -24,8 +23,6 @@ export default async function Page({
 }: {
   params: Promise<{ game: string }>;
 }) {
-  const locked = await lockedFeature("Brain Studio");
-  if (locked) return locked;
   const { game } = await params;
   if (!isGame(game)) notFound();
   const user = await requireStudyUser(),

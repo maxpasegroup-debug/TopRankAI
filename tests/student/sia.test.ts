@@ -18,9 +18,9 @@ describe("SIA deterministic guidance", () => {
   });
   it("recommends onboarding when no plan exists", async () => { mocks.board.mockResolvedValue(null); expect(await getSiaGuidance(user)).toMatchObject({ href: "/app/dream-book", externalProviderConnected: false }); });
   it("does not fabricate a mission after all tasks are complete", async () => { mocks.board.mockResolvedValue({ tasks: [{ status: "COMPLETED", title: "Cells", minutes: 45 }] }); expect(await getSiaGuidance(user)).toMatchObject({ href: "/app" }); });
-  it("uses saved mock revision when missions are finished", async () => {
+  it("ignores retired revision data after completing missions", async () => {
     mocks.board.mockResolvedValue({ tasks: [] }); mocks.revision.mockResolvedValue([{ reviewedAt: null, subject: "Physics", reasons: ["Incorrect"] }]);
-    expect(await getSiaGuidance(user)).toMatchObject({ href: "/app/training/mocks/revision", suggestion: expect.stringContaining("Physics") });
+    expect(await getSiaGuidance(user)).toMatchObject({ href: "/app" });
   });
   it("skips unavailable due content", async () => {
     mocks.board.mockResolvedValue({ examId: "exam", tasks: [{ status: "TODO", dueDate: new Date("2000-01-01"), href: "/learn/old", title: "Old" }] }); mocks.available.mockResolvedValue(false);

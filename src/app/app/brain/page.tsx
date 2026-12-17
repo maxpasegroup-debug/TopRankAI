@@ -4,7 +4,6 @@ import { hasBrainPro } from "@/server/platform/pro";
 import { inGameBundle, gameBundleOperation, gameBundlePrice } from "@/shared/skill-catalogue";
 import { GameTutorialButton } from "@/components/platform/app/GameTutorial";
 import { ArcadeFocus } from "@/components/platform/app/ArcadeFocus";
-import { lockedFeature } from "@/components/platform/app/SubscriptionPanel";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { balance } from "@/server/platform/training-wallet";
@@ -39,8 +38,6 @@ export default async function Page({
 }: {
   searchParams: Promise<{ view?: string; game?: string; play?: string }>;
 }) {
-  const locked = await lockedFeature("Brain Studio");
-  if (locked) return locked;
   const user = await requireStudyUser(),
     params = await searchParams,
     audio = params.view === "audio";
@@ -219,7 +216,7 @@ async function GameHub({
 
   function gameCard(game: (typeof brainGames)[number]) {
     const state = replaying.has(game.id) ? "started" : done.has(game.id) ? "finished" : unlocked.has(game.id) ? "started" : "new";
-    return <ArcadeCard key={game.id} game={game} day={today} credits={credits}
+    return <ArcadeCard key={game.id} game={game} day={today} member={wallet.current} credits={credits}
       lockedBundle={!collection && inGameBundle(game.id) && state === "new"} state={state} initiallyOpen={launch === game.id}
     />;
   }
@@ -247,7 +244,7 @@ async function GameHub({
           <strong>
             {credits} credits
           </strong>{" "}
-          <Link className="workspace-cta" href="/app/subscriptions#top-up">Top up credits</Link>
+          <Link className="workspace-cta" href={wallet.current?"/app/subscriptions#top-up":"/app/subscriptions"}>{wallet.current?"Top up credits":"View plans"}</Link>
           <p>
             {free} of 2 free freezes left. Each additional freeze costs 50
             credits and covers one missed day.
@@ -277,7 +274,7 @@ async function GameHub({
           </>
         )}
       </section>
-      <ArcadeCard state={challengeState} day={today} credits={credits} initiallyOpen={launch === "challenge"} />
+      <ArcadeCard state={challengeState} day={today} member={wallet.current} credits={credits} initiallyOpen={launch === "challenge"} />
     </>
   );
 }

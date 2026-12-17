@@ -59,7 +59,7 @@ const free: Plan = {
   id: "FREE",
   code: null,
   name: "Free",
-  tagline: "One introductory mock across your selected exams.",
+  tagline: "Start with 10 credits and EVA Basic Assessment.",
   pricePaise: 0,
   icon: "book",
   limits: {
@@ -77,7 +77,7 @@ const free: Plan = {
       voiceMinutesPerMonth: 0,
     },
   },
-  points: ["Profile and exam setup", "One introductory mock in a selected exam", "Subscribe to view your score and answers"],
+  points: ["Profile and exam setup", "10 welcome credits", "EVA Basic Assessment"],
 };
 
 const riser: Plan = {

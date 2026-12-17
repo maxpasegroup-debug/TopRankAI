@@ -1,5 +1,5 @@
 import type { CheckItem } from "./learning-check";
-import { activities, dayMs, plusDays, type Policy, type Activity, type Run } from "@/shared/discovery";
+import { activities, dayMs, plusDays, type Policy, type Tier, type Activity, type Run } from "@/shared/discovery";
 
 export function brainRound(seed:number, harder:boolean):CheckItem[] {
   const random = (n:number) => {
@@ -35,6 +35,35 @@ export function brainRound(seed:number, harder:boolean):CheckItem[] {
   ];
 }
 
+// Cognitive exercises are reported separately from academic marks.
+export function skillsRound(seed:number,tier:Tier,hard:boolean) {
+  const games=brainRound(seed,hard || tier==="pro");
+  const n=4+Math.abs(seed%9), a=n+2, b=n*2;
+  const offset=Math.abs(seed%4);
+  function exercise(id:string,subject:string,stem:string,choices:string[],explanation:string):CheckItem {
+    const key=(offset+id.charCodeAt(0))%4;
+    const options=choices.map((_,i)=>choices[(i+4-key)%4]);
+    return {id,subject,stem,topic:subject,options,key,explanation,difficulty:tier==="pro"?"HARD":"MEDIUM"};
+  }
+  const numbers=(v:number)=>[v,v-1,v+2,v+1].map(String);
+  const exercises=[
+    exercise("logic","Logical reasoning","Mira finishes before Arun. Nila finishes after Arun. Who finishes second if only these three race?",["Arun","Mira","Nila","It depends"],"The only possible order is Mira, Arun, Nila."),
+    exercise("ratio","Numerical ability","A box has "+n+" red pens and twice as many blue pens. How many pens are there in total?",numbers(n*3),"Add "+n+" red and "+b+" blue pens."),
+    exercise("deduce","Logical reasoning","All runners in a club train on Fridays. Some swimmers are runners in this club. Which must be true?",["Some swimmers train on Fridays","All swimmers run","Every runner swims","No swimmer trains on Fridays"],"The swimmers who are club runners train on Fridays."),
+    exercise("sum","Numerical ability","A "+(a*5)+"-minute lesson is split into five equal parts. How long are two parts in minutes?",numbers(a*2),"Each part lasts "+a+" minutes. Multiply by two."),
+    exercise("change","Numerical ability","You spend a quarter of ₹"+(n*20)+". How many rupees remain?",numbers(n*15),"Three quarters remain. Multiply "+(n*5)+" by three."),
+  ];
+  if(tier==="free") return [games[0],games[1],...exercises,games[4]];
+  const advanced=tier==="pro";
+  return [...games.slice(0,4),exercises[4],
+    exercise("reading","Reading comprehension","A library lends books for "+a+" days. It grants one extension of "+n+" days only if nobody else has reserved the book. Jo’s book is reserved. How many days may Jo keep it in total?",numbers(a),"The reservation rules out an extension."),
+    exercise("analysis","Analytical thinking",advanced?
+      "A train travels "+(a*3)+" km in 3 hours, then "+(n*2)+" km in 2 hours. How far short of "+(a*5)+" km is it?":
+      "A timetable has "+a+" lessons of "+n+" minutes each. One is cancelled. How many minutes of lessons remain?",
+      numbers(advanced?4:(a-1)*n),advanced?"The second leg loses 2 km per hour for two hours.":"Multiply the remaining "+(a-1)+" lessons by "+n+"."),
+    games[4]];
+}
+
 // Pick from the unused tail only. The first anchor block stays in its original order.
 export function adapt(items:CheckItem[], answers:number[], run:Run) {
   const index=answers.length;
@@ -59,25 +88,26 @@ export function adapt(items:CheckItem[], answers:number[], run:Run) {
 }
 
 export type RecordDate={activity:Activity; day:string; target?:string; focus?:string; reviewed?:string};
-type DueInput={history:RecordDate[];today:string;target?:string;other:boolean;papers:{day:string;accuracy:number}[];rules:Policy};
-export function recommend({history,today,target,other,papers,rules}:DueInput) {
+type DueInput={tier?:Tier;history:RecordDate[];today:string;target?:string;other:boolean;papers:{day:string;accuracy:number}[];rules:Policy};
+export function recommend({history,today,target,other,papers,rules,tier}:DueInput) {
   const first=history.at(-1),last=history[0], days=rules.days;
   const due=(activity:Activity,day:string,reason:string)=>({activity,day,reason,title:activities[activity]});
   if(!first) return due(other?"additional":"initial",today,"Establish a baseline for this exam.");
   const lastOf=(a:Activity)=>history.find(h=>h.activity===a)?.day??first.day;
+  if(tier==="free") return due("monthly",plusDays(last.day,90),"Refresh your starting point with a new sample.");
   const options=[
     due("weekly",plusDays([lastOf("weekly"),lastOf("monthly"),lastOf("advanced"),papers[0]?.day??""].sort().at(-1)!,days.weekly),"Check recent practice with a short sample."),
-    due("retention",plusDays(lastOf("retention"),days.retention),"Check what you remember using new questions."),
+    due("retention",plusDays(tier?[lastOf("retention"),lastOf("monthly")].sort().at(-1)!:lastOf("retention"),days.retention),"Check what you remember using new questions."),
     due("monthly",plusDays([lastOf("monthly"),lastOf("advanced")].sort().at(-1)!,days.monthly),"Compare coverage across subjects."),
-    due("advanced",plusDays(lastOf("advanced"),days.advanced),"Review timing and question selection."),
   ];
+  if(!tier) options.push(due("advanced",plusDays(lastOf("advanced"),days.advanced),"Review timing and question selection."));
   if(last.focus && last.reviewed) options.push(due("correction",plusDays(last.reviewed,days.correction),"Check "+last.focus+" after your review."));
   const changed=last.target && target && target!==last.target;
   const decline=papers.length>=3 && papers[0].accuracy<papers[1].accuracy && papers[1].accuracy<papers[2].accuracy;
   const gap=papers[0] && Date.parse(today)-Date.parse(papers[0].day)>=14*dayMs;
   const strong=papers.length>=3 && papers.slice(0,3).every(p=>p.accuracy>=85);
   const repeated=last.focus && history[1]?.focus===last.focus;
-  if(changed || ((decline||gap||strong) && papers[0].day>last.day) || (repeated && last.reviewed)) {
+  if(!tier && (changed || ((decline||gap||strong) && papers[0].day>last.day) || (repeated && last.reviewed))) {
     options.push(due(strong?"advanced":"weekly",plusDays(last.day,1),changed?"Your target date changed.":repeated?"This topic came up again.":decline?"Accuracy fell on three recent papers.":gap?"Ease back into practice after a break.":"Try a more challenging set after three strong papers."));
   }
   if(target && !history.some(h=>h.activity==="final" && h.target===target)) {

@@ -82,7 +82,7 @@ const prompts: Record<Step, { question: string; detail: string }> = {
   language: { question: "Which language do you prefer?", detail: "Your interface stays in English for now; this records your preference." },
   photo: { question: "Add a profile picture?", detail: "Optional. A clear square photo works best. You can add one later." },
   exams: { question: "Which exams are you preparing for?", detail: "Choose any exams to follow. Exams with daily practice also let you set a paper plan." },
-  plan: { question: "How hard should each exam push you?", detail: "Set the pace you want to follow on Standard or Pro. Every level starts with one introductory mock across your selected exams." },
+  plan: { question: "How hard should each exam push you?", detail: "Set your pace for each exam. You’ll get 10 credits when you register, enough for one full paper." },
   review: { question: "Does this look right?", detail: "Check your details and accept the terms. We will email a verification code before creating your account." },
 };
 

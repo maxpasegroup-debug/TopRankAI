@@ -57,7 +57,7 @@ export const PRO_CARD_POINTS = [
 
 export const FREE_CARD_POINTS = [
   "Daily papers set by your preparation level",
-  "Official-pattern mocks and practice sets",
+  "Official-pattern papers and practice sets",
   "Learning centre, planner, revision and analytics",
   "Instant scores and full paper history",
 ];

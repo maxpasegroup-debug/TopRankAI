@@ -23,7 +23,7 @@ export default async function ProfileLayout({ children }: { children: React.Reac
   }
 
   const monthly = mockMonthlyActive(profile.subscription);
-  const book = monthly ? await getDreamBook(user.id) : null;
+  const book = await getDreamBook(user.id);
   const discovery = book?.active ? await discoveryFor(user.id,book,book.active.code) : null;
   const expired = profile.subscription?.status === "EXPIRED" || (profile.subscription?.endsAt && profile.subscription.endsAt <= new Date());
   return (
@@ -56,10 +56,10 @@ export default async function ProfileLayout({ children }: { children: React.Reac
 
 
         <aside className="profile-settings" aria-label="Account settings" tabIndex={0}>
-          {monthly && <section className="tp-card tp-card-pad"><h3>Personalize EVA</h3>
-            <p>{discovery ? <CoachingLine state={discovery} fallback="Update your exam experience, confidence and study routine."/> : "Update your exam experience, confidence and study routine."}</p>
+          <section className="tp-card tp-card-pad"><h3>Personalize EVA</h3>
+            <p>{discovery ? <CoachingLine state={discovery} fallback="Review the preferences you shared in My Assessment."/> : "Review the preferences you shared in My Assessment."}</p>
             <Link className="tp-btn tp-btn-soft" href="/app/profile/personalization" scroll={false}>Edit my preferences</Link>
-          </section>}
+          </section>
           <PasswordSettings email={profile.email} />
           <section className="tp-card tp-card-pad">
             <h3 style={{ fontSize: 16, marginBottom: 12 }}>Exam plan</h3>

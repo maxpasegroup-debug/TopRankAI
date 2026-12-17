@@ -9,8 +9,6 @@ import { sittingKey } from "./scheduled-sitting";
 import { getPaperSchedule } from "./paper-schedule";
 import { todayDate, localDateKey, formatDateTime } from "./utils";
 import { lockAccount } from "./training-wallet";
-import { SubscriptionRequired } from "./study-access";
-import { mockMonthlyActive } from "@/shared/daily-workload";
 import { dailyPaperCost } from "@/shared/activity-prices";
 
 export type FocusKind = "weakness" | "revision";
@@ -166,15 +164,15 @@ export async function getTrainingSessions(
     where:{userId_operation:{userId,operation:"prepare/"+key}},select:{createdAt:true},
   }) : null;
   const canOpen=!!next?.available && complete;
-  const purchase=key && part && next && !batches.length && !next.hasPaper && next.status==="SCHEDULED" && exam.monthlyUntil && +exam.monthlyUntil>Date.now() &&
+  const purchase=key && part && next && !batches.length && !next.hasPaper && next.status==="SCHEDULED" &&
     +next.startsAt<=Date.now()+300000 && (!next.slot || schedule[next.slot-1]?.status==="SUBMITTED")
     ? {key, day:localDateKey(day), slot:next.slot, cost:dailyPaperCost(part.totalQuestions)} : undefined;
   const daily: Session = paper
     ? existing("daily", paper)
-    : !supportsFullPaper(part, exam.code) ? {kind:"daily", title:titles.daily, status:"Locked", detail:"A full mock will open once the official question format and marking rules for this paper are supported."} : {
+    : !supportsFullPaper(part, exam.code) ? {kind:"daily", title:titles.daily, status:"Locked", detail:"A full paper will open once the official question format and marking rules for this paper are supported."} : {
         kind: "daily",
         title: titles.daily,
-        detail: delayed ? "Preparation stopped. Check your wallet for the refund and choose a new start time." : preparing ? checked+" of "+totalQuestions+" questions are ready. We’ll let you know when your paper is complete." : purchase ? "Reserve up to " + purchase.cost + " credits to prepare this paper. Starting or resuming it is included." : next?.available
+        detail: delayed ? "Preparation stopped. Check your wallet for the refund and choose a new start time." : preparing ? checked+" of "+totalQuestions+" questions are ready. We’ll let you know when your paper is complete." : purchase ? "Reserve " + purchase.cost + " credits to prepare this paper. Starting or resuming it is included." : next?.available
           ? (part?.name ?? exam.shortName ?? exam.name)
           : next
             ? complete ? "Verified. Your paper opens at " + formatDateTime(next.startsAt) + " IST." : "Choose Prepare exam from " + formatDateTime(new Date(+next.startsAt - 300000)) + " IST."
@@ -241,12 +239,6 @@ export async function prepareFocusExam(
 ) {
   return prisma.$transaction(async (tx) => {
     await lockAccount(tx, userId);
-    if (
-      !mockMonthlyActive(
-        await tx.subscription.findUnique({ where: { userId } }),
-      )
-    )
-      throw new SubscriptionRequired();
     const base = { userId, examId: exam.examId };
     if (
       !sourceId ||

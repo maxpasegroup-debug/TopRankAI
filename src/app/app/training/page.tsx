@@ -1,9 +1,7 @@
 import { ReplayList } from "@/components/platform/app/ReplayList";
 import { REDO_WINDOW_MS } from "@/server/platform/replay";
 import Link from "next/link";
-import { SubscriptionPanel } from "@/components/platform/app/SubscriptionPanel";
 import { requireAuth } from "@/server/auth/session";
-import { getProSubscription } from "@/server/platform/pro";
 import { getDreamBook } from "@/server/platform/studio-dreams";
 import { GoalPicker, StudioHero } from "@/components/platform/app/StudioLayout";
 import { StudioMission } from "@/components/platform/app/StudioMission";
@@ -15,8 +13,7 @@ export default async function Page({
   searchParams: Promise<{ view?: string; source?: string }>;
 }) {
   const user = await requireAuth();
-  const [book, subscription, {view, source}] = await Promise.all([getDreamBook(user.id), getProSubscription(user.id), searchParams]);
-  if (!subscription) return <SubscriptionPanel name="Training Arena" />;
+  const [book, {view, source}] = await Promise.all([getDreamBook(user.id), searchParams]);
   const history = view === "history", redo = view === "redo",
     target = book.active?.target;
   // Keep every live sitting reachable, even after a dream switch or midnight.

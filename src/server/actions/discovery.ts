@@ -15,6 +15,7 @@ import { evidence, trainingSteps } from "@/server/platform/discovery-report";
 import { checkHref, GENERAL, itemsOf, scoreCheck, resultOf } from "@/server/platform/learning-check";
 import { checkIn, creditQuote, interview, plusDays, profileOf, reasons, runOf, type Activity, type Run } from "@/shared/discovery";
 import { generateStructured } from "@/server/ai/providers";
+import { selectedOption, answerIndex, unanswered } from "@/shared/assessment-levels";
 import { getEnv } from "@/server/env";
 import { coachingRequest, insightSchema, prioritise } from "@/server/platform/coaching";
 import { rewardsWallet } from "@/server/platform/studio-rewards";
@@ -32,7 +33,7 @@ function go(scope:string,query=""):never {
   redirect(checkHref(scope)+query);
 }
 export async function saveInterview(input:{scope:string;field:string;answer:string;finish:boolean;position:number}) {
-  const args=z.object({scope:z.string(),field:z.string(),answer:z.string(),finish:z.boolean(),position:z.number().int().min(0).max(16)}).parse(input);
+  const args=z.object({scope:z.string(),field:z.string(),answer:z.string().min(1),finish:z.boolean(),position:z.number().int().min(0).max(16)}).parse(input);
   const {userId}=await learner(args.scope);
   const personal=args.scope===GENERAL;
   const prompts=personal ? interview : checkIn;
@@ -43,8 +44,7 @@ export async function saveInterview(input:{scope:string;field:string;answer:stri
     const existing=await tx.studentProfile.findUnique({where:{userId},select:{assessmentProfile:true}});
     const profile=profileOf(existing?.assessmentProfile);
     const section=personal?profile:(profile.exams[args.scope]??={answers:{},position:0});
-    if(args.answer) section.answers[args.field]=args.answer;
-    else delete section.answers[args.field];
+    section.answers[args.field]=args.answer;
     if(section.answers.attempt==="First attempt") delete section.answers.score;
     section.position=args.finish?0:args.position;
     if(args.finish) section.completed=new Date().toISOString();
@@ -52,6 +52,29 @@ export async function saveInterview(input:{scope:string;field:string;answer:stri
     await tx.studentProfile.upsert({where:{userId},create:{userId,assessmentProfile},update:{assessmentProfile}});
   });
   if(args.finish) revalidatePath("/app","layout");
+}
+
+export async function updatePreferences(form:FormData) {
+  const scope=value(form,"scope");
+  const {userId}=await learner(scope);
+  await prisma.$transaction(async tx=>{
+    await lockAccount(tx,userId);
+    const existing=await tx.studentProfile.findUnique({where:{userId},select:{assessmentProfile:true}});
+    const profile=profileOf(existing?.assessmentProfile);
+    for(const [key,,...choices] of [...interview,...(scope===GENERAL?[]:checkIn)]) {
+      if(!form.has(key)) continue;
+      const answer=value(form,key);
+      if(answer && !choices.some(option=>option===answer)) continue;
+      const section=checkIn.some(q=>q[0]===key)?(profile.exams[scope]??={answers:{},position:0}):profile;
+      if(answer) section.answers[key]=answer;
+    }
+    const exam=profile.exams[scope];
+    if(exam?.answers.attempt==="First attempt") delete exam.answers.score;
+    const assessmentProfile=jsonValue(profile);
+    await tx.studentProfile.upsert({where:{userId},create:{userId,assessmentProfile},update:{assessmentProfile}});
+  });
+  revalidatePath("/app","layout");
+  redirect("/app/profile");
 }
 
 export async function beginDiscovery(form:FormData) {
@@ -63,7 +86,11 @@ export async function beginDiscovery(form:FormData) {
     if(state.active) return "&view=run";
     if(state.next.day>state.today || (state.dream?.date && state.today>state.dream.date) ||
         state.next.activity!==value(form,"activity")) return "&notice=changed";
-    const {run,items}=await prepare(tx,state);
+    if(unanswered(state.tier,true,state.profile).length || (scope!==GENERAL && (unanswered(state.tier,false,state.profile.exams[scope]).length ||
+        (state.brainDate && state.brainDate<=state.today)))) return "&view=guided";
+    const sample=value(form,"sample")==="yes";
+    const {run,items,pending,requested}=await prepare(tx,state,true);
+    if(pending || (!sample && run.target>0 && run.target<requested && !state.dream?.exam.guideOnly)) return "&view=waiting";
     if(!items.length) return "&notice=bank";
     if(scope===GENERAL && book.dreams.some(d=>d.code===value(form,"from"))) run.returnDream=value(form,"from");
     if(String(run.cost)!==value(form,"cost") || (run.cost && value(form,"confirm")!=="yes")) return "&notice=changed";
@@ -89,14 +116,14 @@ export async function answerDiscovery(form:FormData) {
     const items=itemsOf(row);
     const answers=(row.answers??[]) as number[];
     const run:Run=runOf(row)??{activity:scope===GENERAL?"brain":"initial",tier:"free",cost:0,target:items.length,seconds:60,times:[],adaptive:false,anchors:[],version:1};
-    const index=answers.length;
-    const answer=value(form,"intent")==="skip"?-1:Number(form.get("choice")??-2);
-    if(value(form,"cursor")!==String(index) || !Number.isInteger(answer) || answer < -1 || answer>=items[index].options.length) return "&view=run";
-    answers.push(answer);
+    const index=answerIndex(answers);
+    const answer=selectedOption(form.get("choice"),items[index]?.options.length??0);
+    if(value(form,"intent")!=="answer" || value(form,"cursor")!==String(index) || answer===null) return "&view=run";
+    answers[index]=answer;
     const seconds=Number(form.get("seconds"));
-    run.times.push(Number.isFinite(seconds)?Math.max(1,Math.min(3600,Math.round(seconds))):1);
-    if(answers.length<run.target) {
-      adapt(items,answers,run);
+    run.times[index]=Number.isFinite(seconds)?Math.max(1,Math.min(3600,Math.round(seconds))):1;
+    if(answerIndex(answers)<run.target) {
+      if(index===answers.length-1) adapt(items,answers,run);
       await tx.learningCheck.update({where:{id:row.id},data:{answers,items:jsonValue(items),discovery:jsonValue(run)}});
       return "&view=run";
     }
@@ -128,13 +155,14 @@ export async function saveMission(form:FormData) {
     await lockAccount(tx,userId);
     const state=await discover(tx,userId,book,scope);
     const row=state.completed.find(r=>r.id===id);
-    if(!row) return;
+    if(!row || state.tier==="free" || scope===GENERAL) return;
     const result=resultOf(row);
     if(!result) return;
     const run:Run=runOf(row)??{activity:scope===GENERAL?"brain":"initial",tier:state.tier,cost:0,target:result.total,seconds:60,times:[],adaptive:false,anchors:[],version:1};
     // Capture the AI choice before a new self-reported reason changes the evidence signature.
     const priority=coachingRequest(state)?.cached;
     const reason=value(form,"reason");
+    if(!run.plan && result.focus && !reasons.includes(reason)) return;
     if(reasons.includes(reason)) run.reason=reason;
     if(!run.plan || value(form,"intent")==="refresh") {
       const suggestions=trainingSteps(state,itemsOf(row),(row.answers??[]) as number[],run,result.focus);

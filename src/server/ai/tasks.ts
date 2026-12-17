@@ -195,7 +195,7 @@ export function generatePaperQuestions(
     attempts: 1,
     schema: paperQuestionSchema,
     responseSchema: paperQuestionsResponseSchema,
-    system: `${SAFETY_RULE} You are a subject examiner writing an original mock paper for an Indian competitive exam. Questions must be answerable from the stated official syllabus, must have exactly one unambiguously correct option, and must not copy an existing question paper. ${JSON_RULE}`,
+    system: `${SAFETY_RULE} You are a subject examiner writing an original practice paper for an Indian competitive exam. Questions must be answerable from the stated official syllabus, must have exactly one unambiguously correct option, and must not copy an existing question paper. ${JSON_RULE}`,
     prompt: [
       `Exam: ${input.examName}`,
       `Section: ${input.sectionName}`,

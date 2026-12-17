@@ -9,9 +9,11 @@ import { kindOf, type Discovery } from "@/server/platform/discovery";
 import { analyse, evidence } from "@/server/platform/discovery-report";
 import { checkHref, GENERAL, itemsOf, resultOf } from "@/server/platform/learning-check";
 import { formatDate } from "@/server/platform/utils";
+import { levels,covers } from "@/shared/assessment-levels";
+import { ProfileSummary } from "./ProfileSummary";
 import { Submit } from "./Conversation";
 
-const factorLabels={knowledge:"Academic sample",accuracy:"Comparable accuracy",retention:"Retention",speed:"Time management",mocks:"Full mock marks",revision:"After correction",consistency:"Practice days"};
+const factorLabels={knowledge:"Academic sample",accuracy:"Comparable accuracy",retention:"Retention",speed:"Time management",mocks:"Full paper marks",revision:"After correction",consistency:"Practice days"};
 export function Report({state,row,examLink}:{state:Discovery;row:LearningCheck;examLink?:string}) {
   const {scope,completed,tier,profile,rules,papers,config,today}=state;
   const general=scope===GENERAL;
@@ -20,7 +22,10 @@ export function Report({state,row,examLink}:{state:Discovery;row:LearningCheck;e
   if(!result) return null;
   const items=itemsOf(row), answers=(row.answers??[]) as number[];
   const detail=run && items.length ? analyse(items,answers,run) : null;
+  const reportTier=run?.tier && covers(tier,run.tier)?run.tier:tier;
+  const basic=reportTier==="free";
   const plan=run?.plan;
+  const action=reportTier==="pro"?"Activate My Elite Training Programme":"Generate My TopRank Plan";
   const latest=completed[0].id===row.id;
   const stats=evidence(state);
   const answersGiven={...profile.answers,...profile.exams[scope]?.answers};
@@ -39,20 +44,21 @@ export function Report({state,row,examLink}:{state:Discovery;row:LearningCheck;e
   const previous=completed.slice(completed.indexOf(row)+1).find(c=>itemsOf(c).length && itemsOf(c)[0].difficulty===items[0]?.difficulty && kindOf(c)===label);
   return <>
     <section className="discovery-card discovery-intro">
-      <div className="discovery-eva"><EVA compact state="encouraging"/><strong>EVA Discovery Report</strong></div>
+      <div className="discovery-eva"><EVA compact state="encouraging"/><strong>EVA {levels[run?.tier??reportTier].title} Assessment</strong></div>
       <p>{formatDate(row.submittedAt)} · {row.kind==="PAPER_REVIEW"?"Paper review":activities[label]} · {result.total} questions</p>
       <h2>{result.correct} of {result.total} correct</h2>
       {!!strong && <p>You got {strong.correct} out of {strong.total} right in {strong.name}.</p>}
       <p>{latest?<CoachingLine state={state} fallback={tip}/>:tip}</p>
       {general && examLink && <Link className="tp-btn" href={examLink}>Continue to my exam</Link>}
       {general && !examLink && <Link className="tp-btn" href="/app/dream-book">Choose my exam</Link>}
-      {!general && <a className="tp-btn" href="#plan">{plan?"Open my plan":"Create My TopRank Plan"}</a>}
+      {!general && latest && !basic && <a className="tp-btn" href="#plan">{plan?"Open my plan":action}</a>}
     </section>
+    {!general && latest && <ProfileSummary state={state} row={row} tier={reportTier}/>}
     <section className="discovery-card">
       <h2>Observed performance</h2>
       {detail && <div className="discovery-metrics">
         <div><strong>{detail.accuracy===null?"—":detail.accuracy+"%"}</strong>Attempted accuracy</div>
-        <div><strong>{detail.skipped}</strong>Skipped</div>
+        <div><strong>{result.total-result.correct}</strong>To review</div>
         <div><strong>{detail.seconds===null?"—":detail.seconds+"s"}</strong>Average response</div>
       </div>}
       {items.length>0 && run?.times.length ? <p>Time reflects visible answering time on this device.</p>:null}
@@ -68,7 +74,7 @@ export function Report({state,row,examLink}:{state:Discovery;row:LearningCheck;e
         <span>{q.topic} · {q.difficulty??"Foundation"}</span>
         <span>{answers[i]===q.key?"Correct":answers[i]<0?"Skipped":"Missed"}{run?.times[i]?" · "+run.times[i]+"s":""}</span>
       </div>)}
-      {!general && detail && <>
+      {!general && !basic && detail && <>
         <p>{detail.slow} slower correct · {detail.fast} quick misses · {run?.seconds}s pace per question</p>
         {!!negative && <p>At this exam’s configured penalty, these misses would cost {Number(quoted?.toFixed(2))} marks.</p>}
         <details><summary>Chapters, concepts and difficulty</summary>
@@ -83,22 +89,22 @@ export function Report({state,row,examLink}:{state:Discovery;row:LearningCheck;e
           <p>Your answer · {q.options[answers[i]]??"Skipped"} {run?.times[i]?" · "+run.times[i]+"s":""}</p>
           <p>Correct answer · {q.options[q.key]}</p><p>{q.explanation}</p></div>)}
       </details>}
-      {latest && !general && mistakes.length>0 && !row.reviewedAt && <form action={finishCorrection}>
+      {latest && !general && !basic && mistakes.length>0 && !row.reviewedAt && <form action={finishCorrection}>
         {context}<p>Review the missed steps, then schedule a check with fresh questions.</p>
         <Submit>I reviewed my mistakes</Submit></form>}
       {row.reviewedAt && <p>Review marked complete by you on {formatDate(row.reviewedAt)}.</p>}
     </section>
-    {!latest && run?.snapshot && <details className="discovery-card"><summary>Preparation evidence at submission</summary>
+    {!latest && !basic && run?.snapshot && <details className="discovery-card"><summary>Preparation evidence at submission</summary>
       <h2>{run.snapshot.index===null?"Assessment in progress":run.snapshot.index+" / 100"}</h2>
       {(Object.keys(factorLabels) as (keyof typeof factorLabels)[]).map(k=><div key={k} className="discovery-row">
         <span>{factorLabels[k]} · {run.snapshot!.weights[k]}%</span>
         <span>{run.snapshot!.values[k]===null?"Pending":run.snapshot!.values[k]+"%"} · Sample {run.snapshot!.counts[k]}</span>
       </div>)}
     </details>}
-    {latest && !general && <section className="discovery-card">
+    {latest && !basic && !general && <section className="discovery-card">
       <h2>Preparation index</h2>
       <strong className="discovery-index">{stats.index===null?"Assessment in progress":stats.index+" / 100"}</strong>
-      <p>Provisional measure for this exam. It needs a full diagnostic, timed mock papers, a retention check, a correction check and two weeks of practice history. It does not predict a rank.</p>
+      <p>Provisional measure for this exam. It needs a full diagnostic, timed papers, a retention check, a correction check and two weeks of practice history. It does not predict a rank.</p>
       <details><summary>Evidence and weights · {today}</summary>
         {(Object.keys(stats.values) as (keyof typeof stats.values)[]).map(key=><div className="discovery-row" key={key}>
           <span>{factorLabels[key]} · {rules.weights[key]}%</span>
@@ -111,20 +117,20 @@ export function Report({state,row,examLink}:{state:Discovery;row:LearningCheck;e
       {tier==="pro" && papers.length>0 && <p>Across these papers you skipped {papers.reduce((n,p)=>n+p.unansweredCount,0)} questions and lost {Math.abs(papers.reduce((n,p)=>n+Number(p.negativeMarks),0)).toFixed(2)} marks to penalties. Review whether to leave uncertain questions for a second pass.</p>}
       {papers.length>0 && <details><summary>Paper history</summary>{papers.map((p,i)=><div className="discovery-row" key={i}><span>{formatDate(p.submittedAt)}</span><span>{p.correctCount}/{p.correctCount+p.incorrectCount} attempted correctly · {Math.round(p.timeTakenSeconds/60)} min</span></div>)}</details>}
     </section>}
-    {latest && <section className="discovery-card" id="plan">
+    {latest && !basic && !general && <section className="discovery-card" id="plan">
       <h2>EVA’s recommendation</h2>
       {Object.keys(answersGiven).length>0 && <details><summary>What you told EVA</summary><p>{Object.values(answersGiven).join(" · ")}</p><p>Independent revision and study outside TopRank are self-reported.</p></details>}
       <form action={saveMission}>
         {context}
-        {!plan && !general && result.focus && <label>What got in the way? (optional)
-          <select name="reason"><option value="">Prefer to skip</option>{reasons.map(r=><option key={r}>{r}</option>)}</select></label>}
+        {!plan && !general && result.focus && <label>What got in the way?
+          <select required name="reason"><option disabled value="">Choose a reason</option>{reasons.map(r=><option key={r}>{r}</option>)}</select></label>}
         {plan && <>
           <p>Created {formatDate(new Date(plan.created+"T12:00Z"))} · Review {formatDate(new Date(plan.review+"T12:00Z"))}</p>
           {run?.reason && <p>You mentioned “{run.reason}”.</p>}
           {plan.steps.map((step,i)=><label className="discovery-task" key={step}><input type="checkbox" name={"task"+i} defaultChecked={plan.done.includes(i)}/>{step}</label>)}
           <p>Tick the activities you completed. EVA checks improvement using your submitted work.</p>
         </>}
-        <div className="discovery-actions"><Submit>{plan?"Save progress":"Create My TopRank Plan"}</Submit>
+        <div className="discovery-actions"><Submit>{plan?"Save progress":action}</Submit>
           {plan && <button type="submit" name="intent" value="refresh">Rebuild plan</button>}</div>
       </form>
       {run?.strategy ? <div className="discovery-review"><strong>EVA AI interpretation</strong><p>{run.strategy.tip}</p></div> :

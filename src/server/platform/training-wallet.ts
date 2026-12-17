@@ -1,3 +1,4 @@
+import { insufficientCredits } from "@/shared/activity-prices";
 import { randomUUID } from "node:crypto";
 import { rewardsWallet } from "./studio-rewards";
 import { TrainingAllowanceError } from "./ai-quota";
@@ -61,7 +62,7 @@ export async function reserveCredit(userId: string) {
     await lockAccount(tx, userId);
     const sub = await tx.subscription.findUnique({ where: { userId } });
     const wallet = balance(sub);
-    if (!sub || (!wallet.current && !wallet.extra)) return null;
+    if (!sub) return null;
     if (!wallet.monthly) {
       const earned = await rewardsWallet(userId, tx);
       if (earned.available > 0) {
@@ -81,7 +82,7 @@ export async function reserveCredit(userId: string) {
     }
     if (!wallet.monthly && !wallet.extra)
       throw new TrainingAllowanceError(
-        "Your training credits are spent. Open Wallet to add a pack.",
+        insufficientCredits(0,1,wallet.current),
       );
     const bucket: "monthlyCredits" | "extraCredits" = wallet.monthly
       ? "monthlyCredits"
@@ -137,8 +138,8 @@ export async function chargeActivity(tx: Prisma.TransactionClient, userId:string
   const sub=await tx.subscription.findUnique({where:{userId}}), wallet=balance(sub);
   const monthly=Math.min(cost,wallet.monthly), remainder=cost-monthly;
   const earned=remainder ? await rewardsWallet(userId,tx) : null;
-  if (!sub || !wallet.current || wallet.extra+(earned?.available??0)<remainder)
-    throw new TrainingAllowanceError("You need "+cost+" available credits for this activity. Open AI Wallet to top up.");
+  if (!sub || wallet.extra+(earned?.available??0)<remainder)
+    throw new TrainingAllowanceError(insufficientCredits(wallet.monthly+wallet.extra+(earned?.available??0),cost,wallet.current));
   let needed=remainder;
   for(const award of (earned?.rows??[]).filter(r=>r.available>0).sort((a,b)=>+a.end-+b.end)){
     const amount=Math.min(needed,award.available); if (!amount) break;

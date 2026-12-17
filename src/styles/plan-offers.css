@@ -26,7 +26,6 @@
 .subscription-panel .subscription-benefit { max-width: 48ch; margin: .85rem 0 1.4rem; color: #ffedf2; line-height: 1.55; }
 .subscription-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.4rem; }
 .subscription-panel .subscription-actions .tp-btn { background: #ffdf9b; color: #412b19; border-color: #ffdf9b; }
-.subscription-intro { display: inline-flex; align-items: center; min-height: 44px; color: inherit; text-decoration: underline; text-underline-offset: .2em; }
 .subscription-actions a:focus-visible { outline: 2px solid #ffdf9b; outline-offset: 4px; }
 .subscription-art { display: block; width: 100%; height: auto; max-height: 12rem; object-fit: contain; }
 @media (max-width: 42rem) {
@@ -285,7 +284,6 @@
 }
 .membership-benefits li:nth-child(3n+2) .benefit-icon { color: color-mix(in srgb, #a176f6 58%, var(--tp-ink)); background: #9660d622; }
 .membership-benefits li:nth-child(3n) .benefit-icon { color: color-mix(in srgb, #dc8926 64%, var(--tp-ink)); background: #df832024; }
-.benefit-meta { margin-left: auto; color: var(--tp-muted); text-align: right; font-size: .85em; }
 .membership-benefits a { color: inherit; text-decoration: none; }
 .membership-benefits a:hover { text-decoration: underline; text-underline-offset: .18em; }
 .membership-benefits small { margin-left: .4rem; }
@@ -293,7 +291,6 @@
   .membership-art { width: 31%; top: 1%; right: 0; }
   .membership-name h3 { font-size: 1.2rem; }
   .membership-benefits li { gap: .4rem; }
-  .membership-benefits .benefit-meta { font-size: .77rem; }
   .membership-heading .membership-bill { font-size: .77rem; }
 }
 .pro-wallet { width: min(100%, var(--offers-width)); margin-inline: auto; }
@@ -450,7 +447,6 @@
     min-height: 2rem;
   }
   .membership-benefits .benefit-icon { grid-row: 1 / 3; }
-  .membership-benefits .benefit-meta { grid-column: 2; margin-left: 0; text-align: left; }
   .membership-benefits .benefit-icon + span:last-child { grid-row: 1 / 3; }
   .wallet-summary nav { font-size: .83rem; gap:.35rem; }
   .wallet-summary nav a { padding:.5rem .62rem; }
@@ -458,3 +454,12 @@
   .wallet-topup .wallet-custom { padding-inline-end: 2.5rem; }
   .wallet-topup fieldset label { padding: .5rem; font-size: .82rem; }
 }
+
+.membership-benefits li { grid-template-columns:auto minmax(0,1fr); }
+.welcome-bonus { padding:0; max-width:min(25rem,92vw); margin:auto; background:var(--tp-surface); color:var(--tp-ink); border:1px solid var(--tp-line); border-radius:24px; box-shadow:0 28px 85px #17071040; }
+.welcome-bonus::backdrop { background:rgb(24 9 17 / .62); backdrop-filter:blur(5px); }
+.welcome-bonus form { display:grid; justify-items:center; gap:.85rem; padding:2rem; background:radial-gradient(ellipse at top,var(--tp-brand-soft),transparent 70%); text-align:center; }
+.welcome-bonus form>span { color:var(--tp-brand); font-size:.8rem; letter-spacing:.12em; font-weight:750; text-transform:uppercase; }
+.welcome-bonus h2 { margin:0; font-size:1.65rem; }
+.welcome-bonus p { margin:0 0 .55rem; color:var(--tp-muted); line-height:1.5; }
+.welcome-bonus button { width:100%; }

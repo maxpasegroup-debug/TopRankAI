@@ -1,4 +1,4 @@
-// The learner can clear any field by skipping it on a later visit.
+// Reuse previously supplied preferences when determining which questions remain.
 export const interview = [
   ["education", "Where are you in your studies?", "In school", "College or diploma", "Graduate", "Postgraduate", "Another path"],
   ["past", "How did your last academic year feel?", "Strong results", "Mixed results", "I needed more support", "It’s been a while"],
@@ -16,7 +16,7 @@ export const interview = [
   ["priority", "What would you most like to achieve?", "Build strong basics", "Qualify this year", "Improve my score", "Balance study with other commitments"],
 ] as const;
 export const checkIn = [
-  ["attempt", "Have you taken this exam before?", "First attempt", "Once", "More than once"],
+  ["attempt", "Have you taken this exam before?", "First attempt", "Once", "More than once", "I’ve taken it before"],
   ["score", "Roughly how did you score last time?", "Under 40%", "40–59%", "60–79%", "80% or more", "I don’t know"],
   ["confidence", "How confident do you feel today?", "Finding my feet", "Fairly confident", "Confident", "Very confident"],
   ["support", "What would help most right now?", "A small win", "Less exam pressure", "Help staying focused", "Encouragement after a setback", "A harder challenge", "My current pace is fine"],
@@ -26,7 +26,8 @@ export type Answers = Record<string,string>;
 export type Coaching = {
   fingerprint:string; requested:number; insight?:string; priority?:string; model?:string;
 };
-export type Interview = { coaching?:Record<string,Coaching>; answers:Answers; completed?:string; position:number; exams: Record<string,{answers:Answers; completed?:string;position:number}> };
+export type ConversationState = {answers:Answers; completed?:string; position:number};
+export type Interview = ConversationState & { coaching?:Record<string,Coaching>; exams: Record<string,ConversationState> };
 export function profileOf(raw: unknown): Interview {
   return (raw as Interview | null) ?? {answers:{},position:0,exams:{}};
 }
@@ -53,7 +54,7 @@ export const weights = { knowledge:30,accuracy:20,retention:15,speed:10,mocks:15
 export const defaultPolicy:Policy = {enabled:false,prices:draftPrices,days:intervals,
   standard:["initial","correction"],pro:["initial","correction","monthly"],standardModel:"Default",proModel:"Exam",weights};
 export function creditQuote(rules:Policy, tier:Tier, activity:Activity) {
-  if (!rules.enabled || activity==="initial" || (tier!=="free" && rules[tier].includes(activity))) return 0;
+  if (!["strategy","intensive"].includes(activity) || !rules.enabled || (tier!=="free" && rules[tier].includes(activity))) return 0;
   return rules.prices[activity];
 }
 export type Run = {

@@ -1,5 +1,4 @@
-import { studentRead, studentMutation } from "@/server/api/student-handler";
-import { getMockRevision, mutateMockRevision } from "@/server/mock/service";
-import { revisionSchema } from "@/server/mock/validation";
-export const GET = studentRead(getMockRevision);
-export const POST = studentMutation(revisionSchema, mutateMockRevision);
+export function GET() {
+  return Response.json({message:"This feature has been retired. Open Training Arena for daily papers."},{status:410});
+}
+export const POST=GET;

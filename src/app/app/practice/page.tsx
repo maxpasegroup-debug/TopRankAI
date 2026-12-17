@@ -1,5 +1,4 @@
 import { activityPrices } from "@/shared/activity-prices";
-﻿import { isPaid } from "@/shared/plans";
 import Link from "next/link";
 import { Icon } from "@/components/platform/Icon";
 import { requireStudyUser } from "@/server/platform/study-access";
@@ -7,7 +6,6 @@ import { getActiveExam } from "@/server/platform/active";
 import { getActivePlan } from "@/server/platform/pro";
 import { getCustomTestOptions, listCustomTests } from "@/server/platform/custom-tests";
 import { CustomTestBuilder } from "@/components/platform/app/CustomTestBuilder";
-import { ProUpsell } from "@/components/platform/app/ProUpsell";
 import { formatDate, percent, toNumber } from "@/server/platform/utils";
 
 export const dynamic = "force-dynamic";
@@ -45,38 +43,6 @@ export default async function PracticePage() {
   }
 
   const { plan } = await getActivePlan(user.id);
-  const canCustomTest = isPaid(plan);
-
-  if (!canCustomTest) {
-    return (
-      <>
-        <div className="tp-page-head">
-          <div>
-            <div className="tp-eyebrow">{exam.shortName ?? exam.name}</div>
-            <h1>Custom tests</h1>
-            <p>Build a paper from the subjects, topics and difficulty you want to work on.</p>
-          </div>
-          <span className="tp-pill">{plan.name} plan</span>
-        </div>
-        <ProUpsell
-          title="Custom tests start on Standard"
-          body="Pick the subjects and difficulty, set the question count and clock, and practise exactly what you need. Build as many as you like from the available question bank."
-          points={["Choose subjects, topic and difficulty", "5 to 50 questions at a time", "Unlimited custom tests on Standard and Pro", "Results and explanations in the normal review flow"]}
-        />
-        <section className="tp-card tp-card-pad tp-mt-24">
-          <h2 style={{ fontSize: 18, marginBottom: 10 }}>What a custom test uses</h2>
-          <p className="tp-small tp-muted">
-            Custom tests use reviewed {exam.shortName ?? exam.name} questions. Each test costs {activityPrices.exam} credits to start. Questions you haven’t seen in the last 30 days are picked first.
-          </p>
-          <div className="tp-note tp-mt-16">
-            <strong>Still in your plan.</strong> Your daily papers keep their official pattern and schedule. Custom
-            tests are extra practice on top of them.
-          </div>
-        </section>
-      </>
-    );
-  }
-
   const [options, tests] = await Promise.all([
     getCustomTestOptions(user.id, exam),
     listCustomTests(user.id, exam.examId),

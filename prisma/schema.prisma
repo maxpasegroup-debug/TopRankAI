@@ -1397,6 +1397,8 @@ model SignupProPass {
 }
 
 model Subscription {
+  loginBonusAt DateTime?
+  bonusSeenAt DateTime?
   id          String   @id @default(cuid())
   userId      String   @unique
   plan        String   @default("FREE")

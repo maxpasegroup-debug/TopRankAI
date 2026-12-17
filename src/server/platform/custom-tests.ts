@@ -1,7 +1,5 @@
 import { StudyMessage } from "./public-message";
 import { prisma } from "@/server/db";
-import { getActivePlan } from "./pro";
-import { isPaid } from "@/shared/plans";
 import { type CandidateExam } from "./candidate";
 import { addDays, formatDate, toNumber, todayDate } from "./utils";
 import { lockAccount } from "./training-wallet";
@@ -134,10 +132,6 @@ export async function getCustomTestOptions(userId: string, exam: CandidateExam):
 }
 
 export async function createCustomTest(userId: string, exam: CandidateExam, input: CustomTestInput) {
-  const { plan } = await getActivePlan(userId);
-  if (!isPaid(plan)) {
-    throw new StudyMessage("Custom tests start on Standard. Choose a plan in Subscriptions to build your own paper.");
-  }
   const today = todayDate();
   const usedToday = await prisma.dailyExam.count({
     where: { userId, examId: exam.examId, scheduledDate: today, slot: { gte: CUSTOM_SLOT_BASE } },

@@ -10,7 +10,7 @@ type Props = {
   disabled: boolean;
 } & (
   | { mode: "support"; attached: boolean; tools?: Tools }
-  | { mode: "study"; placeholder: string; tools: Tools }
+  | { mode: "study"; placeholder: string; tools?: Tools }
 );
 
 export function EvaMessageBar(props: Props) {

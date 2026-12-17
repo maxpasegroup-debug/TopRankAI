@@ -84,6 +84,7 @@ describe("registration transaction", () => {
     expect(mocks.tx.user.create).toHaveBeenCalledWith(expect.objectContaining({data:expect.objectContaining({emailVerifiedAt:expect.any(Date)})}));
     expect(mocks.tx.accountConsent.create).toHaveBeenCalledTimes(1);
     expect(mocks.tx.subscription.create).toHaveBeenCalledTimes(1);
+    expect(mocks.tx.subscription.create).toHaveBeenCalledWith({data:expect.objectContaining({loginBonusAt:expect.any(Date),features:expect.objectContaining({extraCredits:10})})});
     expect(mocks.cookie).toHaveBeenCalledTimes(1);
   });
 
@@ -110,7 +111,7 @@ describe("registration transaction", () => {
     mocks.tx.signupProPass.deleteMany.mockResolvedValue({count:1});
     expect((await registerCandidate(input)).ok).toBe(true);
     expect(mocks.tx.signupProPass.deleteMany).toHaveBeenCalledWith({where:{emailDigest:expect.stringMatching(/^[0-9a-f]{64}$/),expiresAt:{gt:expect.any(Date)}}});
-    expect(mocks.tx.subscription.create).toHaveBeenCalledWith({data:expect.objectContaining({plan:"PRO_MONTHLY",endsAt:expect.any(Date),features:{monthlyCredits:500,extraCredits:0,complimentary:true}})});
+    expect(mocks.tx.subscription.create).toHaveBeenCalledWith({data:expect.objectContaining({plan:"PRO_MONTHLY",endsAt:expect.any(Date),features:{monthlyCredits:500,extraCredits:10,complimentary:true}})});
   });
 
   it("accepts a learner on their 15th birthday in India and rejects one still aged 14", async () => {

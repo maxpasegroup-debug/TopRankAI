@@ -1,5 +1,4 @@
 import { ManageItems } from "@/components/platform/app/ManageItems";
-import { lockedFeature } from "@/components/platform/app/SubscriptionPanel";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { GoalPicker } from "@/components/platform/app/StudioLayout";
@@ -15,8 +14,6 @@ import { pageWindow } from "@/shared/page-window";
 export const metadata = { title: "Notes" };
 
 export default async function NotesPage({ searchParams }: { searchParams: Promise<{ note?: string; page?: string }> }) {
-  const locked = await lockedFeature("Notes");
-  if (locked) return locked;
   const user = await requireStudyUser();
   const params = await searchParams;
   if (params.note) {

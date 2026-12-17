@@ -1,3 +1,4 @@
+import { loginBonus } from "@/shared/activity-prices";
 import { createHmac, randomInt, randomUUID, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { prisma } from "@/server/db";
@@ -92,6 +93,7 @@ export async function finishPinSignup(input: Extract<z.infer<typeof pinRequestSc
     const user = await tx.user.create({ data: { name: input.registration.name, email: row.email, phone: input.registration.phone,
       passwordHash, pinHash, emailVerifiedAt: new Date(), role: "CANDIDATE" } });
     await tx.studentProfile.create({ data: { userId: user.id, welcomeTourPending: true } }); await saveConsent(user.id);
+    await tx.subscription.create({data:{userId:user.id,plan:"FREE",status:"ACTIVE",loginBonusAt:new Date(),features:{extraCredits:loginBonus}}});
     const session = await createSession(user.id, tx);
     return { user: { id: user.id, name: user.name, role: user.role }, session };
   });

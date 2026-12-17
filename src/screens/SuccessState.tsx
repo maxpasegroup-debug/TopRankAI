@@ -26,12 +26,6 @@ const successCopy = {
     actionLabel: "Continue Learning",
     actionHref: "/learn",
   },
-  mock: {
-    title: "First Mock Test",
-    text: "A big step toward exam readiness.",
-    actionLabel: "Review Answers",
-    actionHref: "/app/training?view=history",
-  },
   milestone: {
     title: "Mission Milestone",
     text: "Your daily actions are turning into visible progress.",

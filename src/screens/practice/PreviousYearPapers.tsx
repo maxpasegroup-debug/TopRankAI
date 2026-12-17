@@ -11,7 +11,7 @@ export function PreviousYearPapers() {
         <SectionHeader
           eyebrow="Previous Year Papers"
           title="Practice real exam patterns"
-          subtitle="Mock paper list only. Start with NEET 2025."
+          subtitle="Start with NEET 2025."
           action={<Button href="/practice/question">Start NEET 2025</Button>}
         />
         <div className="grid grid-2">

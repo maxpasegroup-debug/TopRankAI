@@ -58,7 +58,6 @@ export type AppShellProps = {
   pro?: boolean;
   planName?: string | null;
   children: React.ReactNode;
-  trainingSetup?: React.ReactNode;
   finishWelcomeTourAction?: () => Promise<void>;
 };
 
@@ -68,7 +67,6 @@ export function AppShell({
   unread,
   pro,
   planName,
-  trainingSetup,
   finishWelcomeTourAction,
   children,
 }: AppShellProps) {
@@ -368,7 +366,7 @@ export function AppShell({
         </div>
 
         <main className="tp-page" id="main">
-          <WorkspaceFlow>{trainingSetup && !pathname.startsWith("/app/settings/") && !["/app", "/app/dream-book", "/app/assessment", "/app/intro", "/app/settings", "/app/subscriptions", "/app/profile/personalization"].includes(pathname) ? trainingSetup : children}</WorkspaceFlow>
+          <WorkspaceFlow>{children}</WorkspaceFlow>
         </main>
       </div>
       {touring && <WorkspaceGuide onFinishAction={finishWelcomeTourAction ?? (() => setTourOpen(false))} />}

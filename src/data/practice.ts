@@ -47,7 +47,7 @@ export const practiceCategories = [
   { title: "Chapter Practice", href: "/practice/physics" },
   { title: "Daily Practice", href: "/practice/question" },
   { title: "Previous Year Questions", href: "/practice/papers" },
-  { title: "Mock Tests", href: "/app/training/mocks" },
+  { title: "Practice papers", href: "/app/training" },
   { title: "Rapid Revision Quiz", href: "/practice/question" },
 ];
 

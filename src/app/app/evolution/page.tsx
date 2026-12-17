@@ -1,5 +1,4 @@
 import { LearningProfile } from "@/components/platform/app/LearningProfile";
-import { lockedFeature } from "@/components/platform/app/SubscriptionPanel";
 import { studyPrescription, paperStanding } from "@/shared/exam-standing";
 import "./report.css";
 import Link from "next/link";
@@ -24,8 +23,6 @@ export default async function Page({
 }: {
   searchParams: Promise<{ period?: string }>;
 }) {
-  const locked = await lockedFeature("My Evolution");
-  if (locked) return locked;
   const user = await requireStudyUser(),
     book = await getDreamBook(user.id),
     dream = book.active;
@@ -270,7 +267,7 @@ export default async function Page({
             </p>
             {readiness?.latestPaper && <div className="evolution-standing">
               <strong>Your exam standing</strong>
-              <p>{readiness.latestPaper.fullMock ? "On the full mock" : "On this practice set"}, you earned {readiness.latestPaper.marks} of {readiness.latestPaper.maxMarks} marks. {readiness.latestPaper.fullMock ? "This measures your performance under the paper’s scoring rules." : readiness.latestPaper.officialMarks && readiness.latestPaper.maxMarks > 0 ? `At the same scoring rate across the full paper, that would be about ${Math.round(readiness.latestPaper.marks * readiness.latestPaper.officialMarks / readiness.latestPaper.maxMarks)} out of ${readiness.latestPaper.officialMarks}. A full timed mock will give you a better measure.` : "A full timed mock will give you a closer comparison with the real exam."}</p>
+              <p>{readiness.latestPaper.fullMock ? "On the full paper" : "On this practice set"}, you earned {readiness.latestPaper.marks} of {readiness.latestPaper.maxMarks} marks. {readiness.latestPaper.fullMock ? "This measures your performance under the paper’s scoring rules." : readiness.latestPaper.officialMarks && readiness.latestPaper.maxMarks > 0 ? `At the same scoring rate across the full paper, that would be about ${Math.round(readiness.latestPaper.marks * readiness.latestPaper.officialMarks / readiness.latestPaper.maxMarks)} out of ${readiness.latestPaper.officialMarks}. A full timed paper will give you a better measure.` : "A full timed paper will give you a closer comparison with the real exam."}</p>
               <p>{studyPrescription(readiness.latestPaper, exam?.dailyMinutes ?? 30, dream?.date, today)}</p>
             </div>}
           </aside>

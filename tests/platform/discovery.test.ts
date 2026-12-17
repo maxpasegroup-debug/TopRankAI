@@ -86,13 +86,13 @@ describe("Assessment rules",()=>{
     data.brain=0;data.paid=false;
     expect(preparationIndex(data,weights)).toBe(71);
   });
-  it("quotes only enabled, non-included activities",()=>{
+  it("includes all scheduled assessments even with optional report charges enabled",()=>{
     const paid={...defaultPolicy,enabled:true};
     expect(creditQuote(defaultPolicy,"standard","weekly")).toBe(0);
     expect(creditQuote(paid,"free","initial")).toBe(0);
-    expect(creditQuote(paid,"standard","monthly")).toBe(10);
+    expect(creditQuote(paid,"standard","monthly")).toBe(0);
     expect(creditQuote(paid,"pro","monthly")).toBe(0);
-    expect(creditQuote(paid,"pro","additional")).toBe(5);
+    expect(creditQuote(paid,"pro","additional")).toBe(0);
   });
   it("prefers review, retention and final dates over duplicate mini assessments",()=>{
     const first={activity:"initial" as const,day:"2026-01-01"};

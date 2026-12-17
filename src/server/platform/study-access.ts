@@ -16,6 +16,5 @@ export async function requireStudyAccess(userId: string) {
 export async function requireStudyUser() {
   const user = await requireAuth();
   if (user.role !== "CANDIDATE" && user.role !== "STUDENT") redirect("/app");
-  if (!await hasPro(user.id)) redirect("/app?plans=required");
   return user;
 }

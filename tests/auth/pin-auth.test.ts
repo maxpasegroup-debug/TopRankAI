@@ -5,7 +5,7 @@ import { pinRequestSchema, pinSchema, registrationSchema } from "@/server/auth/p
 import { finishPinReset, finishPinSignup, loginWithPin, requestPinOtp, sendPinOtp, verifyPinOtp } from "@/server/auth/pin-auth";
 const db = vi.hoisted(() => {
   const model = () => ({ findFirst: vi.fn(), findUnique: vi.fn(), count: vi.fn(), create: vi.fn(), update: vi.fn(), updateMany: vi.fn(), upsert: vi.fn() });
-  return { $transaction: vi.fn(), emailOtpChallenge: model(), pinAttemptWindow: model(), user: model(), session: model(), studentProfile: model(), accountConsent: model(), guardianRegistrationGrant: model(), passwordReset: model(), auditEvent: model() };
+  return { $transaction: vi.fn(), emailOtpChallenge: model(), pinAttemptWindow: model(), user: model(), session: model(), studentProfile: model(), subscription: model(), accountConsent: model(), guardianRegistrationGrant: model(), passwordReset: model(), auditEvent: model() };
 });
 const passwords = vi.hoisted(() => ({ hash: vi.fn(), verify: vi.fn() }));
 vi.mock("@/server/db", () => ({ prisma: db }));
@@ -86,6 +86,7 @@ describe("email OTP and mobile/PIN service (mocked persistence and mail)", () =>
   it("creates only a student with hashed PIN, verified email, required profile, consent and session", async () => {
     const { start, proof } = await verified(); const result = await finishPinSignup({ action: "signup", challenge: start.challenge, proof, registration, pin: "482619", confirmPin: "482619" });
     expect(db.user.create).toHaveBeenCalledWith({ data: expect.objectContaining({ role: "CANDIDATE", email: registration.email, phone: registration.phone, pinHash: "hashed:482619", emailVerifiedAt: expect.any(Date) }) });
+    expect(db.subscription.create).toHaveBeenCalledWith({data:expect.objectContaining({loginBonusAt:expect.any(Date),features:expect.objectContaining({extraCredits:10})})});
     expect(db.user.create.mock.calls[0][0].data.passwordHash).not.toBe("hashed:482619");
     expect(db.studentProfile.create).toHaveBeenCalledWith({ data: { userId: "student-1", welcomeTourPending: true } }); expect(db.accountConsent.upsert).toHaveBeenCalledOnce();
     expect(db.session.create).toHaveBeenCalledOnce(); expect(result.user).toEqual({ id: "student-1", name: "Student", role: "CANDIDATE" });

@@ -5,11 +5,13 @@ import { EvaMessageBar } from "./EvaMessageBar";
 import { askEva } from "@/server/actions/eva-chat";
 type Turn = { id: string; prompt: string; reply: string };
 export function EvaChat({
+  member,
   examId,
   threadId,
   initial,
   noteTopic,
 }: {
+  member?: boolean;
   examId: string;
   threadId: string;
   initial: Turn[];
@@ -106,7 +108,7 @@ export function EvaChat({
           value={input}
           disabled={sending}
           onChange={setInput}
-          tools={{
+          tools={member?{
             accept: ".txt,text/plain",
             onError: setError,
             onText: (text) => setInput((value) => (value + " " + text).trim().slice(0, 1000)),
@@ -128,10 +130,10 @@ export function EvaChat({
                 setError("This note couldn’t be read.");
               }
             },
-          }}
+          }:undefined}
         />
       </form>
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{error} {error.includes("AI Wallet") && <a className="tp-btn tp-btn-soft" href="/app/subscriptions">Open AI Wallet</a>}</p>}
     </>
   );
 }

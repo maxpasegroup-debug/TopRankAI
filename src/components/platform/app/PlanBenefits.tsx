@@ -4,7 +4,7 @@ import { Icon } from "../Icon";
 
 export function PlanBenefits({ plan, active = false, audioPublished }: { plan: TrainingPlan; active?: boolean; audioPublished: boolean }) {
   const links: Record<string, string | undefined> = {
-    spark: plan === "PRO_MONTHLY" ? "/app/profile/personalization" : undefined,
+    spark: "/app/profile/personalization",
     target: "/app/assessment",
     calendar: "/app/dream-book",
     layers: "/app/training",
@@ -14,7 +14,7 @@ export function PlanBenefits({ plan, active = false, audioPublished }: { plan: T
   };
   return (
     <ul className="membership-benefits">
-      {planBenefits[plan].map(({ icon, title, meta, detail }) => {
+      {planBenefits[plan].map(({ icon, title, detail }) => {
         const href = active && links[icon];
         return (
           <li key={icon} title={detail}>
@@ -23,7 +23,6 @@ export function PlanBenefits({ plan, active = false, audioPublished }: { plan: T
               {href ? <Link href={href}>{title} ↗</Link> : title}
               {icon === "volume" && !audioPublished && <small>Soon</small>}
             </span>
-            {meta && <span className="benefit-meta">{meta}</span>}
           </li>
         );
       })}

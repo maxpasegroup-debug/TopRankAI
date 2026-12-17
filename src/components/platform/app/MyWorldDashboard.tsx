@@ -19,8 +19,8 @@ export async function MyWorldDashboard({book,userId,paid}:{book:Book;userId:stri
   const [general,diagnostic,sessions,papers,style] = await Promise.all([
     latestCheck(userId,GENERAL),
     dream ? latestCheck(userId,dream.code) : null,
-    target && paid ? getTrainingSessions(userId,target) : [],
-    target && paid ? prisma.examAttempt.findMany({where:{userId,examId:target.examId,status:"SUBMITTED",dailyExam:{slot:{gte:0,lt:1000}}},orderBy:{submittedAt:"desc"},take:2,
+    target ? getTrainingSessions(userId,target) : [],
+    target ? prisma.examAttempt.findMany({where:{userId,examId:target.examId,status:"SUBMITTED",dailyExam:{slot:{gte:0,lt:1000}}},orderBy:{submittedAt:"desc"},take:2,
       select:{submittedAt:true,correctCount:true,incorrectCount:true,dailyExamId:true}}) : [],
     examDayStyle(userId),
   ]);
@@ -46,14 +46,13 @@ export async function MyWorldDashboard({book,userId,paid}:{book:Book;userId:stri
   return <div className="learning-grid">
     <section className="world-card learning-lead">
       <h2><span><Icon name="target" /></span>My Assessment</h2>
-      <p>{!check && !generalDone ? "Tell EVA how you study, try five brain challenges and check your exam skills." :
+      <p>{!check && !generalDone ? "Tell EVA how you study, try brain challenges and check your exam skills." :
         !dream ? "Review your study skills or choose an exam in Dream Book." :
         !result ? "See which subjects to focus on for " + exam + "." :
         result.focus ? "Your latest check points to " + result.focus + ". Review the explanation and try a fresh question." :
         "You answered every question correctly on your latest check."}</p>
       <div className="world-actions">
         <Link className="tp-btn" href={assessmentHref+(check?.submittedAt ? "&report="+check.id : check ? "&view=run" : "")}>{assessmentAction} <Icon name="arrow-right" size={16} /></Link>
-        {!paid && <Link href="/app/intro" className="world-action">Try intro mock</Link>}
       </div>
     </section>
     <section className="world-card world-dreams">
@@ -114,8 +113,7 @@ export async function MyWorldDashboard({book,userId,paid}:{book:Book;userId:stri
         </div>
       </div> : <p>Your first assessment will show your accuracy and the topics to work on next.</p>}
       <div className="world-actions">
-        {paid ? <Link className="world-action" href="/app/evolution">See my training history <Icon name="arrow-right" size={16} /></Link>
-          : <Link className="world-action" href={checkHref(result ? scope : GENERAL)}>{score ? "Review results" : "View assessment"} <Icon name="arrow-right" size={16} /></Link>}
+        <Link className="world-action" href="/app/evolution">See my training history <Icon name="arrow-right" size={16} /></Link>
       </div>
     </section>
   </div>;

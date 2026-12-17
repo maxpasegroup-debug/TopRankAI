@@ -56,7 +56,7 @@ it("validates the shown quote, charges once and queues work only after wallet au
   const [exam]=await read.exams();
   const day="2026-12-11";
   const key=sittingKey(exam.targetId,day,0,opens,exam.level,partForSlot(exam,opens,0)!);
-  const buy=(cost=5)=>purchasePaper("learner",exam,0,day,key,cost);
+  const buy=(cost=10)=>purchasePaper("learner",exam,0,day,key,cost);
   await expect(buy(1)).rejects.toThrow(/quote/);
   expect(wallet.chargeActivity).not.toHaveBeenCalled();
   db.studyDream.findUnique.mockResolvedValueOnce({waitingForResult:true});

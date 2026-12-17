@@ -1,4 +1,3 @@
-import { lockedFeature } from "@/components/platform/app/SubscriptionPanel";
 import { prisma } from "@/server/db";
 import { requireAuth } from "@/server/auth/session";
 import {
@@ -10,8 +9,6 @@ import { StudioHero } from "@/components/platform/app/StudioLayout";
 import { InviteLink } from "@/components/platform/app/InviteLink";
 export const metadata = { title: "Refer & Earn" };
 export default async function Page() {
-  const locked = await lockedFeature("Refer & Earn");
-  if (locked) return locked;
   const user = await requireAuth(),
     [invite, wallet, joined] = await Promise.all([
       memberInvite(user.id),

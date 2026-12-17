@@ -95,7 +95,7 @@ export const moodResponses: Record<string, ChatMessage[]> = {
 export const historyItems: Conversation[] = [
   { title: "Yesterday", time: "Motion doubt support", href: "/tara/chat/study" },
   { title: "Last Week", time: "Study routine planning", href: "/tara/chat/plan" },
-  { title: "Exam Strategy", time: "Mock test confidence", href: "/tara/chat/motivate" },
+  { title: "Exam Strategy", time: "Exam confidence", href: "/tara/chat/motivate" },
   { title: "Physics Help", time: "Displacement basics", href: "/tara/chat/concept" },
 ];
 
