@@ -1,6 +1,7 @@
 import { createHmac, randomInt, randomUUID } from "node:crypto";
 import { z } from "zod";
 import { company } from "@/shared/company";
+import { gmailCorrection, gmailTypoMessage } from "@/shared/verification-email";
 import { prisma } from "@/server/db";
 import type { Tx } from "@/server/db/transaction";
 import { ValidationApiError } from "@/server/api/errors";
@@ -28,6 +29,7 @@ export async function sendRegistrationCode(
   email: string,
   transport: typeof fetch = fetch,
 ) {
+  if (gmailCorrection(email)) throw new ValidationApiError(gmailTypoMessage);
   const config = readRecoveryConfig();
   await limitAccountEmail("signup", email);
   const challenge = createSessionToken();

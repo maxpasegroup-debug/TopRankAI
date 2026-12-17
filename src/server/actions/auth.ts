@@ -9,7 +9,7 @@ import { z } from "zod";
 import { checkRegistrationCode, consumeRegistrationCode, sendRegistrationCode } from "@/server/auth/registration-email";
 import { requiresVerifiedSignup } from "@/server/auth/recovery";
 import { limitAccountEmail } from "@/server/auth/email-limits";
-import { ApiError } from "@/server/api/errors";
+import { ApiError, ValidationApiError } from "@/server/api/errors";
 import { AuthThrottleError } from "@/server/auth/request-security";
 import { enforceAuthIdentityRateLimit, enforceAuthRateLimit } from "@/server/auth/request-security";
 import { cookies, headers } from "next/headers";
@@ -34,6 +34,7 @@ export async function requestRegistrationCode(rawEmail: unknown): Promise<{ok: t
   try {
     return {ok:true,challenge:await sendRegistrationCode(email.data)};
   } catch (error) {
+    if (error instanceof ValidationApiError) return {ok:false,message:error.message};
     if (error instanceof AuthThrottleError) return {ok:false,message:"Too many code requests. Try again in " + Math.ceil(error.retryAfterSeconds / 60) + " minutes."};
     return {ok:false,message:"We could not send the verification email. Please try again later or contact hello@toprankai.online."};
   }

@@ -10,6 +10,7 @@ import { hashPassword, verifyPassword } from "./password";
 import { AuthThrottleError } from "./request-security";
 import { mobileSchema, registrationSchema, pinRequestSchema } from "./pin-validation";
 import { verificationEmail } from "./account-email";
+import { gmailCorrection, gmailTypoMessage } from "@/shared/verification-email";
 
 type Registration = z.infer<typeof registrationSchema>;
 const WINDOW = 15 * 60 * 1000;
@@ -41,6 +42,7 @@ export async function requestPinOtp(email: string, registration?: Registration, 
   assertPinReady();
   // No PII persistence or provider call before the approved email workflow is enabled.
   assertPinEmailReady();
+  if (gmailCorrection(email)) throw new ValidationApiError(gmailTypoMessage);
   const purpose = registration ? "SIGNUP" : "RESET";
   if (registration) assertAccountPolicyReady();
   const challenge = createSessionToken(), id = randomUUID(), code = randomInt(0, 1000000).toString().padStart(6, "0");

@@ -21,6 +21,7 @@ import { requiredPapers, selectedPapers, type StudyExam as RegistrationExam, typ
 import { PaperChoices } from "../PaperChoices";
 import { StudioSelect } from "../app/StudioSelect";
 import { phoneCountries, internationalPhone, restorePhone } from "@/shared/registration-phone";
+import { gmailCorrection, gmailTypoMessage } from "@/shared/verification-email";
 import type { CountryCode } from "libphonenumber-js/min";
 
 type Level = "BEGINNER" | "INTERMEDIATE" | "ADVANCED" | "EXTREME";
@@ -106,7 +107,8 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
   const [remaining, setRemaining] = useState(0);
   const [resendAt, setResendAt] = useState(0);
   const normalizedEmail = account.email.trim().toLowerCase();
-  const awaitingCode = verification?.email === normalizedEmail;
+  const correctedEmail = gmailCorrection(account.email);
+  const awaitingCode = !correctedEmail && verification?.email === normalizedEmail;
   useEffect(() => {
     if (!resendAt) return;
     const tick = () => {
@@ -195,6 +197,18 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
     setProfile((current) => ({ ...current, [key]: value }));
   }
 
+  function updateEmail(email: string) {
+    if (email.trim().toLowerCase() !== normalizedEmail) {
+      setCredential(null);
+      setVerification(null);
+      setCode("");
+      setResendAt(0);
+      setRemaining(0);
+    }
+    setAccount(current => ({ ...current, email }));
+    setError("");
+  }
+
   function toggleExam(exam: RegistrationExam) {
     setSelected((current) => {
       if (current.some((item) => item.examId === exam.id)) return current.filter((item) => item.examId !== exam.id);
@@ -247,9 +261,15 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
   }
 
   function next() {
+    if (step === "email" && correctedEmail) return;
     const issue = problem();
     if (issue) {
       setError(issue);
+      return;
+    }
+    if (step === "email" && returnToReview.current && (credential || !verifyEmail)) {
+      returnToReview.current = false;
+      goTo(stepOrder.indexOf("review"));
       return;
     }
     if (step === "password" && verifyEmail && !credential) {
@@ -305,6 +325,7 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
   }
 
   function createAccount() {
+    if (correctedEmail) return;
     const issue = problem();
     if (issue) {
       setError(issue);
@@ -450,12 +471,7 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
               className="tp-input"
               type="email"
               value={account.email}
-              onChange={(event) => {
-                if (event.target.value.trim().toLowerCase() !== normalizedEmail) {
-                  setCredential(null); setVerification(null); setCode(""); setResendAt(0); setRemaining(0);
-                }
-                setAccount({ ...account, email: event.target.value });
-              }}
+              onChange={(event) => updateEmail(event.target.value)}
               autoComplete="email"
               placeholder="you@example.com"
               maxLength={254}
@@ -699,7 +715,13 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
               ].map(([label, value]) => (
                 <div key={label} className="flex justify-between gap-4 border-b border-line pb-1.5 last:border-0">
                   <dt className="text-muted">{label}</dt>
-                  <dd className="whitespace-pre-line text-right font-semibold text-ink">{value}</dd>
+                  <dd className="min-w-0 whitespace-pre-line text-right font-semibold text-ink [overflow-wrap:anywhere]">
+                    {value}
+                    {label === "Email" && <button type="button" className="tp-text-link ml-2" disabled={pending}
+                      onClick={() => { returnToReview.current = true; goTo(stepOrder.indexOf("email")); }}>
+                      Edit email
+                    </button>}
+                  </dd>
                 </div>
               ))}
             </dl>
@@ -744,6 +766,18 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
           </div>
         ) : null}
 
+        {(step === "email" || step === "review") && correctedEmail ? <div className="grid gap-2">
+          <p role="status" className="text-sm text-ink">{gmailTypoMessage}</p>
+          <button type="button" className="tp-btn tp-btn-soft justify-self-start" disabled={pending}
+            onClick={() => {
+              updateEmail(correctedEmail);
+              if (step === "review" && verifyEmail) {
+                returnToReview.current = true;
+                goTo(stepOrder.indexOf("password"));
+                setError("Please enter your password again for the corrected email. Your other answers are saved.");
+              }
+            }}>Use @gmail.com</button>
+        </div> : null}
         {step === "review" && awaitingCode ? <div className="grid gap-2 border-t border-line pt-3">
           <p role="status" className="text-sm text-muted">We sent a code to <strong>{normalizedEmail}</strong>. It expires in 10 minutes.</p>
           <label className="tp-field"><span className="tp-label">Email verification code</span>
@@ -757,7 +791,7 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
             <button
               type="button"
               className="tp-btn tp-btn-ghost tp-btn-sm"
-              onClick={() => goTo(index - 1)}
+              onClick={() => { returnToReview.current = false; goTo(index - 1); }}
               disabled={pending || uploading}
             >
               <Icon name="arrow-left" size={15} /> Back
@@ -772,11 +806,11 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
             ) : null}
 
             {step === "review" ? (
-              <button type="button" className="tp-btn tp-btn-lg" onClick={createAccount} disabled={pending || uploading || !accepted}>
+              <button type="button" className="tp-btn tp-btn-lg" onClick={createAccount} disabled={pending || uploading || !accepted || !!correctedEmail}>
                 {!verifyEmail ? (pending ? "Creating account..." : "Create account") : pending ? (awaitingCode ? "Creating account..." : "Sending code...") : (awaitingCode ? "Verify and create account" : "Send verification code")} {pending ? null : <Icon name="check" size={16} />}
               </button>
             ) : (
-              <button type="submit" className="tp-btn" disabled={pending || uploading}>
+              <button type="submit" className="tp-btn" disabled={pending || uploading || (step === "email" && !!correctedEmail)}>
                 {step === "intro" ? "Let's start" : step === "plan" ? "Review my answers" : "Continue"} <Icon name="arrow-right" size={16} />
               </button>
             )}
