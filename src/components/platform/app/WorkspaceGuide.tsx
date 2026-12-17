@@ -18,7 +18,7 @@ export function WorkspaceGuide({onFinishAction}:{onFinishAction:()=>void|Promise
     <h2 id="guide-welcome">{mode==="audio"?"Listen to the introduction":"How would you like to explore TopRank?"}</h2>
     {mode==="choose"?<div className="guide-welcome-options"><button type="button" className="tp-btn" onClick={()=>setMode("tour")}>Take the guided tour</button>
       <button type="button" className="tp-btn tp-btn-ghost" onClick={()=>setMode("audio")}>Listen to the introduction</button></div>:
-      <><AudioPlayer autoPlay preload="metadata" src="/audio/toprank-introduction.mp3?v=music2" label="TopRank audio introduction" onError={()=>setError("The audio couldn’t load. You can still take the guided tour.")}/>
+      <><AudioPlayer autoPlay preload="metadata" src="/audio/toprank-introduction.mp3?v=4de9b0f8" label="TopRank audio introduction" onError={()=>setError("The audio couldn’t load. You can still take the guided tour.")}/>
       <button type="button" className="tp-btn" onClick={()=>setMode("tour")}>Take the guided tour</button></>}
     {error && <p role="alert">{error}</p>}
   </dialog>;
