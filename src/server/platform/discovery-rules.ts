@@ -1,3 +1,4 @@
+import { levels } from "@/shared/assessment-levels";
 import type { CheckItem } from "./learning-check";
 import { activities, dayMs, plusDays, type Policy, type Tier, type Activity, type Run } from "@/shared/discovery";
 
@@ -94,7 +95,7 @@ export function recommend({history,today,target,other,papers,rules,tier}:DueInpu
   const due=(activity:Activity,day:string,reason:string)=>({activity,day,reason,title:activities[activity]});
   if(!first) return due(other?"additional":"initial",today,"Establish a baseline for this exam.");
   const lastOf=(a:Activity)=>history.find(h=>h.activity===a)?.day??first.day;
-  if(tier==="free") return due("monthly",plusDays(last.day,90),"Refresh your starting point with a new sample.");
+  if(tier==="free") return due("monthly",plusDays(last.day,levels.free.days),"Refresh your starting point with a new sample.");
   const options=[
     due("weekly",plusDays([lastOf("weekly"),lastOf("monthly"),lastOf("advanced"),papers[0]?.day??""].sort().at(-1)!,days.weekly),"Check recent practice with a short sample."),
     due("retention",plusDays(tier?[lastOf("retention"),lastOf("monthly")].sort().at(-1)!:lastOf("retention"),days.retention),"Check what you remember using new questions."),

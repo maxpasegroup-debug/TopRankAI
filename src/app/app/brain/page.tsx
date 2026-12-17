@@ -1,7 +1,9 @@
 import { Icon } from "@/components/platform/Icon";
 import { GameRetry } from "@/components/platform/app/GameRetry";
 import { latestRetry } from "@/server/platform/brain-retry";
-import { hasBrainPro } from "@/server/platform/pro";
+import { AssessmentUpgrade } from "@/components/platform/app/TrainingWallet";
+import { checkoutOptions } from "@/server/platform/checkout-options";
+import { getProSubscription } from "@/server/platform/pro";
 import { inGameBundle, gameBundleOperation, gameBundlePrice } from "@/shared/skill-catalogue";
 import { GameTutorialButton } from "@/components/platform/app/GameTutorial";
 import { ArcadeFocus } from "@/components/platform/app/ArcadeFocus";
@@ -44,12 +46,15 @@ export default async function Page({
     audio = params.view === "audio";
   if (isGame(params.game)) redirect("/app/brain/games/" + params.game);
   if (params.view === "challenge") return <main className="game-room room-memory"><header className="game-toolbar"><Link href="/app/brain">← Brain Studio</Link><GameTutorialButton game="challenge" title="Daily challenge" instructions="Answer all three prompts, then submit. In a memory round, study the words before they disappear."/><ArcadeFocus /></header><div className="game-stage"><Challenge userId={user.id}/></div></main>;
-  const pro = await hasBrainPro(user.id);
-  const [pass, availability] = await Promise.all([
+  const membership=await getProSubscription(user.id);
+  const pro=membership?.plan==="PRO_MONTHLY";
+  const [pass, availability, checkout] = await Promise.all([
     pro ? getAudioPass(user.id) : null,
     audioAvailability(user.id),
+    pro ? null : checkoutOptions(user.id),
   ]);
-  const banner = <AudioLibraryBanner pro={pro} expires={pass?.end} empty={availability.empty} canBuy={pro && availability.canBuy} inside={audio} />;
+  const upgrade=checkout && <AssessmentUpgrade {...checkout} current={membership ? "STANDARD_MONTHLY" : ""} offer="PRO_MONTHLY" brainOffer />;
+  const banner = <AudioLibraryBanner upgrade={upgrade} pro={pro} expires={pass?.end} empty={availability.empty} canBuy={pro && availability.canBuy} inside={audio} />;
   const recordings = audio && pass
     ? await prisma.studioRecording.findMany({
         where: { published: true, url: { not: "" } },
@@ -80,7 +85,7 @@ export default async function Page({
       {audio ? (
         pass && <AudioLibrary tracks={recordings} />
       ) : (
-        <GameHub pro={pro} userId={user.id} launch={params.play} audioBanner={banner} />
+        <GameHub upgrade={upgrade} pro={pro} userId={user.id} launch={params.play} audioBanner={banner} />
       )}
     </div>
   );
@@ -167,7 +172,9 @@ async function GameHub({
   userId,
   launch,
   audioBanner,
+  upgrade,
 }: {
+  upgrade: React.ReactNode;
   userId: string;
   pro: boolean;
   launch?: string;
@@ -285,7 +292,7 @@ async function GameHub({
             <strong><Icon name="crown" size={20} />Pro only</strong>
             <p>{collection ? "Collection unlocked" : <><b>{gameBundlePrice}</b> credits once</>}</p>
             {pro ? <a className="audio-cta" href="#collection-games">{collection ? "View games" : "Preview games"} <Icon name="arrow-right" size={16}/></a>
-              : <Link className="audio-cta" href="/app/subscriptions#pro-benefits">Explore Pro <Icon name="arrow-right" size={16}/></Link>}
+              : upgrade}
           </div>
         </section>
       </div>

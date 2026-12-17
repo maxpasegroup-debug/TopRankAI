@@ -14,7 +14,7 @@ import { ProfileSummary } from "./ProfileSummary";
 import { Submit } from "./Conversation";
 
 const factorLabels={knowledge:"Academic sample",accuracy:"Comparable accuracy",retention:"Retention",speed:"Time management",mocks:"Full paper marks",revision:"After correction",consistency:"Practice days"};
-export function Report({state,row,examLink}:{state:Discovery;row:LearningCheck;examLink?:string}) {
+export function Report({state,row,examLink,examName}:{state:Discovery;row:LearningCheck;examLink?:string;examName?:string}) {
   const {scope,completed,tier,profile,rules,papers,config,today}=state;
   const general=scope===GENERAL;
   const run=runOf(row);
@@ -30,7 +30,7 @@ export function Report({state,row,examLink}:{state:Discovery;row:LearningCheck;e
   const stats=evidence(state);
   const answersGiven={...profile.answers,...profile.exams[scope]?.answers};
   const label=kindOf(row);
-  const tip=general ? "These results describe this round only. Your exam readiness comes from academic work."
+  const tip=general ? "This report covers your brain exercises. Your exam questions have a separate score and report."
     : result.focus?"Start with "+result.focus+". Review the reasoning first, then try a fresh question on the same idea.":
     "You answered this sample correctly. Check whether the same approach works under exam timing.";
   const strong=result.topics.find(t=>t.correct===t.total && t.total>0);
@@ -45,11 +45,11 @@ export function Report({state,row,examLink}:{state:Discovery;row:LearningCheck;e
   return <>
     <section className="discovery-card discovery-intro">
       <div className="discovery-eva"><EVA compact state="encouraging"/><strong>EVA {levels[run?.tier??reportTier].title} Assessment</strong></div>
-      <p>{formatDate(row.submittedAt)} · {row.kind==="PAPER_REVIEW"?"Paper review":activities[label]} · {result.total} questions</p>
+      <p>{formatDate(row.submittedAt)} · {row.kind==="PAPER_REVIEW"?"Paper review":run?.sample?"Short practice":activities[label]} · {result.total} questions</p>
       <h2>{result.correct} of {result.total} correct</h2>
       {!!strong && <p>You got {strong.correct} out of {strong.total} right in {strong.name}.</p>}
       <p>{latest?<CoachingLine state={state} fallback={tip}/>:tip}</p>
-      {general && examLink && <Link className="tp-btn" href={examLink}>Continue to my exam</Link>}
+      {general && examLink && <Link className="tp-btn" href={examLink}>Continue to {examName||"my exam"} assessment</Link>}
       {general && !examLink && <Link className="tp-btn" href="/app/dream-book">Choose my exam</Link>}
       {!general && latest && !basic && <a className="tp-btn" href="#plan">{plan?"Open my plan":action}</a>}
     </section>

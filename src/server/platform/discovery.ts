@@ -42,7 +42,7 @@ export async function discover(db:Prisma.TransactionClient,userId:string,book:Aw
   const level=levels[tier];
   const rules:Policy={...policyRules,days:{...policyRules.days,weekly:7,monthly:level.days,retention:tier==="pro"?7:14,brain:level.brainDays??0}};
   const qualifying=(row:LearningCheck)=>covers(runOf(row)?.tier??"free",tier);
-  const history=completed.filter(row=>row.kind!=="PAPER_REVIEW" && qualifying(row)).map(row=>({activity:kindOf(row),day:day(row.submittedAt!),target:runOf(row)?.date,
+  const history=completed.filter(row=>row.kind!=="PAPER_REVIEW" && !runOf(row)?.sample && qualifying(row)).map(row=>({activity:kindOf(row),day:day(row.submittedAt!),target:runOf(row)?.date,
     focus:resultOf(row)?.focus || resultOf(row)?.nextTopic,reviewed:row.reviewedAt?day(row.reviewedAt):undefined}));
   const attempted=papers.filter(p=>p.correctCount+p.incorrectCount>0).map(p=>({
     day:day(p.submittedAt!),accuracy:Math.round(100*p.correctCount/(p.correctCount+p.incorrectCount))
@@ -79,7 +79,7 @@ export async function prepare(db:Prisma.TransactionClient,state:Discovery,enqueu
     const hard=!!prior && prior.correct>=4;
     const seed=Array.from(userId+today).reduce((n,c)=>(Math.imul(n,31)+c.charCodeAt(0))|0,1);
     const items=skillsRound(seed,tier,hard);
-    return {items,pending:false,requested:items.length,run:{...base,target:items.length}};
+    return {items,pending:false,availability:"ready" as const,requested:items.length,run:{...base,target:items.length}};
   }
   const previous=completed.map(resultOf).filter(r=>!!r);
   const last=previous[0];
@@ -91,7 +91,7 @@ export async function prepare(db:Prisma.TransactionClient,state:Discovery,enqueu
   const field=last?.focusField==="subject" && last.focus===focus?"subject":"topic";
   let items=await examCheckItems(db,userId,dream.exam.id,past,focus,dream.level,field,target*3);
   // Preserve a small common block on broad reassessments, never on fresh corrective work.
-  const baseline=completed.find(row=>row.kind==="BASELINE");
+  const baseline=completed.filter(row=>!runOf(row)?.sample && ["initial","additional"].includes(kindOf(row))).at(-1);
   let anchors=items.slice(0,Math.min(5,target));
   if(baseline && activity==="monthly" && runOf(baseline)?.tier===tier) {
     const ids=runOf(baseline)?.anchors??[];
@@ -103,17 +103,17 @@ export async function prepare(db:Prisma.TransactionClient,state:Discovery,enqueu
       items=[...anchors,...items];
     }
   }
-  let pending=false;
+  let availability:"pending"|"short"|"retry"|"limited"|"ready"=items.length>=target?"ready":"limited";
   if(items.length<target && !dream.exam.guideOnly){
     const {supplement}=await import("./assessment-bank");
-    pending=(await supplement(db,dream.exam.id,today,focus,field,items,past,target,enqueue))==="pending";
+    availability=await supplement(db,dream.exam.id,today,focus,field,items,past,target,enqueue,dream.target?.parts.map(p=>p.code));
   }
   const seconds=config ? Math.round(config.durationMinutes*60/Math.max(1,config.totalQuestions)) : 60;
   const run:Run={...base,focus,date:dream.date,seconds:Math.max(10,seconds),target:Math.min(target,items.length),
     anchors:narrow?[]:anchors.map(q=>q.id),adaptive:activity!=="weekly" || tier==="pro"};
   // A short sample is always free. It cannot fill in a missing full baseline.
-  if(items.length<target) run.cost=0;
-  return {run,items,pending,requested:target};
+  if(items.length<target) { run.cost=0; run.sample=true; }
+  return {run,items,pending:availability==="pending",availability,requested:target};
 }
 
 export const discoveryFor = (userId:string,book:Awaited<ReturnType<typeof getDreamBook>>,scope:string) =>

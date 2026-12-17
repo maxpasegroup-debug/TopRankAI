@@ -89,8 +89,8 @@ export async function beginDiscovery(form:FormData) {
     if(unanswered(state.tier,true,state.profile).length || (scope!==GENERAL && (unanswered(state.tier,false,state.profile.exams[scope]).length ||
         (state.brainDate && state.brainDate<=state.today)))) return "&view=guided";
     const sample=value(form,"sample")==="yes";
-    const {run,items,pending,requested}=await prepare(tx,state,true);
-    if(pending || (!sample && run.target>0 && run.target<requested && !state.dream?.exam.guideOnly)) return "&view=waiting";
+    const {run,items,pending,requested}=await prepare(tx,state,!sample);
+    if(pending || (!sample && run.target<requested && !state.dream?.exam.guideOnly)) return "&view=waiting";
     if(!items.length) return "&notice=bank";
     if(scope===GENERAL && book.dreams.some(d=>d.code===value(form,"from"))) run.returnDream=value(form,"from");
     if(String(run.cost)!==value(form,"cost") || (run.cost && value(form,"confirm")!=="yes")) return "&notice=changed";

@@ -4,7 +4,7 @@ import { activityPrices } from "@/shared/activity-prices";
 import { StudyAudioPlayer } from "./StudyAudioPlayer";
 import { AudioUnlock } from "./AudioUnlock";
 
-export function AudioLibraryBanner({ pro, expires, empty, canBuy, inside = false }: { pro: boolean; expires?: Date; empty: boolean; canBuy: boolean; inside?: boolean }) {
+export function AudioLibraryBanner({ pro, expires, empty, canBuy, inside = false, upgrade }: { upgrade?: React.ReactNode; pro: boolean; expires?: Date; empty: boolean; canBuy: boolean; inside?: boolean }) {
   const Title = inside ? "h1" : "h2";
   return <div className="audio-banner-wrap">
     <section className="audio-pass-banner" aria-label="Brain Audio Library">
@@ -31,7 +31,7 @@ export function AudioLibraryBanner({ pro, expires, empty, canBuy, inside = false
         {!pro ? (
           <>
             {empty && <span className="audio-valid">Recordings coming soon</span>}
-            <Link className="audio-cta" href="/app/subscriptions#pro-benefits">Explore Pro <Icon name="arrow-right" size={16}/></Link>
+            {upgrade}
           </>
         ) : expires ? (inside
           ? <span className="audio-valid">Access until {expires.toLocaleDateString("en-IN", {day:"numeric", month:"short", year:"numeric", timeZone:"Asia/Kolkata"})}</span>

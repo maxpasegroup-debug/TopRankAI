@@ -32,7 +32,7 @@ export function profileOf(raw: unknown): Interview {
   return (raw as Interview | null) ?? {answers:{},position:0,exams:{}};
 }
 export const activities = {
-  initial: "First academic diagnostic", additional: "Additional dream diagnostic", brain: "Brain Studio check",
+  initial: "First exam assessment", additional: "First exam assessment", brain: "Brain & study skills",
   weekly: "Mini diagnostic", retention: "Retention check", monthly: "Comprehensive reassessment",
   advanced: "Advanced diagnostic", final: "Final readiness check", correction: "Fresh topic check",
   strategy: "Personalised strategy report", intensive: "Intensive EVA assessment",
@@ -59,7 +59,7 @@ export function creditQuote(rules:Policy, tier:Tier, activity:Activity) {
 }
 export type Run = {
   activity:Activity; target:number; seconds:number; times:number[]; tier:Tier; cost:number;
-  date?:string; returnDream?:string; focus?:string; adaptive:boolean; anchors:string[]; version:1;
+  sample?:boolean; date?:string; returnDream?:string; focus?:string; adaptive:boolean; anchors:string[]; version:1;
   reason?:string; plan?:{created:string; steps:string[]; done:number[]; review:string};
   strategy?:{generated:string; tip:string; activity:"strategy"|"intensive";cost:number;model:string};
   snapshot?:{index:number|null;values:Record<keyof typeof weights,number|null>;counts:Record<keyof typeof weights,number>;weights:typeof weights};

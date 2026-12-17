@@ -9,7 +9,7 @@ import { getDreamBook } from "@/server/platform/studio-dreams";
 import { GENERAL, checkHref, itemsOf, resultOf } from "@/server/platform/learning-check";
 import { beginDiscovery, updatePreferences } from "@/server/actions/discovery";
 import { discoveryFor, kindOf, prepare } from "@/server/platform/discovery";
-import { activities, checkIn, interview, runOf } from "@/shared/discovery";
+import { activities, checkIn, interview, plusDays, runOf } from "@/shared/discovery";
 import { answerIndex, covers, levels, tiers, unanswered } from "@/shared/assessment-levels";
 import { formatDate } from "@/server/platform/utils";
 import { EVA } from "@/components/eva/eva-companion";
@@ -43,19 +43,62 @@ export default async function AssessmentPage({searchParams}:{searchParams:Promis
   const view=params.view;
   const editing=view==="preferences";
   const level=levels[tier];
-  const ready=next.day<=today && (!dream?.date || dream.date>=today);
+  const eligible=next.day<=today && (!dream?.date || dream.date>=today);
   const expired=dream?.date && (dream.date<today || next.day>dream.date) && !active;
   const title=general?"Brain & study skills":dream!.exam.shortName||dream!.exam.name;
   const generalLink=checkHref(GENERAL)+"&view=brain"+(exam?"&from="+encodeURIComponent(exam.code):"");
   const personal=unanswered(tier,true,profile);
   const individual=unanswered(tier,false,profile.exams[scope]);
   const start=active?base+"&view=run":base+"&view=guided";
-  const latest=completed[0];
+  const nextTitle=tier==="free" && next.activity==="monthly"?"Basic retake":next.title;
+  const latest=completed.find(row=>row.kind!=="PAPER_REVIEW" && !runOf(row)?.sample);
+  const brain=state.brain[0];
+  const brainLink=checkHref(GENERAL)+"&report="+brain?.id+(exam?"&from="+encodeURIComponent(exam.code):"");
+  const setup=personal.length>0 || (!general && individual.length>0);
+  const needsBrain=!general && !!brainDate && brainDate<=today;
+  const retake=tier==="free" && !general && !dream?.exam.guideOnly &&
+    <p className="assessment-note">You can retake Basic {level.days} days after you finish the full {title} assessment.</p>;
+
+  async function questionStep() {
+    const {run,requested,pending,availability}=await prepare(prisma,state);
+    const full=run.target===requested;
+    const guide=dream?.exam.guideOnly && !full;
+    const limited=availability==="limited";
+    const retry=availability==="retry";
+    return <form action={beginDiscovery}>
+      <input type="hidden" name="scope" value={scope}/>
+      <input type="hidden" name="activity" value={run.activity}/>
+      <input type="hidden" name="cost" value={run.cost}/>
+      {general && exam && <input type="hidden" name="from" value={exam.code}/>}
+      {general ? <p>{tier==="free"?"Try three memory and attention tasks alongside five reasoning and number questions.":"Try five brain challenges and three timed problems. Keep the first row in mind for later."}
+        {exam && " You’ll get a separate report for these exercises before moving on to "+(exam.exam.shortName||exam.exam.name)+" questions."}</p>
+        : full ? <p>All {requested} questions are ready. Each answer is saved so you can pause and come back.</p>
+        : guide ? <p>The full assessment is unavailable for this exam. Choose another exam in My Assessment to take a full test.</p>
+        : pending ? <><Preparing/><progress aria-label="Questions reviewed" value={run.target} max={requested}/><strong>{run.target} of {requested} questions approved</strong></>
+        : limited ? <p role="status">EVA couldn’t finish the {requested} questions today. You can try again on {dateText(plusDays(today,1))}. Your assessment hasn’t started.</p>
+        : retry ? <p role="status">EVA couldn’t finish reviewing all {requested} questions for {title}. You can try again now. Your assessment hasn’t started.</p>
+        : <p>Ask EVA to prepare and check {requested} questions for {title}. This can take a few minutes. You can come back here to start when they’re ready.</p>}
+      {tier==="pro" && !general && full && <p>Aim for {run.seconds} seconds per question. The last five have a shorter time target.</p>}
+      {!pending && !full && run.target>0 && <p>Try {run.target} reviewed questions now as a short practice round. It won’t start your retake period.</p>}
+      {!pending && <div className="discovery-actions">
+        {!limited && !guide && <Submit>{general?"Start brain exercises":full?"Start assessment":retry?"Try again":"Prepare questions"}</Submit>}
+        {!full && run.target>0 && <button type="submit" name="sample" value="yes">Try {run.target} now</button>}
+      </div>}
+    </form>;
+  }
+  async function upgradeOptions(){
+    if(tier==="pro") return null;
+    const checkout=await checkoutOptions(user.id);
+    return <div className="assessment-upgrades">
+      {tier==="free" && <div><span>Standard · Hybrid every {levels.standard.days} days</span><AssessmentUpgrade {...checkout} current="" offer="STANDARD_MONTHLY"/></div>}
+      <div><span>Pro · Elite Hybrid every {levels.pro.days} days</span><AssessmentUpgrade {...checkout} current={tier==="standard"?"STANDARD_MONTHLY":""} offer="PRO_MONTHLY"/></div>
+    </div>;
+  }
   const history=[...completed,...(general?[]:state.brain)].sort((a,b)=>+b.submittedAt!- +a.submittedAt!);
   const picker=book.dreams.length>0 && <DreamPicker current={exam?.code??""} editing={editing}
     options={book.dreams.map(d=>({code:d.code,name:d.exam.shortName||d.exam.name}))}/>;
   async function content(){
-    if(selected) return <Report row={selected} state={state} examLink={examLink && examLink+"&view=guided"}/>;
+    if(selected) return <Report row={selected} state={state} examName={exam?.exam.shortName||exam?.exam.name} examLink={examLink && examLink+"&view=guided"}/>;
     if(editing) return <section className="discovery-card">
       <h1>Personalize EVA</h1><p>Edit only what has changed. EVA uses these preferences with your assessment results.</p>
       {picker}
@@ -83,7 +126,7 @@ export default async function AssessmentPage({searchParams}:{searchParams:Promis
       if(question) return <Prompt id={active.id} scope={scope} index={index} key={active.id+"-"+index} count={count}
         stem={question.stem} options={question.options} preview={question.preview} subject={question.subject} pace={pace}/>;
     }
-    if(view && ready && !params.notice){
+    if(view && eligible && !params.notice){
       {
         const shared=personal.length>0;
         if(shared || (!general && individual.length)) return <Interview scope={shared?GENERAL:scope} voice={tier==="pro"}
@@ -92,66 +135,66 @@ export default async function AssessmentPage({searchParams}:{searchParams:Promis
           done={shared?base+"&view=followup":brainDate && brainDate<=today?generalLink:base+"&view=prepare"} back={home}/>;
         if(!general && brainDate && brainDate<=today) redirect(generalLink);
       }
-      const {run,requested,pending}=await prepare(prisma,state);
-      const refill=!general && !dream?.exam.guideOnly && run.target<requested;
-      const short=!general && run.target<level.questions && ["initial","additional","monthly","advanced","final"].includes(run.activity);
       return <section className="discovery-card discovery-intro">
-        <div className="discovery-eva"><EVA compact state="curious"/>EVA · {title}</div>
-        <h2>{pending?"EVA is checking new questions":!run.target?"Prepare your diagnostic":general?"Let’s try a few quick challenges":short?"Short academic sample":next.title}</h2>
-        {(run.target || refill) ? <form action={beginDiscovery}>
-          {pending && <Preparing/>}
-          <p>{general?(tier==="free"?"Try three memory and attention tasks alongside five reasoning and number questions.":"Try five brain challenges and three timed problems. Keep the first row in mind for later."):
-            next.reason+" I’ll save each answer so you can pause and come back."}</p>
-          <p>{refill?run.target+" of "+requested+" ready":run.target} {general?"activities":"questions"} · {tier==="free"?"Free":"Included in "+level.plan}</p>
-          {tier==="pro" && !general && <p>Work in short sessions. Aim for {run.seconds} seconds per question. The last five use a shorter time target to practise decisions under pressure.</p>}
-          {short && <p>There are fewer than {level.questions} fresh reviewed questions. This sample gives an early indication of where to practise.</p>}
-          {general && exam && <input type="hidden" name="from" value={exam.code}/>}
-          <input type="hidden" name="scope" value={scope}/><input type="hidden" name="activity" value={run.activity}/><input type="hidden" name="cost" value={run.cost}/>
-          {!pending && (!refill || view!=="waiting") && <Submit>{general?"Start brain challenges":refill?"Prepare full assessment":"Start diagnostic"}</Submit>}
-          {refill && !pending && view==="waiting" && !!run.target && <button type="submit" name="sample" value="yes">Use {run.target} reviewed questions now</button>}
-          {refill && !pending && view==="waiting" && <p>The full set isn’t available yet. You can check again tomorrow.</p>}
-        </form> : <p>There are no fresh reviewed items for this check yet. Your earlier results are saved.</p>}
+        <div className="discovery-eva"><EVA compact state="curious"/>EVA · {general?title:level.title+" assessment"}</div>
+        <h2>{general?"Eight quick exercises":title+" · "+nextTitle}</h2>
+        {await questionStep()}
+        {retake}
         <div className="discovery-actions"><Link href={home}>Back to My Assessment</Link></div>
+        {!general && !dream?.exam.guideOnly && await upgradeOptions()}
       </section>;
     }
     if(general && examLink && !params.notice && !active) redirect(examLink);
     const checkout = tier === "pro" ? null : await checkoutOptions(user.id);
     return <>
-      <header className="assessment-head"><div><h1>My Assessment</h1>
-        <p>Discover your strengths. Understand your preparation. Unlock your potential.</p></div>{picker}
-      </header>
-      <div className="assessment-levels">
+      <header className="assessment-head"><h1>My Assessment</h1>{picker}</header>
+      <section className="discovery-card discovery-intro" id="my-next">
+        <div className="discovery-eva"><EVA compact state="curious"/>{level.title} · {tier==="free"?"Free":"Included in "+level.plan}</div>
+        <h2>{exam && !general ? title+" · "+(active?"Assessment in progress":nextTitle) : "My next assessment"}</h2>
+        {active ? <><p>Your answers are saved.</p><Link className="tp-btn" href={start}>Resume assessment</Link></>
+          : !exam ? <><p>Choose your exam in Dream Book to get started.</p><Link className="tp-btn" href="/app/dream-book">Choose a dream</Link></>
+          : !eligible ? <>
+            {next.day>today && <p><strong>{tier==="free"?"Basic retake":"Next check"} opens {dateText(next.day)}.</strong> {tier==="free"?"Basic is available every "+level.days+" days after a full assessment.":next.reason}</p>}
+            {expired && <><p>{dream!.date!<today?"Your exam date has passed.":"Your target date comes before your next assessment."} Update it if you’re still preparing for this exam.</p>
+              <Link className="tp-btn" href={"/app/dream-book?edit="+encodeURIComponent(scope)}>Update target date</Link></>}
+            {needsBrain && <Link className="discovery-link" href={generalLink}>Review brain skills</Link>}
+            {checkout && <a className="tp-btn" href="#assessment-levels">{tier==="free"?"Upgrade to Standard or Pro for more assessments":"Upgrade to Pro for Elite Hybrid"}</a>}
+          </>
+          : <>
+            {setup || needsBrain ? <>
+              <p>{setup?"Answer a few questions about your study habits. ":""}{needsBrain?"Complete eight brain exercises, then continue to the "+title+" questions. The exercises have their own report.":"Next, prepare your "+title+" questions."}</p>
+              <Link className="tp-btn" href={start}>{setup?"Set up assessment":"Continue to brain exercises"}</Link>
+            </> : await questionStep()}
+            {retake}
+          </>}
+      </section>
+      <section className="discovery-card">
+        <h2>My Assessment Report</h2>
+        {!general && (latest?<div className="discovery-row"><span>{title} · {formatDate(latest.submittedAt)} · {resultOf(latest)?.correct} of {resultOf(latest)?.total} correct</span>
+          <Link className="discovery-link" href={base+"&report="+latest.id}>View exam report</Link></div>:
+          <p>{dream?.exam.guideOnly?"Full exam reports are unavailable for this exam.":"Finish the full "+title+" assessment to see your strengths and what to practise first."}</p>)}
+        {brain && <div className="discovery-row"><span>Brain &amp; study skills · {formatDate(brain.submittedAt)} · {resultOf(brain)?.correct} of {resultOf(brain)?.total} correct</span>
+          <Link className="discovery-link" href={brainLink}>View brain report</Link></div>}
+        {general && !brain && <p>Your brain exercise results will appear here.</p>}
+      </section>
+      <div className="assessment-levels" id="assessment-levels">
         {tiers.map(key=>{
           const spec=levels[key],current=tier===key,locked=!covers(tier,key);
           return <section className="discovery-card" key={key} data-tier={key} data-current={current}>
             <div className="level-top"><b>{spec.plan}</b><span>{current?"Your level":locked?"Upgrade":"Included"}</span></div>
             <h2>{spec.title}</h2><p>{spec.aim}</p>
-            <div className="level-details"><b>{spec.dimensions} dimensions</b><span>{spec.minutes}</span><span>Every {spec.days} days</span></div>
+            <div className="level-details"><b>{spec.questions} exam questions · {spec.dimensions} dimensions</b><span>{spec.minutes}</span><span>Full retake every {spec.days} days</span></div>
             {locked && checkout ? <AssessmentUpgrade {...checkout} current={tier==="standard"?"STANDARD_MONTHLY":""} offer={key==="pro"?"PRO_MONTHLY":"STANDARD_MONTHLY"} />:
               !current?<span className="level-included">Part of {level.title}</span>:
-              !exam && !active?<Link className="tp-btn" href="/app/dream-book">Choose a dream</Link>:
-              expired?<Link className="tp-btn" href={"/app/dream-book?edit="+encodeURIComponent(scope)}>Update target date</Link>:
-              active || ready?<Link className="tp-btn" href={start}>{active?"Resume assessment":"Start assessment"}</Link>:
-              <a className="tp-btn" href="#my-next">See next check</a>}
+              <a className="tp-btn" href="#my-next">{active?"Resume above":"My next assessment"}</a>}
           </section>;
         })}
       </div>
-      <section className="discovery-card discovery-intro">
-        <h2>My Assessment Report</h2>
-        {latest?<div className="discovery-row"><span>{formatDate(latest.submittedAt)} · {resultOf(latest)?.correct} of {resultOf(latest)?.total} correct</span>
-          <Link className="discovery-link" href={base+"&report="+latest.id}>View report</Link></div>:
-          <p>Your strengths and first training recommendation will appear here after your diagnostic.</p>}
-      </section>
-      <section className="discovery-card" id="my-next">
-        <h2>My Next Assessment</h2>
-        <p>{!exam?"Choose a dream to get started.":expired?"Update your exam date in Dream Book.":active?"Paused · Your answers are saved.":next.title+" · "+(ready?"Ready now":dateText(next.day))}</p>
-        {!general && brainDate && brainDate<=today && !ready && !active && <Link className="discovery-link" href={generalLink}>Brain performance review</Link>}
-      </section>
       <section className="discovery-card">
         <h2>Assessment History</h2>
         {!history.length && <p>Completed assessments will appear here.</p>}
-        {history.map(row=><Link className="discovery-row discovery-history" key={row.id} href={checkHref(row.scope)+"&report="+row.id}>
-          <span>{formatDate(row.submittedAt)} · {row.kind==="PAPER_REVIEW"?"Paper review":activities[kindOf(row)]}</span>
+        {history.map(row=><Link className="discovery-row discovery-history" key={row.id} href={checkHref(row.scope)+"&report="+row.id+(row.scope===GENERAL && exam?"&from="+encodeURIComponent(exam.code):"")}>
+          <span>{formatDate(row.submittedAt)} · {row.kind==="PAPER_REVIEW"?"Paper review":runOf(row)?.sample?"Short practice":activities[kindOf(row)]}</span>
           <strong>{resultOf(row)?.correct} / {resultOf(row)?.total} ↗</strong>
         </Link>)}
       </section>
