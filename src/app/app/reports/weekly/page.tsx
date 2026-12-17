@@ -94,7 +94,7 @@ export default async function WeeklyReportPage() {
       <div className="tp-report-sheet weekly-report">
         <header className="tp-report-head">
           <div>
-            <span className="tp-pro-badge"><Icon name="crown" size={13} /> Paid plan report</span>
+            <span className="tp-pro-badge"><Icon name="crown" size={13} /> {report.apex ? "Pro · EVA Apex" : "Standard · EVA Focus"}</span>
             <h2>{exam.name}</h2>
             <p>{formatDate(report.from, { weekday: "long", day: "numeric", month: "long" })} to {formatDate(report.to, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p>
           </div>
@@ -105,6 +105,17 @@ export default async function WeeklyReportPage() {
           </div>
         </header>
 
+        {report.apex && <section className="tp-report-block">
+          <h3>Next practice with EVA Apex</h3>
+          {report.apex.priorities.length ? <>
+            <p>Based on your latest {report.apex.newestFirst.length} submitted {report.apex.newestFirst.length===1?"paper":"papers"} in the past four weeks.</p>
+            <ol>{report.apex.priorities.map(t=><li key={t.title}>
+              <strong>{t.title}</strong> · {t.missed} incorrect across {t.papers} {t.papers===1?"paper":"papers"} · {t.skipped} skipped.
+              {t.papers>=2 ? " Redo one missed question without notes. Try a new example tomorrow." :
+               " Explain the correction in your own words, then check it against the solution."}
+            </li>)}</ol>
+          </> : <p>{report.apex.newestFirst.length ? "No incorrect answers with topic data in your recent papers. Try a timed set on your current topic." : "Submit a paper to see a practice plan based on your mistakes."}</p>}
+        </section>}
         {report.weeks.length === 4 && <section className="tp-report-block"><h3>Four-week accuracy trend</h3><div className="tp-table-wrap"><table className="tp-table"><thead><tr><th>Week starting</th><th>Papers</th><th>Attempted accuracy</th></tr></thead><tbody>{report.weeks.map(w => <tr key={w.from.toISOString()}><th>{formatDate(w.from)}</th><td>{w.stats.papers}</td><td>{accuracyText(w.stats)}</td></tr>)}</tbody></table></div></section>}
         <section className="tp-report-insight">
           <Icon name="pulse" size={20} />

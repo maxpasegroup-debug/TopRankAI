@@ -1,3 +1,4 @@
+import { apexTopic } from "./apex";
 import { PREPARATION_MS } from "@/shared/daily-workload";
 import { canonicalExamCode } from "@/shared/exam-directory";
 import { examGuidance } from "./exam-day";
@@ -184,7 +185,7 @@ async function prepareBatch(job: PaperPreparation, lease: string) {
   const count = job.quantity-job.written;
   const ranking = job.kind==="RANKING";
   const exam = ranking ? null : await prisma.exam.findUniqueOrThrow({where:{id:job.examId},select:{id:true,code:true,name:true,configuration:{select:{sections:true}}}});
-  const guidance=learnerId && exam ? await examGuidance(learnerId,canonicalExamCode(exam.code)) : undefined;
+  const guidance=learnerId && exam ? await examGuidance(learnerId,canonicalExamCode(exam.code),exam.id) : undefined;
   const blueprint = exam ? findExamPart(examPattern(exam.code, exam.configuration?.sections),job.part) : null;
   const section = blueprint?.sections[job.section];
   const subject = section?.subjectCode ? await prisma.subject.findUnique({where:{code:section.subjectCode}}) : null;
@@ -197,7 +198,9 @@ async function prepareBatch(job: PaperPreparation, lease: string) {
     // Spread parallel batches across the section, then advance on a partial or rejected batch.
     const sectionSeed = digest([job.sittingKey, job.section, job.kind].join("/"));
     const start = parseInt(sectionSeed.slice(0,8),16) + job.batch + job.written + job.failures;
-    const focus=job.batch===0 && !job.failures && !job.written ? guidance?.focus : undefined;
+    const focus = job.failures || job.written ? undefined : guidance?.apex
+      ? apexTopic(topics.map(t=>t.title),guidance.apex.priorities,job.batch,guidance.focus)
+      : job.batch===0 ? guidance?.focus : undefined;
     // A shared parent subject can cover multiple independently assessed sections.
     for(const candidate of section.scope ? [] : focusFirst(topics,start,focus).slice(0,32)) {
       excerpt=await getOfficialSyllabusExcerpt(exam.id,subject.id,candidate.title,candidate.description,candidate.chapter.title,subject.name,exam.code);

@@ -5,7 +5,7 @@ import { playTurn } from "@/shared/skill-boards/rules";
 import { skillGame } from "./skill-games";
 import { knightPaths } from "@/shared/knight-paths";
 import { largerSudoku } from "./sudoku";
-import { offsetDay, sudokuSize, gameLevels, type GameLevel, type GameAnswer, type GameId, type Puzzle } from "@/shared/brain-games";
+import { knightLabel, offsetDay, sudokuBoxWidth, sudokuSize, gameLevels, type GameLevel, type GameAnswer, type GameId, type Puzzle } from "@/shared/brain-games";
 function generateGame(
   day: string,
   game: GameId,
@@ -36,16 +36,16 @@ function generateGame(
     columns = 4;
   const details: Partial<Puzzle> = {};
   if (game === "climb") {
-    columns = 3 + tier;
+    columns = 4 + 2 * tier;
     cells = shuffle(Array.from({length: columns * columns}, (_, i) => String(i + 1)));
     answers = [Array.from({length: cells.length}, (_, i) => cells.indexOf(String(i + 1))).join("-")];
     labels = ["Climb order"];
-    prompt = "Find the numbers from 1 to " + cells.length + " in order. Tap the last number to finish.";
+    prompt = "Connect the stars from 1 to " + cells.length + " in order. Tap each number to trace your constellation.";
   } else if (game === "lanterns") {
-    columns = 4 + tier;
+    columns = 4 + 2 * tier;
     const indices = Array.from({ length: columns }, (_, i) => i);
     const rows = shuffle(indices.map(i => i + 1)), order = shuffle([...indices]);
-    cells = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghij"].slice(0, columns * columns);
+    cells = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789@#"].slice(0, columns * columns);
     const lamps = cells.map((_, i) => order[i % columns] < rows[Math.floor(i / columns)]);
     details.rowTotals = rows;
     details.columnTotals = order.map(
@@ -86,7 +86,7 @@ function generateGame(
       clue +
       "”.";
   } else if (game === "hunt") {
-    const words = tier === 2 ? ["STREAM", "GARDEN", "BRONZE", "PLANET"] : tier === 1 ? ["CLOUD", "RAVEN", "TORCH", "FLAME"] : [
+    const words = tier === 2 ? ["MOUNTAIN", "SUNLIGHT", "RAINDROP", "ELEPHANT"] : tier === 1 ? ["STREAM", "GARDEN", "BRONZE", "PLANET"] : [
       "PEAR",
       "DOVE",
       "SILK",
@@ -120,8 +120,8 @@ function generateGame(
       word +
       " in one straight line, horizontally, vertically or diagonally. Tap its letters in order.";
   } else if (game === "mosaic" && tier > 0) {
-    columns = 3;
-    const rows = tier + 1;
+    columns = tier === 2 ? 4 : 3;
+    const rows = 2;
     const names = shuffle(["Ruby", "Sage", "Reed", "Dune", "Fern", "Cove", "Mist", "Ash", "Rose"]).slice(0, rows * columns);
     const seams = shuffle([..."●★◆▲✚☾☀♠♣♥✦⬟"]);
     const pieces: NonNullable<Puzzle["pieces"]> = names.map(name => ({ name }));
@@ -158,7 +158,7 @@ function generateGame(
   } else if (game === "sudoku" && (tier > 0 || day >= rotationStarts)) {
     columns = sudokuSize(difficulty);
     ({ cells, labels, answers } = largerSudoku(columns, shuffle));
-    const box = columns === 4 ? "2 × 2" : columns / 3 + " × 3";
+    const box = columns / sudokuBoxWidth(columns) + " × " + sudokuBoxWidth(columns);
     prompt = "Use 1 to " + columns + " once in each row, column and outlined " + box + " box.";
   } else if (game === "sudoku") {
     const digits = shuffle(["1", "2", "3", "4"]),
@@ -231,8 +231,8 @@ function generateGame(
       "Moon",
       "Pear",
       "Bell",
-    ]).slice(0, 5 + tier * 2);
-    columns = tier === 0 ? 5 : 3;
+    ]).slice(0, 4 + tier * 2);
+    columns = cells.length / 2;
     const positions = [1, 3, 5, 7].slice(0, 2 + tier);
     labels = positions.map(i => ["Second tile", "Fourth tile", "Sixth tile", "Eighth tile"][(i - 1) / 2]);
     answers = positions.map(i => cells[i]);
@@ -262,10 +262,10 @@ function generateGame(
     answers = [cells.flatMap((symbol, i) => marks.slice(0, 2).includes(symbol) ? [i] : []).join("-")];
     prompt = "Mark every " + marks[0] + " and " + marks[1] + ". Tap a marked tile again to clear it.";
   } else if (game === "knight") {
-    columns = 5;
-    const start = roll(25);
-    cells = Array.from({ length: 25 }, (_, i) =>
-      i === start ? "♞" : String.fromCharCode(65 + i),
+    columns = 6;
+    const start = roll(columns ** 2);
+    cells = Array.from({ length: columns ** 2 }, (_, i) =>
+      i === start ? "♞" : knightLabel(i),
     );
     const paths = knightPaths(start, columns, cells.length);
     const reachable = cells.flatMap((_, i) => paths[i].length === tier + 2 ? [i] : []);
@@ -277,7 +277,7 @@ function generateGame(
     ];
     labels = ["Reachable squares"];
     const jumps = tier + 1;
-    prompt = "Start at " + String.fromCharCode(65 + start) + " (♞). Find all " + reachable.length + " landing squares whose shortest route takes exactly " +
+    prompt = "Start at " + knightLabel(start) + " (♞). Find all " + reachable.length + " landing squares whose shortest route takes exactly " +
       jumps + (jumps === 1 ? " jump." : " jumps.") + " Each jump goes two squares straight and one sideways. Tap the landing squares, then check your moves.";
   } else if (game === "outlier") {
     const groups = tier ? [
@@ -292,7 +292,7 @@ function generateGame(
     ];
     const [base, odd] = shuffle(groups);
     const outsider = shuffle([...odd])[0];
-    cells = shuffle([...shuffle([...base]).slice(0, 3 + tier), outsider]);
+    cells = shuffle([...shuffle([...base]).slice(0, tier === 2 ? 5 : 3), outsider]);
     columns = 2;
     answers = [outsider];
     labels = ["Odd word"];
@@ -388,14 +388,14 @@ function generateGame(
     details.choices = answers.map(value => {
       const n = Number(value);
       const offsets = shuffle([-5,-4,-3,-2,-1,1,2,3,4,5].filter(offset => n + offset >= 0));
-      return shuffle([value, ...offsets.slice(0,3 + tier).map(offset => String(n + offset))]);
+      return shuffle([value, ...offsets.slice(0,tier === 2 ? 5 : 3).map(offset => String(n + offset))]);
     });
   } else if (game === "memory") {
     details.choices = labels.map(() => shuffle([...cells]));
   } else if (game === "cipher" || game === "bridge") {
     const letters = [...answers[0]];
     const extra = shuffle([..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"].filter(letter => !letters.includes(letter)));
-    details.rack = shuffle([...letters, ...extra.slice(0, 3 + tier * 2)]);
+    details.rack = shuffle([...letters, ...extra.slice(0, 8 + tier * 2 - letters.length)]);
   }
   return {
     puzzle: {

@@ -2,7 +2,6 @@ import { directoryRecords } from "@/data/exam-directory";
 import { homeFaq, questions } from "./home-questions";
 import { brainGames } from "./brain-games";
 import { activityPrices } from "./activity-prices";
-import { gameBundlePrice } from "./skill-catalogue";
 import { trainingPlans, membershipQuote, packs } from "./training-wallet";
 
 export const teamFollowUp = "I’ve sent this to the TopRank team. They’ll reply here.";
@@ -34,7 +33,7 @@ export const supportFacts = {
   personalize: "Open Profile → Personalize EVA → Edit my preferences. I use your assessment answers and results to tailor your practice. Edit exam schedules in Dream Book.",
   feedback: "Tell me what happened here, or open Feedback in Settings & Help to send a report or suggestion. The team can reply where you sent it.",
   plans: "Open AI Wallet to compare Standard and Pro. Standard members can change the monthly allowance at renewal. For extra credits now, choose Top up.",
-  pro: "Pro costs " + planPrice("PRO_MONTHLY") + " with " + trainingPlans.PRO_MONTHLY.credits + " credits each month. You get Standard features, EVA Apex coaching and Elite Hybrid Assessment, four monthly streak freezes and four-week trends. The extra game collection and audio pass cost credits separately.",
+  pro: "Pro costs " + planPrice("PRO_MONTHLY") + " with " + trainingPlans.PRO_MONTHLY.credits + " credits each month. You get Standard features, EVA Apex coaching and Elite Hybrid Assessment, four monthly streak freezes and four-week trends. The 20 exclusive games, their retries and the Brain Audio Library are included with active Pro.",
   standard: "Standard starts at " + planPrice("STANDARD_MONTHLY") + " with " + trainingPlans.STANDARD_MONTHLY.credits + " monthly credits. Choose a bundle in AI Wallet for EVA Focus, Hybrid Assessment, daily papers and 24/7 EVA AI support.",
   about: "TopRank AI helps you prepare for competitive exams. Choose an exam in Dream Book, take a free assessment, then practise with timed papers, ask EVA about mistakes and track your marks in My Evolution.",
   world: "My World is your dashboard. Start My Assessment there or open Dream Book to pick an exam. Your next mission and recent progress appear here too.",
@@ -56,13 +55,13 @@ export const supportFacts = {
   payments: "Go to AI Wallet → Wallet history to check your payments and credits. For a payment issue, tell the team what went wrong here without sharing card details or codes.",
   renewal: "Open AI Wallet. On Pro, use Switch to annual or Switch to monthly. On Standard, choose the billing period or credit bundle you want at renewal. To stop an existing automatic renewal, choose Cancel renewal on the subscription. Your paid access continues until expiry.",
   contact: "Send your question here or open Settings & Help → Feedback & suggestions. You can also email hello@toprankai.online.",
-  challenge: `Open Brain Studio and choose today’s extra challenge. Games have a How to play demo, and each play or retry costs ${activityPrices.game} credit.`,
+  challenge: `Open Brain Studio and choose today’s extra challenge. The extra challenge has a How to play demo, and each play or retry costs ${activityPrices.game} credit.`,
   paperCost: `Each paper costs ${activityPrices.exam} credits. Starting a prepared paper or resuming it costs nothing extra. Check the price in Training Arena before preparing it.`,
   account: "If you forgot your password, choose “Forgot your password?” on the sign-in page. Never share your password or verification code in this chat.",
   training: "In Dream Book, choose your exam and tap Create my Top Rank Plan if needed. Select Start training, then prepare or start your paper in Training Arena. Guide-only exams don’t have practice papers.",
   schedule: "Open Dream Book, tap the three dots on your exam and choose Edit dream to change your target date, difficulty or daily schedule.",
-  games: `Everyone can play the 16 regular Brain Studio games with credits. Pro members can unlock 20 more games for ${gameBundlePrice} credits once. Each play or retry costs ${activityPrices.game} credit. Unlocking and playing the first round costs ${gameBundlePrice + activityPrices.game} credits total. Collection games require active Pro.`,
-  audio: `The Brain Audio Library requires Pro. A one-month pass costs ${activityPrices.audioMonth} credits when recordings are available. The welcome audio in Guide is separate and free.`,
+  games: "The 16 regular games cost 1 credit per play or retry. Active Pro members also get 20 exclusive games, including all plays and retries at no extra cost.",
+  audio: `The Brain Audio Library is included with active Pro. Open Brain Studio and choose Open Audio Library to listen. The welcome audio in Guide is separate and free.`,
   results: "Open My Evolution to see your progress. Choose Review latest exam to go back over your answers.",
   supportCost: "On Free, I answer product questions using quick replies at no cost. Standard and Pro use AI for 1 credit per answer. Replies from the team are free on every plan.",
   free: "You get 10 credits once at registration. Use them for one paper or smaller activities. EVA Basic Assessment and preset support replies are free. See AI Wallet for the features and prices of Standard and Pro.",

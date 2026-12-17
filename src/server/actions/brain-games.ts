@@ -1,5 +1,5 @@
 "use server";
-import { gameBundleOperation, gameBundlePrice, inGameBundle } from "@/shared/skill-catalogue";
+import { inGameBundle } from "@/shared/skill-catalogue";
 import { publicMessage, StudyMessage } from "@/server/platform/public-message";
 import {activityPrices} from "@/shared/activity-prices";
 
@@ -28,21 +28,17 @@ export async function startGame(_:string,form:FormData) {
   try { await prisma.$transaction(async tx=>{
     await lockAccount(tx,user.id);
     if (inGameBundle(game) && !await hasBrainPro(user.id, tx)) {
-      throw new StudyMessage("The Brain Studio collection requires Pro.");
+      throw new StudyMessage("The collection is exclusive to active Pro members.");
     }
     const operation = "game/"+day+"/"+game;
     if (await tx.brainGameResult.count({where:{userId:user.id, day, game}}) ||
         await tx.activityCharge.findUnique({where:{userId_operation:{userId:user.id,operation}}})) return;
     if (inGameBundle(game)) {
-      if (form.get("roundPrice") !== String(activityPrices.game))
-        throw new StudyMessage("Refresh to confirm the current round price.");
-      const owned = await tx.activityCharge.findUnique({where:{userId_operation:{userId:user.id,operation:gameBundleOperation}}});
-      if (!owned) {
-        if (form.get("bundlePrice") !== String(gameBundlePrice)) throw new StudyMessage(`Preview the collection and confirm its ${gameBundlePrice}-credit unlock first.`);
-        await chargeActivity(tx,user.id,gameBundleOperation,gameBundlePrice);
-      }
+      // Keep the round and difficulty for resume, without touching the wallet.
+      await tx.activityCharge.create({data:{userId:user.id,operation,cost:0,gameDifficulty:difficulty}});
+    } else {
+      await chargeActivity(tx,user.id,operation,activityPrices.game,{gameDifficulty:difficulty});
     }
-    await chargeActivity(tx,user.id,operation,activityPrices.game,{gameDifficulty:difficulty});
   }); } catch(error) {return publicMessage(error, "The game could not be opened.")}
   revalidatePath("/app","layout");
   redirect("/app/brain/games/" + game);
@@ -53,7 +49,7 @@ export async function retryGame(_: string, form: FormData) {
   const game = form.get("game");
   const attempt = Number(form.get("attempt"));
   if (day !== form.get("day") || (!isGame(game) && game !== "challenge") ||
-      !Number.isSafeInteger(attempt) || attempt <= 0 || form.get("price") !== String(activityPrices.game))
+      !Number.isSafeInteger(attempt) || attempt <= 0 || form.get("price") !== String(inGameBundle(game) ? 0 : activityPrices.game))
     return "Refresh today’s result to confirm the retry price.";
   try {
     await purchaseRetry({ userId, day, game }, attempt);
@@ -96,7 +92,7 @@ export async function finishGame(_: string, form: FormData) {
     });
     return true;
   });
-  if (!saved) return "The Brain Studio collection requires Pro.";
+  if (!saved) return "The collection is exclusive to active Pro members.";
   revalidatePath("/app/brain","layout");
   return "Your first submission is saved.";
 }

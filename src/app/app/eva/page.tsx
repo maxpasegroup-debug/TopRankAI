@@ -1,4 +1,4 @@
-import { hasPro } from "@/server/platform/pro";
+import { getProSubscription } from "@/server/platform/pro";
 import { coachStep } from "@/server/platform/coach-step";
 import Link from "next/link";
 import { randomUUID } from "node:crypto";
@@ -16,7 +16,8 @@ export default async function Page({
   searchParams: Promise<{ chat?: string; history?: string; messages?: string }>;
 }) {
   const user = await requireStudyUser();
-  const book = await getDreamBook(user.id);
+  const [book, membership] = await Promise.all([getDreamBook(user.id),getProSubscription(user.id)]);
+  const apex=membership?.plan==="PRO_MONTHLY";
   const params = await searchParams;
   // A note owns its conversation, even when the learner changes their current dream.
   const requestedChat = z.uuid().safeParse(params.chat);
@@ -62,7 +63,7 @@ export default async function Page({
     <section className="studio-panel eva-chat-page eva-desk">
       <header className="eva-chat-header">
         <div>
-          <h1>Talk to EVA</h1>
+          <h1>Talk to EVA{apex ? " Apex" : membership ? " Focus" : ""}</h1>
           <p>{note?.examName || book.active?.exam.name || "Your preparation"} · 1 credit per reply</p>
         </div>
         {note ? <Link className="tp-btn tp-btn-soft tp-btn-sm" href={"/app/notes?note=" + note.id}>Note · {note.topic}</Link> : <GoalPicker book={book} />}
@@ -102,7 +103,7 @@ export default async function Page({
           </Link>
         )}
         <EvaChat
-          member={await hasPro(user.id)}
+          member={!!membership} apex={apex}
           key={exam + "/" + active + "/" + limit}
           examId={exam}
           threadId={active}

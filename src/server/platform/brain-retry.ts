@@ -28,8 +28,10 @@ export async function purchaseRetry(board: Board, attempt: number) {
     if (last && (last.attempt >= attempt || !last.finishedAt)) return;
     if (attempt !== (last?.attempt ?? 0) + 1)
       throw new StudyMessage("Refresh the result before retrying.");
-    const charge = await chargeActivity(tx, userId, `retry/${day}/${game}/${attempt}`, activityPrices.game);
-    if (!charge) throw new StudyMessage("Reload to check your previous retry.");
+    if (!inGameBundle(game)) {
+      const charge = await chargeActivity(tx, userId, `retry/${day}/${game}/${attempt}`, activityPrices.game);
+      if (!charge) throw new StudyMessage("Reload to check your previous retry.");
+    }
     await tx.brainRetry.create({ data: { ...board, attempt } });
   });
 }

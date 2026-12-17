@@ -1109,7 +1109,7 @@
 .game-room .game-play .puzzle-grid > button { position:relative; min-height:2.65rem; border-bottom-width:3px; }
 .game-room .game-play button:not(:disabled):active { translate:0 1px; }
 .game-room .game-play .puzzle-grid button[data-trail]::after { content:attr(data-trail); position:absolute; top:2px; right:5px; font-size:.62rem; }
-.room-knight .puzzle-grid > button:nth-child(even) { background:color-mix(in srgb,var(--game) 25%,var(--tp-surface)); }
+.room-knight .puzzle-grid > button[data-dark] { background:color-mix(in srgb,var(--game) 25%,var(--tp-surface)); }
 .room-knight .puzzle-grid > button[aria-pressed=true] { background:var(--game); }
 .room-outlier .puzzle-grid { width:min(100%,38rem); }
 .room-bridge .game-play .puzzle-grid,.room-cipher .game-play .puzzle-grid { width:min(100%,34rem); }
@@ -1175,7 +1175,7 @@
 .game-room .game-toolbar { flex-wrap:wrap; }
 .knight-review { display:grid; gap:.75rem; justify-items:center; }
 .knight-review p { margin:0; }
-.knight-map { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:0; width:min(100%,19rem); aspect-ratio:1; position:relative; }
+.knight-map { display:grid; gap:0; width:min(100%,19rem); aspect-ratio:1; position:relative; }
 .knight-map > :is(div,button) { display:grid; place-items:center; border:1px solid var(--tp-line); font:inherit; color:var(--tp-muted); background:var(--tp-surface); padding:0; }
 .knight-map button { cursor:pointer; font-weight:700; }
 .knight-map button,.knight-map [data-start=true] { color:var(--tp-ink); background:var(--tp-brand-soft); }
@@ -1211,3 +1211,176 @@
   filter: drop-shadow(0 6px 0 #7b2239) drop-shadow(0 10px 12px #23041266);
 }
 #collection-games, #game-collection { scroll-margin-top: 6rem; }
+
+.arcade-art:not(.art-bridge) > .arcade-pieces[data-count="3"] { display:flex; align-items:center; gap:6px }
+.arcade-art:not(.art-bridge) > .arcade-pieces[data-count="3"] i:nth-child(2) { transform:translateY(-.5rem) }
+.game-room .game-play .puzzle-grid > button[data-origin] { outline:2px solid var(--game); outline-offset:-4px; font-weight:800 }
+.game-room .game-play .puzzle-grid:is(.mirror,.knight,.hunt,.route) { width:min(100%,22rem); padding:.4rem; gap:3px }
+.game-room .game-play .puzzle-grid:is(.knight,.mirror,.hunt,.route) > button { width:100%; aspect-ratio:1; padding:0; min-height:0; min-width:0 }
+.game-room.room-knight .game-play .puzzle-grid { gap:0; border:4px solid var(--game); padding:0; border-radius:.6rem; overflow:hidden }
+.game-room.room-knight .game-play .puzzle-grid button { border-radius:0; border-style:none }
+.game-room.room-knight .game-play .puzzle-grid button:disabled { opacity:1; font-size:1.65rem }
+.game-room.room-knight .game-play .puzzle-grid button[aria-pressed=true] { color:white; background:var(--game) }
+.room-hunt .game-play .puzzle-grid.hunt button { border-radius:50%; border:0; font-size:clamp(.86rem,3vw,1.1rem) }
+.game-room.room-outlier .game-play .puzzle-grid button { border-radius:3rem; padding:.8em .35em; overflow-wrap:anywhere }
+.game-room.room-bridge .game-play .puzzle-grid { width:min(100%,15rem); gap:1rem; background:linear-gradient(90deg,transparent 18%,var(--game) 18% 20%,transparent 20% 80%,var(--game) 80% 82%,transparent 82%) }
+.room-bridge .puzzle-grid span { background:var(--tp-surface); border:2px solid var(--game); letter-spacing:.4em; padding-left:.4em }
+.room-bridge .puzzle-grid span[data-unknown] { border-style:dashed }
+.game-room .letter-rack { display:grid; width:min(100%,23rem); margin-inline:auto }
+.game-room .letter-rack button { min-width:0; padding:0; min-height:42px }
+.game-room .letter-slots { flex-wrap:nowrap }
+.game-room .letter-slots span { min-width:0; width:clamp(1.55rem,7vw,2.4rem) }
+.game-room.room-cipher .game-play .puzzle-grid > span { border-radius:50%; font-size:clamp(.93rem,3.3vw,1.3rem); padding:0; min-width:0; min-height:0; aspect-ratio:1; background:var(--game); color:white; border:3px double #fff6 }
+.game-room.room-memory .game-play .puzzle-grid > span { padding:.35rem .1rem; font-size:clamp(.84rem,3vw,1rem); background:var(--tp-surface); border-radius:.75rem; border-bottom:3px solid var(--game) }
+.game-room .game-play .mosaic-shelf,.game-room .game-play .mosaic-slots { display:grid; width:min(100%,25rem); max-width:100%; margin:.5rem auto; gap:4px }
+.game-room .game-play :is(.mosaic-shelf,.mosaic-slots) button { padding:.25em .08em; min-width:0; font-size:clamp(.7rem,2.5vw,1rem) }
+.game-room .mosaic-piece { grid-template-columns:1em minmax(0,1fr) 1em }
+.game-room .game-play .mosaic-slots { border:2px dashed var(--game); border-radius:.8rem; padding:4px }
+.game-room .game-play .lantern-grid { gap:2px; width:min(100%,25rem); font-size:clamp(.68rem,2.5vw,.95rem) }
+.game-room .game-play .lantern-grid button { min-height:0; min-width:0; width:100%; aspect-ratio:1; padding:0; border-radius:50% }
+.game-room .round-answers { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); width:min(100%,22rem); margin:auto }
+.game-room .round-answers[data-count="6"] { grid-template-columns:repeat(3,minmax(0,1fr)) }
+.game-room .round-answers[data-count="8"] { grid-template-columns:repeat(4,minmax(0,1fr)) }
+.game-room .round-answers button { padding:.45rem .15rem; min-width:0; overflow-wrap:anywhere }
+.game-room.room-sprint .round-track button { border-radius:50%; width:4.7rem; padding:.2rem; aspect-ratio:1; align-content:center }
+@media(max-width:560px) {
+ .game-room .round-track { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) }
+ .game-room .round-track[data-count="3"] { grid-template-columns:repeat(3,minmax(0,1fr)); gap:3px }
+ .game-room .round-track button { padding:.35rem .12rem; max-width:100%; min-width:0 }
+ .game-room .round-track small { font-size:.68rem }
+}
+
+/* Give each daily game the full stage instead of a second card around its play area. */
+#daily-board .game-stage { padding-top:clamp(.85rem,2.6vh,1.8rem) }
+#daily-board .game-intro > svg { display:none }
+#daily-board .game-intro { margin-bottom:1rem }
+#daily-board .game-intro h1 { font-size:clamp(1.8rem,4.5vw,2.85rem) }
+#daily-board .game-intro p { margin-bottom:0 }
+#daily-board .game-play {
+  background:none; border:0; border-radius:0; box-shadow:none; padding:0;
+  min-height:0; gap:.8rem; grid-template-columns:minmax(0,1fr)
+}
+#daily-board .game-play > .game-controls { padding:0; border:0 }
+#daily-board .game-play .game-tip { margin:auto; text-align:center }
+#daily-board .game-play button:not(:disabled):hover { transform:none }
+#daily-board .game-play .skill-ring button:not(:disabled):hover { transform:translate(-50%,-50%) }
+#daily-board .game-play > p:empty { display:none }
+#daily-board .game-play .arcade-letters { width:min(100%,30rem); margin:auto }
+#daily-board .game-play .rhythm-track label { border-radius:50%; aspect-ratio:1; align-content:center; padding:.3rem; box-shadow:0 .38rem var(--arcade-edge); background:var(--tp-surface) }
+#daily-board .game-play .rhythm-track label:nth-child(even) { translate:0 .8rem }
+#daily-board .game-play .rhythm-track { margin:1.1rem auto 2rem }
+#daily-board .game-play .rhythm-track input { border-radius:3rem; font-size:clamp(1rem,3vw,1.35rem); padding:0 }
+#daily-board.room-climb { background:radial-gradient(ellipse at 35% 55%,#2a406c,#141635 62%,#10122a); color:#f5f4ff }
+#daily-board.room-climb .game-intro :is(h1,p,small), #daily-board.room-climb .number-climb > p { color:#fff }
+#daily-board .climb-grid {
+  position:relative; display:block; width:min(100%,31rem); aspect-ratio:1; margin:1rem auto;
+  background:radial-gradient(circle at 62% 18%,#ffffff9e 1px, transparent 2px) 0 0/31px 43px,radial-gradient(circle,#49519366,#0e15313b 70%,transparent 71%);
+  border-radius:50%; container-type:inline-size;
+}
+.climb-grid svg,.island-route { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
+#daily-board .climb-grid button { position:absolute; translate:-50% -50%; color:#fff5ce; border-radius:50%; min-height:0; font-size:clamp(.88rem,4.7cqw,1.45rem); background:radial-gradient(circle at 32% 18%,#6464af,#25264c); border:1px solid #acaadc; box-shadow:0 0 1rem #799eff45 }
+#daily-board .climb-grid button:disabled { opacity:0; pointer-events:none }
+#daily-board .climb-grid button:focus-visible { outline:3px solid #ffd879 }
+#daily-board .game-play .puzzle-grid.route { position:relative; gap:0; padding:0; aspect-ratio:1; background:linear-gradient(27deg,#126d89,#35b6ac); width:min(100%,25rem); border-radius:19% 8% 16% 10%; box-shadow:0 6px #135a72 }
+#daily-board .game-play .puzzle-grid.route button { align-self:center; justify-self:center; width:62%; border-radius:53% 46% 39% 58%; border:4px solid #f2ce82; background:#a0d27b; color:#163937; box-shadow:0 4px #356761; font-size:1.2rem }
+#daily-board .game-play .puzzle-grid.route button:nth-child(3n) { border-radius:42% 56% 44% 36% }
+#daily-board .game-play .puzzle-grid.route button[aria-pressed=true] { background:#ffdc86; color:#56381d }
+#daily-board .game-play .puzzle-grid.route button[data-origin] { outline:2px dashed #1d543e }
+#daily-board .game-play .puzzle-grid.route button[data-trail]::after { content:none }
+.sail { position:absolute; right:-.7rem; bottom:-.15rem; filter:drop-shadow(1px 2px 1px #1424415e) }
+#daily-board .game-play .puzzle-grid.focus {
+  width:min(100%,30rem); padding:3%; gap:0; border-radius:17% 26% 12% 15% / 8% 15% 16% 20%;
+  background:radial-gradient(ellipse at 25% 0,#cae57e 0 5%,transparent 55%),radial-gradient(ellipse at 70% 110%,#397b52 0 38%,transparent 39%),linear-gradient(22deg,#62a75e 0 50%,#88bf60 51%); box-shadow:0 7px #33644a;
+}
+#daily-board .game-play .puzzle-grid.focus button { background:transparent; border:0; border-radius:50% }
+#daily-board .game-play .puzzle-grid.focus button:nth-child(3n+1) .meadow-animal { translate:8% 6% }
+#daily-board .game-play .puzzle-grid.focus button:nth-child(4n+2) .meadow-animal { translate:-8% -7% }
+#daily-board .game-play .puzzle-grid.focus button[aria-pressed=true] { background:#fff4ad85; box-shadow:inset 0 0 0 3px #fff1a1 }
+#daily-board .game-play .puzzle-grid.focus .meadow-animal { width:78%; filter:drop-shadow(1px 3px 1px #234e3f4d) }
+#daily-board .game-play .puzzle-grid.outlier { border-radius:6rem; padding:1.2rem; width:min(100%,34rem); background:radial-gradient(ellipse at 90% 80%,#ffffff99 0 9%,transparent 10%),radial-gradient(ellipse at 10% 20%,#ffffff77 0 10%,transparent 11%),linear-gradient(#69aed3,#b8ece1); gap:.9rem }
+#daily-board .puzzle-grid.outlier button { width:100%; max-width:10.5rem; min-height:4.8rem; border-radius:55% 55% 50% 50%; justify-self:center; border:none; color:white; background:radial-gradient(ellipse at 27% 14%,#fff7 0 6%,transparent 8%),linear-gradient(#c6526a,#912847); box-shadow:0 4px #20485755; font-size:clamp(.9rem,3vw,1.1rem) }
+#daily-board .puzzle-grid.outlier button:nth-child(3n) { background:linear-gradient(#237973,#14585a) }
+#daily-board .puzzle-grid.outlier button:nth-child(3n+2) { background:linear-gradient(#7562bb,#523d96) }
+#daily-board .puzzle-grid.outlier button::before { content:""; position:absolute; bottom:-5px; border-bottom:9px solid #714a36; border-inline:7px solid transparent }
+#daily-board .puzzle-grid.outlier button[aria-pressed=true] { outline:4px solid #ffe384; outline-offset:2px }
+#daily-board .puzzle-grid.outlier button[aria-pressed=true]::after { position:absolute; right:12%; top:15% }
+#daily-board .game-play .puzzle-grid.memory { padding:.5rem; gap:1rem .35rem; background:none }
+#daily-board .game-play .puzzle-grid.memory span { background:radial-gradient(circle at 50% 34%,#fff7de 0 33%,transparent 34%),linear-gradient(#7f5089,#533d80); border-radius:50% 50% 42% 42%; padding:.75rem 0; color:white; font-weight:700; font-size:clamp(.78rem,2.5vw,1rem); border:2px solid #bd9ad3 }
+#daily-board .recall-object { margin-bottom:.5rem }
+#daily-board.room-logic .balance-clues p { border-radius:50% }
+#daily-board .game-play .puzzle-grid.hunt { border-radius:0; border:0; color:#543c2d; box-shadow:0 .5rem 1.25rem #281d2226; background:linear-gradient(30deg,#edd4a2,#fff8d4,#ebc991); padding:.75rem }
+#daily-board .game-play .puzzle-grid.hunt button:not([aria-pressed=true]) { background:none; color:#4d301d }
+#daily-board .game-play .puzzle-grid.hunt button::after { content:none }
+#daily-board .game-play .puzzle-grid.mirror { gap:0; background:var(--tp-surface); transform:rotate(-3deg); padding:.5rem; margin-block:.7rem; max-width:94%; border-radius:0; box-shadow:0 .5rem 1.2rem #231c2b26 }
+#daily-board .game-play .puzzle-grid.mirror button { border-radius:0; border:1px dotted var(--arcade-edge); background:transparent }
+#daily-board .game-play .puzzle-grid.mirror button[aria-pressed=true] { color:white; background:var(--game) }
+@media(prefers-reduced-motion:no-preference) {
+ #daily-board .puzzle-grid.outlier button { animation:lift-balloon 4s ease-in-out infinite alternate }
+ #daily-board .puzzle-grid.outlier button:nth-child(even) { animation-delay:-4s }
+ #daily-board .puzzle-grid.outlier button:hover { animation-play-state:paused }
+ @keyframes lift-balloon { from {translate:0 -.3rem} to {translate:0 .3rem} }
+ .sail { animation:sail-in .25s ease-out }
+ @keyframes sail-in { from { transform:translate(-.7rem,.5rem) rotate(-10deg) } }
+}
+
+.arcade-character { display:grid; place-items:center; width:5.6rem; height:5.6rem; filter:drop-shadow(0 6px 4px #18282b44) }
+.arcade-character svg { height:100%; max-width:100% }
+.arcade-art:is(.art-frogs,.art-roost,.art-ice,.art-burrow,.art-parcel)::before { border-radius:50%; width:130%; height:85%; left:-15%; top:70%; rotate:8deg; background:#fff2 }
+.arcade-art.art-ice { background:linear-gradient(15deg,#78d7eb,#4f7faf) }
+.arcade-art.art-frogs { background:linear-gradient(#317467,#3da7a0) }
+.arcade-art.art-roost { background:linear-gradient(25deg,#386f55,#83b887) }
+.arcade-art:is(.art-trio,.art-domino,.art-shells,.art-strings,.art-towers,.art-flipstack,.art-jars,.art-scale,.art-recipe,.art-fireflies,.art-flood,.art-queens,.art-pipes,.art-route,.art-focus,.art-climb) .arcade-pieces i {
+ border-radius:50%; background:transparent; box-shadow:none; color:#fff5d0; font-size:1.7rem; width:2.2rem; height:2.2rem
+}
+.arcade-art.art-focus .arcade-pieces i { width:1.65rem; height:1.65rem; font-size:1.35rem }
+.arcade-art.art-climb .arcade-pieces i { font-size:1.2rem; width:1.6rem; height:1.6rem }
+.arcade-art:is(.art-climb,.art-fireflies) { background:radial-gradient(ellipse at 26% 25%,#646397,#202852) }
+.arcade-art:is(.art-climb,.art-fireflies) i { text-shadow:0 0 10px #fdfb9d }
+.arcade-art:is(.art-scale,.art-queens,.art-flipstack,.art-shells,.art-trio,.art-route,.art-jars) .arcade-pieces i:nth-child(2) { font-size:2.45rem }
+#daily-board .skill-field .skill-grid button[aria-pressed=true]::after { content:none }
+#daily-board .game-play .skill-actions button { border-radius:2rem }
+
+.sprint-field { width:min(100%,29rem); margin:auto; overflow:hidden; border-radius:2rem }
+.sprint-field svg { display:block; width:100% }
+@media (prefers-reduced-motion:no-preference) { .sprint-field g { transition:transform .42s ease-out } }
+#daily-board.room-logic .balance-clues { gap:.5rem; justify-content:center; display:grid }
+#daily-board.room-logic .balance-clues p { border-radius:3rem; padding:.7rem 1.5rem; font-size:1.22rem; background:#343053; color:white }
+#daily-board.room-lanterns .lantern-grid { border-radius:1.45rem; padding:.65rem; background:linear-gradient(130deg,#232346,#123b45); color:#ffebce; box-sizing:border-box; gap:4px }
+#daily-board.room-lanterns .lantern-grid button { background:linear-gradient(90deg,#342744,#933847,#342744); color:#ffe9bd; border-block:3px solid #c6955b; border-inline:0; border-radius:45%; box-shadow:none }
+#daily-board.room-lanterns .lantern-grid button[aria-pressed=true] { background:radial-gradient(#ffe09d,#e36828); box-shadow:0 0 10px #eec168 }
+#daily-board.room-lanterns .lantern-grid [data-over=true] { color:#ff9898 }
+
+.demo-walkthrough { margin:.75rem 0; background:#151722; color:#fff; border-radius:.9rem; overflow:hidden }
+.demo-walkthrough .game-tutorial-film { display:block; width:100%; aspect-ratio:11/8; border-radius:0; margin:0 }
+.demo-walkthrough figcaption { display:flex; align-items:center; gap:.8rem; text-align:left; padding:.65rem .85rem; line-height:1.35; font-weight:550; font-size:.94rem; min-height:4.25rem; background:#282335; border-top:1px solid #ffffff20 }
+.demo-walkthrough figcaption b { background:#ffdeaf; color:#381b1c; border-radius:1rem; padding:.28rem .55rem; font-size:.77rem; white-space:nowrap }
+/* Reserve space for the longest cue so a change never moves the play button. */
+.demo-walkthrough figcaption > span { display: grid; }
+.demo-walkthrough figcaption > span > span { grid-area: 1 / 1; align-self: center; }
+.demo-walkthrough figcaption [aria-hidden="true"] { visibility: hidden; }
+@media (min-width: 50rem) {
+  .game-launch.game-help { width: min(40rem, 92vw); }
+  .game-launch:not(.game-help) { width: min(64rem, 96vw); }
+  .game-launch-cover + .game-launch-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(20rem, 1fr);
+    align-content: center;
+    column-gap: clamp(1rem, 2.2vw, 2rem);
+  }
+  .game-launch-cover + .game-launch-body > :not(.demo-walkthrough) { grid-column: 2; }
+  .game-launch-cover + .game-launch-body > .demo-walkthrough {
+    grid-area: 1 / 1 / span 7 / 2;
+    align-self: center;
+    margin: 0;
+  }
+  .game-launch-cover + .game-launch-body > small { padding-inline-end: 2.7rem; }
+}
+@media (max-width: 49.99rem) {
+  .game-launch-cover + .game-launch-body { padding: 1rem; }
+  .game-launch-cover + .game-launch-body > small { display: block; padding-right: 2.8rem; }
+  .game-launch-cover + .game-launch-body > h2 { margin-bottom: .55rem; }
+  .game-launch .game-launch-timing { padding-block: .4rem; font-size: .8rem; }
+  .game-launch-price { margin-top: .5rem; padding: .55rem .65rem; flex-wrap: wrap; font-size: .9rem; }
+  .game-levels { margin-bottom: .65rem; }
+  .demo-walkthrough { margin-block: .6rem; }
+}

@@ -20,8 +20,8 @@ export async function hasPro(userId: string) {
   return Boolean(await getProSubscription(userId));
 }
 
-// hasPro is the legacy paid-plan check and includes Standard. Brain add-ons
-// require the actual Pro tier. Re-read it under the account lock for purchases.
+// hasPro is the legacy paid-plan check and includes Standard. Brain exclusives
+// require the actual Pro tier. Re-read it under the account lock when opening a round.
 export async function hasBrainPro(userId: string, tx?: Prisma.TransactionClient) {
   if (!tx) return (await getProSubscription(userId))?.plan === "PRO_MONTHLY";
   const subscription = await tx.subscription.findUnique({

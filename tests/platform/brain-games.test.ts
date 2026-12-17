@@ -2,9 +2,40 @@ import { describe, it, expect } from "vitest";
 import { brainGames, gameLevels, offsetDay, brainStreak, sudokuSize } from "@/shared/brain-games";
 import { dailyGame, reviewDailyGame } from "@/server/platform/daily-games";
 import { sudokuSolutions } from "@/server/platform/sudoku";
+import { field } from "@/shared/skill-boards/field";
+import { initialTurn } from "@/shared/skill-boards/types";
+import { inGameBundle } from "@/shared/skill-catalogue";
 import { knightPaths } from "@/shared/knight-paths";
 
 describe("daily Brain Studio games", () => {
+  it("has 20 distinct collection games and a separate regular set", () => {
+    expect(brainGames.filter(game => inGameBundle(game.id))).toHaveLength(20);
+    expect(new Set(brainGames.map(game => game.id)).size).toBe(brainGames.length);
+    expect(new Set(brainGames.map(game => game.instructions)).size).toBe(brainGames.length);
+  });
+
+  it.each(brainGames)("fills the displayed rows for $title on every level", game => {
+    for (const level of gameLevels) {
+      const { puzzle } = dailyGame("2026-12-18", game.id, level);
+      const b = puzzle.skill;
+      if (b?.game === "strings") {
+        expect(b.cells.length % 2).toBe(0);
+        expect(field(b, initialTurn(b)).board.every(tile=>tile.face)).toBe(true);
+        continue;
+      }
+      const view = b && field(b, initialTurn(b));
+      const count = view?.board.length ?? puzzle.cells.length;
+      const width = view?.columns ?? puzzle.columns;
+      expect(count % width).toBe(0);
+      if (width > 1 && count > width) expect(count % 2).toBe(0);
+      if (b?.game === "roost") {
+        expect(count / width).toBe(2);
+        expect(count).toBe(level === "Hard" ? 8 : 6);
+      }
+      if (puzzle.rack) expect(puzzle.rack.length % 2).toBe(0);
+      for (const choices of puzzle.choices ?? []) expect(choices.length % 2).toBe(0);
+    }
+  });
   it("fills every row and column of the animal board with playable targets and distractors", () => {
     for (const level of gameLevels) {
       for (let d = 0; d < 45; d++) {

@@ -5,7 +5,7 @@ export const brainGames = [
   {
     id: "sudoku",
     instructions: "Tap an empty square and type a digit. Use each digit once per row, column and outlined box. The completed grid submits automatically.",
-    category: "Brain puzzles",
+    category: "Logical elimination",
     title: "Pocket Sudoku",
     detail: "Complete a number grid without repeating a digit.",
     icon: "layers",
@@ -13,7 +13,7 @@ export const brainGames = [
   {
     id: "sequence",
     instructions: "Follow the changing gaps between the numbers. Enter the missing beats on the track, then check your rhythm.",
-    category: "Brain drills",
+    category: "Number patterns",
     title: "Number rhythm",
     detail: "Find two missing beats in a sequence.",
     icon: "pulse",
@@ -21,15 +21,15 @@ export const brainGames = [
   {
     id: "route",
     instructions: "Tap the starting letter, then follow the directions one square at a time. Your trail records each tap in order.",
-    category: "Brain diagrams",
+    category: "Direction sense",
     title: "Coordinate trail",
-    detail: "Trace a route across a letter grid.",
+    detail: "Navigate between islands using compass directions.",
     icon: "compass",
   },
   {
     id: "memory",
     instructions: "Study the tiles in order, then hide them. Choose the remembered tile for each position and check your answers.",
-    category: "Memory lab",
+    category: "Ordered recall",
     title: "Recall tiles",
     detail: "Remember the order after the tiles disappear.",
     icon: "spark",
@@ -45,7 +45,7 @@ export const brainGames = [
   {
     id: "logic",
     instructions: "Use the two equations to work out each symbol’s value. Choose one number for the sun and one for the moon.",
-    category: "IQ & aptitude",
+    category: "Algebraic reasoning",
     title: "Balance point",
     detail: "Deduce two weights from the clues.",
     icon: "chart",
@@ -69,7 +69,7 @@ export const brainGames = [
   {
     id: "mirror",
     instructions: "Imagine folding the board along the marked line. Tap the square where the starting tile would land.",
-    category: "Spatial reasoning",
+    category: "Mental reflection",
     title: "Mirror map",
     detail: "Find the matching tile across a fold.",
     icon: "layers",
@@ -77,7 +77,7 @@ export const brainGames = [
   {
     id: "cipher",
     instructions: "Reverse the alphabet shift shown on the board. Tap letters in order to build the decoded word.",
-    category: "Word puzzles",
+    category: "Code breaking",
     title: "Cipher desk",
     detail: "Decode a word using a rotating alphabet.",
     icon: "pen",
@@ -85,7 +85,7 @@ export const brainGames = [
   {
     id: "sprint",
     instructions: "Solve each of the three short problems. Choose an answer tile for each, then check the set.",
-    category: "Aptitude test",
+    category: "Mental arithmetic",
     title: "Reasoning sprint",
     detail: "Work through three short quantitative problems.",
     icon: "target",
@@ -117,17 +117,17 @@ export const brainGames = [
   {
     id: "mosaic",
     instructions: "Tap a piece and a slot to place it. Match the symbols on touching edges and turn the blank edges toward the outside.",
-    category: "Tile puzzles",
+    category: "Edge matching",
     title: "Mosaic seams",
     detail: "Fit the pieces together by matching their inner edges.",
     icon: "layers",
   },
   {
     id: "climb",
-    title: "Number climb",
+    title: "Star climb",
     category: "Visual attention",
-    instructions: "Find 1 first, then tap each number in order. A wrong tap lets you try again. Finding the final number finishes the climb.",
-    detail: "Find the next number on a shuffled grid.",
+    instructions: "Find 1 first, then tap each number in order. A wrong tap lets you try again. Connect the final star to finish your constellation.",
+    detail: "Join numbered stars to draw a constellation.",
     icon: "target",
   },
   ...skillGames,
@@ -138,7 +138,13 @@ export function isGameLevel(value: unknown): value is GameLevel {
   return gameLevels.some(level => level === value);
 }
 export function sudokuSize(level: GameLevel) {
-  return level === "Hard" ? 9 : level === "Medium" ? 6 : 4;
+  return level === "Hard" ? 8 : level === "Medium" ? 6 : 4;
+}
+export function sudokuBoxWidth(size: number) {
+  return size === 8 ? 4 : size === 4 ? 2 : 3;
+}
+export function knightLabel(index: number) {
+  return "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"[index];
 }
 export type GameId = (typeof brainGames)[number]["id"];
 export function isGame(id: unknown): id is GameId {

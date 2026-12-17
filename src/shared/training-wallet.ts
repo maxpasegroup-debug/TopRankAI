@@ -11,14 +11,14 @@ export const planBenefits = {
     { icon: "flame", title: "Streak protection", detail: "Keep your training streak through a missed day." },
   ],
   PRO_MONTHLY: [
-    { icon: "spark", title: "EVA Apex", detail: "Personalise EVA by exam, confidence and past attempts." },
+    { icon: "spark", title: "EVA Apex", detail: "Review pace and recurring errors across your last six papers." },
     { icon: "target", title: "Elite Hybrid Assessment", detail: "Track 18 dimensions with adaptive diagnostics every 15 days." },
     { icon: "layers", title: "Intensive TopRank Training", detail: "Prepare for each exam around your schedule and results." },
-    { icon: "pulse", title: "Adaptive Brain Training", detail: "Explore the exclusive collection of 20 extra games." },
+    { icon: "pulse", title: "Adaptive Brain Training", detail: "20 exclusive games with plays and retries included." },
     { icon: "calendar", title: "AI-Adaptive Training Plan", detail: "Use your performance to guide weekly priorities." },
     { icon: "chart", title: "Advanced Performance Analytics", detail: "Track marks, timing and subject gaps over four weeks." },
-    { icon: "message", title: "Personal AI Coaching", detail: "Get help with each exam and missed question." },
-    { icon: "volume", title: "Brain Audio", detail: "One-month listening pass with active Pro." },
+    { icon: "message", title: "Personal AI Coaching", detail: "Get a timed exercise and a follow-up tailored to your results." },
+    { icon: "volume", title: "Brain Audio", detail: "Full access to guided recordings with active Pro." },
   ],
 } as const;
 

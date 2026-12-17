@@ -107,6 +107,7 @@ export function skillGame(game: SkillGame, tier: number, roll: Roll) {
   const moves: number[] = [];
   const pick = <T>(array: T[]) => array[roll(array.length)];
   const size = 3 + tier;
+  const gridSize = 4 + 2 * tier;
   switch (game) {
     case "pairs": {
       const pairs = 4 + tier * 2;
@@ -120,7 +121,7 @@ export function skillGame(game: SkillGame, tier: number, roll: Roll) {
     }
     case "frogs": {
       const right = 2 + tier,
-        left = 2 + roll(2);
+        left = 3 - (tier % 2);
       b.cells = [...Array(right).fill(1), 0, ...Array(left).fill(2)];
       b.goal = [...Array(left).fill(2), 0, ...Array(right).fill(1)];
       b.columns = b.cells.length;
@@ -170,7 +171,7 @@ export function skillGame(game: SkillGame, tier: number, roll: Roll) {
       break;
     }
     case "burrow": {
-      const w = 5 + tier * 2;
+      const w = 6 + tier * 2;
       b.columns = w;
       b.cells = Array(w * w).fill(1);
       const corner = pick([0, w - 1, w * (w - 1), w * w - 1]);
@@ -185,7 +186,12 @@ export function skillGame(game: SkillGame, tier: number, roll: Roll) {
         }
       };
       visit(corner);
+      // The maze carves in two-cell steps. Join the far corner to the
+      // nearest carved intersection on the last row of the even board.
       b.target = w * w - 1 - corner;
+      const inward = b.target < w ? w : -w;
+      b.cells[b.target] = 0;
+      b.cells[b.target + inward] = 0;
       b.cells[corner] = 2;
       moves.push(
         ...search(
@@ -197,17 +203,17 @@ export function skillGame(game: SkillGame, tier: number, roll: Roll) {
           (p) => p === b.target,
         ),
       );
-      b.clue = "Lead the mouse through the hedge maze to the cheese.";
+      b.clue = "Tap the path beside the mouse to reach the cheese, or use the arrow keys.";
       break;
     }
     case "slide": {
-      b.columns = 3;
-      b.goal = [...range(8), -1];
+      b.columns = 4;
+      b.goal = [...range(tier === 0 ? 7 : 11), -1];
       b.cells = [...b.goal];
       let last = -1;
       for (let i = 0; i < 5 + tier * 5; i++) {
         const empty = b.cells.indexOf(-1),
-          dest = pick(neighbours(empty, 3, 9).filter((j) => j !== last));
+          dest = pick(neighbours(empty, b.columns, b.cells.length).filter((j) => j !== last));
         b.cells = swap(b.cells, empty, dest);
         moves.unshift(empty);
         last = empty;
@@ -217,9 +223,10 @@ export function skillGame(game: SkillGame, tier: number, roll: Roll) {
       break;
     }
     case "fireflies": {
+      const size = gridSize;
       b.columns = size;
-      b.cells = Array(size * size).fill(1);
-      const taps = shuffle(range(size * size), roll).slice(0, 2 + tier * 2);
+      b.cells = Array(3 * size).fill(1);
+      const taps = shuffle(range(b.cells.length), roll).slice(0, 2 + tier * 2);
       for (const i of taps) {
         for (const j of [i, ...neighbours(i, size, b.cells.length)])
           b.cells[j] = 1 - b.cells[j];
@@ -231,11 +238,11 @@ export function skillGame(game: SkillGame, tier: number, roll: Roll) {
       }
       moves.push(...taps);
       b.clue =
-        "Light every firefly. One tap switches its square and its side neighbours.";
+        "Light all the stars. A tap changes that star and every star directly linked to it.";
       break;
     }
     case "flood": {
-      b.columns = 4 + tier;
+      b.columns = gridSize;
       b.art = shuffle(["🐙", "🦀", "🐠", "🐚", "🪼", "🐬"], roll).slice(
         0,
         4 + tier,
@@ -270,7 +277,7 @@ export function skillGame(game: SkillGame, tier: number, roll: Roll) {
       break;
     }
     case "strings": {
-      b.goal = range(5 + tier);
+      b.goal = range(gridSize);
       b.cells = shuffle(b.goal, roll);
       if (!crossings(b.cells)) b.cells = [0, 2, 1, ...b.goal.slice(3)];
       const test = [...b.cells];
@@ -336,7 +343,8 @@ export function skillGame(game: SkillGame, tier: number, roll: Roll) {
     }
     case "roost": {
       b.target = 3;
-      const count = 3 + tier;
+      const count = tier === 2 ? 6 : 4;
+      b.art = shuffle(["🦜", "🐧", "🦉", "🐤", "🦆", "🦩"], roll);
       let stacks = [
         ...range(count).map((i) => Array(b.target).fill(i) as number[]),
         [],
@@ -374,13 +382,13 @@ export function skillGame(game: SkillGame, tier: number, roll: Roll) {
         ...s,
         ...Array(b.target - s.length).fill(-1),
       ]);
-      b.columns = Math.ceil(stacks.length / 2);
+      b.columns = stacks.length / 2;
       b.clue =
-        "Give every flock a full perch of its own. Only the top bird can move.";
+        "Give every flock a full perch of its own. Tap two branches to move a bird.";
       break;
     }
     case "queens": {
-      b.columns = 4 + tier;
+      b.columns = gridSize;
       const n = b.columns;
       const arrange = (queens: number[]): number[] | undefined => {
         if (queens.length === n) return queens;
@@ -404,7 +412,7 @@ export function skillGame(game: SkillGame, tier: number, roll: Roll) {
       break;
     }
     case "ice": {
-      const w = 5 + tier;
+      const w = gridSize;
       b.columns = w;
       // Explore legal sliding stops and select a reachable fish several turns away.
       for (let attempt = 0; ; attempt++) {
@@ -439,7 +447,7 @@ export function skillGame(game: SkillGame, tier: number, roll: Roll) {
       break;
     }
     case "pipes": {
-      const w = size;
+      const w = gridSize;
       b.columns = w;
       const path = [roll(w) * w];
       const directions: number[] = [3];
@@ -480,7 +488,7 @@ export function skillGame(game: SkillGame, tier: number, roll: Roll) {
       break;
     }
     case "parcel": {
-      const w = 5 + tier;
+      const w = gridSize;
       b.columns = w;
       // Build a solvable delivery by pulling the crate backwards from its flag.
       const target = (1 + roll(w - 2)) * w + 1 + roll(w - 2);
@@ -550,12 +558,14 @@ export function skillGame(game: SkillGame, tier: number, roll: Roll) {
     }
     case "recipe": {
       const recipe = pick(kitchens);
-      const count = 4 + tier,
+      const count = gridSize,
         order = shuffle(range(count), roll);
-      b.art = order.map((i) => recipe[i + 1]);
+      const jobs = [...recipe.slice(1, 6), "Set the table", "Pour drinks", recipe[6]];
+      if (tier === 1) jobs[5] = recipe[6];
+      b.art = order.map((i) => jobs[i]);
       b.cells = Array(count).fill(0);
       // Washing and heating can start independently; the displayed prerequisites define legal moves.
-      const prerequisites = [[], [0], [], [1, 2], [3], [4]];
+      const prerequisites = [[], [0], [], [1, 2], [3], tier === 2 ? [] : [4], [5], [4, 6]];
       b.goal = order.map((i) =>
         prerequisites[i].reduce((mask, j) => mask | (1 << order.indexOf(j)), 0),
       );
@@ -566,7 +576,7 @@ export function skillGame(game: SkillGame, tier: number, roll: Roll) {
       break;
     }
     case "flipstack": {
-      b.goal = range(4 + tier).map((i) => i + 1);
+      b.goal = range(gridSize).map((i) => i + 1);
       b.cells = [...b.goal];
       let last = -1;
       for (let k = 0; k < 3 + tier; k++) {
@@ -591,6 +601,7 @@ export function skillGame(game: SkillGame, tier: number, roll: Roll) {
       break;
     }
     case "trio": {
+      b.art = shuffle(["🐞", "🐝", "🦋"], roll);
       const deck = shuffle(range(9), roll),
         count = 4 + tier * 2;
       b.columns = count / 2;
@@ -622,7 +633,7 @@ export function skillGame(game: SkillGame, tier: number, roll: Roll) {
       }
       moves.push(...triple());
       b.clue =
-        "Find a trio. Look at the animal and how many times it appears on each card.";
+        "Catch three swarms. Their insects must be all the same or all different. Apply the same rule to their counts.";
       break;
     }
     case "domino": {

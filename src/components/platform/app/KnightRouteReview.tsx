@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { knightLabel as letter } from "@/shared/brain-games";
 import { knightPaths } from "@/shared/knight-paths";
 
 export function KnightRouteReview({ cells, columns, destinations, chosen }: {
@@ -12,8 +13,7 @@ export function KnightRouteReview({ cells, columns, destinations, chosen }: {
   if (start < 0 || !destination) return null;
   const route = knightPaths(start, columns, cells.length)[cells.indexOf(destination)];
   if (!route?.length) return null;
-  const letter = (i: number) => String.fromCharCode(65 + i);
-  const marked = new Set(chosen?.match(/[A-Z]/g));
+  const marked = new Set(chosen?.match(/[A-Z0-9]/g));
   const points: string[] = [];
   route.forEach((cell, i) => {
     const x = cell % columns + 0.5, y = Math.floor(cell / columns) + 0.5;
@@ -27,7 +27,7 @@ export function KnightRouteReview({ cells, columns, destinations, chosen }: {
   return <section className="knight-review" aria-label="Knight routes">
     {chosen && <strong>{targets.filter(t => marked.has(t)).length} of {targets.length} destinations found</strong>}
     <p>Start at {letter(start)}. Select a highlighted destination to see a shortest route.</p>
-    <div className="knight-map">
+    <div className="knight-map" style={{gridTemplateColumns:"repeat("+columns+",minmax(0,1fr))"}}>
       <svg aria-hidden="true" viewBox={`0 0 ${columns} ${Math.ceil(cells.length / columns)}`}>
         <polyline points={points.join(" ")} fill="none" stroke="currentColor" strokeWidth=".09" strokeLinejoin="round" strokeLinecap="round" />
       </svg>

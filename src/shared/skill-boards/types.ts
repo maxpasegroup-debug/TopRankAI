@@ -14,6 +14,7 @@ export type Turn = {
   picked: number[];
   done: boolean;
   message: string;
+  weighing?: { left: number; right: number; tip: number };
 };
 export type Control = {
   face: string;
@@ -72,6 +73,10 @@ export const animals = [
 export const animalNames: Record<string, string> = {
   "🦊": "fox",
   "🐼": "panda",
+  "🦜": "parrot",
+  "🐤": "chick",
+  "🦆": "duck",
+  "🦩": "flamingo",
   "🐸": "frog",
   "🦉": "owl",
   "🐧": "penguin",

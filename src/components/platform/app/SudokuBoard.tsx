@@ -1,9 +1,10 @@
 "use client";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { sudokuBoxWidth } from "@/shared/brain-games";
 import { HintButton } from "./HintButton";
 
 export function SudokuBoard({ cells, size, onSolved }: { cells: string[]; size: number; onSolved: () => void }) {
-  const boxWidth = size === 4 ? 2 : 3, boxHeight = size / boxWidth;
+  const boxWidth = sudokuBoxWidth(size), boxHeight = size / boxWidth;
   const digits = Array.from({ length: size }, (_, i) => String(i + 1));
   const row = (i: number) => Math.floor(i / size);
   const column = (i: number) => i % size;

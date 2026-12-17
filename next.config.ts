@@ -3,7 +3,10 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   images: { qualities: [75, 90] },
-  outputFileTracingIncludes: { "/*": ["./syllabus/*/*.txt"] },
+  outputFileTracingIncludes: {
+    "/*": ["./syllabus/*/*.txt"],
+    "/api/brain/demos/*": ["./private/game-demos/*"],
+  },
   // These were previously set by `middleware.ts`. Next 16 ships the legacy
   // middleware entry as an unbundled Node module on Vercel, which fails on the
   // extensionless `next/server` import. Static headers keep the same policy

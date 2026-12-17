@@ -97,7 +97,7 @@ export function MosaicBoard({ pieces, columns }: { pieces: Piece[]; columns: num
   return (
     <>
       <p className="arcade-board-count">{slots.filter(Boolean).length} / {slots.length} pieces placed</p>
-      <div className="mosaic-shelf" role="group" aria-label="Choose a piece">
+      <div className="mosaic-shelf" style={{ gridTemplateColumns: "repeat(" + columns + ",minmax(0,1fr))" }} role="group" aria-label="Choose a piece">
         {pieces.map((p) => (
           <button
             key={p.name}

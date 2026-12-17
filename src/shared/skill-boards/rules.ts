@@ -198,7 +198,7 @@ export function playTurn(b: SkillBoard, t: Turn, i: number): Turn {
         stacks[i].length === b.target ||
         (stacks[i].length && stacks[i].at(-1) !== bird)
       )
-        return fail("Choose an empty perch or one topped by this bird.");
+        return fail("Choose an empty branch or one ending in the same bird.");
       stacks[pick].pop();
       stacks[i].push(bird);
       const next = stacks.flatMap((stack) => [
@@ -249,7 +249,7 @@ export function playTurn(b: SkillBoard, t: Turn, i: number): Turn {
     }
     case "scale": {
       if (i === n)
-        return result(c, false, [-1], "Choose the pearl you think is heavier.");
+        return { ...t, picked: [-1], message: "Choose the pearl you think is heavier." };
       if (i >= n) return t;
       if (pick === -1)
         return result(
@@ -262,14 +262,13 @@ export function playTurn(b: SkillBoard, t: Turn, i: number): Turn {
         );
       if (pick === undefined) return result(c, false, [i]);
       if (i === pick) return result(c);
-      return result(
-        c,
-        false,
-        [],
-        i === b.target || pick === b.target
+      const tip = Number(i === b.target) - Number(pick === b.target);
+      return {
+        ...result(c, false, [], tip
           ? "Pearl " + (b.target + 1) + " is heavier."
-          : "Pearls " + (pick + 1) + " and " + (i + 1) + " weigh the same.",
-      );
+          : "Pearls " + (pick + 1) + " and " + (i + 1) + " weigh the same."),
+        weighing: {left:pick, right:i, tip},
+      };
     }
     case "recipe": {
       if (i >= n || c[i]) return t;
@@ -279,7 +278,7 @@ export function playTurn(b: SkillBoard, t: Turn, i: number): Turn {
       if (missing >= 0) return fail("First finish " + b.art[missing] + ".");
       const next = [...c];
       next[i] = 1;
-      return result(next, next.every(Boolean));
+      return result(next, next.every(Boolean), [...t.picked, i]);
     }
     case "flipstack": {
       if (i < 1 || i >= n) return t;

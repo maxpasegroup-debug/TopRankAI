@@ -18,7 +18,7 @@ vi.mock("@/server/platform/candidate",()=>({getCandidateExams:read.exams,partFor
 vi.mock("@/server/platform/paper-schedule",()=>({getPaperSchedule:read.schedule}));
 import { schedulePapers,purchasePaper } from "@/server/platform/paper-preparation";
 import { partForSlot } from "@/server/platform/candidate";
-import { audioAvailability } from "@/server/platform/audio-pass";
+import { hasPublishedBrainAudio } from "@/server/platform/audio-pass";
 
 const opens=new Date("2026-12-11T06:30:00Z");
 beforeEach(()=>{
@@ -101,14 +101,10 @@ it("validates the shown quote, charges once and queues work only after wallet au
   expect(db.paperPreparation.createMany).toHaveBeenCalledTimes(1);
   expect(wallet.chargeActivity).toHaveBeenCalledTimes(2);
 });
-it("only allows a wallet purchase with published audio or the account exception",async()=>{
+it("lists audio only after a recording with a source is published",async()=>{
   db.studioRecording.findFirst.mockResolvedValue(null);
-  db.user.findUnique.mockResolvedValue({emptyAudioPreview:false});
-  await expect(audioAvailability("normal")).resolves.toEqual({empty:true,canBuy:false});
-  expect(db.studioRecording.findFirst.mock.calls[0][0].where.published).toBe(true);
-  db.user.findUnique.mockResolvedValue({emptyAudioPreview:true});
-  await expect(audioAvailability("preview")).resolves.toEqual({empty:true,canBuy:true});
-  db.user.findUnique.mockResolvedValue({emptyAudioPreview:false});
+  await expect(hasPublishedBrainAudio()).resolves.toBe(false);
+  expect(db.studioRecording.findFirst.mock.calls[0][0].where).toEqual({published:true,url:{not:""}});
   db.studioRecording.findFirst.mockResolvedValue({id:"released"});
-  await expect(audioAvailability("normal")).resolves.toEqual({empty:false,canBuy:true});
+  await expect(hasPublishedBrainAudio()).resolves.toBe(true);
 });

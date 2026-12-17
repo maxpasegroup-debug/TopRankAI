@@ -8,7 +8,6 @@ import { nextKind, challengeItems } from "@/server/platform/studio-brain";
 import { rewardEntry } from "@/server/platform/studio-rewards";
 import { focusQuestionIds } from "@/server/platform/studio-training";
 import { EVA, evaStates, activityState } from "@/components/eva/eva-companion";
-import { audioPassEnd } from "@/server/platform/audio-pass";
 import { AudioLibrary } from "@/components/platform/app/AudioLibrary";
 import { SymbolScanReview } from "@/components/platform/app/GameAnswerReview";
 vi.mock("@/server/db", () => ({ prisma: {} }));
@@ -30,19 +29,17 @@ describe("student studio", () => {
     expect(html.includes("Extra square marked")).toBe(extra);
     expect(html.includes("R3C3")).toBe(extra);
   });
-  it("shows the illustrated empty library to a pass holder", () => {
+  it("shows the illustrated empty library to a Pro member", () => {
     const html = renderToStaticMarkup(createElement(AudioLibrary, { tracks: [] }));
     expect(html).toContain("No recordings yet");
-    expect(html).toContain("Your pass is active");
+    expect(html).toContain("when they’re published");
+    expect(html).not.toContain("credits");
     expect(html).not.toContain("<audio");
   });
-  it("plays published recordings through the pass-protected route", () => {
+  it("plays published recordings through the Pro-only route", () => {
     const tracks = [{ id: "focus-one", title: "Focus", topic: "Attention", language: "English", thumbnailUrl: null }];
     const html = renderToStaticMarkup(createElement(AudioLibrary, { tracks }));
     expect(html).toContain('src="/api/brain/audio/focus-one"');
-  });
-  it("gives a month of access across a shorter renewal month", () => {
-    expect(audioPassEnd(new Date("2027-01-31T08:00:00Z")).toISOString()).toBe("2027-02-28T08:00:00.000Z");
   });
   it("keeps all workspace destinations and resolves earlier workspace links", () => {
     expect(studentPages.map((p) => p.label)).toEqual([

@@ -1,0 +1,60 @@
+
+/* Game scenes scale with the play surface, including the tap targets. */
+.landscape { position:relative; display:block; margin:auto; isolation:isolate; width:100%; user-select:none; -webkit-user-select:none }
+.landscape svg { display:block; width:100%; pointer-events:none }
+.landscape .scenery { position:absolute; inset:0; height:100%; overflow:hidden; border-radius:inherit }
+.landscape > button { position:absolute; translate:-50% -50%; border:0; padding:0; min-height:0; min-width:0; cursor:pointer; background:none; box-shadow:none; border-radius:50%; z-index:2; -webkit-tap-highlight-color:transparent }
+.game-room .landscape > button:not(:disabled):active { translate:-50% -50% }
+.landscape > button:focus-visible { outline:3px solid #ffeb70; box-shadow:0 0 0 6px #234658 }
+.landscape > button:disabled { cursor:default }
+.skill-field:is(.skill-frogs,.skill-roost) { width:min(100%,48rem) }
+.pond { aspect-ratio:860/420; border-radius:46% 54% 38% 62% / 44% 48% 52% 56%; box-shadow:0 .65rem #07344644 }
+.pond .scenery { border-radius:36% 14% 30% 16% / 27% 38% 26% 31% }
+.pond > button { width:13%; height:30%; margin-top:-3% }
+.frog-sprite { position:absolute; width:11%; translate:-50% -75%; pointer-events:none }
+.frog-sprite b { display:block; color:#132f32; margin-top:-10%; line-height:1; text-align:center; font-size:clamp(.9rem,4.2cqw,2rem) }
+.frog-sprite svg { filter:drop-shadow(0 4px 1px #14394457) }
+.tree { width:min(100%,33rem); border-radius:48% 52% 42% 58% / 13% 17% 9% 10%; overflow:hidden; background-color:#97d5cb }
+.tree button { display:flex; align-items:end; justify-content:center; height:auto; width:35%; aspect-ratio:2.8; border-radius:2rem }
+.branch-bird { display:block; width:29%; position:relative }
+.branch-bird:last-child::before { content:""; position:absolute; inset:3% 0 8%; z-index:-1; border-radius:50%; background:#fff7b0; box-shadow:0 0 10px #ffed6c }
+.tree [aria-pressed=true] .branch-bird:last-child { transform:translateY(-26%); filter:drop-shadow(0 0 6px #fce456) }
+.open-branch { border-radius:50%; background:#fff6d7; font-size:clamp(.8rem,4cqw,1.5rem); color:#284821; font-weight:800; aspect-ratio:1; width:22%; margin-bottom:7%; display:grid; place-content:center }
+.expedition { width:min(100%,25rem) }
+.expedition-burrow { border-radius:20% 8% 13% 8% / 10% 14% 11% 12%; box-shadow:0 .65rem #2e5d42 }
+.expedition-ice { border-radius:17% 10% 12% 14%; touch-action:none }
+.expedition-ice button { pointer-events:none }
+.expedition-parcel { width:min(100%,32rem); background:radial-gradient(ellipse 50% 23% at 50% 68%,#1d0f0959,transparent) }
+.expedition-parcel button { clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%) }
+.moving-piece { position:absolute; translate:-50% -55%; pointer-events:none; filter:drop-shadow(1px 3px 1px #0b314b4d) }
+.expedition-parcel .moving-piece { translate:-50% -70% }
+@media (hover:hover) {
+ .landscape > button:hover:not(:disabled) { background:#fff6b14d }
+ .pond > button:hover:not(:disabled) { box-shadow:0 1px #e4ffd0; background:#feffc120 }
+}
+@media(prefers-reduced-motion:no-preference) {
+ .moving-piece { transition:left .16s linear,top .16s linear }
+ .expedition-ice .moving-piece { transition-duration:.36s; transition-timing-function:cubic-bezier(.2,.54,.5,1) }
+ .frog-sprite { transition:left .32s,top .32s }
+ .frog-sprite > div { animation:leap .32s ease-out }
+ .branch-bird { transition:transform .16s; animation:land .26s ease-out }
+ @keyframes leap { 50% { transform:translateY(-78%) rotate(-8deg) } }
+ @keyframes land { from { transform:translateY(-40%); opacity:.55 } }
+}
+
+.web { aspect-ratio:1; max-width:28rem; border-radius:50%; box-shadow:0 0 36px #37457730 }
+.web button { aspect-ratio:1; background:#26395a; color:#aac0d3; border:1px solid #93a4c8; font-size:clamp(.9rem,4cqw,1.5rem); display:grid; place-items:center; line-height:1 }
+.web button[aria-pressed=true] { background:radial-gradient(#ffcf67,#ed8b36); color:white; border-color:#fffabe; box-shadow:0 0 15px #f9bd5799 }
+.web button:hover:not(:disabled) { outline:2px solid #fff }
+.skill-trio { width:min(100%,38rem) }
+.swarm { aspect-ratio:700/480; border-radius:45% 44% 19% 13% / 24% 23% 15% 16% }
+.swarm > strong { position:absolute; top:46%; left:50%; translate:-50% -50%; color:#144633; background:#ffffd5; padding:.25rem .85rem; border-radius:3rem }
+.swarm button { width:24%; height:19%; display:flex; align-items:center; justify-content:center; background:#ffffff91; box-shadow:0 4px 9px #214e4326 }
+.swarm button[aria-pressed=true] { background:#fff4c8; outline:3px dashed #af5327; animation-play-state:paused }
+.swarm button span { font-size:clamp(.9rem,4.8cqw,1.85rem); filter:drop-shadow(0 2px 1px #1b322944) }
+.swarm button span:nth-child(2) { translate:0 -15% }
+@media(prefers-reduced-motion:no-preference) {
+ .swarm button[aria-pressed=false] { animation:buzz 3.6s ease-in-out infinite alternate }
+ .swarm button[aria-pressed=false]:hover,.swarm button[aria-pressed=false]:focus-visible { animation-play-state:paused }
+ @keyframes buzz { from {transform:translate(-5%,-10%)} to {transform:translate(5%,10%)} }
+}

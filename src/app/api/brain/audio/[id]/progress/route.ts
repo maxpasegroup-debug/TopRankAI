@@ -5,14 +5,13 @@ import { getCurrentUser } from "@/server/auth/session";
 import { requireAuthOrigin } from "@/server/auth/request-security";
 import { prisma } from "@/server/db";
 import { hasBrainPro } from "@/server/platform/pro";
-import { getAudioPass } from "@/server/platform/audio-pass";
 import { localDateKey } from "@/server/platform/utils";
 
 const progress = z.object({seconds:z.number().int().min(0).max(86400), ended:z.boolean()}).strict();
 export async function POST(request:Request,{params}:{params:Promise<{id:string}>}) {
   try { requireAuthOrigin(request); } catch { return new Response(null,{status:403}); }
   const user=await getCurrentUser();
-  if (!user || !["STUDENT","CANDIDATE"].includes(user.role) || !await hasBrainPro(user.id) || !await getAudioPass(user.id)) return new Response(null,{status:403});
+  if (!user || !["STUDENT","CANDIDATE"].includes(user.role) || !await hasBrainPro(user.id)) return new Response(null,{status:403});
   let body:unknown;
   try { body=await readBoundedJson(request,1024); } catch(error) {
     if (error instanceof ApiError) return new Response(null,{status:error.status});

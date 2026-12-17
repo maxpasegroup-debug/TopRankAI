@@ -1,6 +1,7 @@
 "use client";
 
-import { gameBundlePrice, inGameBundle, skillGames } from "@/shared/skill-catalogue";
+import { Frog, Bird, Traveller } from "./LivingBoards";
+import { inGameBundle, skillGames } from "@/shared/skill-catalogue";
 import { GameTutorialVideo } from "./GameTutorial";
 import Link from "next/link";
 import { useActionState, useEffect, useId, useRef, useState } from "react";
@@ -11,10 +12,10 @@ import { startChallenge } from "@/server/actions/studio-brain";
 import { Icon } from "../Icon";
 
 const exhibits: Partial<Record<GameId, string[]>> = {
-  climb: ["6", "1", "8", "3", "9", "4", "2", "7", "5"],
+  climb: ["1","✦","2","✦","3","✦"],
   sudoku: [..."1·3434·22·4343·1"],
   sequence: ["3", "7", "13", "?"],
-  route: ["A", "→", "↓", "·", "·", "↓", "·", "·", "D"],
+  route: ["🏝️","⛵","🏝️"],
   memory: ["🔔", "🌲", "🍐", "?"],
   focus: ["🦊","🐸","🐰","🦉","🐸","🐰","🦉","🦊","🐸"],
   logic: ["☀", "☾"],
@@ -35,16 +36,18 @@ type Game = (typeof brainGames)[number] | typeof challenge;
 type PlayState = "new" | "started" | "finished";
 
 function BoardArt({ game }: { game: GameId }) {
+  const character = game==="frogs" ? <Frog right/> : game==="roost" ? <Bird kind="🦉"/> :
+    ["ice","burrow","parcel"].includes(game) ? <Traveller kind={game}/> : null;
   const art = exhibits[game] ?? skillGames.find(g => g.id === game)?.art ?? [];
   return (
     <span className={"arcade-art art-" + game} aria-hidden="true">
-      <span className="arcade-pieces">{art.map((tile, i) => <i key={i}>{tile}</i>)}</span>
+      {character ? <span className="arcade-character">{character}</span> :
+       <span className="arcade-pieces" data-count={art.length}>{art.map((tile, i) => <i key={i}>{tile}</i>)}</span>}
     </span>
   );
 }
 
-function LaunchDialog({ game, day, member, credits, lockedBundle, close }: {
-  lockedBundle: boolean;
+function LaunchDialog({ game, day, member, credits, close }: {
   game: Game;
   day: string;
   member?: boolean;
@@ -57,7 +60,7 @@ function LaunchDialog({ game, day, member, credits, lockedBundle, close }: {
   const [error, action, busy] = useActionState(game.id === "challenge" ? startChallenge : startGame, "");
   const theme = game.id === "challenge" ? "memory" : game.id;
   const included = inGameBundle(game.id);
-  const cost = (lockedBundle ? gameBundlePrice : 0) + activityPrices.game;
+  const cost = included ? 0 : activityPrices.game;
 
   useEffect(() => {
     const dialog = ref.current!;
@@ -99,14 +102,11 @@ function LaunchDialog({ game, day, member, credits, lockedBundle, close }: {
         <p>{game.instructions}</p>
         <GameTutorialVideo game={game.id} title={game.title} />
         <div className="game-launch-price">
-          <Icon name="wallet" size={20} />
-          <strong>{lockedBundle ? "20 games · " + gameBundlePrice + " credits + 1 to play" : "1 credit per round"}</strong><span>{credits} available</span>
+          {included ? <><Icon name="crown" size={20}/><strong>Plays and retries included with Pro</strong></> :
+            <><Icon name="wallet" size={20} /><strong>{cost} credit per round</strong><span>{credits} available</span></>}
         </div>
-        <p className="game-launch-timing"><Icon name="clock" size={16} />{skillGames.some(g=>g.id===game.id) ? "Take your time. You can undo moves or restart before saving the solved board." : game.id === "sudoku" || game.id === "climb" ? "The timer starts when you play. The grid finishes automatically." : "The timer starts when you play. Your first result counts for today."}</p>
-        {included && <p>The collection unlock lasts across Pro renewals. Each play or retry costs 1 credit while Pro is active.</p>}
+        <p className="game-launch-timing"><Icon name="clock" size={16} />{skillGames.some(g=>g.id===game.id) ? "Take your time. You can undo moves or restart before saving the solved board." : game.id === "sudoku" || game.id === "climb" ? "The timer starts when you play. Finish the last move to save automatically." : "The timer starts when you play. Your first result counts for today."}</p>
         <form action={action}>
-          <input type="hidden" name="roundPrice" value={activityPrices.game} />
-          {lockedBundle && <input type="hidden" name="bundlePrice" value={gameBundlePrice} />}
           <fieldset className="game-levels" disabled={busy}>
             <legend>Difficulty</legend>
             <div>{gameLevels.map(option => <label key={option}>
@@ -124,7 +124,7 @@ function LaunchDialog({ game, day, member, credits, lockedBundle, close }: {
             </>
           ) : (
             <button className="arcade-primary" disabled={busy}>
-              <Icon name="play" size={17} />{busy ? "Opening…" : lockedBundle ? "Unlock and play · " + cost + " credits" : "Spend 1 credit and play"}
+              <Icon name="play" size={17} />{busy ? "Opening…" : included ? "Play now" : "Spend " + cost + " credit and play"}
             </button>
           )}
         </form>
@@ -133,8 +133,7 @@ function LaunchDialog({ game, day, member, credits, lockedBundle, close }: {
   );
 }
 
-export function ArcadeCard({ game = challenge, state, day, member = false, credits, initiallyOpen = false, lockedBundle = false }: {
-  lockedBundle?: boolean;
+export function ArcadeCard({ game = challenge, state, day, member = false, credits, initiallyOpen = false }: {
   game?: Game;
   state: PlayState;
   day: string;
@@ -145,7 +144,7 @@ export function ArcadeCard({ game = challenge, state, day, member = false, credi
   const [open, setOpen] = useState(initiallyOpen);
   const trigger = useRef<HTMLButtonElement>(null);
   const extra = game.id === "challenge";
-  const stateLabel = state === "finished" ? "View result" : state === "started" ? "Resume" : lockedBundle ? "Preview" : "Play";
+  const stateLabel = state === "finished" ? "View result" : state === "started" ? "Resume" : "Play";
   const title = extra ? "today’s extra challenge" : game.title;
   const label = (state === "finished" ? "View result for" : stateLabel) + " " + title;
   const theme = game.id === "challenge" ? "memory" : game.id;
@@ -174,7 +173,7 @@ export function ArcadeCard({ game = challenge, state, day, member = false, credi
   return (
     <>
       <button type="button" ref={trigger} className={classes} aria-label={label} aria-haspopup="dialog" onClick={() => setOpen(true)}>{contents}</button>
-      {open && <LaunchDialog member={member} game={game} day={day} credits={credits} lockedBundle={lockedBundle} close={close} />}
+      {open && <LaunchDialog member={member} game={game} day={day} credits={credits} close={close} />}
     </>
   );
 }

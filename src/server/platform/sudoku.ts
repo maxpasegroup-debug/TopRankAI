@@ -1,6 +1,8 @@
+import { sudokuBoxWidth } from "@/shared/brain-games";
+
 /** Count only up to two solutions, using the most constrained empty square first. */
 export function sudokuSolutions(cells: number[], size: number) {
-  const boxWidth = size === 4 ? 2 : 3;
+  const boxWidth = sudokuBoxWidth(size);
   const boxHeight = size / boxWidth;
   const rows = Array<number>(size).fill(0), cols = [...rows], boxes = [...rows];
   const all = (1 << size) - 1;
@@ -39,7 +41,7 @@ export function sudokuSolutions(cells: number[], size: number) {
 }
 
 export function largerSudoku(size: number, shuffle: <T>(values: T[]) => T[]) {
-  const boxWidth = size === 4 ? 2 : 3, boxHeight = size / boxWidth;
+  const boxWidth = sudokuBoxWidth(size), boxHeight = size / boxWidth;
   const indices = (n: number) => Array.from({ length: n }, (_, i) => i);
   const permuteBands = (span: number) => shuffle(indices(size / span))
     .flatMap(band => shuffle(indices(span)).map(i => band * span + i));
@@ -47,7 +49,7 @@ export function largerSudoku(size: number, shuffle: <T>(values: T[]) => T[]) {
   const digits = shuffle(indices(size).map(i => i + 1));
   const solution = rows.flatMap(r => cols.map(c => digits[(r * boxWidth + Math.floor(r / boxHeight) + c) % size]));
   const grid = [...solution];
-  let remaining = size === 4 ? 7 : size === 6 ? 18 : 47;
+  let remaining = size === 4 ? 7 : size === 6 ? 18 : size === 8 ? 37 : 47;
   for (const i of shuffle(indices(grid.length))) {
     grid[i] = 0;
     if (sudokuSolutions(grid, size) === 1) remaining--;

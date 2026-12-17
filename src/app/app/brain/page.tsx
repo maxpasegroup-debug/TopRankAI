@@ -4,7 +4,7 @@ import { latestRetry } from "@/server/platform/brain-retry";
 import { AssessmentUpgrade } from "@/components/platform/app/TrainingWallet";
 import { checkoutOptions } from "@/server/platform/checkout-options";
 import { getProSubscription } from "@/server/platform/pro";
-import { inGameBundle, gameBundleOperation, gameBundlePrice } from "@/shared/skill-catalogue";
+import { inGameBundle } from "@/shared/skill-catalogue";
 import { GameTutorialButton } from "@/components/platform/app/GameTutorial";
 import { ArcadeFocus } from "@/components/platform/app/ArcadeFocus";
 import Link from "next/link";
@@ -23,7 +23,6 @@ import {
   AudioLibrary,
   AudioLibraryBanner,
 } from "@/components/platform/app/AudioLibrary";
-import { audioAvailability, getAudioPass } from "@/server/platform/audio-pass";
 import { FreezeButton } from "@/components/platform/app/DailyGame";
 import {
   brainGames,
@@ -48,14 +47,10 @@ export default async function Page({
   if (params.view === "challenge") return <main className="game-room room-memory"><header className="game-toolbar"><Link href="/app/brain">← Brain Studio</Link><GameTutorialButton game="challenge" title="Daily challenge" instructions="Answer all three prompts, then submit. In a memory round, study the words before they disappear."/><ArcadeFocus /></header><div className="game-stage"><Challenge userId={user.id}/></div></main>;
   const membership=await getProSubscription(user.id);
   const pro=membership?.plan==="PRO_MONTHLY";
-  const [pass, availability, checkout] = await Promise.all([
-    pro ? getAudioPass(user.id) : null,
-    audioAvailability(user.id),
-    pro ? null : checkoutOptions(user.id),
-  ]);
+  const checkout = pro ? null : await checkoutOptions(user.id);
   const upgrade=checkout && <AssessmentUpgrade {...checkout} current={membership ? "STANDARD_MONTHLY" : ""} offer="PRO_MONTHLY" brainOffer />;
-  const banner = <AudioLibraryBanner upgrade={upgrade} pro={pro} expires={pass?.end} empty={availability.empty} canBuy={pro && availability.canBuy} inside={audio} />;
-  const recordings = audio && pass
+  const banner = <AudioLibraryBanner upgrade={upgrade} pro={pro} empty={checkout?.audioPublished === false} inside={audio} />;
+  const recordings = audio && pro
     ? await prisma.studioRecording.findMany({
         where: { published: true, url: { not: "" } },
         orderBy: { createdAt: "desc" },
@@ -83,7 +78,7 @@ export default async function Page({
       )}
       {audio && <Link href="/app/brain">← Brain Studio</Link>}
       {audio ? (
-        pass && <AudioLibrary tracks={recordings} />
+        pro && <AudioLibrary tracks={recordings} />
       ) : (
         <GameHub upgrade={upgrade} pro={pro} userId={user.id} launch={params.play} audioBanner={banner} />
       )}
@@ -192,7 +187,7 @@ async function GameHub({
   const today = await brainDay(userId),
     yesterday = offsetDay(today, -1);
   const operationPrefix = "game/" + today + "/";
-  const [played, games, sessions, freezes, sub, rewards, purchases, challenge, collection, retries] = await Promise.all([
+  const [played, games, sessions, freezes, sub, rewards, purchases, challenge, retries] = await Promise.all([
     prisma.brainGameResult.groupBy({ by: ["day"], where: { userId } }),
     prisma.brainGameResult.findMany({
       where: { userId, day: today },
@@ -216,7 +211,6 @@ async function GameHub({
       where: { userId_day: { userId, day: today } },
       select: { startedAt: true, finishedAt: true },
     }),
-    pro ? prisma.activityCharge.findUnique({where:{userId_operation:{userId, operation:gameBundleOperation}},select:{operation:true}}) : null,
     prisma.brainRetry.findMany({ where: { userId, day: today, finishedAt: null }, select: { game: true } }),
   ]);
   const replaying = new Set(retries.map(row => row.game));
@@ -234,7 +228,7 @@ async function GameHub({
   function gameCard(game: (typeof brainGames)[number]) {
     const state = replaying.has(game.id) ? "started" : done.has(game.id) ? "finished" : unlocked.has(game.id) ? "started" : "new";
     return <ArcadeCard key={game.id} game={game} day={today} member={wallet.current} credits={credits}
-      lockedBundle={!collection && inGameBundle(game.id) && state === "new"} state={state} initiallyOpen={launch === game.id}
+      state={state} initiallyOpen={launch === game.id}
     />;
   }
   return (
@@ -250,7 +244,7 @@ async function GameHub({
         <section className="studio-panel">
           <h2>Today’s games</h2>
           <strong>
-            {done.size} / {brainGames.filter(g => !inGameBundle(g.id) || (pro && (collection || done.has(g.id) || unlocked.has(g.id)))).length} completed ·{" "}
+            {done.size} / {brainGames.filter(g => !inGameBundle(g.id) || pro).length} completed ·{" "}
             {brainStreak(days, today)} day streak
           </strong>
           <p>Finish a game or the daily challenge to keep your streak. </p>
@@ -279,7 +273,7 @@ async function GameHub({
           <div className="audio-banner-intro">
             <span className="audio-emblem" aria-hidden="true"><Icon name="layers" size={38} /></span>
             <div><h2>Brain Studio collection</h2>
-              <p>20 games for planning, recall and spatial reasoning. Each play or retry costs 1 credit while Pro is active.</p>
+              <p>20 exclusive games for planning, recall and spatial reasoning. Play and retry as often as you like.</p>
             </div>
           </div>
           <div className="audio-banner-art" aria-hidden="true">
@@ -295,9 +289,9 @@ async function GameHub({
             </svg>
           </div>
           <div className="audio-banner-offer">
-            <strong><Icon name="crown" size={20} />Pro only</strong>
-            <p>{collection ? "Collection unlocked" : <><b>{gameBundlePrice}</b> credits once</>}</p>
-            {pro ? <a className="audio-cta" href="#collection-games">{collection ? "View games" : "Preview games"} <Icon name="arrow-right" size={16}/></a>
+            <strong><Icon name="crown" size={20} />Exclusive to Pro</strong>
+            <p>Plays and retries included</p>
+            {pro ? <a className="audio-cta" href="#collection-games">View games <Icon name="arrow-right" size={16}/></a>
               : upgrade}
           </div>
         </section>

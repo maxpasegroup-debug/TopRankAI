@@ -122,10 +122,10 @@ export function field(b: SkillBoard, t: Turn): Playfield {
         ),
         goal:
           "Postcard\n" +
-          [0, 3, 6]
+          Array.from({length:b.goal.length / b.columns}, (_, row) => row * b.columns)
             .map((i) =>
               b.goal
-                .slice(i, i + 3)
+                .slice(i, i + b.columns)
                 .map((v) => (v < 0 ? "▫️" : art(v)))
                 .join(" "),
             )
@@ -136,7 +136,7 @@ export function field(b: SkillBoard, t: Turn): Playfield {
         board: c.map((v, i) =>
           control(
             v ? "🌟" : "🌑",
-            square(i) + (v ? ", lit" : ", dark"),
+            "Ring " + (Math.floor(i/b.columns)+1) + ", star " + (i%b.columns+1) + (v ? ", lit" : ", dark"),
             Boolean(v),
           ),
         ),
@@ -148,7 +148,7 @@ export function field(b: SkillBoard, t: Turn): Playfield {
         board: c.map((v, i) =>
           control(
             (i === 0 ? "⚑" : "") + art(v),
-            square(i),
+            square(i) + ", " + art(v) + (i === 0 ? ", starting flag" : ""),
             reef.includes(i),
             true,
           ),
@@ -161,7 +161,7 @@ export function field(b: SkillBoard, t: Turn): Playfield {
       return {
         board: c.map((v, i) =>
           cell(
-            ["🌻", "🌷", "🪻", "🌸", "🌹", "🌼", "🌺"][v],
+            ["🌻", "🌷", "🪻", "🌸", "🌹", "🌼", "🌺", "🪷"][v],
             i,
             "Swap flower " + (v + 1),
           ),
@@ -173,8 +173,8 @@ export function field(b: SkillBoard, t: Turn): Playfield {
         columns: 2,
         board: c.map((v, i) =>
           control(
-            "🫗\n" + v + " / " + b.goal[i] + " L",
-            i ? "Jug B" : "Jug A",
+            v + " / " + b.goal[i] + " L",
+            (i ? "Jug B, " : "Jug A, ") + v + " of " + b.goal[i] + " litres",
             false,
             true,
           ),
@@ -195,7 +195,7 @@ export function field(b: SkillBoard, t: Turn): Playfield {
         board: [1, 2, 3].map((v, i) =>
           cell("🐚".repeat(v), i, "Take " + v, v > c[0]),
         ),
-        status: c[0] + " shells left",
+        status: "Choose how many to take.",
       };
     case "roost":
       return {
@@ -205,11 +205,10 @@ export function field(b: SkillBoard, t: Turn): Playfield {
             i,
             "Perch " +
               (i + 1) +
-              ", top " +
-              (s.length ? animalLabel(art(s.at(-1)!)) : "empty"),
+              ", " + (s.length ? s.map(v=>animalLabel(art(v))).join(", ") + ", move the last bird" : "empty"),
           ),
         ),
-        goal: "Move the top bird · " + b.target + " per perch",
+        goal: "Move the rightmost bird · " + b.target + " per perch",
       };
     case "queens":
       return {
@@ -274,7 +273,7 @@ export function field(b: SkillBoard, t: Turn): Playfield {
       return {
         columns: 1,
         board: c.map((v, i) =>
-          cell("🥞 " + v, i, "Flip top " + (i + 1), i === 0),
+          cell(String(v), i, "Flip top " + (i + 1) + ", pancake " + v, i === 0),
         ),
         goal: "Smallest on top",
       };
@@ -287,15 +286,15 @@ export function field(b: SkillBoard, t: Turn): Playfield {
             1 + Math.floor(v / 3) + " " + animalLabel(art(v % 3)),
           ),
         ),
-        status: t.picked.length + " / 3 cards",
+        status: "Tap a swarm again to release it.",
       };
     case "domino":
       return {
         board: c.map((v, i) =>
-          cell(
+          control(
             v < 0 ? "✓" : art(Math.floor(v / 10)) + " │ " + art(v % 10),
-            i,
-            "Domino " + (i + 1),
+            v < 0 ? "Used domino " + (i + 1) : animalLabel(art(Math.floor(v / 10))) + " and " + animalLabel(art(v % 10)),
+            false,
             v < 0,
           ),
         ),

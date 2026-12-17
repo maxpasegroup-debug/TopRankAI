@@ -47,7 +47,13 @@ describe("Brain Studio retries", () => {
     expect(mock.charge).not.toHaveBeenCalled();
   });
 
-  it.each(["mosaic", "challenge", "focus"])("charges once for a confirmed retry of %s", async game => {
+  it("includes collection retries for active Pro even without a previous purchase", async () => {
+    await purchaseRetry(board, 1);
+    expect(mock.charge).not.toHaveBeenCalled();
+    expect(mock.create).toHaveBeenCalledWith({data:{...board,attempt:1}});
+  });
+
+  it.each(["challenge", "focus"])("charges once for a confirmed retry of %s", async game => {
     mock.challenge.mockResolvedValue({ finishedAt: new Date() });
     const key = { ...board, game };
     await purchaseRetry(key, 1);
@@ -66,7 +72,7 @@ describe("Brain Studio retries", () => {
 
   it("won’t create a retry when a debit fails", async () => {
     mock.charge.mockRejectedValue(new Error("Insufficient credits"));
-    await expect(purchaseRetry(board, 1)).rejects.toThrow("Insufficient credits");
+    await expect(purchaseRetry({...board,game:"focus"}, 1)).rejects.toThrow("Insufficient credits");
     expect(mock.create).not.toHaveBeenCalled();
   });
 

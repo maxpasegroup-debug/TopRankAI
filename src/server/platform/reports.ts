@@ -1,3 +1,4 @@
+import { apexReview } from "./apex";
 import { prisma } from "@/server/db";
 import { computeStreak, type CandidateExam } from "./candidate";
 import { addDays, formatDate, localDateKey, percent, todayDate, toNumber } from "./utils";
@@ -38,6 +39,7 @@ export type WeekStats = {
 };
 
 export type WeeklyReport = {
+  apex?: ReturnType<typeof apexReview>;
   from: Date;
   to: Date;
   previousFrom: Date;
@@ -179,6 +181,7 @@ export async function getWeeklyReport(userId: string, exam: CandidateExam, inclu
   return {
     from,
     to: today,
+    apex: includeFourWeeks ? apexReview(attempts.filter(row => row.submittedAt && row.submittedAt >= addDays(today,-27))) : undefined,
     weeks,
     previousFrom,
     previousTo,

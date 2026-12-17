@@ -1,8 +1,10 @@
 "use client";
-import { useState, type CSSProperties } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import { field } from "@/shared/skill-boards/field";
-import { playTurn } from "@/shared/skill-boards/rules";
+import { playTurn, step } from "@/shared/skill-boards/rules";
 import { initialTurn, type SkillBoard } from "@/shared/skill-boards/types";
+import { Expedition, Pond, Tree, NightSky, Swarm } from "./LivingBoards";
+import { SkillScene, SkillPiece } from "./SkillScene";
 import "./skill-playfield.css";
 
 function point(i: number, count: number) {
@@ -10,6 +12,7 @@ function point(i: number, count: number) {
   return { x: 50 + 38 * Math.cos(theta), y: 50 + 38 * Math.sin(theta) };
 }
 export function SkillPlayfield({ board }: { board: SkillBoard }) {
+  const swipe = useRef<{x:number; y:number} | null>(null);
   const [history, setHistory] = useState<number[]>([]);
   const turn = history.reduce(
     (t, i) => playTurn(board, t, i),
@@ -21,16 +24,47 @@ export function SkillPlayfield({ board }: { board: SkillBoard }) {
     if (history.length < 3000 && playTurn(board, turn, move) !== turn)
       setHistory([...history, move]);
   };
+  const ice = board.game === "ice";
+  const directional = ice || board.game === "parcel" || board.game === "burrow";
+  const scene = { board, turn, view, choose };
+  const World = directional ? Expedition : board.game === "roost" ? Tree :
+    board.game === "frogs" ? Pond : board.game === "fireflies" ? NightSky :
+    board.game === "trio" ? Swarm : null;
+  const steer = (direction:number) => {
+    const move = ice ? board.cells.length + direction : step(turn.cells.indexOf(2), direction, board.columns, turn.cells.length);
+    if (move >= 0) choose(move);
+  };
   return (
     <section
       className={"skill-field skill-" + board.game}
-      aria-label="Game board"
+      aria-label={directional ? "Game board. Use the arrow keys to move." : "Game board"}
+      tabIndex={directional ? 0 : undefined}
+      onKeyDown={directional ? e => {
+        const dir = ["ArrowUp","ArrowRight","ArrowDown","ArrowLeft"].indexOf(e.key);
+        if (dir < 0 || e.altKey || e.ctrlKey || e.metaKey) return;
+        e.preventDefault();
+        steer(dir);
+      } : undefined}
     >
-      {view.goal && <p className="skill-goal">{view.goal}</p>}
+      {view.goal && !["slide","domino"].includes(board.game) && <p className="skill-goal">{view.goal}</p>}
+      <SkillScene board={board} turn={turn}/>
       <div
-        className={"skill-grid" + (ring ? " skill-ring" : "")}
+        onPointerDown={ice ? e => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          swipe.current = {x:e.clientX,y:e.clientY};
+        } : undefined}
+        onPointerCancel={() => { swipe.current = null; }}
+        onPointerUp={ice ? e => {
+          if (!swipe.current) return;
+          const dx=e.clientX-swipe.current.x, dy=e.clientY-swipe.current.y;
+          swipe.current = null;
+          if (Math.max(Math.abs(dx),Math.abs(dy)) < 18) return;
+          steer(Math.abs(dx)>Math.abs(dy) ? (dx>0?1:3) : (dy>0?2:0));
+        } : undefined}
+        className={World ? "stage-world" : "skill-grid" + (ring ? " skill-ring" : "")}
         style={{ "--columns": view.columns || board.columns } as CSSProperties}
       >
+        {World ? <World {...scene}/> : <>
         {ring && (
           <svg aria-hidden="true" viewBox="0 0 100 100">
             {turn.cells.slice(1).map((_, i) => {
@@ -54,16 +88,19 @@ export function SkillPlayfield({ board }: { board: SkillBoard }) {
               key={i}
               type="button"
               data-move={i}
+              data-tone={board.game==="flood" ? turn.cells[i] : undefined}
+              data-dark={board.game==="queens" && (Math.floor(i / board.columns)+i)%2===1 ? true : undefined}
               aria-label={tile.label}
               aria-pressed={tile.active}
               disabled={tile.disabled || turn.done}
               style={style}
               onClick={() => choose(i)}
             >
-              {tile.face}
+              <SkillPiece board={board} turn={turn} i={i} face={tile.face}/>
             </button>
           );
         })}
+        </>}
       </div>
       {view.tools && (
         <div className="skill-tools">

@@ -7,11 +7,126 @@
 .skill-field .skill-goal,.skill-field .skill-feedback{white-space:pre-line;margin:0;line-height:1.45}.skill-feedback{min-height:1.5em}
 .skill-tools,.skill-actions{display:flex;justify-content:center;gap:.45rem;flex-wrap:wrap}
 .skill-tools button,.skill-actions button{min-height:44px;padding:.35rem .82rem}.skill-actions button:disabled{opacity:.45;cursor:default}
-.skill-frogs .skill-grid{gap:2px}.skill-frogs .skill-grid button{padding:0;font-size:clamp(.72rem,2.8vw,1.3rem)}
 .skill-field .skill-ring{position:relative;aspect-ratio:1;width:min(100%,18rem);padding:0;justify-self:center;border-radius:50%}.skill-ring svg{width:100%;height:100%;position:absolute;inset:0;stroke:var(--game,#88a48c);stroke-width:1.5}
 .skill-ring button{width:18%;aspect-ratio:1;min-height:0;position:absolute;transform:translate(-50%,-50%);border-radius:50%}.skill-ring button:not(:disabled):active{transform:translate(-50%,-50%) scale(.95)}
-.skill-towers .skill-grid button,.skill-roost .skill-grid button{min-height:7rem;align-content:end;border-bottom:5px solid #a97b4f;background:linear-gradient(90deg,transparent 47%,#aa7c4f55 48% 52%,transparent 53%),var(--tp-surface)}
-.skill-pipes .skill-grid{gap:1px}.skill-pipes .skill-grid button{border-radius:.2rem;font-family:monospace;font-size:clamp(1rem,3.5vw,1.8rem)}
-.skill-recipe .skill-grid button{font-size:.91rem;padding:.6rem;line-height:1.45}.skill-flipstack .skill-grid button{justify-self:center;min-height:2.2rem;background:#a15d36;color:#fff6d5;border-radius:2rem}
-.skill-slide .skill-goal{line-height:1.2}.skill-flood .skill-tools button{font-size:1.5rem}
 @media(prefers-reduced-motion:no-preference){.skill-grid button,.skill-tools button{transition:background-color .14s,transform .12s}.skill-feedback{animation:skill-appear .18s ease-out}@keyframes skill-appear{from{opacity:.55}to{opacity:1}}}
+
+.skill-field { min-width:0; grid-template-columns:minmax(0,1fr); container-type:inline-size }
+.skill-field .skill-grid button { padding:0; min-width:0; overflow-wrap:anywhere }
+.skill-field button:focus-visible { outline:3px solid var(--tp-ink); outline-offset:2px }
+.skill-field .skill-actions { display:grid; grid-template-columns:auto auto minmax(0, auto); gap:.4rem }
+.skill-actions button { padding:.4rem clamp(.28rem,2cqw,.8rem); font-size:clamp(.78rem,3.3cqw,1rem) }
+.skill-field .skill-actions .tp-btn { min-width:0; white-space:normal }
+
+/* Perches and towers */
+.skill-towers .skill-grid { padding:0 3% 1rem; gap:3%; background:linear-gradient(0deg,#bf8d59 0 1rem,transparent 1rem),var(--felt) }
+.skill-towers .skill-grid button { display:flex; position:relative; flex-direction:column; justify-content:end; align-items:center;
+  min-height:12.5rem; padding-bottom:.3rem; border:none; background:linear-gradient(90deg,transparent 47%,#b58550 47% 53%,transparent 53%) center bottom / 100% 74% no-repeat }
+.skill-grid .tower-flag { position:absolute; top:.2rem }
+.shell-disk { display:block; border-radius:2rem; font-size:clamp(.74rem,3.4cqw,1rem); font-weight:700; line-height:1.7; color:#653f24; background:linear-gradient(#fff8d7,#ffc894); border-bottom:3px solid #b36b3e }
+.skill-towers .skill-grid button[aria-pressed=true] { outline:3px solid #f8ca7a; background-color:#ad752340 }
+
+/* Scale, kitchen and liquid measures */
+.pearl-balance svg { display:block; width:min(100%,22rem); margin:auto }
+.pearl-balance svg path { transform-origin:160px 47px }
+.skill-scale .skill-grid { border-radius:5rem; background:radial-gradient(ellipse,#1c575e,#133443) }
+.skill-scale .skill-grid button,.skill-jars .skill-grid button { border:none; background:transparent }
+.skill-scale .pearl { display:grid; place-items:center; width:clamp(2.65rem,12cqw,3.4rem); aspect-ratio:1; margin:auto; color:#493166; font-weight:bold;
+  border-radius:50%; background:radial-gradient(circle at 35% 22%,white,#e4d5fc 43%,#9d92c6 74%,#f5cde4); box-shadow:0 .25rem .45rem #0006 }
+.skill-scale [aria-pressed=true] .pearl { outline:3px solid #ffd36a }
+.skill-jars .skill-grid { background:none; border:none }
+.skill-jars .skill-grid button { display:grid; justify-items:center; gap:.5rem; font-size:1.05rem }
+.water-tank { position:relative; overflow:hidden; width:65%; height:9rem; border:3px solid #80a9bf; border-top:none; border-radius:0 0 1rem 1rem; background:#8cbfd324 }
+.water-tank i,.water-tank span { position:absolute; bottom:0; left:0; width:100%; background:linear-gradient(#4dd8ea,#2c82cc); border-top:2px solid #bffaff }
+.water-tank span { height:100%; width:23%; border:none; background:linear-gradient(#6493a9 2px,transparent 2px) }
+.skill-jars .skill-tools { display:grid; grid-template-columns:1fr 1fr }
+.skill-recipe .skill-grid { background:none; border:none; padding:0; gap:.45rem }
+.skill-recipe .skill-grid button { font-size:clamp(.78rem,3.3cqw,.95rem); padding:.6rem; line-height:1.5; text-align:left; border-left:4px solid var(--game); color:var(--tp-muted) }
+.skill-recipe .skill-grid button::first-line { font-weight:bold; color:var(--tp-ink) }
+.skill-recipe .skill-grid button[aria-pressed=true] { background:var(--felt); box-shadow:none; border-color:#4ea479 }
+.kitchen-timeline { padding:0; list-style:none; display:grid; grid-template-columns:repeat(4,1fr); row-gap:.5rem; margin:0 }
+.kitchen-timeline li { display:flex; flex-direction:column; align-items:center; position:relative; gap:.3rem; font-size:.76rem; min-height:4.8rem; overflow-wrap:anywhere }
+.kitchen-timeline li::before { content:""; position:absolute; top:1rem; height:2px; width:100%; background:var(--tp-line) }
+.kitchen-timeline span { z-index:1; display:grid; place-items:center; height:2rem; width:2rem; border-radius:50%; background:var(--tp-surface); border:1px solid var(--tp-line) }
+.kitchen-timeline [data-ready=true] span { background:#256448; color:white }
+.skill-flipstack .skill-grid { background:radial-gradient(ellipse 53% 13% at 50% 91%,#ded8ca 70%,#fff 71% 90%,transparent 91%); padding-bottom:1.85rem; border:none; gap:2px }
+.skill-flipstack .skill-grid button { justify-self:center; min-height:2rem; background:linear-gradient(#ffdb90,#e79546 75%,#994422); color:#552407; font-size:1rem; border-radius:50%; border:1px solid #c07732; font-weight:bold }
+
+/* Paths have continuous terrain. */
+.skill-field:is(.skill-pipes,.skill-flood,.skill-queens) .skill-grid {
+  gap:0; padding:1.5%; width:min(100%,23rem); justify-self:center; box-sizing:border-box;
+}
+.skill-field:is(.skill-pipes,.skill-flood,.skill-queens) .skill-grid button {
+  display:grid; place-items:center; aspect-ratio:1; width:100%; min-height:0; border-radius:0; border:none; font-size:min(1.72rem,calc(57cqw / var(--columns)));
+}
+.skill-ice .skill-tools { display:grid; grid-template-columns:repeat(3,3rem); grid-template-areas:". up ." "left down right"; justify-content:center }
+.skill-ice .skill-tools button { font-size:1.45rem; padding:0 }
+.skill-ice .skill-tools button:nth-child(1) { grid-area:up }
+.skill-ice .skill-tools button:nth-child(2) { grid-area:right }
+.skill-ice .skill-tools button:nth-child(3) { grid-area:down }
+.skill-ice .skill-tools button:nth-child(4) { grid-area:left }
+.skill-pipes .skill-grid { background:radial-gradient(ellipse at bottom,#286860,#193841) }
+.skill-field.skill-pipes .skill-grid button { background:transparent; color:#b1c5c0; border:none }
+.skill-field.skill-pipes .skill-grid button[aria-pressed=true] { color:#58e1ff; box-shadow:inset 0 0 14px #18c2ee57 }
+.skill-pipes svg { width:100%; display:block; overflow:visible }
+.skill-field.skill-queens .skill-grid button { background:#e1ebbe; color:#355043; box-shadow:none }
+.skill-field.skill-queens .skill-grid [data-dark=true] { background:#659278 }
+.skill-field.skill-queens .skill-grid button:disabled[aria-pressed=true] { box-shadow:inset 0 0 0 3px #c68731 }
+.skill-field.skill-flood .skill-grid button { background:var(--sea,#284b71); color:white; position:relative }
+.skill-flood [data-tone="0"] { --sea:#28776d }.skill-flood [data-tone="1"] { --sea:#924d77 }
+.skill-flood [data-tone="2"] { --sea:#a85834 }.skill-flood [data-tone="3"] { --sea:#4c508d }
+.skill-flood [data-tone="4"] { --sea:#377aae }.skill-flood [data-tone="5"] { --sea:#4e753d }
+.skill-field.skill-flood .skill-grid [aria-pressed=true] { box-shadow:inset 0 0 0 2px #ffefaa }
+.skill-flood .skill-tools { display:grid; grid-auto-flow:column; grid-auto-columns:1fr }
+.skill-flood .skill-tools button { padding:0; font-size:1.25rem }
+
+/* Cards, shoreline and trails */
+.skill-pairs .skill-grid button { aspect-ratio:1; min-height:0; background:linear-gradient(135deg,#467858,#25573f); border:3px double #9ccf96; box-shadow:0 2px 2px #0003 }
+.skill-pairs .skill-grid button:is(:disabled,[aria-pressed=true]) { background:#faedca }
+.stamp-goal { display:flex; align-items:center; justify-content:center; gap:1rem; font-weight:bold }
+.stamp-goal div { display:grid; grid-template-columns:repeat(4,1fr); gap:3px; padding:.45rem; background:#f6e5ca; border:1px solid #c4a984; transform:rotate(2deg) }
+.stamp-goal i { font-style:normal }
+.skill-slide .skill-grid button { aspect-ratio:1.18; background:#fff4d7; border:3px dashed #a48058; color:#906741; font-size:min(8cqw,2.25rem) }
+.skill-slide .skill-grid button[aria-label="Empty slot"] { background:var(--felt); border-color:transparent }
+.shell-shore { padding:1rem; border-radius:45% 45% 1.2rem 1.2rem; background:linear-gradient(#8adcd7,#bfede7 38%,#fae2b7 42%,#ecc48e); color:#653824 }
+.shell-shore span { font-size:2.65rem }
+.shell-shore div { display:flex; flex-wrap:wrap; justify-content:space-evenly; padding:.7rem 0; font-size:min(5cqw,1.55rem) }
+.shell-shore i { font-style:normal; transform:rotate(-18deg) }
+.shell-shore i:nth-child(even) { transform:rotate(20deg) translateY(-.25em) }
+.skill-shells .skill-grid button { font-size:clamp(.9rem,4.5cqw,1.5rem) }
+.domino-chain { display:flex; align-items:center; justify-content:center; gap:3px; background:var(--felt); min-height:4rem; border-radius:2rem; font-size:clamp(.9rem,4.3cqw,1.45rem) }
+.domino-chain span + span::before { content:"›"; padding-right:3px }
+.skill-domino .skill-grid button { display:flex; align-items:center; justify-content:space-evenly; background:#ffefcf; color:#436c4c; border-bottom:4px solid #b59166; font-size:clamp(1rem,5cqw,1.6rem) }
+.skill-domino .skill-grid button span { flex:1 }
+.skill-domino .skill-grid button span + span { border-left:1px solid #b59979 }
+@media(prefers-reduced-motion:no-preference) {
+  .pearl-balance svg :is(path,g) { transition:transform .32s ease-in-out }
+  .water-tank i { transition:height .35s }
+}
+
+.skill-field.skill-strings .skill-ring { background:radial-gradient(ellipse,#315954,#234f3e 67%,transparent 68%); border:0; width:min(100%,24rem) }
+.skill-ring.skill-grid svg { stroke:#b4dc69; stroke-dasharray:4 1 }
+.skill-ring.skill-grid button { background:#448157; border:0; box-shadow:0 4px #223e2e; font-size:clamp(1.4rem,7cqw,2rem) }
+.skill-ring.skill-grid button[aria-pressed=true] { outline:3px solid #ffe3a8 }
+.skill-field.skill-pipes .skill-grid { overflow:hidden; border-radius:2rem }
+.skill-field.skill-pipes .skill-grid button[aria-pressed=true] { box-shadow:none; filter:drop-shadow(0 0 4px #43deec99) }
+.skill-field.skill-pipes .skill-grid svg { filter:drop-shadow(0 3px #071b2a) }
+.skill-field.skill-flood .skill-grid { border-radius:14% 20% 13% 24%; background:#184f75; padding:4%; overflow:hidden }
+.skill-field.skill-flood .skill-grid button { border-radius:52% 48% 44% 56%; scale:.96; font-size:min(1.35rem,calc(48cqw / var(--columns))) }
+.skill-field.skill-flood .skill-grid button:nth-child(3n) { border-radius:33% 56% 42% 38% }
+.skill-field.skill-flood .skill-grid button:first-child { font-size:min(1.1rem,calc(37cqw / var(--columns))) }
+.skill-field.skill-flood .skill-tools button { border-radius:3rem }
+.skill-field.skill-scale .skill-grid { background:none; border:none; display:flex; justify-content:center; flex-wrap:nowrap; gap:0 }
+.skill-field.skill-scale .skill-grid button { flex:1 }
+.skill-field.skill-scale .pearl { width:min(95%,3.4rem); font-size:clamp(.85rem,4cqw,1.4rem) }
+.skill-field.skill-shells .skill-grid { border:0; background:transparent; gap:.5rem }
+.skill-shells .skill-grid button { background:#f2d8ac; border-bottom:4px solid #af835f; border-radius:50%; padding:.5rem 0; font-size:clamp(.8rem,4.2cqw,1.4rem) }
+.skill-field.skill-domino .skill-grid { padding:1.25rem .5rem; gap:1rem .35rem; background:none; border:none }
+.skill-field.skill-domino .skill-grid button:nth-child(odd) { rotate:-6deg }
+.skill-field.skill-domino .skill-grid button:nth-child(even) { rotate:6deg }
+.skill-field.skill-domino .skill-grid button:disabled { opacity:.5 }
+.domino-chain { flex-wrap:wrap; font-size:clamp(.8rem,3.3cqw,1.25rem) }
+.skill-field.skill-pairs .skill-grid { background:none; gap:.6rem; border:none }
+.skill-field.skill-pairs .skill-grid button { border-radius:65% 20% 60% 16%; font-size:clamp(1.5rem,7cqw,2.6rem) }
+.skill-field.skill-pairs .skill-grid button:nth-child(even) { border-radius:20% 65% 16% 60% }
+.skill-field.skill-pairs .skill-grid button:disabled { opacity:.7 }

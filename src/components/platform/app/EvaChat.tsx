@@ -5,13 +5,14 @@ import { EvaMessageBar } from "./EvaMessageBar";
 import { askEva } from "@/server/actions/eva-chat";
 type Turn = { id: string; prompt: string; reply: string };
 export function EvaChat({
-  member,
+  member, apex = false,
   examId,
   threadId,
   initial,
   noteTopic,
 }: {
   member?: boolean;
+  apex?: boolean;
   examId: string;
   threadId: string;
   initial: Turn[];
@@ -76,6 +77,16 @@ export function EvaChat({
           <div className="eva-chat-welcome">
             <EVA compact state="listening" />
             <p>{noteTopic ? "What would you like to clarify about " + noteTopic + "?" : "What would you like to know about your preparation?"}</p>
+            {!noteTopic && member && <div className="tp-row tp-wrap tp-gap-8">
+              {(apex ? [
+                ["Find recurring mistakes","Compare my recent papers in this exam. Where do I keep losing marks? Give me one correction drill."],
+                ["Coach me live","Coach me through my priority topic. Ask me one question, wait for my answer, then adjust the next one."],
+                ["Plan my week","Use my assessment, schedule and recent results to plan seven days of practice with a timed checkpoint."],
+              ] : [
+                ["Review my last exam","How did my last exam go?"],
+                ["Pick a topic","What should I revise next?"],
+              ]).map(([label,prompt])=><button key={label} className="tp-btn tp-btn-soft tp-btn-sm" type="button" onClick={()=>setInput(prompt)}>{label}</button>)}
+            </div>}
           </div>
         )}
         {turns.map((t) => (

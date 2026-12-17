@@ -52,11 +52,11 @@ export const skillGames = [
   },
   {
     id: "fireflies",
-    title: "Firefly lights",
+    title: "Starlight web",
     category: "Cause and effect",
     instructions:
-      "Tap a firefly to switch its light and its four neighbours. Light the whole meadow.",
-    detail: "Tap a firefly to switch its light and its four neighbours.",
+      "Tap a star to switch its light and all the stars linked to it. Light the whole sky.",
+    detail: "Switch connected stars to light the sky.",
     art: ["🌕", "🌑", "🌕"],
     icon: "spark",
   },
@@ -96,7 +96,7 @@ export const skillGames = [
     category: "Strategic foresight",
     instructions:
       "Take one, two or three shells. The crab then takes its turn. Whoever takes the final shell wins.",
-    detail: "Take one, two or three shells.",
+    detail: "Take the last shell before the crab does.",
     art: ["🦀", "🐚", "🐚"],
     icon: "target",
   },
@@ -105,8 +105,8 @@ export const skillGames = [
     title: "Bird roost",
     category: "Sorting and planning",
     instructions:
-      "Tap one perch, then another to move its top bird. A bird lands on an empty perch or its own species. Gather each flock on one perch.",
-    detail: "Tap one perch, then another to move its top bird.",
+      "Tap one perch, then another to move its rightmost bird. A bird lands on an empty perch or its own species. Gather each flock on one perch.",
+    detail: "Tap one perch, then another to move its rightmost bird.",
     art: ["🦜", "🐦", "🦉"],
     icon: "layers",
   },
@@ -125,8 +125,8 @@ export const skillGames = [
     title: "Penguin glide",
     category: "Predicting motion",
     instructions:
-      "Choose a direction. Your penguin glides until an ice wall stops it. Find a route that ends on the fish.",
-    detail: "Choose a direction.",
+      "Swipe or choose a direction. Your penguin glides until an ice wall stops it. Find a route that ends on the fish.",
+    detail: "Glide across the ice and stop on the fish.",
     art: ["🐧", "🧊", "🐟"],
     icon: "compass",
   },
@@ -185,8 +185,8 @@ export const skillGames = [
     title: "Nature trios",
     category: "Rule discovery",
     instructions:
-      "Choose three cards. For each feature separately, their creatures must be all alike or all different, and their counts must also be all alike or all different.",
-    detail: "Choose three cards.",
+      "Catch three swarms. Check the species first, then the number of insects. Each feature must be all alike or all different. One bee, two butterflies and three ladybirds work.",
+    detail: "Catch three swarms by species and count.",
     art: ["🦋", "🐝", "🐞"],
     icon: "target",
   },
@@ -205,8 +205,6 @@ export type SkillGame = (typeof skillGames)[number]["id"];
 export function isSkillGame(id: string): id is SkillGame {
   return skillGames.some((game) => game.id === id);
 }
-export const gameBundleOperation = "unlock/brain-collection-v1";
-export const gameBundlePrice = 100;
 export function inGameBundle(game: string) {
   return (
     game === "lanterns" ||

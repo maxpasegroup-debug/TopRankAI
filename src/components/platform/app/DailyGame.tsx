@@ -1,4 +1,5 @@
 "use client";
+import { knightLabel } from "@/shared/brain-games";
 import { SkillPlayfield } from "./SkillPlayfield";
 import { NumberClimb } from "./NumberClimb";
 import { ArcadeRounds } from "./ArcadeRounds";
@@ -17,7 +18,7 @@ import { type GameId, type Puzzle } from "@/shared/brain-games";
 import { MosaicBoard, LanternBoard } from "./TileBoards";
 import { SudokuBoard } from "./SudokuBoard";
 const tips: Partial<Record<GameId, string>> = {
-  climb: "Scan a row at a time for the next number.",
+  climb: "Scan one ring of stars at a time, from the centre out.",
   lanterns:
     "Start with a line that needs every square lit. Use its intersection with the other lines to narrow your choices.",
   bridge:
@@ -42,7 +43,7 @@ const tips: Partial<Record<GameId, string>> = {
     "Tap the starting letter, then tap a neighbouring square for each direction.",
   memory: "Make a short story linking the words in their original order.",
   focus:
-    "Tap each matching tile to mark it. Scan left to right for the two targets.",
+    "Tap each matching tile to mark it. Sweep the meadow from left to right for both animals.",
   logic: "Scale the equations until a symbol has matching coefficients, then subtract.",
 };
 const finishLabels: Partial<Record<GameId,string>> = {
@@ -184,10 +185,14 @@ export function DailyGame({
               data-fold={game === "mirror" ? (puzzle.prompt.includes("diagonal") ? "diagonal" : puzzle.prompt.includes("horizontal") ? "horizontal" : "vertical") : undefined}
               role="group" aria-label="Puzzle board"
               style={{
-                gridTemplateColumns:
+                gridTemplateColumns: game === "bridge" ? "1fr" :
                   "repeat(" + puzzle.columns + ",minmax(0,1fr))",
               }}
             >
+              {game === "route" && <svg className="island-route" viewBox="0 0 400 400" aria-hidden="true">
+                {Array.from({length:4}, (_,i)=><path key={i} d={"M50 "+(50+i*100)+"h300M"+(50+i*100)+" 50v300"} stroke="#c4f3df" strokeDasharray="4 8" strokeWidth="3"/>)}
+                <polyline points={marked.map(i=>((i%4)*100+50)+","+(Math.floor(i/4)*100+50)).join(" ")} stroke="#ffd877" strokeWidth="8" strokeLinejoin="round" fill="none"/>
+              </svg>}
               {puzzle.cells.map((v, i) =>
                 [
                   "focus",
@@ -201,11 +206,14 @@ export function DailyGame({
                     key={i}
                     type="button"
                     disabled={game === "knight" && v === "♞"}
-                    aria-label={game === "knight" && v === "♞" ? "Knight starts at " + String.fromCharCode(65 + i) : undefined}
+                    aria-label={game === "knight" && v === "♞" ? "Knight starts at " + knightLabel(i) : undefined}
                     aria-pressed={marked.includes(i)}
+                    data-dark={game === "knight" && (Math.floor(i / puzzle.columns) + i) % 2 === 1 ? true : undefined}
+                    data-origin={["mirror","route"].includes(game) && puzzle.prompt.startsWith("Start at " + v + ".") ? true : undefined}
                     data-trail={(game === "route" || game === "hunt") && marked.includes(i) ? marked.lastIndexOf(i) + 1 : undefined}
                     onClick={() => mark(i)}
                   >
+                    {game==="route" && marked.at(-1)===i && <span className="sail" aria-hidden="true">⛵</span>}
                     {game === "focus" && ["fox","owl","frog","rabbit"].includes(v) ? <i className={"meadow-animal meadow-"+v} role="img" aria-label={v}/> : v}
                   </button>
                 ) : (
@@ -255,6 +263,7 @@ export function DailyGame({
               </div>
               <div
                 className="letter-rack"
+                style={{ gridTemplateColumns: "repeat(" + puzzle.rack.length / 2 + ",minmax(0,1fr))" }}
                 role="group"
                 aria-label="Letter tiles"
               >

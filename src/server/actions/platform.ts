@@ -176,7 +176,7 @@ export async function requestStudyPlan(code: string): Promise<PlatformActionResu
   if (!exam) return { ok: false, message: "Choose an exam first." };
 
   const [planner,coaching] = await Promise.all([
-    getPlannerData(user.id, exam),examGuidance(user.id,canonicalExamCode(exam.code)),
+    getPlannerData(user.id, exam),examGuidance(user.id,canonicalExamCode(exam.code),exam.examId),
   ]);
   try {
     const result = await withTrainingCredit(user.id, "plans", () => suggestStudyPlan({
@@ -184,7 +184,7 @@ export async function requestStudyPlan(code: string): Promise<PlatformActionResu
       level: exam.level,
       daysToExam: planner.daysToExam,
       dailyMinutes: exam.dailyMinutes,
-      weakTopics: [...new Set([...(coaching.focus?[coaching.focus]:[]),...planner.weakest.map((topic) => topic.title)])],
+      weakTopics: [...new Set([...(coaching.apex?.priorities.map(t=>t.title) ?? []),...(coaching.focus?[coaching.focus]:[]),...planner.weakest.map((topic) => topic.title)])],
       coaching,
       userId: user.id,
       examId: exam.examId,

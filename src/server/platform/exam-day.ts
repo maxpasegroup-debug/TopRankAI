@@ -1,3 +1,5 @@
+import { getProSubscription } from "./pro";
+import { recentExamReview } from "./apex-history";
 import { cache } from "react";
 import { profileOf,runOf } from "@/shared/discovery";
 import { teachingPreferences } from "./coaching";
@@ -48,22 +50,24 @@ export async function examDayMemory(userId:string, scope?:string) {
   return {preferredStyle:style,lastReflection:latest,thisExam:forThisExam,priorExamAttempt:dream?.priorAttempt ?? null};
 }
 
-export async function examGuidance(userId:string, code:string) {
-  const [profile,latest,style,dream,reflection]=await Promise.all([
+export async function examGuidance(userId:string, code:string, examId?:string) {
+  const [profile,latest,style,dream,reflection,apex]=await Promise.all([
     prisma.studentProfile.findUnique({where:{userId},select:{assessmentProfile:true}}),
     prisma.learningCheck.findFirst({where:{userId,scope:code,submittedAt:{not:null}},orderBy:{submittedAt:"desc"},select:{result:true,discovery:true}}),
     examDayStyle(userId),
     prisma.studyDream.findUnique({where:{userId_code:{userId,code}},select:{priorAttempt:true}}),
     prisma.examDayCheckIn.findFirst({where:{userId,code,completedAt:{not:null}},orderBy:{completedAt:"desc"},select:{experience:true,helpfulness:true}}),
+    examId ? getProSubscription(userId).then(sub=>sub?.plan==="PRO_MONTHLY" ? recentExamReview(userId,examId) : undefined) : undefined,
   ]);
   const preferences=teachingPreferences(profileOf(profile?.assessmentProfile),code,dream?.priorAttempt);
   const result=resultOf(latest);
   const run=runOf(latest);
   const attention=run?.reason==="Calculation error" ? "Show a sign and unit check." :
     run?.reason==="I missed a detail" ? "Point out the key condition in the question." : "";
-  const teaching=[explanationGuidance(style,null,reflection?.experience,reflection?.helpfulness),preferences.coaching,attention]
+  const teaching=[explanationGuidance(style,null,reflection?.experience,reflection?.helpfulness),preferences.coaching,attention,
+    apex && "In the solution, point out one tempting error and show a short independent check. Do not reveal any personal results."]
     .filter(Boolean).join(" ") || undefined;
-  return {teaching,preferences,focus:result?.focus||result?.nextTopic,
+  return {teaching,preferences,apex,focus:result?.focus||result?.nextTopic,
     priorCheck:result && {correct:result.correct,total:result.total,comparison:result.comparison},
     completedTasks:run?.plan?.done.length};
 }
