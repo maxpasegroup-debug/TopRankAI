@@ -2,9 +2,12 @@ import { requireAuth } from "@/server/auth/session";
 import { redirect } from "next/navigation";
 import { getProSubscription } from "@/server/platform/pro";
 import { getDreamBook } from "@/server/platform/studio-dreams";
-import { GoalPicker, StudioHero } from "@/components/platform/app/StudioLayout";
+import { GoalPicker } from "@/components/platform/app/StudioLayout";
 import { MyWorldDashboard } from "@/components/platform/app/MyWorldDashboard";
 import { localDateKey } from "@/server/platform/utils";
+import { Icon } from "@/components/platform/Icon";
+import "./my-world.css";
+
 export const metadata = { title: "My World" };
 export default async function Page({ searchParams }: { searchParams: Promise<{ plans?: string }> }) {
   const user = await requireAuth(),
@@ -37,23 +40,20 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
     : null;
   return (
     <div className="studio-stack world-dashboard">
-      <StudioHero
-        title={greeting}
-        accent={first + "!"}
-        description={
-          book.active?.title ?? "Choose the exam you want to prepare for."
-        }
-        art="journey"
-      >
-        <div className="world-hero-tools">
-          {targetDays !== null && targetDays >= 0 && (
-            <span>
-              {targetDays ? targetDays + " days to target" : "Target day"}
-            </span>
-          )}
-          <GoalPicker book={book} />
+      <header className="world-horizon">
+        <div>
+          <h1>{greeting} <em>{first}!</em></h1>
+          <p>{book.active?.title ?? "Choose an exam to start planning your preparation."}</p>
+          {book.active && <div className="world-hero-tools">
+            <GoalPicker book={book} />
+            {targetDays !== null && targetDays >= 0 && (
+              <span><Icon name="flag" size={16} />
+                {targetDays ? targetDays + (targetDays === 1 ? " day to target" : " days to target") : "Target day"}
+              </span>
+            )}
+          </div>}
         </div>
-      </StudioHero>
+      </header>
       <MyWorldDashboard book={book} userId={user.id} paid={!!sub} />
     </div>
   );

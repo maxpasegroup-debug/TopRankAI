@@ -1,124 +1,125 @@
-const colors = ["#147d82", "#d45456", "#c28b29", "#7768bb", "#3189c6"];
-export function Distribution({
-  items,
-  unit = "",
-}: {
+"use client";
+
+import { useId, useState } from "react";
+import { Area, Bar, CartesianGrid, ComposedChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { activityBuckets } from "@/shared/report-periods";
+import "./report-charts.css";
+
+const number = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 });
+const compact = new Intl.NumberFormat("en-IN", { notation: "compact", maximumFractionDigits: 1 });
+const date = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
+const colors = ["#20988d", "#d65271", "#d89635", "#7768bb", "#3189c6"];
+
+export function Distribution({ items, unit }: {
   items: { label: string; value: number }[];
-  unit?: string;
+  unit: string;
 }) {
-  const total = items.reduce((n, x) => n + x.value, 0);
-  let offset = 0;
-  const stops = items.map(({ value }, i) => {
-    const start = offset;
-    offset += total ? (100 * value) / total : 0;
-    return colors[i % colors.length] + " " + start + "% " + offset + "%";
-  });
+  const total = items.reduce((n, item) => n + item.value, 0);
+  const slices = items.map((item, i) => ({ ...item, fill: colors[i % colors.length] }));
+  if (!total) return <p>No {unit} to show yet.</p>;
   return (
-    <div className="report-distribution">
-      <div
-        aria-hidden="true"
-        className="report-ring"
-        style={{
-          background: total
-            ? "conic-gradient(" + stops.join(",") + ")"
-            : undefined,
-        }}
-      >
-        <strong>{total.toLocaleString("en-IN")}</strong>
+    <div className="chart-breakdown">
+      <div className="chart-donut">
+        <div aria-hidden="true">
+          <PieChart width={142} height={142}>
+            <Pie data={slices} dataKey="value" nameKey="label" cx="50%" cy="50%" innerRadius={51}
+              outerRadius={66} paddingAngle={2} stroke="none" startAngle={90} endAngle={-270} isAnimationActive={false} />
+          </PieChart>
+        </div>
+        <div><strong title={number.format(total)}>{total > 99999 ? compact.format(total) : number.format(total)}</strong>
+          <span>{total === 1 ? unit.slice(0,-1) : unit}</span></div>
       </div>
       <ul>
-        {items.map((item, i) => (
+        {slices.map(item => (
           <li key={item.label}>
-            <i style={{ background: colors[i % colors.length] }} />
+            <i style={{ background: item.fill }} />
             <span>{item.label}</span>
-            <b>
-              {item.value.toLocaleString("en-IN")}
-              {unit}
-            </b>
+            <b>{number.format(item.value)}</b>
+            <small>{Math.round(item.value * 100 / total)}%</small>
           </li>
         ))}
       </ul>
     </div>
   );
 }
-export function TrendLine({
-  points,
-  label,
-  ceiling,
-  color = "#188889",
-}: {
-  points: { label: string; value: number }[];
-  label: string;
-  ceiling?: number;
-  color?: string;
+
+type ChartPoint = { label: string; range: string; value: number | null; note?: string };
+
+function Plot({ data, metric, bars, currency, percent }: {
+  data: ChartPoint[]; metric: string; bars?: boolean; currency?: boolean; percent?: boolean;
 }) {
-  if (!points.length) return <p>Results appear after the first submission.</p>;
-  const max = ceiling || Math.max(1, ...points.map((p) => p.value)),
-    coords = points.map((p, i) => ({
-      x: 12 + (i * 376) / Math.max(1, points.length - 1),
-      y: 102 - (90 * p.value) / max,
-    }));
-  return (
-    <figure className="report-trend">
-      <svg
-        viewBox="0 0 400 116"
-        role="img"
-        aria-label={
-          label + " · " + points.map((p) => p.label + " " + p.value).join(", ")
-        }
-      >
-        {[12, 42, 72, 102].map((y) => (
-          <path key={y} d={"M10 " + y + "H390"} stroke="var(--tp-line)" />
-        ))}
-        <polygon fill={color} opacity=".12" points={[coords[0].x+",102", ...coords.map(p=>p.x+","+p.y), coords.at(-1)!.x+",102"].join(" ")} />
-        <polyline
-          fill="none"
-          stroke={color}
-          strokeWidth="3"
-          points={coords.map(({ x, y }) => x + "," + y).join(" ")}
-        />
-        {coords.map(({ x, y }, i) => (
-          <circle
-            key={i}
-            cx={x}
-            cy={y}
-            r="3.5"
-            fill="var(--tp-surface)"
-            stroke={color}
-            strokeWidth="2"
-          >
-            <title>{points[i].label + " · " + points[i].value}</title>
-          </circle>
-        ))}
-      </svg>
-      <figcaption>
-        <span>{points[0].label}</span>
-        <b>{label}</b>
-        <span>{points.at(-1)?.label}</span>
-      </figcaption>
-    </figure>
-  );
+  const gradient = useId();
+  const color = bars ? "var(--chart-bars)" : "var(--chart-line)";
+  const display = (n: number, short = false) => (currency ? "₹" : "") +
+    (short && Math.abs(n) >= 10000 ? compact : number).format(n) + (percent ? "%" : "");
+  const maximum = data.reduce((max, p) => Math.max(max, p.value ?? 0), 0);
+  const smallCount = !percent && !currency && maximum > 0 && maximum < 4;
+  return <div className="activity-plot">
+    <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+      <ComposedChart data={data} margin={{ top: 10, left: 0, bottom: 4, right: 12 }} aria-label={metric}>
+        <defs>
+          <linearGradient id={gradient} x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0%" stopColor={color} stopOpacity={.24} />
+            <stop offset="100%" stopColor={color} stopOpacity={.015} />
+          </linearGradient>
+        </defs>
+        <CartesianGrid vertical={false} stroke="var(--tp-line-strong)" strokeDasharray="3 4" />
+        <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={9} minTickGap={16}
+          tick={{ fontSize: 12, fill: "var(--tp-muted)" }} interval="preserveStartEnd" />
+        <YAxis width={currency ? 64 : 45} allowDecimals={!!currency} domain={percent ? [0,100] : [0, smallCount ? maximum : "auto"]}
+          tickFormatter={value => display(value, true)} tickLine={false} axisLine={false}
+          ticks={percent ? [0,25,50,75,100] : smallCount ? Array.from({length:maximum+1}, (_,i) => i) : undefined} tick={{ fontSize: 12, fill: "var(--tp-muted)" }} />
+        <Tooltip filterNull={false} isAnimationActive={false}
+          cursor={bars ? { fill: "var(--tp-brand-soft)" } : { stroke: color, strokeDasharray: "4 4" }}
+          content={({ active, payload }) => {
+            const point: ChartPoint | undefined = payload?.[0]?.payload;
+            if (!active || !point) return null;
+            return <div className="chart-tooltip">
+              <strong>{point.range}</strong>
+              <span>{metric} · {point.value === null ? "No attempts" : display(point.value)}</span>
+              {point.note && <span>{point.note}</span>}
+            </div>;
+          }} />
+        {bars ? <Bar name={metric} dataKey="value" maxBarSize={46} fill={color} radius={[5,5,0,0]} isAnimationActive={false} />
+          : <Area type="linear" name={metric} dataKey="value" stroke={color} fill={"url(#" + gradient + ")"}
+              strokeWidth={2.5} dot={data.length <= 32 ? { r: 3.5, fill: "var(--tp-surface)", strokeWidth: 2 } : false}
+              connectNulls={false} isAnimationActive={false} />}
+      </ComposedChart>
+    </ResponsiveContainer>
+  </div>;
 }
 
-type PerformancePoint = {
-  label: string;
-  accuracy: number | null;
-  volume: number;
-  correct: number;
-  papers: number;
-};
+export function TrendLine({ points, label, bars, currency }: {
+  points: { label: string; value: number }[];
+  label: string; bars?: boolean; currency?: boolean;
+}) {
+  const { rows, interval } = activityBuckets(points);
+  const total = rows.reduce((sum, row) => sum + row.value, 0);
+  const display = (n: number) => (currency ? "₹" : "") + number.format(n);
+  const peak = rows.reduce<typeof rows[number] | undefined>((best, row) =>
+    best && best.value >= row.value ? best : row, undefined);
+  return <figure className="activity-figure">
+    <figcaption>{label} per {interval} {currency && "(INR)"} · IST</figcaption>
+    {rows.some(row => row.value !== 0) ? <>
+      <Plot data={rows} metric={label} bars={bars || rows.length === 1} currency={currency} />
+      <div className="activity-summary">
+        <span>Total <strong>{display(total)}</strong></span>
+        {peak && rows.length > 1 && <span>Peak <strong>{display(peak.value)}</strong> · {peak.range}</span>}
+      </div>
+      <details><summary>Chart values</summary>
+        <table><thead><tr><th>Dates (IST)</th><th>{label}</th></tr></thead>
+          <tbody>{rows.map(p => <tr key={p.range}><th>{p.range}</th><td>{display(p.value)}</td></tr>)}</tbody>
+        </table>
+      </details>
+    </> : <p className="chart-empty">No {label.toLowerCase()} in this period.</p>}
+  </figure>;
+}
+
+type PerformancePoint = { label: string; accuracy: number | null; volume: number; correct: number; papers: number };
 
 export function PerformanceChart({ points, daily }: { points: PerformancePoint[]; daily: boolean }) {
+  const [volume, setVolume] = useState(false);
   if (!points.length) return <p className="chart-empty">Submit a paper in this period to see your results.</p>;
-  const ceiling = Math.max(2, 2 * Math.ceil(Math.max(...points.map(p => p.volume)) / 2));
-  const labels = points.map(p => daily ? p.label : new Date(p.label + "T00:00Z").toLocaleDateString("en-IN", {
-    day: "numeric", month: "short", timeZone: "UTC",
-  }));
-  const line = points.map((p, i) => {
-    if (p.accuracy === null) return "";
-    const command = points[i - 1]?.accuracy != null ? "L" : "M";
-    return command + (i + .5) + " " + (100 - p.accuracy);
-  }).join(" ");
   const measured = points.filter(p => p.accuracy !== null);
   const first = measured[0];
   const last = measured.at(-1);
@@ -127,40 +128,29 @@ export function PerformanceChart({ points, daily }: { points: PerformancePoint[]
     : measured.length === 1 ? `Your starting accuracy is ${last.accuracy}%. You got ${last.correct} of ${last.volume} attempted questions right.`
     : change === 0 ? `Your accuracy started and ended at ${last.accuracy}%.`
     : `${daily ? "Running accuracy" : "Daily accuracy"} ${change > 0 ? "rose" : "fell"} ${Math.abs(change)} percentage ${Math.abs(change) === 1 ? "point" : "points"}, from ${first.accuracy}% to ${last.accuracy}%.`;
-
-  return <figure className="evo-chart">
-    <div className="evo-plot">
-      <div className="evo-scale" aria-hidden="true"><span>100%</span><span>50%</span><span>0%</span></div>
-      <div className="evo-scroll" dir="rtl" tabIndex={0} role="region" aria-label="Accuracy line and answered question bars. Scroll to see earlier results.">
-        <div className="evo-series" dir="ltr" style={{ minWidth: points.length * 5.5 + "rem" }}>
-          <svg aria-hidden="true" viewBox={"0 0 " + points.length + " 100"} preserveAspectRatio="none">
-            <path d={line} stroke="#d74c77" strokeWidth="2.5" vectorEffect="non-scaling-stroke" fill="none" />
-          </svg>
-          {points.map((p, i) => (
-            <div className="evo-point" key={p.label}>
-              <span className="evo-bar" style={{ height: (100 * p.volume / ceiling) + "%" }} />
-              {p.accuracy !== null && <span className="evo-point-label" style={{ bottom: p.accuracy + "%" }}>{p.accuracy}%</span>}
-              <div className="evo-point-key">
-                <strong>{labels[i]}</strong>
-                <span>{p.volume} answered</span>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-      <div className="evo-scale" aria-hidden="true"><span>{ceiling}</span><span>{ceiling / 2}</span><span>0</span></div>
+  const rows = points.map(p => {
+    const label = daily ? p.label : date.format(new Date(p.label + "T00:00Z"));
+    const accuracy = p.accuracy === null ? "No attempts" : p.accuracy + "% accuracy";
+    return { label, range: daily ? "After " + label : label + " · " + p.papers + (p.papers === 1 ? " paper" : " papers"),
+      value: volume ? p.volume : p.accuracy,
+      note: volume ? accuracy : p.correct + " correct · " + p.volume + " answered" };
+  });
+  const answered = daily ? points[points.length-1].volume : points.reduce((sum, p) => sum + p.volume, 0);
+  return <figure className="activity-figure">
+    <div role="group" aria-label="Chart measure" className="chart-metric">
+      <button type="button" aria-pressed={!volume} onClick={() => setVolume(false)}>Accuracy (%)</button>
+      <button type="button" aria-pressed={volume} onClick={() => setVolume(true)}>Questions answered</button>
     </div>
-    <figcaption>{reading}</figcaption>
+    {measured.length > 0 && <Plot data={rows} metric={volume ? "Answered" : "Accuracy"} bars={volume || (measured.length === 1 && !!last?.accuracy)} percent={!volume} />}
+    <figcaption>{volume ? number.format(answered) + " questions answered " + (daily ? "today." : "across the selected days.") : reading}</figcaption>
     <details>
       <summary>Chart values</summary>
-      <div className="evo-values">
-        <table>
-          <thead><tr><th>{daily ? "After" : "Day"}</th><th>Correct</th><th>Answered</th><th>Accuracy</th></tr></thead>
-          <tbody>{points.map(p => <tr key={p.label}>
-            <th>{p.label}</th><td>{p.correct}</td><td>{p.volume}</td><td>{p.accuracy === null ? "—" : p.accuracy + "%"}</td>
-          </tr>)}</tbody>
-        </table>
-      </div>
+      <table>
+        <thead><tr><th>{daily ? "After" : "Day"}</th><th>Correct</th><th>Answered</th><th>Accuracy</th></tr></thead>
+        <tbody>{points.map((p, i) => <tr key={p.label}>
+          <th>{rows[i].label}</th><td>{p.correct}</td><td>{p.volume}</td><td>{p.accuracy === null ? "—" : p.accuracy + "%"}</td>
+        </tr>)}</tbody>
+      </table>
     </details>
   </figure>;
 }

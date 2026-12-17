@@ -34,12 +34,12 @@ export const PRO_FEATURES: ProFeature[] = [
   {
     icon: "calendar",
     title: "Report cards",
-    body: "A printable report on your submitted papers. Standard and Pro add a weekly card with the previous week beside it.",
+    body: "A report on your submitted papers. Standard and Pro add a weekly card with the previous week beside it.",
   },
   {
     icon: "book",
     title: "Formula and mistake sheets",
-    body: "One printable sheet with the exam's published formulas and every question you answered wrong, with the explanation.",
+    body: "One sheet with the exam's published formulas and every question you answered wrong, with the explanation.",
   },
   {
     icon: "flame",

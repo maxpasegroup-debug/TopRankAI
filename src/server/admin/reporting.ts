@@ -1,3 +1,4 @@
+import { adminPeriods } from "@/shared/report-periods";
 import { cache } from "react";
 import { prisma } from "@/server/db";
 import { isPaid, planForSubscription } from "@/shared/plans";
@@ -16,7 +17,7 @@ export const dayLabel = (date: Date) =>
     timeZone: "Asia/Kolkata",
   });
 export function rangeFor(days: string | undefined) {
-  const count = days === "7" ? 7 : days === "90" ? 90 : 30;
+  const count = Number(adminPeriods.find(period => period.value === days)?.value ?? 30);
   const end = new Date(localDateKey(new Date()) + "T00:00:00+05:30");
   return {
     days: count,

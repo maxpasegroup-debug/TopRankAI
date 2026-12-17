@@ -9,9 +9,11 @@ import { readForm } from "@/server/api/bounded-form";
 import { hasPro } from "@/server/platform/pro";
 import { submitFeedback } from "@/server/platform/submit-feedback";
 import {
+  conversationPage,
   feedbackMessage,
   feedbackMessageSelect,
 } from "@/server/platform/feedback-history";
+import { supportLifetime } from "@/shared/learner-feedback";
 import { supportAnswer } from "@/shared/eva-support";
 import { supportOperation } from "@/server/platform/eva-support";
 
@@ -46,41 +48,24 @@ export async function GET(request: Request) {
     : { guestHash: (await guest(true))! };
   const where = { ...owner, category: "EVA_SUPPORT" as const };
   const cursor = new URL(request.url).searchParams.get("before");
-  const anchor =
-    cursor && cursor.length <= 100
-      ? await prisma.helpRequest.findFirst({
-          where: { ...where, id: cursor },
-          select: { createdAt: true, id: true },
-        })
-      : null;
-  if (cursor && !anchor)
-    return json({ message: "Conversation unavailable." }, 404);
-  const rows = await prisma.helpRequest.findMany({
-    where: {
-      ...where,
-      ...(anchor && {
-        OR: [
-          { createdAt: { lt: anchor.createdAt } },
-          { createdAt: anchor.createdAt, id: { lt: anchor.id } },
-        ],
-      }),
-    },
-    select: feedbackMessageSelect,
-    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-    take: 31,
-  });
-  const messages = rows.slice(0, 30).reverse().map(feedbackMessage);
-  if (user && messages.length) {
+  const cutoff = new Date(Date.now() - supportLifetime);
+  if (cursor && cursor.length > 106) return json({ message: "Conversation unavailable." }, 404);
+  const page = await conversationPage(where, 30, cursor || undefined, cutoff);
+  if (!page) return json({ message: "Conversation unavailable." }, 404);
+  const { messages } = page;
+  const questions = messages.filter(row => !row.replyAt);
+  if (user && questions.length) {
     const charges = await prisma.activityCharge.findMany({
-      where: { userId: user.id, operation: { in: messages.map(row => supportOperation(row.id)) } },
+      where: { userId: user.id, operation: { in: questions.map(row => supportOperation(row.id)) } },
       select: { operation: true, cost: true },
     });
     const receipts = new Map(charges.map(entry => [entry.operation, entry.cost]));
-    for (const row of messages) row.creditsSpent = receipts.get(supportOperation(row.id));
+    for (const row of questions) row.creditsSpent = receipts.get(supportOperation(row.id));
   }
   return json({
     messages,
-    hasOlder: rows.length > 30,
+    hasOlder: page.hasOlder,
+    cutoff: cutoff.toISOString(),
     paid: user ? await hasPro(user.id) : false,
     signedIn: !!user,
   });
@@ -115,6 +100,8 @@ export async function POST(request: Request) {
       where: { guestHash_requestKey: { guestHash, requestKey } },
       select: feedbackMessageSelect,
     });
+    if (existing && existing.createdAt.getTime() < Date.now() - supportLifetime)
+      return json({ message: "This message expired. Please start a new one." }, 409);
     if (existing)
       return existing.message === message
         ? json({ entry: feedbackMessage(existing) })

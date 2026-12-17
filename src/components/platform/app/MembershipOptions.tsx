@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { membershipQuote, standardBundles, trainingPlans, type BillingMonths, type TrainingPlan } from "@/shared/training-wallet";
+import { Icon } from "../Icon";
 import { MembershipArt } from "./MembershipArt";
 import { PlanBenefits } from "./PlanBenefits";
 
@@ -86,13 +87,16 @@ export function MembershipCard({ plan, quote, changeCredits, audioPublished, act
           </div>
         </div>
         {changeCredits ? (
-          <select aria-label="Standard monthly credits" value={credits} onChange={e => changeCredits(Number(e.target.value))}>
-            {standardBundles.map(bundle => (
-              <option key={bundle.credits} value={bundle.credits}>
-                {bundle.credits.toLocaleString("en-IN")} credits / month
-              </option>
-            ))}
-          </select>
+          <div className="bundle-picker">
+            <select aria-label="Standard monthly credits" value={credits} onChange={e => changeCredits(Number(e.target.value))}>
+              {standardBundles.map(bundle => (
+                <option key={bundle.credits} value={bundle.credits}>
+                  {bundle.credits.toLocaleString("en-IN")} credits / month
+                </option>
+              ))}
+            </select>
+            <span aria-hidden="true"><Icon name="chevron-down" size={21} /></span>
+          </div>
         ) : <strong>{credits.toLocaleString("en-IN")} credits / month</strong>}
         {children}
       </div>

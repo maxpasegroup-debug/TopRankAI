@@ -9,9 +9,9 @@ import { toast } from "../AppToaster";
 
 const icons = { EVA_SUPPORT: "message", FEEDBACK: "message", BUG_REPORT: "flag", SUGGESTION: "spark" } as const;
 const date = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
-type Props = { id: string; needsReply: boolean; seen: boolean; category: FeedbackCategory; sender: string; email: string; sentAt: string; preview: string; imageCount: number };
+export type InboxItem = { id: string; answered: boolean; needsReply: boolean; seen: boolean; category: FeedbackCategory; sender: string; email: string; sentAt: string; preview: string; imageCount: number };
 
-export function FeedbackMessage({ id, seen, needsReply, category, sender, email, sentAt, preview, imageCount }: Props) {
+export function FeedbackMessage({ id, seen, needsReply, answered, category, sender, email, sentAt, preview, imageCount }: InboxItem) {
   const router = useRouter();
   const [detail, setDetail] = useState<Awaited<ReturnType<typeof readFeedback>>>(null);
   const [reply, setReply] = useState("");
@@ -38,7 +38,8 @@ export function FeedbackMessage({ id, seen, needsReply, category, sender, email,
       <span className="inbox-summary-main">
         <span className="inbox-headline">
           <span className="inbox-kind" data-kind={category}><Icon name={icons[category]} size={15} />{feedbackCopy[category].label}</span>
-          {needsReply && !detail?.response && <strong>Needs reply</strong>}
+          {(answered || detail?.response) ? <span className="inbox-state">Replied</span>
+            : needsReply && <span className="inbox-state needs-reply">Needs reply</span>}
           <span className="inbox-read-state">{unread ? "Unread" : "Read"}</span>
         </span>
         <span className="inbox-sender"><strong>{sender}</strong><span>{email}</span></span>
@@ -50,13 +51,13 @@ export function FeedbackMessage({ id, seen, needsReply, category, sender, email,
       <Icon name={open ? "chevron-down" : "chevron-right"} size={18} />
     </button>
     <div className="inbox-detail" id={"message-" + id} hidden={!open}>{detail && <>
-      {detail.message && <p className="feedback-body">{detail.message}</p>}
-      {detail.autoReply && <p><b>EVA</b> · {detail.autoReply}</p>}
+      {detail.message && <div className="inbox-note"><b>{sender}</b><p>{detail.message}</p></div>}
+      {detail.autoReply && <div className="inbox-note"><b>EVA</b><p>{detail.autoReply}</p></div>}
       {detail.images.length > 0 && <div className="feedback-images">{detail.images.map((image, index) =>
         <a key={image.id} href={"/api/admin/feedback/images/" + image.id} target="_blank" rel="noopener noreferrer">
           <img src={"/api/admin/feedback/images/" + image.id} loading="lazy" alt={"Open attachment " + (index + 1) + " full size"} />
         </a>)}</div>}
-      {detail.response ? <p className="feedback-body"><b>Team reply</b> · {detail.response}</p> :
+      {detail.response ? <div className="inbox-note"><b>Team reply</b><p>{detail.response}</p></div> :
         <form className="inbox-answer" onSubmit={event => {event.preventDefault(); if (busy || !reply.trim()) return;
           start(async () => {try {await replyToFeedback(id, detail.version, reply.trim());
             setDetail(await readFeedback(id)); setReply(""); toast.success("Reply sent."); router.refresh();

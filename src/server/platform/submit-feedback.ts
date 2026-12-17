@@ -9,7 +9,7 @@ import { candidateRoles, canAccessRole } from "@/server/auth/roles";
 import { requireAuthOrigin } from "@/server/auth/request-security";
 import { prisma } from "@/server/db";
 import { logger } from "@/server/logger";
-import { inboxCategories, feedbackCopy, maxFeedbackImages, maxFeedbackImageBytes } from "@/shared/learner-feedback";
+import { supportLifetime, inboxCategories, feedbackCopy, maxFeedbackImages, maxFeedbackImageBytes } from "@/shared/learner-feedback";
 import { normaliseFeedbackImage } from "@/server/storage/feedback-images";
 import { feedbackMessage, feedbackMessageSelect } from "@/server/platform/feedback-history";
 
@@ -46,7 +46,7 @@ export async function submitFeedback(request: Request, support = false) {
       const previous = await tx.helpRequest.findUnique({ where: { userId_requestKey: { userId: user.id, requestKey } },
         select: { ...feedbackMessageSelect, images: { orderBy: { position: "asc" }, select: { id: true, digest: true } } } });
       if (previous) {
-        if (previous.category !== category || previous.message !== message || previous.images.length !== images.length ||
+        if ((support && previous.createdAt.getTime() < Date.now() - supportLifetime) || previous.category !== category || previous.message !== message || previous.images.length !== images.length ||
             previous.images.some((image, i) => image.digest !== images[i].digest)) return { status: 409 as const };
         return { status: 200 as const, entry: feedbackMessage(previous) };
       }

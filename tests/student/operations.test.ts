@@ -53,7 +53,7 @@ describe("publication and support ownership (mocked persistence)", () => {
     expect(db.auditEvent.create).toHaveBeenCalledWith({ data: { actorId: admin.id, entity: "HELP_REQUEST", entityId: "help", action: "HELP_RESOLVED" } });
   });
   it("bounds student support reads to their own records", async () => {
-    await listHelpRequests(student); expect(db.helpRequest.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { userId: student.id }, take: 100 }));
+    await listHelpRequests(student); expect(db.helpRequest.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { userId: student.id, OR: [{category: null}, {category: {not: "EVA_SUPPORT"}}] }, take: 100 }));
   });
   it("uses owner-bound idempotency keys for help creation", async () => {
     const input = { requestKey: "8664dc14-a97f-4e63-9747-0a76e597a077", subject: "Need help", message: "Please explain this concept" };
@@ -68,7 +68,7 @@ describe("versioned support responses (mocked persistence)", () => {
   beforeEach(() => { db.helpRequest.findUnique.mockResolvedValue({ id: "help", userId: student.id, version: 0, status: "OPEN", response: null }); db.helpRequest.updateMany.mockResolvedValue({ count: 1 }); });
   it("atomically writes a versioned response and a generic owner-only notice", async () => {
     expect(await respondToHelp(admin, input)).toEqual({ id: "help", version: 1 });
-    expect(db.helpRequest.updateMany.mock.calls[0][0]).toEqual({ where: { id: "help", version: 0 }, data: { status: "RESOLVED", response: input.response, version: { increment: 1 } } });
+    expect(db.helpRequest.updateMany.mock.calls[0][0]).toEqual({ where: { id: "help", version: 0 }, data: { status: "RESOLVED", response: input.response, respondedAt: expect.any(Date), version: { increment: 1 } } });
     expect(db.notification.upsert.mock.calls[0][0]).toMatchObject({ create: { userId: student.id, type: "SYSTEM", id: "help:help:1" }, update: {} });
     expect(JSON.stringify(db.notification.upsert.mock.calls)).not.toContain(input.response); expect(JSON.stringify(db.auditEvent.create.mock.calls)).not.toContain(input.response);
   });

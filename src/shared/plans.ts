@@ -105,7 +105,7 @@ const riser: Plan = {
   points: [
     "Choose your daily paper count",
     "Unlimited custom tests from the question bank",
-    "Advanced analytics and printable report card",
+    "Advanced analytics and weekly report card",
     "Revision sheet and 1 streak freeze a month",
     "40 EVA doubts a day",
   ],

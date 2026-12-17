@@ -38,3 +38,38 @@
 .managed-item[data-selecting="true"] { grid-template-columns: auto minmax(0,1fr); align-items: start; gap: .65rem; }
 .managed-item > input { margin: 1rem 0 0; inline-size: 1.25rem; block-size: 1.25rem; accent-color: var(--tp-brand); }
 .managed-item > .tp-notice { min-width: 0; overflow-wrap: anywhere; }
+
+.managed-notices { display:grid; gap:.8rem; }
+.managed-notices .managed-item {
+  --notice-border: color-mix(in srgb, var(--tp-ink) 30%, var(--tp-surface));
+  border:1px solid var(--notice-border);
+  border-radius:1rem;
+  overflow:hidden;
+  background:var(--tp-surface);
+  box-shadow:var(--tp-shadow-sm);
+}
+.managed-notices .managed-item:has([data-unread=true]) {
+  border-color:color-mix(in srgb, var(--tp-brand) 65%, var(--tp-surface));
+  border-inline-start:4px solid var(--tp-brand);
+  background:color-mix(in srgb, var(--tp-brand) 6%, var(--tp-surface));
+}
+.managed-notices .managed-item:has(input:checked) { border-color:var(--tp-brand); box-shadow:0 0 0 1px var(--tp-brand); }
+.managed-notices .managed-item > input { margin:1.2rem 0 0 .85rem; }
+.managed-notices .managed-item[data-selecting=true] { gap:0; }
+.managed-notices .managed-item > .tp-notice {
+  padding:clamp(.8rem,2vw,1.25rem); border:0; background:transparent; gap:.8rem;
+}
+.managed-notices .tp-notice[data-unread=true]::before { display:none; }
+.managed-notices .tp-notice .tp-grow { min-width:0; }
+[data-library="notifications"] :is(.managed-controls,.tp-notice) .tp-btn {
+  border:1px solid color-mix(in srgb, currentColor 58%, var(--tp-surface));
+  background:var(--tp-surface); font-weight:650;
+}
+[data-library="notifications"] :is(.managed-controls,.tp-notice) .tp-btn:is(:hover,[aria-pressed=true]) {
+  border-color:currentColor; background:var(--tp-brand-soft);
+}
+@container (max-width:32rem) {
+  .managed-notices .tp-notice .tp-row-between { flex-direction:column; gap:.55rem; }
+  .managed-notices .tp-notice .tp-stack { flex-direction:row; flex-wrap:wrap; align-items:center !important; }
+  .managed-notices .tp-notice-icon { display:none; }
+}

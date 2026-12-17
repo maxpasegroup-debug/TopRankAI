@@ -85,9 +85,20 @@
 }
 .wallet-summary, .membership-name { justify-content: space-between; flex-wrap: wrap; gap: .5rem; }
 .wallet-summary h1 { margin: 0 0 .25rem; color: var(--tp-ink); font-size: 1.18rem; line-height: 1.2; }
-.wallet-summary nav { flex-wrap: wrap; gap: .45rem 1rem; }
+.wallet-summary nav { flex-wrap: wrap; gap: .45rem; }
 .wallet-summary { font-size: .86rem; color: var(--tp-muted); }
-.wallet-summary a { font-weight: 700; color: var(--tp-brand); text-underline-offset: .2em; }
+.wallet-summary nav a {
+  display:inline-flex; align-items:center; justify-content:center; min-height:2.45rem;
+  font-weight:700; padding:.45rem .85rem; color:var(--tp-brand); text-decoration:none;
+  background:var(--tp-surface); border:1px solid color-mix(in srgb,currentColor 65%,var(--tp-surface));
+  border-radius:.7rem;
+}
+.wallet-summary nav a:hover { background:var(--tp-brand-soft); border-color:currentColor; }
+.wallet-history .tp-btn-ghost, .wallet-dialog .tp-btn-ghost {
+  border:1px solid color-mix(in srgb,var(--tp-ink) 55%,var(--tp-surface));
+  background:var(--tp-surface); color:var(--tp-ink);
+}
+.wallet-history .tp-btn-ghost:hover, .wallet-dialog .tp-btn-ghost:hover { background:var(--tp-brand-soft); }
 .membership-period {
   width: fit-content;
   max-width: 100%;
@@ -193,14 +204,29 @@
 .membership-rate { font-size: 2rem; line-height: 1.08; font-weight: 760; letter-spacing: -.04em; }
 .membership-rate small { font-size: .9rem; letter-spacing: normal; font-weight: 550; }
 .membership-bill { margin-top: .3rem; font-size: .81rem; line-height: 1.35; }
-.membership-heading :is(select, strong) { width: fit-content; max-width: 100%; height: 36px; font: inherit; font-size: .92rem; font-weight: 700; }
-.membership-heading select {
-  background: var(--tp-surface);
-  color: var(--tp-ink);
-  border: 1px solid var(--tp-line);
-  border-radius: .6rem;
-  padding: 0 .65rem;
-  cursor: pointer;
+.membership-heading :is(select, strong) { width:fit-content; max-width:100%; height:42px; font:inherit; font-size:.92rem; font-weight:700; }
+.membership-heading .bundle-picker {
+  display:grid; position:relative; width:fit-content; max-width:100%; color:var(--tp-ink);
+}
+.membership-heading .bundle-picker select {
+  width:100%; appearance:none;
+  padding:0 3.55rem 0 .9rem; line-height:1.25; height:42px; min-height:42px;
+  color:var(--tp-ink); background:var(--tp-surface);
+  border:1px solid color-mix(in srgb,var(--tp-ink) 58%,var(--tp-surface));
+  border-radius:.7rem; cursor:pointer;
+}
+.membership-heading .bundle-picker select:is(:hover,:focus-visible) { border-color:var(--tp-brand); }
+.bundle-picker > span {
+  position:absolute; inset-inline-end:1px; top:1px; bottom:1px; pointer-events:none;
+  display:grid; place-items:center; width:2.65rem; color:var(--tp-brand);
+  border-left:1px solid color-mix(in srgb,var(--tp-ink) 34%,var(--tp-surface));
+  background:var(--tp-brand-soft); border-radius:0 .65rem .65rem 0;
+}
+.bundle-picker > span svg { stroke-width:2.5; transition:transform .16s; }
+@supports (appearance:base-select) {
+  .membership-heading .bundle-picker select { appearance:base-select; display:flex; align-items:center; }
+  .membership-heading .bundle-picker select::picker-icon { display:none; }
+  .bundle-picker select:open + span svg { transform:rotate(180deg); }
 }
 .membership-heading .membership-action {
   width: 100%;
@@ -417,7 +443,8 @@
   .membership-benefits .benefit-icon { grid-row: 1 / 3; }
   .membership-benefits .benefit-meta { grid-column: 2; margin-left: 0; text-align: left; }
   .membership-benefits .benefit-icon + span:last-child { grid-row: 1 / 3; }
-  .wallet-summary nav { font-size: .83rem; }
+  .wallet-summary nav { font-size: .83rem; gap:.35rem; }
+  .wallet-summary nav a { padding:.5rem .62rem; }
   .wallet-topup { padding: .8rem; }
   .wallet-topup .wallet-custom { padding-inline-end: 2.5rem; }
   .wallet-topup fieldset label { padding: .5rem; font-size: .82rem; }

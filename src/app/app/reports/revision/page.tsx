@@ -5,7 +5,6 @@ import { getActiveExam } from "@/server/platform/active";
 import { getProSubscription } from "@/server/platform/pro";
 import { getRevisionSheet } from "@/server/platform/reports";
 import { ProUpsell } from "@/components/platform/app/ProUpsell";
-import { PrintButton } from "@/components/platform/app/PrintButton";
 import { formatDate, formulaText } from "@/server/platform/utils";
 
 export const dynamic = "force-dynamic";
@@ -37,14 +36,14 @@ export default async function RevisionSheetPage() {
           <div>
             <div className="tp-eyebrow">{exam.shortName ?? exam.name}</div>
             <h1>Formula and mistake sheet</h1>
-            <p>One printable sheet with the formulas you need and the questions you got wrong.</p>
+            <p>One sheet with the formulas you need and the questions you got wrong.</p>
           </div>
           <span className="tp-pill">Free plan</span>
         </div>
         <ProUpsell
           title="The revision sheet is part of the paid plans"
-          body="Your last 30 days of wrong answers, grouped by topic with the correct answer and explanation, followed by the exam's published formulas. Print it or save it as a PDF before a revision sitting."
-          points={["Every incorrect answer with the explanation", "Mistakes grouped by topic", "Formulas from the exam syllabus", "Print or save as a PDF"]}
+          body="Your last 30 days of wrong answers, grouped by topic with the correct answer and explanation, followed by the exam's published formulas."
+          points={["Every incorrect answer with the explanation", "Mistakes grouped by topic", "Formulas from the exam syllabus"]}
         />
         <div className="tp-note tp-mt-24">
           Nothing is invented for the sheet. It uses the questions you actually answered wrong and the formulas
@@ -74,7 +73,6 @@ export default async function RevisionSheetPage() {
           <p>{sheet.mistakes.length} wrong answer{sheet.mistakes.length === 1 ? "" : "s"} across {sheet.papers} paper{sheet.papers === 1 ? "" : "s"} · {sheet.marksLost} marks lost.</p>
         </div>
         <div className="tp-row tp-gap-8 tp-wrap">
-          <PrintButton />
           <Link className="tp-btn tp-btn-ghost" href="/app/evolution">Analytics</Link>
         </div>
       </div>

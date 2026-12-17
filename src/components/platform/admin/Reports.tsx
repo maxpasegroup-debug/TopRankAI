@@ -1,19 +1,5 @@
 import Link from "next/link";
-export function Period({ path, days }: { path: string; days: number }) {
-  return (
-    <nav className="ops-period" aria-label="Reporting period">
-      {[7, 30, 90].map((n) => (
-        <Link
-          aria-current={n === days ? "page" : undefined}
-          key={n}
-          href={path + "?days=" + n}
-        >
-          {n} days
-        </Link>
-      ))}
-    </nav>
-  );
-}
+export { Period } from "./Period";
 export function Metric({
   label,
   value,

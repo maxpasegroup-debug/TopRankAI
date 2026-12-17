@@ -13,7 +13,7 @@ describe("Performance evolution", () => {
       ],
     }));
     expect(report).toContain("Exam 1");
-    expect(report).toContain("20 answered");
+    expect(report).toContain("<td>20");
     expect(report).toContain("75%");
     expect(report).toContain("rose 5 percentage points");
     expect(report).toContain("<th>Correct</th>");
@@ -27,9 +27,9 @@ describe("Performance evolution", () => {
         { label: "2026-12-02", correct: 0, volume: 6, accuracy: 0, papers: 1 },
       ],
     }));
-    expect(report).toContain("0 answered");
+    expect(report).toContain("<td>—</td>");
     expect(report).toContain("0 of 6 attempted questions right");
-    expect(report.match(/evo-point-label/g)).toHaveLength(1);
+    expect(report.match(/<td>0%<\/td>/g)).toHaveLength(1);
     expect(report).not.toContain("percentage points");
   });
 });

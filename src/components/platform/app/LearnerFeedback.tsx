@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 import { EvaPortrait } from "@/components/eva/eva-companion";
 import { Icon } from "../Icon";
 import { toast } from "../AppToaster";
-import { feedbackCategories, feedbackCopy, maxFeedbackImages, maxFeedbackImageBytes, type FeedbackCategory, type FeedbackHistory } from "@/shared/learner-feedback";
+import { TeamReply } from "../TeamReply";
+import { eventId, mergeConversation, feedbackCategories, feedbackCopy, maxFeedbackImages, maxFeedbackImageBytes, type FeedbackCategory, type FeedbackHistory } from "@/shared/learner-feedback";
 
 const moods = { EVA_SUPPORT: "listening", FEEDBACK: "success", BUG_REPORT: "listening", SUGGESTION: "curious" } as const;
 const icons = { EVA_SUPPORT: "message", FEEDBACK: "message", BUG_REPORT: "flag", SUGGESTION: "spark" } as const;
@@ -31,6 +32,7 @@ function ImagePreview({ image, close }: { image: Preview; close: () => void }) {
 export function LearnerFeedback({ initial }: { initial: FeedbackHistory }) {
   const router = useRouter();
   const [history, setHistory] = useState(initial);
+  const questions = new Set(history.messages.filter(row => !row.replyAt).map(row => row.id));
   const [category, setCategory] = useState<FeedbackCategory>("FEEDBACK");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -68,9 +70,7 @@ export function LearnerFeedback({ initial }: { initial: FeedbackHistory }) {
         const page: FeedbackHistory = await response.json();
         if (!live) return;
         setHistory(previous => {
-          const merged = new Map(previous.messages.map(row => [row.id,row]));
-          for (const row of page.messages) merged.set(row.id,row);
-          const messages = [...merged.values()];
+          const messages = mergeConversation(previous.messages, page.messages);
           return JSON.stringify(messages) === JSON.stringify(previous.messages) ? previous : {...previous,messages};
         });
       } catch { /* A later refresh retries. */ }
@@ -104,11 +104,11 @@ export function LearnerFeedback({ initial }: { initial: FeedbackHistory }) {
     setLoadingOlder(true);
     setError("");
     try {
-      const result = await fetch("/api/student/feedback?before=" + encodeURIComponent(first.id), { cache: "no-store" });
+      const result = await fetch("/api/student/feedback?before=" + encodeURIComponent(eventId(first)), { cache: "no-store" });
       if (!result.ok) throw new Error();
       const page: FeedbackHistory = await result.json();
       earlierHeight.current = thread.current?.scrollHeight ?? 0;
-      setHistory(current => ({ messages: [...page.messages, ...current.messages], hasOlder: page.hasOlder }));
+      setHistory(current => ({ messages: mergeConversation(current.messages, page.messages), hasOlder: page.hasOlder }));
     } catch { setError("Earlier messages couldn’t be loaded. Please try again."); }
     finally { setLoadingOlder(false); }
   }
@@ -128,7 +128,7 @@ export function LearnerFeedback({ initial }: { initial: FeedbackHistory }) {
       const response = await fetch("/api/student/feedback", { method: "POST", body });
       const receipt = await response.json();
       if (!response.ok || !receipt.entry) { setError(receipt.message || "Your message couldn’t be confirmed. Please try again."); return; }
-      setHistory(current => ({ ...current, messages: [...current.messages.filter(item => item.id !== receipt.entry.id), receipt.entry] }));
+      setHistory(current => ({ ...current, messages: mergeConversation(current.messages, [receipt.entry]) }));
       setMessage("");
       files.forEach(release);
       setFiles([]);
@@ -146,8 +146,10 @@ export function LearnerFeedback({ initial }: { initial: FeedbackHistory }) {
     <div className="feedback-thread" ref={thread} role="region" aria-label="Conversation history" tabIndex={0}>
       {history.hasOlder ? <button className="feedback-older" type="button" disabled={loadingOlder} onClick={older}>{loadingOlder ? "Loading…" : "Show earlier messages"}</button>
         : <div className="feedback-reply"><span>EVA</span><p>What would you like to share with the team? You can send a message, a screenshot or both.</p></div>}
-      {history.messages.map(entry => <article key={entry.id} className="feedback-exchange">
-        <div className="feedback-sent">
+      {history.messages.map(entry => entry.replyAt
+        ? <TeamReply key={eventId(entry)} row={entry} originalVisible={questions.has(entry.id)} />
+        : <article key={entry.id} className="feedback-exchange">
+        <div className="feedback-sent" id={"question-" + entry.id} tabIndex={-1}>
           <div className="feedback-meta"><strong>You</strong><span>{entry.category ? feedbackCopy[entry.category].label : entry.subject}</span></div>
           {entry.message && <p>{entry.message}</p>}
           {entry.images.length > 0 && <div className="feedback-thumbs">{entry.images.map(({ id }, i) => {
@@ -158,7 +160,6 @@ export function LearnerFeedback({ initial }: { initial: FeedbackHistory }) {
           <time dateTime={entry.createdAt}>{timestamp.format(new Date(entry.createdAt))} IST</time>
         </div>
         {entry.category && <div className="feedback-reply"><span>EVA</span><p>{feedbackCopy[entry.category].thanks}</p></div>}
-        {entry.response && <div className="feedback-reply"><span>TopRank team</span><p>{entry.response}</p></div>}
       </article>)}
     </div>
     <form className="feedback-compose" onSubmit={send}>

@@ -47,9 +47,9 @@ describe("student feedback access", () => {
   it("returns a chronological page with only attachment IDs and existing team replies", async () => {
     const createdAt = new Date("2026-10-01");
     const rows = Array.from({ length: 21 }, (_, i) => ({ id: String(21 - i), category: "FEEDBACK",
-      subject: "Feedback", message: "Hello", response: "Thanks for sharing.", createdAt,
+      subject: "Feedback", message: "Hello", response: "Thanks for sharing.", createdAt: new Date(+createdAt - i * 1000),
       images: [{ id: "image-id", digest: "private", objectKey: "private" }] }));
-    mock.messages.mockResolvedValue(rows);
+    mock.messages.mockResolvedValueOnce(rows).mockResolvedValueOnce([]);
     const page = await feedbackHistory("learner");
     expect(mock.messages.mock.calls[0][0].where).toMatchObject({ userId: "learner", OR:[{category:null},{category:{not:"EVA_SUPPORT"}}] });
     expect(page.hasOlder).toBe(true);

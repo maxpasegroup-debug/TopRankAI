@@ -56,7 +56,7 @@ export default async function Page({
   const series = Array.from({ length: days }, (_, i) => {
     const key = localDateKey(new Date(+from + i * 86400000));
     return {
-      label: key.slice(5),
+      label: key,
       value: payments.find((p) => p.day === key)?.amount ?? 0,
     };
   });
@@ -88,7 +88,7 @@ export default async function Page({
       </div>
       <section className="ops-card">
         <h2>Collections after refunds</h2>
-        <TrendLine color="#8c66ba" points={series} label="Rupees by payment date" />
+        <TrendLine currency points={series} label="Net collections" />
       </section>
       <section className="ops-card">
         <h2>

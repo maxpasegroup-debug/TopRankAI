@@ -1,5 +1,8 @@
 "use server";
 
+import { z } from "zod";
+import { revalidatePath } from "next/cache";
+import { inboxCategories } from "@/shared/learner-feedback";
 import { requireRole } from "@/server/auth/session";
 import { prisma } from "@/server/db";
 
@@ -21,4 +24,30 @@ export async function readFeedback(id: string) {
       images: { orderBy: { position: "asc" }, select: { id: true } },
     } });
   });
+}
+
+const inboxChange = z.object({
+  category: z.enum(inboxCategories).optional(),
+  restore: z.boolean(),
+  selection: z.discriminatedUnion("mode", [
+    z.object({ mode: z.literal("selected"), ids: z.array(z.string().min(1).max(100)).min(1).max(25) }),
+    z.object({ mode: z.literal("all"), through: z.iso.datetime() }),
+  ]),
+});
+
+export async function changeInbox(input: z.infer<typeof inboxChange>) {
+  await requireRole(["PLATFORM_ADMIN"]);
+  const { category, restore, selection } = inboxChange.parse(input);
+  const result = await prisma.helpRequest.updateMany({
+    where: {
+      category: category ?? { not: null },
+      adminClearedAt: restore ? { not: null } : null,
+      ...(selection.mode === "selected"
+        ? { id: { in: selection.ids } }
+        : { createdAt: { lte: new Date(selection.through) } }),
+    },
+    data: { adminClearedAt: restore ? null : new Date() },
+  });
+  revalidatePath("/admin/feedback");
+  return result.count;
 }

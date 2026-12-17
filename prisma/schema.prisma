@@ -824,6 +824,8 @@ model HelpRequest {
   subject   String
   category  FeedbackCategory?
   firstReadAt DateTime?
+  respondedAt DateTime?
+  adminClearedAt DateTime?
   firstReadById String?
   firstReadBy User? @relation("HelpReviewer", fields: [firstReadById], references: [id], onDelete: SetNull)
   images FeedbackImage[]
@@ -840,6 +842,8 @@ model HelpRequest {
   @@index([category, createdAt])
   @@unique([guestHash, requestKey])
   @@index([guestHash, createdAt])
+  @@index([userId, respondedAt])
+  @@index([guestHash, respondedAt])
 }
 
 enum FeedbackCategory {

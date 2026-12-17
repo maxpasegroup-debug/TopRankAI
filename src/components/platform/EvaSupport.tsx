@@ -7,7 +7,8 @@ import { EvaPortrait } from "@/components/eva/eva-companion";
 import { Icon } from "./Icon";
 import { EvaMessageBar } from "./app/EvaMessageBar";
 import { supportPrompts } from "@/shared/support-prompts";
-import type { FeedbackMessage } from "@/shared/learner-feedback";
+import { TeamReply } from "./TeamReply";
+import { chronological, eventId, mergeConversation, type FeedbackMessage } from "@/shared/learner-feedback";
 
 export function EvaSupport() {
   const path = usePathname();
@@ -50,6 +51,7 @@ type History = {
   paid: boolean;
   signedIn: boolean;
   hasOlder: boolean;
+  cutoff: string;
 };
 function SupportPanel({ close }: { close: () => void }) {
   const router = useRouter();
@@ -65,6 +67,10 @@ function SupportPanel({ close }: { close: () => void }) {
     log = useRef<HTMLDivElement>(null),
     heading = useRef<HTMLHeadingElement>(null);
   const atBottom = useRef(true);
+  const [newReply, setNewReply] = useState(false);
+  const latestEvent = useRef<FeedbackMessage | undefined>(undefined);
+  const messages = data?.messages ?? [];
+  const questions = new Set(messages.filter(row => !row.replyAt).map(row => row.id));
   useEffect(() => {
     heading.current?.focus();
   }, []);
@@ -80,21 +86,9 @@ function SupportPanel({ close }: { close: () => void }) {
         const page: History = await res.json();
         if (live && !sending.current && latest === sequence)
           setData((prev) => {
-            const rows = new Map(prev?.messages.map((row) => [row.id, row]));
-            page.messages.forEach((row) => {
-              // A history request can start before EVA finishes writing a reply.
-              const current = rows.get(row.id);
-              rows.set(row.id, {
-                ...row,
-                autoReply: row.autoReply ?? current?.autoReply ?? null,
-                creditsSpent: row.creditsSpent ?? current?.creditsSpent,
-              });
-            });
-            return {
-              ...page,
-              messages: [...rows.values()],
-              hasOlder: prev ? prev.hasOlder : page.hasOlder,
-            };
+            if (!prev || prev.signedIn !== page.signedIn) return page;
+            const messages = mergeConversation(prev.messages, page.messages, page.cutoff);
+            return { ...page, messages, hasOlder: page.hasOlder && prev.hasOlder };
           });
       } catch {
         if (live) setError("EVA couldn’t load this conversation. Try again.");
@@ -110,15 +104,22 @@ function SupportPanel({ close }: { close: () => void }) {
     };
   }, [reload]);
   useEffect(() => {
-    if (log.current && atBottom.current)
+    if (!data) return;
+    const last = data.messages.slice().reverse().find(row => row.replyAt);
+    if (log.current && atBottom.current) {
       log.current.scrollTop = log.current.scrollHeight;
+      setNewReply(false);
+    } else if (last && latestEvent.current && chronological(last, latestEvent.current) > 0) {
+      setNewReply(true);
+    }
+    latestEvent.current = data.messages.at(-1);
   }, [data, pending]);
   async function older() {
     if (!data?.messages.length || busy) return;
     setBusy(true);
     try {
       const res = await fetch(
-        "/api/eva/support?before=" + encodeURIComponent(data.messages[0].id),
+        "/api/eva/support?before=" + encodeURIComponent(eventId(data.messages[0])),
       );
       if (!res.ok) throw Error();
       const page: History = await res.json();
@@ -127,7 +128,7 @@ function SupportPanel({ close }: { close: () => void }) {
         (prev) =>
           prev && {
             ...prev,
-            messages: [...page.messages, ...prev.messages],
+            messages: mergeConversation(prev.messages, page.messages, page.cutoff),
             hasOlder: page.hasOlder,
           },
       );
@@ -162,10 +163,7 @@ function SupportPanel({ close }: { close: () => void }) {
         (prev) =>
           prev && {
             ...prev,
-            messages: [
-              ...prev.messages.filter((row) => row.id !== result.entry.id),
-              result.entry,
-            ],
+            messages: mergeConversation(prev.messages, [result.entry], prev.cutoff),
           },
       );
       atBottom.current = true;
@@ -205,6 +203,7 @@ function SupportPanel({ close }: { close: () => void }) {
             {data?.paid ? (
               <Link href="/app/eva" onClick={close}>Ask study EVA</Link>
             ) : data?.signedIn ? "Free support" : data ? "Chat saved in this browser" : "TopRank help team"}
+            {data && <span className="eva-history-limit"> · Last 7 days</span>}
           </small>
         </div>
         <button type="button" onClick={close} aria-label="Close chat">
@@ -218,6 +217,7 @@ function SupportPanel({ close }: { close: () => void }) {
           const el = e.currentTarget;
           atBottom.current =
             el.scrollHeight - el.scrollTop - el.clientHeight < 45;
+          if (atBottom.current) setNewReply(false);
         }}
         role="log"
         tabIndex={0}
@@ -232,9 +232,11 @@ function SupportPanel({ close }: { close: () => void }) {
         <p className="eva-help-bubble">
           Hello, EVA here 👋 What can I help you with?
         </p>
-        {data?.messages.map((row) => (
+        {messages.map((row) => row.replyAt ? (
+          <TeamReply key={eventId(row)} row={row} originalVisible={questions.has(row.id)} />
+        ) : (
           <div className="eva-help-turn" key={row.id}>
-            <div className="eva-help-mine">
+            <div className="eva-help-mine" id={"question-" + row.id} tabIndex={-1}>
               {row.message}
               {row.images.map((img) => (
                 <a
@@ -254,12 +256,6 @@ function SupportPanel({ close }: { close: () => void }) {
               <div className="eva-help-bubble">
                 <p>{row.autoReply}</p>
                 {!!row.creditsSpent && <small>EVA AI · {row.creditsSpent} credit used</small>}
-              </div>
-            )}
-            {row.response && (
-              <div className="eva-help-bubble">
-                <b>TopRank team</b>
-                <p>{row.response}</p>
               </div>
             )}
           </div>
@@ -289,6 +285,10 @@ function SupportPanel({ close }: { close: () => void }) {
           </div>
         )}
       </div>
+      {newReply && <button className="eva-new-reply" type="button" onClick={() => {
+        if (log.current) log.current.scrollTop = log.current.scrollHeight;
+        setNewReply(false);
+      }}>New team reply <Icon name="chevron-down" size={16} /></button>}
       {error && (
         <div role="alert">
           {error}{" "}

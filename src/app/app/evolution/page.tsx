@@ -205,16 +205,12 @@ export default async function Page({
             <p>Submit a timed paper to see your accuracy, pace and subject results here.</p>
             <Link className="studio-action" href="/app/training">Open Training Arena</Link>
           </section> : <><section className="studio-panel evo-trend">
-            <h2>Performance evolution</h2>
+            <h2>Accuracy and practice volume</h2>
             <p>
               {days === 1
                 ? "Running totals after each exam today. Accuracy is the share of attempted questions you got right."
                 : "Each day combines all papers submitted that day. Accuracy excludes skipped questions."}
             </p>
-            <div className="evo-legend">
-              <span>Accuracy (%)</span>
-              <span>Questions answered</span>
-            </div>
             <PerformanceChart key={dream?.code + "-" + days} points={summary.points} daily={days === 1} />
           </section>
           <section className="evo-kpis" aria-label="Training measures">
@@ -238,7 +234,7 @@ export default async function Page({
           <section className="studio-panel evo-journey">
             <h2>Answer breakdown</h2>
             <p>{total === 1 ? "Questions on your paper" : "Questions across your " + total + " papers"} this period.</p>
-            <Distribution
+            <Distribution unit="questions"
               items={[
                 { label: "Correct", value: summary.right },
                 { label: "Incorrect", value: summary.answered - summary.right },

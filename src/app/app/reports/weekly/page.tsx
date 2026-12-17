@@ -5,7 +5,6 @@ import { getActiveExam } from "@/server/platform/active";
 import { getProSubscription } from "@/server/platform/pro";
 import { getWeeklyReport, reportRangeLabel, deltaLabel } from "@/server/platform/reports";
 import { ProUpsell } from "@/components/platform/app/ProUpsell";
-import { PrintButton } from "@/components/platform/app/PrintButton";
 import { formatDate, formatDateTime, toNumber } from "@/server/platform/utils";
 
 export const dynamic = "force-dynamic";
@@ -53,8 +52,8 @@ export default async function WeeklyReportPage() {
         </div>
         <ProUpsell
           title="The weekly report card is part of the paid plans"
-          body="A printable seven-day report built from your submitted papers: accuracy, marks, time spent taking papers, subject movement and the topics that need another pass, with the previous week beside it."
-          points={["This week compared with last week", "Subject and weak-topic accuracy", "Every paper listed with its score", "Print or save as a PDF"]}
+          body="Compare your accuracy, marks and time across two weeks of submitted papers. See which subjects improved and which topics to revisit."
+          points={["This week compared with last week", "Subject and weak-topic accuracy", "Every paper listed with its score"]}
         />
         <div className="tp-note tp-mt-24">
           The report never estimates a number. A week with no papers is shown as an empty week.
@@ -88,7 +87,6 @@ export default async function WeeklyReportPage() {
           <p>Every figure comes from submitted papers. The previous week is shown beside it.</p>
         </div>
         <div className="tp-row tp-gap-8 tp-wrap">
-          <PrintButton />
           <Link className="tp-btn tp-btn-ghost" href="/app/evolution">Full analytics</Link>
         </div>
       </div>

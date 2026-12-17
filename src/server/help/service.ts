@@ -8,7 +8,7 @@ export const helpSchema = z.object({ requestKey: z.uuid(), subject: z.string().t
 const select = { id: true, subject: true, message: true, status: true, response: true, version: true, createdAt: true, updatedAt: true };
 export async function listHelpRequests(user: AuthUser) {
   assertStudent(user);
-  return prisma.helpRequest.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 100, select });
+  return prisma.helpRequest.findMany({ where: { userId: user.id, OR: [{category: null}, {category: {not: "EVA_SUPPORT"}}] }, orderBy: { createdAt: "desc" }, take: 100, select });
 }
 export async function createHelpRequest(user: AuthUser, input: z.infer<typeof helpSchema>) {
   assertStudent(user);
