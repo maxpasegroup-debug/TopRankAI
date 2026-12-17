@@ -1,0 +1,10 @@
+.assessment-policy { display:grid; gap:1rem; max-width:60rem; }
+.assessment-policy p { margin:.65rem 0 1rem; line-height:1.5; color:var(--tp-muted); }
+.assessment-policy .policy-confirm { display:flex; align-items:center; gap:.7rem; background:var(--tp-brand-soft); padding:.85rem; border-radius:.75rem; }
+.policy-row { display:grid; grid-template-columns:minmax(0,1fr) 6rem 6rem 4rem; align-items:center; text-align:center; gap:.6rem; padding:.65rem 0; border-bottom:1px solid var(--tp-line); }
+.policy-row > :first-child { text-align:left; }
+.assessment-policy input[type=checkbox] { width:1.15rem; height:1.15rem; accent-color:var(--tp-brand); justify-self:center; flex:none; }
+.policy-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(10rem,100%),1fr)); gap:1rem; }
+.policy-fields label { display:grid; gap:.45rem; text-transform:capitalize; }
+.assessment-policy :is(select,input[type=number]) { border:1px solid var(--tp-line-strong); padding:.6rem; background:var(--tp-surface); color:var(--tp-ink); border-radius:.6rem; min-width:0; width:100%; }
+@media(max-width:570px){.policy-row {grid-template-columns:minmax(0,1fr) 3.6rem 3.9rem 1.8rem; gap:.28rem; font-size:.8rem;} }

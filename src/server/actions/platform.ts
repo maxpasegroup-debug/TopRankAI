@@ -17,6 +17,7 @@ import { markAllNotificationsRead, markNotificationRead } from "@/server/platfor
 import { todayDate } from "@/server/platform/utils";
 import { readExamPattern } from "@/server/platform/patterns";
 import { canonicalExamCode } from "@/shared/exam-directory";
+import { examGuidance } from "@/server/platform/exam-day";
 import { futureDate, profileUpdateSchema, attemptAnswerSchema, examSelectionSchema } from "@/server/platform/validation";
 import { ACTIVE_EXAM_COOKIE } from "@/server/platform/cookies";
 import { validPaperCount } from "@/shared/daily-workload";
@@ -163,14 +164,17 @@ export async function requestStudyPlan(code: string): Promise<PlatformActionResu
   const exam = await getSelectedExam(user.id, code);
   if (!exam) return { ok: false, message: "Choose an exam first." };
 
-  const planner = await getPlannerData(user.id, exam);
+  const [planner,coaching] = await Promise.all([
+    getPlannerData(user.id, exam),examGuidance(user.id,canonicalExamCode(exam.code)),
+  ]);
   try {
     const result = await withTrainingCredit(user.id, "plans", () => suggestStudyPlan({
       examName: exam.name,
       level: exam.level,
       daysToExam: planner.daysToExam,
       dailyMinutes: exam.dailyMinutes,
-      weakTopics: planner.weakest.map((topic) => topic.title),
+      weakTopics: [...new Set([...(coaching.focus?[coaching.focus]:[]),...planner.weakest.map((topic) => topic.title)])],
+      coaching,
       userId: user.id,
       examId: exam.examId,
     }), result => result.aiGenerated);

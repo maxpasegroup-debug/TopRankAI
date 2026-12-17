@@ -240,6 +240,7 @@ async function GameHub({
             {brainStreak(days, today)} day streak
           </strong>
           <p>Finish a game or the daily challenge to keep your streak. </p>
+          <Link className="studio-action" href="/app/assessment?dream=general&view=brain">Brain performance check →</Link>
         </section>
         <section className="studio-panel">
           <h2>Your credits</h2>

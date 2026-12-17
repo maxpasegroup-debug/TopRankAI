@@ -3,20 +3,24 @@ import { gameBundlePrice } from "./skill-catalogue";
 
 export const planBenefits = {
   STANDARD_MONTHLY: [
-    { icon: "calendar", title: "Daily AI papers", meta: `From ${activityPrices.exam} credits`, detail: "Choose your exam schedule and see the credit cost before you start." },
-    { icon: "layers", title: "Unlimited custom tests", meta: `${activityPrices.exam} credits each`, detail: "Build a test from reviewed questions." },
-    { icon: "target", title: "Assessments & study plans", meta: "", detail: "Find weak topics with a free assessment and plan your revision." },
-    { icon: "headphones", title: "24/7 EVA AI support", meta: `${activityPrices.eva} credit/reply`, detail: "Ask questions, use voice input or send screenshots to the team." },
-    { icon: "pulse", title: "16 Brain Studio games", meta: `${activityPrices.game} credit/play or retry`, detail: "Play daily games and an extra challenge." },
-    { icon: "flame", title: "2 streak freezes per month", meta: "", detail: "Protect your streak if you miss a day." },
+    { icon: "spark", title: "EVA Focus", meta: "24/7 · 1 credit/reply", detail: "Ask a study question or get AI support." },
+    { icon: "target", title: "Hybrid Assessment", meta: "", detail: "Start with a free personal check and exam diagnostic." },
+    { icon: "layers", title: "TopRank Practice", meta: `From ${activityPrices.exam} credits`, detail: "Daily papers and custom tests using reviewed questions." },
+    { icon: "pulse", title: "Brain Training Essentials", meta: "1 credit/play or retry", detail: "Brain Studio games and daily challenges." },
+    { icon: "calendar", title: "Personal Study Planner", meta: "", detail: "Plan practice around your exams and revision time." },
+    { icon: "chart", title: "Progress Tracking", meta: "Weekly reports", detail: "Track accuracy and practice in My Evolution." },
+    { icon: "message", title: "AI Tutoring", meta: "1 credit/reply", detail: "Work through missed answers with EVA." },
+    { icon: "flame", title: "Streak protection", meta: "2 freezes/month", detail: "Keep your training streak through a missed day." },
   ],
   PRO_MONTHLY: [
-    { icon: "spark", title: "Personal EVA coach", meta: "For each exam", detail: "Shape practice around your target dates, confidence, past attempts and scores." },
-    { icon: "target", title: "Assessment-based practice", meta: "", detail: "Use your assessment results to guide practice and ask EVA about mistakes." },
-    { icon: "pulse", title: "20 extra brain games", meta: `${gameBundlePrice} credits to unlock`, detail: `Requires Pro. Each play or retry costs ${activityPrices.game} credit.` },
-    { icon: "volume", title: "Brain Audio", meta: `${activityPrices.audioMonth} credits/month`, detail: "A one-month listening pass for guided focus and memory sessions requires active Pro." },
-    { icon: "chart", title: "Weekly reports", meta: "4-week trends", detail: "Track marks, time spent and subject gaps across four weeks." },
-    { icon: "flame", title: "4 streak freezes per month", meta: "", detail: "Protect your streak if you miss a day." },
+    { icon: "spark", title: "EVA Apex", meta: "24/7 · 1 credit/reply", detail: "Personalise EVA by exam, confidence and past attempts." },
+    { icon: "target", title: "Elite Hybrid Assessment", meta: "", detail: "Use adaptive diagnostics and review your preparation strategy." },
+    { icon: "layers", title: "Intensive TopRank Training", meta: `From ${activityPrices.exam} credits`, detail: "Prepare for each exam around your schedule and results." },
+    { icon: "pulse", title: "Adaptive Brain Training", meta: `${gameBundlePrice} credits to unlock`, detail: "20 extra games require active Pro. Each play or retry costs 1 credit." },
+    { icon: "calendar", title: "AI-Adaptive Training Plan", meta: "", detail: "Use your performance to guide weekly priorities." },
+    { icon: "chart", title: "Advanced Performance Analytics", meta: "", detail: "Track marks, timing and subject gaps over four weeks." },
+    { icon: "message", title: "Personal AI Coaching", meta: "1 credit/reply", detail: "Get help with each exam and missed question." },
+    { icon: "volume", title: "Brain Audio", meta: `${activityPrices.audioMonth} credits/month`, detail: "One-month listening pass with active Pro." },
   ],
 } as const;
 

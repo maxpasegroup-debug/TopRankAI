@@ -337,6 +337,7 @@ model StudentProfile {
   welcomeTourPending Boolean @default(false)
   trainingSetupCompletedAt DateTime?
   trainingPreferences Json?
+  assessmentProfile Json?
   targetExamId   String?
   targetYear     Int?
   dreamCollege   String?
@@ -1774,7 +1775,14 @@ model PushDelivery {
   @@index([dueAt])
 }
 
+model AssessmentPolicy {
+  id String @id
+  rules Json
+  updatedAt DateTime @updatedAt
+}
+
 model LearningCheck {
+  discovery Json?
   id String @id @default(cuid())
   userId String
   scope String

@@ -3,7 +3,7 @@ import type { LearningCheck, Prisma } from "@/generated/prisma/client";
 
 export const GENERAL = "general";
 export type CheckItem = {
-  id: string; subject: string; topic: string; stem: string; options: string[]; key: number; explanation: string;
+  id: string; subject: string; topic: string; chapter?:string; difficulty?:"EASY"|"MEDIUM"|"HARD"; preview?:string; stem: string; options: string[]; key: number; explanation: string;
 };
 export type Measure = { name: string; correct: number; total: number };
 export type CheckResult = {
@@ -70,7 +70,7 @@ export const diagnosticQuestionFilter = {
   ],
 } satisfies Prisma.QuestionWhereInput;
 
-export async function examCheckItems(tx: Prisma.TransactionClient, userId: string, examId:string, past: CheckItem[], focus:string, level="INTERMEDIATE", focusField: "subject" | "topic" = "topic") {
+export async function examCheckItems(tx: Prisma.TransactionClient, userId: string, examId:string, past: CheckItem[], focus:string, level="INTERMEDIATE", focusField: "subject" | "topic" = "topic", limit=5) {
   const used = new Set(past.map(q => q.stem.trim().toLowerCase()));
   const rows = await tx.question.findMany({
     where:{...diagnosticQuestionFilter,id:{notIn:past.map(q=>q.id)},
@@ -79,7 +79,7 @@ export async function examCheckItems(tx: Prisma.TransactionClient, userId: strin
       ...(focus && focusField === "subject" ? {subject:{name:focus,active:true,status:"PUBLISHED"}} : focus ? {OR:[{topic:{title:focus}},{topicId:null,chapter:{title:focus}},{topicId:null,chapterId:null,subject:{name:focus}}]} : {})},
     select:{id:true,text:true,explanation:true,difficulty:true,subject:{select:{name:true}},topic:{select:{title:true}},chapter:{select:{title:true}},
       options:{where:{active:true},orderBy:{order:"asc"},select:{text:true,isCorrect:true}}},
-    orderBy:{id:"asc"},take:200,
+    orderBy:{id:"asc"},take:Math.max(200,limit*3),
   });
   const groups = new Map<string,CheckItem[]>();
   const preferred=level==="BEGINNER" ? "EASY" : level==="INTERMEDIATE" ? "MEDIUM" : "HARD";
@@ -89,16 +89,16 @@ export async function examCheckItems(tx: Prisma.TransactionClient, userId: strin
     if (used.has(stem) || !q.explanation?.trim() || q.options.length<2 || q.options.filter(o=>o.isCorrect).length!==1) continue;
     used.add(stem);
     const topic = q.topic?.title ?? q.chapter?.title ?? q.subject.name;
-    const item = {id:q.id, subject:q.subject.name, topic, stem:q.text, options:q.options.map(o=>o.text), key:q.options.findIndex(o=>o.isCorrect), explanation:q.explanation};
+    const item = {id:q.id, subject:q.subject.name, topic, chapter:q.chapter?.title ?? topic, difficulty:q.difficulty, stem:q.text, options:q.options.map(o=>o.text), key:q.options.findIndex(o=>o.isCorrect), explanation:q.explanation};
     const group = groups.get(q.subject.name) ?? [];
     group.push(item);
     groups.set(q.subject.name, group);
   }
   const items: CheckItem[] = [];
-  for (let i=0; items.length<5; i++) {
+  for (let i=0; items.length<limit; i++) {
     const round = [...groups.values()].flatMap(group => group[i] ? [group[i]] : []);
     if (!round.length) break;
-    items.push(...round.slice(0,5-items.length));
+    items.push(...round.slice(0,limit-items.length));
   }
   return items;
 }

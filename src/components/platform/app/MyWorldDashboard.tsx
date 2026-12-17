@@ -6,8 +6,8 @@ import type { Book } from "./StudioLayout";
 import { SessionAction } from "./StudioMission";
 import { prisma } from "@/server/db";
 import { getTrainingSessions } from "@/server/platform/studio-training";
-import { checkHref, examCheckItems, GENERAL, latestCheck, resultOf, nextCheckDate } from "@/server/platform/learning-check";
-import { formatDate, formatDateTime, localDateKey } from "@/server/platform/utils";
+import { checkHref, GENERAL, latestCheck, resultOf } from "@/server/platform/learning-check";
+import { formatDate, localDateKey } from "@/server/platform/utils";
 
 export async function MyWorldDashboard({book,userId,paid}:{book:Book;userId:string;paid:boolean}) {
   const dream = book.active;
@@ -27,13 +27,11 @@ export async function MyWorldDashboard({book,userId,paid}:{book:Book;userId:stri
   const result = resultOf(diagnostic);
   const next = sessions.find(s=>s.status==="In progress") ?? sessions.find(s=>s.purchase || s.status==="Ready");
   const generalDone = !!general?.submittedAt;
-  const examUnavailable = generalDone && dream && !diagnostic && (await examCheckItems(prisma,userId,dream.exam.id,[],"",dream.level)).length < 3;
-  const scope = generalDone && dream && !examUnavailable ? dream.code : GENERAL;
+  const scope = dream?.code ?? GENERAL;
   const check = scope === GENERAL ? general : diagnostic;
   const lastPaperDay = papers[0]?.submittedAt && localDateKey(papers[0].submittedAt,book.timezone);
   const daysSincePaper = lastPaperDay ? Math.round((Date.parse(localDateKey(new Date(),book.timezone))-Date.parse(lastPaperDay))/86400000) : 0;
   const overdue = daysSincePaper > 1;
-  const due = diagnostic && nextCheckDate(diagnostic);
   const latest = papers[0];
   const prior = papers[1];
   const accuracy=(p:typeof latest)=>p && p.correctCount+p.incorrectCount ? Math.round(100*p.correctCount/(p.correctCount+p.incorrectCount)) : null;
@@ -42,22 +40,19 @@ export async function MyWorldDashboard({book,userId,paid}:{book:Book;userId:stri
   const score = latest ? { correct: latest.correctCount, total: latest.correctCount + latest.incorrectCount } : assessment;
   const percent = score && score.total > 0 ? Math.round(100 * score.correct / score.total) : null;
   const exam = dream?.exam.shortName || dream?.exam.name;
-  const assessmentHref = generalDone && !dream ? "/app/dream-book" : checkHref(scope);
-  const assessmentAction = !generalDone && !general ? "Start my assessment"
-    : !dream && generalDone ? "Choose a dream" : examUnavailable ? "See my general results"
-    : check?.submittedAt ? "Review my assessment" : check ? "Continue assessment" : "Open exam assessment";
+  const assessmentHref = checkHref(scope);
+  const assessmentAction = check?.submittedAt ? "View My Assessment Report" : check ? "Resume assessment" : "Take My Assessment";
 
   return <div className="learning-grid">
     <section className="world-card learning-lead">
       <h2><span><Icon name="target" /></span>My Assessment</h2>
-      <p>{!generalDone ? "Find your starting point with a few questions on reasoning, reading and attention." :
-        !dream ? "Your general assessment is saved. Choose an exam for a subject assessment." :
-        examUnavailable ? "Your general results are ready to review while the exam quiz is unavailable." :
+      <p>{!check && !generalDone ? "Tell EVA how you study, try five brain challenges and check your exam skills." :
+        !dream ? "Review your study skills or choose an exam in Dream Book." :
         !result ? "See which subjects to focus on for " + exam + "." :
         result.focus ? "Your latest check points to " + result.focus + ". Review the explanation and try a fresh question." :
         "You answered every question correctly on your latest check."}</p>
       <div className="world-actions">
-        <Link className="tp-btn" href={assessmentHref}>{assessmentAction} <Icon name="arrow-right" size={16} /></Link>
+        <Link className="tp-btn" href={assessmentHref+(check?.submittedAt ? "&report="+check.id : check ? "&view=run" : "")}>{assessmentAction} <Icon name="arrow-right" size={16} /></Link>
         {!paid && <Link href="/app/intro" className="world-action">Try intro mock</Link>}
       </div>
     </section>
@@ -89,8 +84,7 @@ export async function MyWorldDashboard({book,userId,paid}:{book:Book;userId:stri
         <p><strong>{next.title}</strong> · {next.status === "In progress" ? "Continue from your saved answer." : next.detail}</p>
         <div className="world-actions"><SessionAction session={next} code={dream.code} dailyCode={dream.exam.code} /></div>
       </> : <>
-        <p>{due ? "Your next assessment opens "+formatDateTime(due)+" IST." :
-          result?.focus ? "Review the missed step in "+result.focus+"." :
+        <p>{result?.focus ? "Review the missed step in "+result.focus+"." :
           overdue ? "Review your last paper and choose one idea to practise today." :
           !dream ? "Set a daily paper target and choose when to practise." :
           !generalDone ? "Complete your starting assessment, then choose a topic to practise." :

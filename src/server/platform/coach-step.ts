@@ -1,3 +1,6 @@
+import { runOf } from "@/shared/discovery";
+import { coachingRequest, teachingPreferences } from "./coaching";
+import { discoveryFor, prepare } from "./discovery";
 import { examDayMemory } from "./exam-day";
 import { balance } from "./training-wallet";
 import { rewardsWallet } from "./studio-rewards";
@@ -6,37 +9,45 @@ import { cache } from "react";
 import { prisma } from "@/server/db";
 import { getDreamBook } from "./studio-dreams";
 import { getTrainingSessions } from "./studio-training";
-import { GENERAL, checkHref, examCheckItems, itemsOf, latestCheck, nextCheckDate, resultOf } from "./learning-check";
+import { GENERAL, checkHref, resultOf } from "./learning-check";
 
 export const coachStep = cache(async (userId:string, examId:string, reservedCredits=0) => {
   const book = await getDreamBook(userId);
   const dream = book.dreams.find(d=>d.exam.id===examId);
-  const [general,check,sessions,reflection] = await Promise.all([
-    latestCheck(userId,GENERAL),
-    dream ? latestCheck(userId,dream.code) : null,
+  const [discovery,sessions,reflection] = await Promise.all([
+    discoveryFor(userId,book,dream?.code ?? GENERAL),
     dream?.target ? getTrainingSessions(userId,dream.target) : [],
     examDayMemory(userId,dream?.code),
   ]);
-  const context = {examDay:reflection, startingPoint:book.startingPoint, plannedReview:dream?.plan?.intensity, waitingForResult:dream?.waitingForResult ?? false, level:dream?.level, minutes:dream?.plan?.minutes, target:dream?.date,
+  const general=discovery.brain[0];
+  const check=dream ? discovery.rows[0] : null;
+  const personal=discovery.profile;
+  const mission=runOf(check)?.plan;
+  const study=personal.answers;
+  const personalised=coachingRequest(discovery)?.cached;
+  const context = {examDay:reflection, teaching:teachingPreferences(personal,discovery.scope,dream?.priorAttempt),
+    recommendedExercise:personalised?.priority, recentAccuracy:discovery.attempted.slice(0,5), startingPoint:book.startingPoint, plannedReview:dream?.plan?.intensity, waitingForResult:dream?.waitingForResult ?? false, level:dream?.level, minutes:dream?.plan?.minutes, target:dream?.date,
     generalSkills:resultOf(general)?.topics, generalFocus:resultOf(general)?.focus,
-    circumstances:resultOf(general)?.circumstances, studyChallenge:resultOf(general)?.challenge, preferredFormat:resultOf(general)?.format, diagnostic:resultOf(check),
-    correctionReviewed:!!check?.reviewedAt, reassessmentDue:check ? nextCheckDate(check) : null,
+    availableTime:study.time, studyTiming:study.timing, language:study.language,
+    circumstances:personal.completed ? study.circumstances : resultOf(general)?.circumstances, studyChallenge:personal.completed ? study.challenge : resultOf(general)?.challenge, preferredFormat:personal.completed ? study.format : resultOf(general)?.format, diagnostic:resultOf(check),
+    correctionReviewed:!!check?.reviewedAt, reassessmentDue:discovery.next.day, reviewReason:discovery.next.reason,
+    planTasks:mission && {completed:mission.done.length,total:mission.steps.length,review:mission.review},
     sessions:sessions.map(s=>({kind:s.kind,status:s.status,cost:s.purchase?.cost}))};
   const action=(label:string,href:string,reason:string)=>({label,href,reason,context});
   const ongoing=sessions.find(s=>s.status==="In progress" && s.href);
   if (ongoing?.href) return action("Resume paper",ongoing.href,"Your timed paper is still open.");
   if (dream?.waitingForResult) return action("Open Dream Book","/app/dream-book","Your daily practice is paused while you wait for the result. Resume when you feel ready.");
-  if (!general?.submittedAt) return action("Open general assessment",checkHref(GENERAL),"Start with a short check of reasoning, reading and attention.");
+  if (!general && !check) return action("Take My Assessment",checkHref(dream?.code ?? GENERAL),"Start with a study check-in and short challenges.");
   if (!dream) return action("Open Dream Book","/app/dream-book","Choose an active exam to see a training plan.");
   const diagnostic=resultOf(check);
   const focus=diagnostic?.focus || diagnostic?.nextTopic || "";
   if (check && (!check.submittedAt || diagnostic?.focus && !check.reviewedAt))
     return action("Continue my assessment",checkHref(dream.code),focus ? "Review your missed step in "+focus+"." : "Finish your current diagnostic.");
-  if (!check || (context.reassessmentDue && +context.reassessmentDue<=Date.now() && (!dream.date || localDateKey(new Date(),book.timezone)<=dream.date))) {
-    const history=await prisma.learningCheck.findMany({where:{userId,scope:dream.code},select:{items:true}});
-    const pool=await examCheckItems(prisma,userId,dream.exam.id,history.flatMap(itemsOf),focus,dream.level,resultOf(check)?.focusField);
-    if (pool.length >= (focus ? 1 : 3)) return action("Open dream assessment",checkHref(dream.code),focus ? "Check "+focus+" with a fresh question." : "Measure your starting point on reviewed exam questions.");
+  if (discovery.next.day<=discovery.today && (!dream.date || discovery.today<=dream.date)) {
+    const {items,run}=await prepare(prisma,discovery);
+    if(items.length) return action("Open dream assessment",checkHref(dream.code),discovery.next.reason+(run.cost?" Review the credit cost before starting.":""));
   }
+  if(check && mission && mission.review<=discovery.today) return action("Review my plan",checkHref(dream.code)+"&report="+check.id+"#plan","Your plan is ready for review. Check your recent results before adjusting your targets.");
   const [subscription, rewards] = await Promise.all([prisma.subscription.findUnique({where:{userId}}), rewardsWallet(userId)]);
   const wallet = balance(subscription);
   const available = wallet.monthly + wallet.extra + rewards.available - reservedCredits;

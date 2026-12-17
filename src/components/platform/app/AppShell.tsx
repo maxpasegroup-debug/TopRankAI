@@ -260,7 +260,7 @@ export function AppShell({
             <Icon name="menu" />
           </button>
           <strong className="studio-location">
-            {destination?.label ??
+            {pathname === "/app/assessment" ? "My Assessment" : destination?.label ??
               (pathname === "/app/profile" || pathname.startsWith("/app/profile/")
                 ? "Personal details"
                 : "Notifications")}

@@ -1,4 +1,7 @@
 import { cache } from "react";
+import { profileOf,runOf } from "@/shared/discovery";
+import { teachingPreferences } from "./coaching";
+import { resultOf } from "./learning-check";
 import { prisma } from "@/server/db";
 import { coachingStyles, explanationGuidance, isCheckInDue, type ExamDayPrompt } from "@/shared/exam-day";
 import type { getDreamBook } from "./studio-dreams";
@@ -45,11 +48,26 @@ export async function examDayMemory(userId:string, scope?:string) {
   return {preferredStyle:style,lastReflection:latest,thisExam:forThisExam,priorExamAttempt:dream?.priorAttempt ?? null};
 }
 
-export async function paperExplanationGuidance(userId:string, code:string) {
-  const [style,dream,reflection]=await Promise.all([
+export async function examGuidance(userId:string, code:string) {
+  const [profile,latest,style,dream,reflection]=await Promise.all([
+    prisma.studentProfile.findUnique({where:{userId},select:{assessmentProfile:true}}),
+    prisma.learningCheck.findFirst({where:{userId,scope:code,submittedAt:{not:null}},orderBy:{submittedAt:"desc"},select:{result:true,discovery:true}}),
     examDayStyle(userId),
     prisma.studyDream.findUnique({where:{userId_code:{userId,code}},select:{priorAttempt:true}}),
     prisma.examDayCheckIn.findFirst({where:{userId,code,completedAt:{not:null}},orderBy:{completedAt:"desc"},select:{experience:true,helpfulness:true}}),
   ]);
-  return explanationGuidance(style,dream?.priorAttempt,reflection?.experience,reflection?.helpfulness);
+  const preferences=teachingPreferences(profileOf(profile?.assessmentProfile),code,dream?.priorAttempt);
+  const result=resultOf(latest);
+  const run=runOf(latest);
+  const attention=run?.reason==="Calculation error" ? "Show a sign and unit check." :
+    run?.reason==="I missed a detail" ? "Point out the key condition in the question." : "";
+  const teaching=[explanationGuidance(style,null,reflection?.experience,reflection?.helpfulness),preferences.coaching,attention]
+    .filter(Boolean).join(" ") || undefined;
+  return {teaching,preferences,focus:result?.focus||result?.nextTopic,
+    priorCheck:result && {correct:result.correct,total:result.total,comparison:result.comparison},
+    completedTasks:run?.plan?.done.length};
+}
+
+export async function paperExplanationGuidance(userId:string, code:string) {
+  return (await examGuidance(userId,code)).teaching;
 }

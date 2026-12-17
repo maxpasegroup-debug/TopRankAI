@@ -415,7 +415,7 @@
   .membership-stage .membership-card { display: flex; flex-direction: column; }
   .membership-stage .membership-heading {
     flex: none;
-    min-height: clamp(13.3rem, 50dvh - 9.5rem, 24rem);
+    min-height: clamp(12.2rem, 50dvh - 11.8rem, 22rem);
     align-content: space-between;
     padding: clamp(.92rem, 2dvh, 1.7rem) clamp(1rem, 1.6vw, 1.8rem);
   }
@@ -430,6 +430,15 @@
   .membership-stage .membership-rate { font-size: clamp(2rem, 2.65vw, 2.4rem); }
   .membership-stage .membership-bill { font-size: .83rem; }
   .membership-stage .membership-art { top: 4%; }
+  .membership-stage .membership-benefits { gap:clamp(.24rem,.8dvh,.62rem); }
+  .membership-stage .benefit-icon { width:1.65rem; height:1.65rem; }
+}
+@media (min-width: 58rem) and (max-height: 800px) {
+  .membership-stage .membership-benefits { font-size:.88rem; padding-block:.55rem; gap:.31rem; }
+  .membership-stage .membership-heading { gap:.35rem; padding-block:.75rem; }
+  .membership-stage .membership-period { margin-block:.55rem; }
+  .membership-stage .benefit-icon { width:1.45rem; height:1.45rem; }
+  .membership-stage .membership-includes { margin-block-start:.35rem; }
 }
 @media (max-width: 44rem) {
   .membership-grid { grid-template-columns: minmax(0, 1fr); }

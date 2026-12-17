@@ -10,6 +10,8 @@ import { todayDate, formatDateTime } from "@/server/platform/utils";
 import { examTime } from "@/shared/daily-workload";
 import { ScheduleRefresh } from "./ScheduleRefresh";
 import { startingAdvice } from "@/shared/training-setup";
+import { discoveryFor } from "@/server/platform/discovery";
+import { CoachingLine } from "./CoachingLine";
 import { planWeek, reviewMinutes } from "@/shared/studio-plan";
 import { PrepareExamButton } from "./PrepareExamButton";
 import { PaperPreparationStatus } from "./PaperPreparationStatus";
@@ -148,7 +150,8 @@ export async function StudioMission({
   const d = book.active;
   if (d?.waitingForResult) return <section className="studio-panel"><h2>Waiting for your result</h2><p>Your scheduled papers for {d.exam.shortName || d.exam.name} are paused. You can resume them from Dream Book whenever you’re ready.</p><Link className="studio-action" href="/app/dream-book">Open Dream Book</Link></section>;
   if (!d?.target || !d.plan) return <PlanNeeded book={book} />;
-  const [sessions, schedule] = await Promise.all([
+  const [discovery, sessions, schedule] = await Promise.all([
+    discoveryFor(userId,book,d.code),
     getTrainingSessions(userId, d.target, sourceId),
     getPaperSchedule(userId,d.target,todayDate()),
   ]);
@@ -191,7 +194,7 @@ export async function StudioMission({
             " Use Revision Exam when you want to repeat the full paper."
           : sessions[2].status === "Completed"
             ? "You’ve finished today’s revision. Open the result to compare your answers and explanations."
-            : book.startingPoint ? startingAdvice[book.startingPoint] : "Start with the daily exam. I’ll review your answers before opening follow-up training."}
+            : <CoachingLine state={discovery} fallback={book.startingPoint ? startingAdvice[book.startingPoint] : "Start with the daily exam. I’ll review your answers before opening follow-up training."}/>}
       </EvaInsight>
       <div className="studio-links">
         <Link href="/app/notes">Open Notes</Link>

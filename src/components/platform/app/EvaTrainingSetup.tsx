@@ -115,7 +115,7 @@ export function EvaTrainingSetup({version,saved,alternatives,currentCode,initial
       <fieldset><legend>Have you taken this exam before?</legend><div className="eva-options">{(["first","returning"] as const).map(k=><button type="button" key={k} aria-pressed={attempt.kind===k} onClick={()=>answer({kind:k})}>{k==="first"?"This is my first attempt":"I’ve taken it before"}</button>)}</div></fieldset>
       {attempt.kind==="returning" && <><fieldset><legend>How did your last attempt feel?</legend><Choices label="Last attempt" options={priorExperiences} value={attempt.experience} onPick={experience=>answer({experience})}/></fieldset>
       <label>Previous rank (optional)<input type="number" min={1} max={2147483647} step={1} value={attempt.rank??""} onChange={e=>answer({rank:e.target.value?e.target.valueAsNumber:null})}/></label></>}</>}
-    {screen==="summary" && <><p>You’ve set aside {reviewMinutes[pace]} minutes after each paper. I’ll use your exam experience and confidence when I explain answers.</p>
+    {screen==="summary" && <><p>You’ve set aside {reviewMinutes[pace]} minutes after each paper. I’ll use AI to tailor practice and explanations to each exam, your preferences and your assessment results.</p>
       {exams.map(e=><button className="eva-summary-exam" key={e.code} type="button" onClick={()=>go("routine",e.code)}><strong>{e.name}</strong><small>{titleCase(e.level)} · {e.papers} {e.papers===1?"paper":"papers"} a day · {clock(e.start)} IST · {e.date}</small></button>)}
       {editingProfile && <button className="tp-btn tp-btn-ghost" type="button" onClick={()=>go("welcome",first)}>Edit study preferences</button>}</>}
     {error && <p className="dream-error" role="alert">{error}</p>}</div>

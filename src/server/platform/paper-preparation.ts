@@ -1,5 +1,6 @@
 import { canonicalExamCode } from "@/shared/exam-directory";
-import { paperExplanationGuidance } from "./exam-day";
+import { examGuidance } from "./exam-day";
+import { focusFirst } from "./coaching";
 import { StudyMessage } from "./public-message";
 import { createHash, randomUUID } from "node:crypto";
 import { prisma } from "@/server/db";
@@ -168,6 +169,7 @@ async function prepareBatch(job: PaperPreparation, lease: string) {
   const count = job.quantity-job.written;
   const ranking = job.kind==="RANKING";
   const exam = ranking ? null : await prisma.exam.findUniqueOrThrow({where:{id:job.examId},select:{id:true,code:true,name:true,configuration:{select:{sections:true}}}});
+  const guidance=learnerId && exam ? await examGuidance(learnerId,canonicalExamCode(exam.code)) : undefined;
   const blueprint = exam ? findExamPart(readExamPattern(exam.configuration?.sections),job.part) : null;
   const section = blueprint?.sections[job.section];
   const subject = section?.subjectCode ? await prisma.subject.findUnique({where:{code:section.subjectCode}}) : null;
@@ -180,8 +182,8 @@ async function prepareBatch(job: PaperPreparation, lease: string) {
     // Spread parallel batches across the section, then advance on a partial or rejected batch.
     const sectionSeed = digest([job.sittingKey, job.section, job.kind].join("/"));
     const start = parseInt(sectionSeed.slice(0,8),16) + job.batch + job.written + job.failures;
-    for(let n=0;n<topics.length && n<32;n++) {
-      const candidate=topics[(start+n)%topics.length];
+    const focus=job.batch===0 && !job.failures && !job.written ? guidance?.focus : undefined;
+    for(const candidate of focusFirst(topics,start,focus).slice(0,32)) {
       excerpt=await getOfficialSyllabusExcerpt(exam.id,subject.id,candidate.title,candidate.description,candidate.chapter.title,subject.name,exam.code);
       if(excerpt) { topic=candidate.title; topicId=candidate.id; break; }
     }
@@ -229,7 +231,7 @@ async function prepareBatch(job: PaperPreparation, lease: string) {
       if(at>=0) { previous.push(raw.slice(Math.max(0,at-180),at+850)); references.push(doc.url); }
     }
   }
-  const teaching = learnerId && exam ? await paperExplanationGuidance(learnerId,canonicalExamCode(exam.code)) : undefined;
+  const teaching = guidance?.teaching;
   let history = await exposureHistory(job);
   let repeat = subject && section && job.level ? eligibleRepeat(history, job, subject.id, section.name, examLevels[job.level].difficulty) : undefined;
   if (repeat && job.level) {

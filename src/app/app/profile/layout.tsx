@@ -1,4 +1,7 @@
 import { planForCode } from "@/shared/plans";
+import { getDreamBook } from "@/server/platform/studio-dreams";
+import { discoveryFor } from "@/server/platform/discovery";
+import { CoachingLine } from "@/components/platform/app/CoachingLine";
 import { mockMonthlyActive } from "@/shared/daily-workload";
 import Link from "next/link";
 import { ProfileForm } from "@/components/platform/app/ProfileForm";
@@ -20,6 +23,8 @@ export default async function ProfileLayout({ children }: { children: React.Reac
   }
 
   const monthly = mockMonthlyActive(profile.subscription);
+  const book = monthly ? await getDreamBook(user.id) : null;
+  const discovery = book?.active ? await discoveryFor(user.id,book,book.active.code) : null;
   const expired = profile.subscription?.status === "EXPIRED" || (profile.subscription?.endsAt && profile.subscription.endsAt <= new Date());
   return (
     <>
@@ -52,7 +57,7 @@ export default async function ProfileLayout({ children }: { children: React.Reac
 
         <aside className="profile-settings" aria-label="Account settings" tabIndex={0}>
           {monthly && <section className="tp-card tp-card-pad"><h3>Personalize EVA</h3>
-            <p>Update your exam experience, confidence and study routine.</p>
+            <p>{discovery ? <CoachingLine state={discovery} fallback="Update your exam experience, confidence and study routine."/> : "Update your exam experience, confidence and study routine."}</p>
             <Link className="tp-btn tp-btn-soft" href="/app/profile/personalization" scroll={false}>Edit my preferences</Link>
           </section>}
           <PasswordSettings email={profile.email} />

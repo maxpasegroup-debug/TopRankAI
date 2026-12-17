@@ -5,72 +5,9 @@ import { requireAuth } from "@/server/auth/session";
 import { assertStudent } from "@/server/student/service";
 import { prisma } from "@/server/db";
 import { lockAccount } from "@/server/platform/training-wallet";
-import { localDateKey } from "@/server/platform/utils";
 import { requireStudyUser } from "@/server/platform/study-access";
 import { getDreamBook } from "@/server/platform/studio-dreams";
-import { GENERAL, checkHref, circumstances, studyPreferences, examCheckItems, generalItems, itemsOf, nextCheckDate, remainingTopic, resultOf, scoreCheck } from "@/server/platform/learning-check";
-
-export async function startCheck(form:FormData) {
-  const user = await requireAuth();
-  assertStudent(user);
-  const scope = String(form.get("scope"));
-  const book = await getDreamBook(user.id);
-  const dream = book.dreams.find(d => d.code === scope);
-  if (scope !== GENERAL && !dream) redirect("/app/dream-book");
-  const message = await prisma.$transaction(async tx => {
-    await lockAccount(tx,user.id);
-    const history = await tx.learningCheck.findMany({where:{userId:user.id,scope},orderBy:{startedAt:"desc"}});
-    const last = history[0];
-    if (last && (!last.submittedAt || scope === GENERAL)) return "";
-    if (last && dream?.date && localDateKey(new Date(),book.timezone) > dream.date) return "";
-    if (last) {
-      const due = nextCheckDate(last);
-      if (!due || +due > Date.now()) return "";
-    }
-    const lastResult = resultOf(last);
-    const focus = lastResult?.focus || lastResult?.nextTopic || "";
-    const items = scope === GENERAL ? generalItems : await examCheckItems(tx,user.id,dream!.exam.id,history.flatMap(itemsOf),focus,dream!.level,resultOf(last)?.focusField);
-    if (items.length < (focus ? 1 : 3)) return "bank";
-    await tx.learningCheck.create({data:{userId:user.id,scope,items,kind:scope===GENERAL ? "GENERAL" : last ? "REASSESSMENT" : "BASELINE"}});
-    return "";
-  });
-  revalidatePath("/app","layout");
-  redirect(checkHref(scope) + (message ? "&notice="+message : ""));
-}
-
-export async function submitCheck(form: FormData) {
-  const user = await requireAuth();
-  assertStudent(user);
-  const id = String(form.get("id"));
-  const row = await prisma.learningCheck.findFirst({where:{id,userId:user.id}});
-  if (!row) redirect("/app");
-  const path = checkHref(row.scope);
-  if (row.submittedAt) redirect(path);
-  const items = itemsOf(row);
-  const answers = items.map((item,i) => {
-    const raw = form.get("q"+i);
-    return typeof raw === "string" && /^\d+$/.test(raw) && Number(raw)<item.options.length ? Number(raw) : -1;
-  });
-  if (answers.includes(-1)) redirect(path+"&notice=incomplete");
-  const result = scoreCheck(items,answers);
-  if (row.kind === "REASSESSMENT") {
-    const priorRows=await prisma.learningCheck.findMany({where:{userId:user.id,scope:row.scope,submittedAt:{not:null},startedAt:{lt:row.startedAt}},orderBy:{startedAt:"desc"},select:{result:true}});
-    const history=priorRows.map(resultOf).filter(r=>r!==null);
-    const earlier=history[0];
-    const target=earlier?.focus || earlier?.nextTopic;
-    const field = earlier?.focusField === "subject" ? "subjects" : "topics";
-    const before=history.flatMap(r=>r[field]).find(t=>t.name===target);
-    const after=result[field].find(t=>t.name===target);
-    const remaining = !result.focus && remainingTopic([result,...history]);
-    if (remaining) result.nextTopic=remaining.name;
-    if (before && after) result.comparison={name:before.name,previousCorrect:before.correct,previousTotal:before.total,correct:after.correct,total:after.total};
-  }
-  const selected = String(form.get("circumstances") ?? "");
-  if (row.scope === GENERAL && circumstances.includes(selected)) result.circumstances = selected;
-  await prisma.learningCheck.updateMany({where:{id,userId:user.id,submittedAt:null},data:{answers,result,submittedAt:new Date()}});
-  revalidatePath("/app","layout");
-  redirect(path);
-}
+import { checkHref, resultOf } from "@/server/platform/learning-check";
 
 export async function finishCorrection(form:FormData) {
   const user=await requireAuth();
@@ -112,21 +49,4 @@ export async function reviewPaperForRetest(form:FormData) {
   });
   revalidatePath("/app","layout");
   redirect(checkHref(scope));
-}
-
-export async function saveStudyPreferences(form:FormData) {
-  const user=await requireAuth();
-  assertStudent(user);
-  const row=await prisma.learningCheck.findFirst({where:{userId:user.id,scope:GENERAL,kind:"GENERAL",submittedAt:{not:null}}});
-  const result=resultOf(row);
-  if(!row || !result) redirect(checkHref(GENERAL));
-  for(const [field,options] of Object.entries(studyPreferences)) {
-    const key=field as keyof typeof studyPreferences;
-    const value=String(form.get(key) ?? "");
-    if(value && !options.includes(value)) redirect(checkHref(GENERAL));
-    if(value) result[key]=value; else delete result[key];
-  }
-  await prisma.learningCheck.update({where:{id:row.id},data:{result}});
-  revalidatePath("/app","layout");
-  redirect(checkHref(GENERAL)+"&notice=saved");
 }

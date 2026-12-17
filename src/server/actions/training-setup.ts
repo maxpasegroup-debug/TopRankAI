@@ -19,6 +19,8 @@ import { selectedPapers } from "@/shared/paper-choices";
 import { levels, goalTitle } from "@/shared/studio-plan";
 import { startingPoints, intensities, priorExperiences, confidenceLevels, type SetupAnswers } from "@/shared/training-setup";
 import { MAX_STORED_PAPERS } from "@/shared/daily-workload";
+import { profileOf } from "@/shared/discovery";
+import { jsonValue } from "@/server/platform/discovery";
 
 const schema = z.object({
   startingPoint: z.enum(startingPoints), intensity: z.enum(intensities), firstExam: z.string().min(1),
@@ -53,13 +55,24 @@ export async function finishTrainingSetup(raw: SetupAnswers, editingProfile = fa
     await lockAccount(tx, user.id);
     const tier = planForSubscription(await tx.subscription.findUnique({ where: { userId: user.id } }));
     if (!isPaid(tier)) return "Your subscription is no longer active. Refresh to open your wallet.";
-    const profile = await tx.studentProfile.findUnique({ where: { userId: user.id }, select: { trainingSetupCompletedAt: true, examGoalCodes: true } });
+    const profile = await tx.studentProfile.findUnique({ where: { userId: user.id }, select: { trainingSetupCompletedAt: true, examGoalCodes: true, assessmentProfile:true } });
     if (editingProfile && (profile?.trainingSetupCompletedAt?.toISOString() ?? null)!==expectedVersion)
       return "Your preferences changed in another tab. Refresh to see the latest answers.";
     if (profile?.trainingSetupCompletedAt && !editingProfile) return null;
+    const assessment=profileOf(profile?.assessmentProfile);
     for (const routine of routines) {
       const exam = options.get(routine.code)!;
       const dream = dreams.get(routine.code);
+      // A deliberate profile edit supersedes an older check-in for this exam only.
+      const previous=dream?.priorAttempt as {kind?:string;confidence?:string}|undefined;
+      const check=assessment.exams[routine.code]?.answers;
+      if(check && previous?.confidence!==routine.priorAttempt.confidence) check.confidence=routine.priorAttempt.confidence;
+      if(check && previous?.kind!==routine.priorAttempt.kind){
+        if(routine.priorAttempt.kind==="first") {
+          check.attempt="First attempt";
+          delete check.score;
+        } else if(check.attempt==="First attempt") delete check.attempt;
+      }
       const targetDate = new Date(routine.date);
       const targetYear = targetDate.getUTCFullYear();
       const fields = {
@@ -93,7 +106,7 @@ export async function finishTrainingSetup(raw: SetupAnswers, editingProfile = fa
     const conflict = await savedScheduleConflict(tx,user.id);
     if (conflict) throw new StudyMessage(conflict);
     const settings = { focusDreamCode:first.code, targetExamId: first.guideOnly ? null : first.id, dailyStudyMins: selected.minutes, trainingSetupCompletedAt: new Date(),
-      trainingPreferences: { startingPoint, intensity }, examGoalCodes: [...new Set([...(profile?.examGoalCodes ?? []), ...codes])] };
+      assessmentProfile:jsonValue(assessment), trainingPreferences: { startingPoint, intensity }, examGoalCodes: [...new Set([...(profile?.examGoalCodes ?? []), ...codes])] };
     await tx.studentProfile.upsert({ where: { userId: user.id }, create: { userId: user.id, ...settings }, update: settings });
     await tx.user.update({ where: { id: user.id }, data: { dailyStudyMinutes: selected.minutes } });
     return first.code;
