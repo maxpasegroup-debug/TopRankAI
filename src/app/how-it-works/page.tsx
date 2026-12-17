@@ -22,7 +22,7 @@ const loop: { icon: IconName; title: string; body: string; points: string[] }[] 
   },
   {
     icon: "play", title: "2 · Prepare your paper",
-    body: "Open Training Arena five minutes before your scheduled time. Check the credit cost and select Prepare exam.",
+    body: "Open Training Arena ten minutes before your scheduled time. Check the credit cost and select Prepare exam.",
     points: [
       "We’ll let you know when your paper is ready.",
       "Review the time limit and marking rules before you start.",

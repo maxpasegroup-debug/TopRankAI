@@ -463,3 +463,20 @@
 .welcome-bonus h2 { margin:0; font-size:1.65rem; }
 .welcome-bonus p { margin:0 0 .55rem; color:var(--tp-muted); line-height:1.5; }
 .welcome-bonus button { width:100%; }
+
+.assessment-upgrade {
+  margin: auto; padding: .85rem; width: min(29rem, 95vw); max-height: 94dvh;
+  border: 1px solid var(--tp-line); border-radius: 1.35rem; color: var(--tp-ink);
+  background: var(--tp-surface); box-shadow: 0 24px 90px #1708114d;
+  scrollbar-width: none; overscroll-behavior: contain;
+}
+.assessment-upgrade::backdrop { background: #160a1199; backdrop-filter: blur(6px); }
+.assessment-upgrade-tools { display: flex; align-items: center; gap: .4rem; margin-bottom: .85rem; }
+.assessment-upgrade-tools .membership-period { margin: 0 auto 0 0; }
+.assessment-upgrade-tools > button {
+  border: 1px solid var(--tp-line); color: inherit; background: var(--tp-surface);
+  border-radius: 50%; font-size: 1.45rem; cursor: pointer; width: 2.4rem; height: 2.4rem; flex-shrink: 0;
+}
+@media(max-width: 420px) {
+  .assessment-upgrade .membership-period button { padding-inline: .35rem; gap: .25rem; font-size: .81rem; }
+}

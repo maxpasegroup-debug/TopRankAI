@@ -8,7 +8,8 @@ import { notFound } from "next/navigation";
 import { Icon } from "@/components/platform/Icon";
 import { PublicShell } from "@/components/platform/PublicShell";
 import { getPublicExam } from "@/server/platform/public";
-import { directoryDefaultParts, sectionMarkLabel, supportsFullPaper } from "@/server/platform/patterns";
+import { ExamPaperFormats } from "@/components/platform/ExamPaperFormats";
+import { directoryDefaultParts, supportsFullPaper } from "@/server/platform/patterns";
 
 export const dynamic = "force-dynamic";
 
@@ -42,47 +43,11 @@ export default async function ExamDetailPage({ params }: { params: Promise<{ cod
           <span className="tp-section-label">AVAILABLE ON TOPRANK</span>
           <div className="tp-guide-section-head"><div><h2>Put your preparation into practice.</h2><p className="tp-small tp-muted">{topicCount.toLocaleString("en-IN")} syllabus topics · {exam.questionCount} reviewed questions{verifiedParts.length > 0 && ` · ${verifiedParts.length} paper ${verifiedParts.length === 1 ? "variant" : "variants"}`}</p></div>
           <Link className="tp-btn" href={"/register?exam="+encodeURIComponent(exam.code)}>{coached.length ? "Start preparing" : "Save this exam goal"} <Icon name="arrow-right" size={18}/></Link></div>
-          <p className="tp-small tp-muted">{coached.length ? "Supported full mock stages: "+coached.map(p=>p.name).join(", ")+". Choose your level and schedule in Dream Book." : "You can save this exam in Dream Book. Full mock coaching is currently unavailable."}</p>
+          <p className="tp-small tp-muted">{coached.length ? "Choose your paper, level and schedule in Dream Book." : "You can save this exam in Dream Book. Full practice papers are currently unavailable."}</p>
         </div>
       </section>
 
-      {verifiedParts.length ? (
-        <section className="tp-exam-section">
-          <div className="tp-shell">
-            <span className="tp-eyebrow">Paper pattern</span>
-            <h2 style={{ fontSize: 28, margin: "12px 0 18px", letterSpacing: "-0.03em" }}>Choose the paper that matches your goal</h2>
-            <div className="tp-paper-variants tp-pattern-list">
-              {verifiedParts.map((part) => (
-                <article className="tp-pattern-row grid gap-6 py-7 md:grid-cols-2" key={part.code}>
-                  <div className="tp-row-between tp-wrap tp-gap-8">
-                    <h3 style={{ fontSize: 17 }}>{part.name}</h3>
-                  </div>
-                  <p className="tp-xs tp-faint" style={{ marginTop: 4 }}>
-                    {part.totalQuestions} questions · {part.totalMarks} marks · {part.durationMinutes} minutes
-                  </p>
-                  {part.description ? <p className="tp-small tp-muted" style={{ marginTop: 8 }}>{part.description}</p> : null}
-                  <div className="tp-stack tp-gap-6 tp-mt-12">
-                    {part.sections.map((section) => (
-                      <div className="tp-snapshot-row tp-xs" key={section.name}>
-                        <span className="tp-muted">{section.name}</span>
-                        <span style={{ fontWeight: 600 }}>
-                          {section.questionCount} Q · {sectionMarkLabel(section)}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                  {part.sourceUrl ? (
-                    <a className="tp-link tp-xs" href={part.sourceUrl} target="_blank" rel="noopener noreferrer" style={{ display: "inline-block", marginTop: 12 }}>
-                      Official source
-                    </a>
-                  ) : null}
-                </article>
-              ))}
-            </div>
-            {exam.patternNote ? <div className="tp-note tp-mt-16">{exam.patternNote}</div> : null}
-          </div>
-        </section>
-      ) : null}
+      <ExamPaperFormats parts={coached} note={exam.patternNote} />
 
       <section className="tp-exam-section">
         <div className="tp-shell">

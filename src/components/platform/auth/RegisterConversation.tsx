@@ -406,7 +406,7 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
           invitationCode: acceptedInvite === inviteCode ? inviteCode : undefined,
           termsAccepted: true,
           privacyAccepted: true,
-          guideChoices: selected.flatMap(item => { const exam=examById.get(item.examId); return exam?.guideOnly ? [{code:exam.code,level:item.level,year:item.targetYear,targetDate:item.targetDate,papers:item.papers ?? includedPapers(item.level),dailyMinutes:item.dailyMinutes}] : []; }),
+          guideChoices: selected.flatMap(item => { const exam=examById.get(item.examId); return exam?.guideOnly ? [{code:exam.code,partCodes:item.partCodes,level:item.level,year:item.targetYear,targetDate:item.targetDate,papers:item.papers ?? includedPapers(item.level),dailyMinutes:item.dailyMinutes}] : []; }),
           examGoals: selected.flatMap(item => { const exam = examById.get(item.examId); return exam?.guideOnly ? [exam.code] : []; }),
           exams: selected.filter(item => !examById.get(item.examId)?.guideOnly).map((item) => ({
             examId: item.examId,
@@ -713,7 +713,7 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
                             <strong className="block text-sm text-ink">{name}</strong>
                             <span className="block text-xs text-muted">{exam.subjectNames.slice(0, 4).join(" · ")}</span>
                           </span>
-                          <span className="signup-exam-kind">{exam.guideOnly ? "Exam goal" : "Daily practice"}</span>
+                          <span className="signup-exam-kind">{exam.guideOnly && !exam.parts.length ? "Exam goal" : "Daily practice"}</span>
                         </label>
                         {choice && <PaperChoices exam={exam} codes={selectedPapers(exam.code, exam.parts, choice).map(paper => paper.code)}
                           onChange={codes => selectPapers(exam.id, codes)}/>}
@@ -751,7 +751,7 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
                     ))}
                   </div>
                   <div className="mt-2 flex flex-wrap items-center gap-3">
-                    {!exam.guideOnly && <div className="w-full"><PaperChoices exam={exam} codes={selectedPapers(exam.code, exam.parts, item).map(paper => paper.code)}
+                    {!!exam.parts.length && <div className="w-full"><PaperChoices exam={exam} codes={selectedPapers(exam.code, exam.parts, item).map(paper => paper.code)}
                       onChange={codes => selectPapers(exam.id, codes)}/></div>}
                     <label className="exam-target-year">
                       <span>Papers per day</span>

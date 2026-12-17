@@ -1,3 +1,4 @@
+import { PREPARATION_MS } from "@/shared/daily-workload";
 import { canonicalExamCode } from "@/shared/exam-directory";
 import { examGuidance } from "./exam-day";
 import { focusFirst } from "./coaching";
@@ -20,7 +21,7 @@ import { getPaperSchedule } from "./paper-schedule";
 import { sittingKey, preparationWindow } from "./scheduled-sitting";
 import { getSyllabusDocuments, getOfficialSyllabusExcerpt } from "./syllabus-sources";
 import { localDateKey, todayDate, addDays } from "./utils";
-import { findExamPart, readExamPattern, supportsFullPaper } from "./patterns";
+import { findExamPart, examPattern, questionQuotas, supportsFullPaper } from "./patterns";
 import { publishRanking } from "./weekly-exam";
 import { RANKING_SIZE, rankingStart, sundayWindow } from "@/shared/sunday-exam";
 import type { MarkedWeeklyQuestion } from "@/shared/sunday-exam";
@@ -36,14 +37,14 @@ export async function schedulePapers() {
     await restoreDirectoryTargets();
     nextCatalogueCheck=Date.now()+60000;
   }
-  const users = await prisma.candidateExamTarget.findMany({distinct:["userId"],where:{active:true,user:{status:"ACTIVE",subscription:{status:"ACTIVE",endsAt:{gt:now}}}},select:{userId:true}});
+  const users = await prisma.candidateExamTarget.findMany({distinct:["userId"],where:{active:true,user:{status:"ACTIVE"},exam:{active:true}},select:{userId:true}});
   const adminJobs:Job[]=[];
   for (const {userId} of users) {
     for (const exam of await getCandidateExams(userId)) {
-      if (exam.waitingForResult || !exam.monthlyUntil || exam.monthlyUntil <= now) continue;
+      if (exam.waitingForResult) continue;
       const todayKey=localDateKey(now);
       adminJobs.push({id:[todayKey,exam.examId,"official",0,0,"SOURCES",0].join("/"),day:todayKey,examId:exam.examId,part:"official",section:0,slot:0,kind:"SOURCES",batch:0,quantity:1});
-      const dates=localDateKey(new Date(+now+300000))!==todayKey ? [today,addDays(today,1)] : [today];
+      const dates=localDateKey(new Date(+now+PREPARATION_MS))!==todayKey ? [today,addDays(today,1)] : [today];
       for(const date of dates) {
         const day=date.toISOString().slice(0,10);
         const schedule=await getPaperSchedule(userId,exam,date);
@@ -86,18 +87,16 @@ export async function scheduleRanking(now = new Date()) {
 
 export async function purchasePaper(userId:string, exam:CandidateExam, slot:number, day:string, expectedKey:string, quote:number) {
   const now=new Date(), date=new Date(day+"T00:00:00Z");
-  if(day!==localDateKey(now) && day!==localDateKey(new Date(+now+300000))) throw new StudyMessage("Refresh Training Arena for today's schedule.");
+  if(day!==localDateKey(now) && day!==localDateKey(new Date(+now+PREPARATION_MS))) throw new StudyMessage("Refresh Training Arena for today's schedule.");
   const schedule=await getPaperSchedule(userId,exam,date), sitting=schedule[slot], part=partForSlot(exam,date,slot);
   if(!sitting || !supportsFullPaper(part,exam.code) || sitting.status!=="SCHEDULED" || sitting.hasPaper ||
-     +sitting.startsAt>+now+300000 || (slot>0 && schedule[slot-1]?.status!=="SUBMITTED")) throw new StudyMessage("This sitting is unavailable. Refresh your schedule.");
+     +sitting.startsAt>+now+PREPARATION_MS || (slot>0 && schedule[slot-1]?.status!=="SUBMITTED")) throw new StudyMessage("This sitting is unavailable. Refresh your schedule.");
   const key=sittingKey(exam.targetId,day,slot,sitting.startsAt,exam.level,part);
   const cost=dailyPaperCost(part.totalQuestions);
   if(key!==expectedKey || cost!==quote) throw new StudyMessage("Your schedule or credit quote changed. Refresh Training Arena.");
   const jobs:Job[]=[];
   part.sections.forEach((section,index)=>{
-    if(!section.subjectCode || /subjective|drawing|sketch/i.test(section.note ?? "") || !section.questionCount || (section.marksPerQuestion===0 && !section.mcqCount && !section.numericalCount)) return;
-    const numeric=Math.min(section.questionCount,section.numericalCount ?? 0);
-    for(const [kind,count] of [["NUMERICAL",numeric],["SINGLE_CHOICE",Math.min(section.mcqCount ?? section.questionCount-numeric,section.questionCount-numeric)]] as const) {
+    for(const [kind,count] of questionQuotas(section)) {
       for(let offset=0;offset<count;offset+=batchSize) jobs.push({id:[key,index,kind,offset].join("/"),sittingKey:key,targetId:exam.targetId,level:exam.level,opensAt:sitting.startsAt,day,examId:exam.examId,part:part.code,section:index,slot:sitting.slot,kind,batch:offset/batchSize,quantity:Math.min(batchSize,count-offset)});
     }
   });
@@ -114,6 +113,16 @@ export async function purchasePaper(userId:string, exam:CandidateExam, slot:numb
     if(await tx.paperPreparation.count({where:{sittingKey:key}})) throw new StudyMessage("This paper already has a preparation request.");
     const debit=await chargeActivity(tx,userId,operation,cost);
     if(!debit) throw new StudyMessage("The wallet could not reserve credits.");
+    // Create only the selected discipline, atomically with the order.
+    if (exam.code === "UGC_NET" || exam.code === "CUET") {
+      const code = part.sections[exam.code === "UGC_NET" ? 1 : 0].subjectCode!;
+      const subject = await tx.subject.upsert({
+        where: { code }, update: {},
+        create: { code, name: part.name, slug: code.toLowerCase().replace(/_/g, "-"), status: "PUBLISHED" },
+      });
+      const key = { examId: exam.examId, subjectId: subject.id };
+      await tx.examSubject.upsert({ where: { examId_subjectId: key }, update: {}, create: key });
+    }
     await tx.activityCharge.update({where,data:{examId:exam.examId,paperState:"pending",paperDebit:{...debit,day,slot,targetId:exam.targetId,cycle:debit.cycle ?? null}}});
     await tx.paperPreparation.createMany({data:jobs});
   });
@@ -175,20 +184,21 @@ async function prepareBatch(job: PaperPreparation, lease: string) {
   const ranking = job.kind==="RANKING";
   const exam = ranking ? null : await prisma.exam.findUniqueOrThrow({where:{id:job.examId},select:{id:true,code:true,name:true,configuration:{select:{sections:true}}}});
   const guidance=learnerId && exam ? await examGuidance(learnerId,canonicalExamCode(exam.code)) : undefined;
-  const blueprint = exam ? findExamPart(readExamPattern(exam.configuration?.sections),job.part) : null;
+  const blueprint = exam ? findExamPart(examPattern(exam.code, exam.configuration?.sections),job.part) : null;
   const section = blueprint?.sections[job.section];
   const subject = section?.subjectCode ? await prisma.subject.findUnique({where:{code:section.subjectCode}}) : null;
   let topic = rankingTopics[(job.batch + job.written + job.failures) % rankingTopics.length], topicId:string|null=null;
   let scope = "General reasoning and aptitude. Use timeless, self-contained facts; use only material included in the stem. All numerical data must be supplied.", references:string[]=[],previous:string[]=[];
   if (!ranking) {
     if (!exam || !subject || !section) throw new Error("Exam section has no mapped subject");
-    const topics = await prisma.syllabusTopic.findMany({where:{active:true,chapter:{active:true,unit:{active:true,examId:exam.id,subjectId:subject.id}}},select:{id:true,title:true,description:true,chapter:{select:{title:true}}},orderBy:{id:"asc"}});
+    const topics = section.scope ? [] : await prisma.syllabusTopic.findMany({where:{active:true,chapter:{active:true,unit:{active:true,examId:exam.id,subjectId:subject.id}}},select:{id:true,title:true,description:true,chapter:{select:{title:true}}},orderBy:{id:"asc"}});
     let excerpt = null;
     // Spread parallel batches across the section, then advance on a partial or rejected batch.
     const sectionSeed = digest([job.sittingKey, job.section, job.kind].join("/"));
     const start = parseInt(sectionSeed.slice(0,8),16) + job.batch + job.written + job.failures;
     const focus=job.batch===0 && !job.failures && !job.written ? guidance?.focus : undefined;
-    for(const candidate of focusFirst(topics,start,focus).slice(0,32)) {
+    // A shared parent subject can cover multiple independently assessed sections.
+    for(const candidate of section.scope ? [] : focusFirst(topics,start,focus).slice(0,32)) {
       excerpt=await getOfficialSyllabusExcerpt(exam.id,subject.id,candidate.title,candidate.description,candidate.chapter.title,subject.name,exam.code);
       if(excerpt) { topic=candidate.title; topicId=candidate.id; break; }
     }
@@ -212,6 +222,10 @@ async function prepareBatch(job: PaperPreparation, lease: string) {
         }
       }
     }
+    if (!excerpt && section.scope && blueprint?.sourceUrl) {
+      topic=section.name;
+      excerpt={text:section.scope,sources:[{url:blueprint.sourceUrl,label:blueprint.name}]};
+    }
     if (!excerpt && section.name) {
       const documents=await getSyllabusDocuments(exam.id,subject.id,exam.code);
       const terms=[section.name,subject.name].map(label=>label.toLowerCase().trim()).filter(label=>label.length>=4);
@@ -227,7 +241,9 @@ async function prepareBatch(job: PaperPreparation, lease: string) {
       }
     }
     if (!excerpt) throw new Error("Verified syllabus passage unavailable for this section");
-    scope=excerpt.text.slice(0,5000); references=excerpt.sources.map(s=>s.url);
+    scope = excerpt.text.slice(0, 5000);
+    if (section.scope && !scope.includes(section.scope)) scope = section.scope + "\n" + scope;
+    references = excerpt.sources.map(s => s.url);
     const past = await prisma.question.findMany({where:{subjectId:subject.id,sourceType:"PREVIOUS_YEAR",reviewStatus:"REVIEWED",active:true,exams:{some:{examId:exam.id}}},orderBy:[{sourceYear:{sort:"desc",nulls:"last"}},{id:"asc"}],take:4,select:{text:true,source:true,sourceYear:true}});
     previous=past.map(q=>[q.sourceYear,q.text.slice(0,600)].filter(Boolean).join(" "));
     const docs=await prisma.syllabusSource.findMany({where:{examId:exam.id,kind:"PYQ",status:"IMPORTED",content:{not:null}},orderBy:{fetchedAt:"desc"},take:3,select:{content:true,url:true}});
@@ -238,7 +254,7 @@ async function prepareBatch(job: PaperPreparation, lease: string) {
   }
   const teaching = guidance?.teaching;
   let history = await exposureHistory(job);
-  let repeat = subject && section && job.level ? eligibleRepeat(history, job, subject.id, section.name, examLevels[job.level].difficulty) : undefined;
+  let repeat = subject && section && !section.sharedStem && job.level ? eligibleRepeat(history, job, subject.id, section.name, examLevels[job.level].difficulty) : undefined;
   if (repeat && job.level) {
     const cutoff = addDays(new Date(job.day+"T00:00:00Z"),-7).toISOString().slice(0,10);
     const recentStems = history.filter(q=>q.lastDay>=cutoff).map(q=>q.text);
@@ -251,7 +267,7 @@ async function prepareBatch(job: PaperPreparation, lease: string) {
       reviewQuestions("stored",[stored],q=>q,scope+"\n"+examLevels[job.level].instruction,job.examId,null,image ? Buffer.from(image.png).toString("base64") : undefined),
       checkQuestionNovelty([stored],recentStems,job.examId),
     ]);
-    if (!valid.ok || !novel.length) repeat = undefined;
+    if (!valid.ok || !novel.length || (job.kind!=="NUMERICAL" && options.length!==(section?.options ?? 4))) repeat = undefined;
   }
   const rankingHistory = async (db:Prisma.TransactionClient = prisma) => (await db.paperPreparation.findMany({
     where:{day:{gte:addDays(new Date(job.day+"T00:00:00Z"),-14).toISOString().slice(0,10),lte:job.day},kind:"RANKING",written:{gt:0}},select:{items:true}
@@ -269,9 +285,9 @@ async function prepareBatch(job: PaperPreparation, lease: string) {
     orderBy:[{createdAt:"desc"},{id:"asc"}], take:12, select:{text:true},
   }) : [];
   const avoid = [...new Set([...sameTopic.map(q=>q.text), ...recent])].slice(0,24);
-  let questions=await writeDailyBatch({teaching,format:blueprint && section ? {
+  let questions=await writeDailyBatch({teaching,sharedStem:section?.sharedStem,textOnly:section?.sharedStem,format:blueprint && section ? {
     paper:blueprint.name, questionCount:blueprint.totalQuestions, totalMarks:blueprint.totalMarks, durationMinutes:blueprint.durationMinutes,
-    sectionCount:section.questionCount, correct:section.marksPerQuestion, incorrect:-section.negativeMarks, blank:0, source:blueprint.sourceUrl,
+    sectionCount:section.questionCount, options:section.options ?? 4, blocks:blueprint.blocks, correct:section.marksPerQuestion, incorrect:-section.negativeMarks, blank:0, source:blueprint.sourceUrl,
   } : undefined,level:job.level ?? undefined,examId:job.examId,exam:exam?.name ?? "Platform Ranking Test",section:section?.name ?? "General aptitude",topic,
     count:count-(repeat ? 1 : 0),kind:ranking?"SINGLE_CHOICE":job.kind,syllabus:scope,references,previous,recent:avoid.map(s=>s.slice(0,400)),
     questionFocus:!ranking && !job.written && !job.failures && job.batch % 5 === 0 && count > 1
@@ -310,7 +326,7 @@ async function prepareBatch(job: PaperPreparation, lease: string) {
           items.push({id:checksum,text:q.text,choices:q.options.map((text,i)=>({id:String(i),text})),correctId:String(q.choices[0])}); added++; continue;
         }
         const id=randomUUID(), marks=section!.marksPerQuestion||1, negativeMarks=section!.negativeMarks;
-        const inserted=await tx.question.createMany({data:[{id,code:"EVA-"+checksum.slice(0,24),checksum,text:q.text,subjectId:subject!.id,topicId,type:job.kind==="NUMERICAL"?"NUMERICAL":"SINGLE_CHOICE",
+        const inserted=await tx.question.createMany({data:[{id,code:"EVA-"+checksum.slice(0,24),checksum,text:q.text,subjectId:subject!.id,topicId,type:job.kind==="NUMERICAL"?"NUMERICAL":job.kind==="MULTIPLE_CHOICE"?"MULTIPLE_CHOICE":"SINGLE_CHOICE",
           numericalAnswer:q.numeric,difficulty:q.difficulty,status:"PUBLISHED",active:true,sourceType:"AI_GENERATED",source:references.join(" "),syllabusRef:topic,
           explanation:q.explanation,reviewStatus:"REVIEWED",approvedAt:new Date(),marks,negativeMarks,figureAlt:q.image?q.diagram!.alt:null,
           tags:[...(job.sittingKey ? ["scheduled:"+job.sittingKey] : []),"eva-reviewed","day:"+job.day,"sitting:"+job.part+"/"+job.slot,"section:"+job.section]}],skipDuplicates:true});
@@ -320,7 +336,7 @@ async function prepareBatch(job: PaperPreparation, lease: string) {
         await tx.questionExam.create({data:{questionId:id,examId:job.examId,status:"PUBLISHED",active:true,marks,negativeMarks,category:section!.name}});
         added++;
       }
-      if(!added) throw new Error("No unique approved questions");
+      if(!added || (section?.sharedStem && added !== 2)) throw new Error("No unique approved questions");
       const written=job.written+added;
       await tx.paperPreparation.update({where:{id:job.id},data:{written,state:written>=job.quantity?"ready":"pending",lease:null,availableAt:new Date(),failures:0,detail:null,...(ranking?{items}: {})}});
       return [];
@@ -338,7 +354,7 @@ async function claimWork(limit:number) {
   const rows=await prisma.$queryRaw<PaperPreparation[]>`
     UPDATE "PaperPreparation" SET lease=${lease},"availableAt"=${until}
     WHERE id IN (SELECT id FROM "PaperPreparation" WHERE state='pending' AND "availableAt"<=${now}
-      AND (("sittingKey" IS NOT NULL AND day>=${day} AND "opensAt"<=${new Date(+now+300000)}) OR (kind='SOURCES' AND day=${day})
+      AND (("sittingKey" IS NOT NULL AND day>=${day} AND "opensAt"<=${new Date(+now+PREPARATION_MS)}) OR (kind='SOURCES' AND day=${day})
         OR kind='DIAGNOSTIC' OR (kind='RANKING' AND day=${sundayWindow(now).latest} AND "opensAt"<=${now}))
       ORDER BY "opensAt" ASC NULLS LAST,batch,section,id FOR UPDATE SKIP LOCKED LIMIT ${limit}) RETURNING *`;
   return rows;

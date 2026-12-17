@@ -44,3 +44,25 @@ describe("personal exam reflections",()=>{
     }
   });
 });
+
+describe("official question types",()=>{
+  const input = {examId:"practice",exam:"Test",section:"Maths",topic:"Arithmetic",syllabus:"Arithmetic",references:[],previous:[],recent:[]};
+  const draft = {text:"Select all divisors of 12.",options:["2","3","5","7"],numeric:null,choices:[0,1],explanation:"Both 2 and 3 divide 12.",difficulty:"EASY",diagram:null};
+  const generate=vi.mocked(generateStructured);
+  it("accepts independently verified multiple selections, rejects repeated indices",async()=>{
+    generate.mockReset();
+    generate.mockResolvedValueOnce({ok:true,provider:"openai",data:{questions:[draft,{...draft,choices:[1,1]}]}} as Awaited<ReturnType<typeof generateStructured>>);
+    generate.mockResolvedValueOnce({ok:true,provider:"anthropic",data:{answers:[{id:0,clear:true,choices:[1,0],numeric:null,explanation:draft.explanation}]}} as Awaited<ReturnType<typeof generateStructured>>);
+    const rows=await writeDailyBatch({...input,kind:"MULTIPLE_CHOICE",count:2});
+    expect(rows).toHaveLength(1);
+    expect(rows[0].choices).toEqual([0,1]);
+  });
+  it("rejects a numerical passage when the two prompts do not share a stem",async()=>{
+    generate.mockReset();
+    const questions=["First","Second"].map(name=>({...draft,choices:[],options:[],numeric:"2",
+      text:name+" example of an unrelated numerical passage.\\n\\nWhat is its length?"}));
+    generate.mockResolvedValueOnce({ok:true,provider:"openai",data:{questions}} as Awaited<ReturnType<typeof generateStructured>>);
+    await expect(writeDailyBatch({...input,kind:"NUMERICAL",count:2,sharedStem:true})).rejects.toThrow(/shared numerical passage/);
+    expect(generate).toHaveBeenCalledTimes(1);
+  });
+});

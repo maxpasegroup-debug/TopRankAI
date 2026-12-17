@@ -97,8 +97,9 @@ export function SessionRail({
             <p>{s.detail}</p>
             {s.count != null && (
               <small>
+                {s.format && s.format + " · "}
                 {s.count} {s.count === 1 ? "question" : "questions"} ·{" "}
-                {s.minutes} min
+                {s.marks != null && s.marks + " marks · "}{s.minutes} min
               </small>
             )}
           </div>
@@ -126,7 +127,7 @@ export function PlanNeeded({ book }: { book: Book }) {
       <h2>{d ? d.exam.shortName || d.exam.name : "Your first training plan"}</h2>
       <p>
         {d?.exam.guideOnly
-          ? "Your first paper is scheduled for " + examTime(d.plan?.preferredStartMinutes ?? 480) + ". We’ll remind you five minutes before to choose Prepare exam."
+          ? "Your first paper is scheduled for " + examTime(d.plan?.preferredStartMinutes ?? 480) + ". We’ll remind you ten minutes before to choose Prepare exam."
           : d
             ? "Choose your daily training time and number of papers."
             : "Choose the exam you want to train for."}

@@ -1,3 +1,4 @@
+import { Icon } from "@/components/platform/Icon";
 import { GameRetry } from "@/components/platform/app/GameRetry";
 import { latestRetry } from "@/server/platform/brain-retry";
 import { hasBrainPro } from "@/server/platform/pro";
@@ -260,20 +261,35 @@ async function GameHub({
           {brainGames.slice(6).filter(g => !inGameBundle(g.id)).map(gameCard)}
         </div>
       </section>
-      <section className="studio-panel" id="game-collection">
-        <h2>Brain Studio collection · Pro only</h2>
-        {pro ? (
-          <>
-            <p>{collection ? "Unlocked · 20 games. Each round or retry costs 1 credit while Pro is active." : `Unlock 20 games for ${gameBundlePrice} credits once, then 1 credit per play or retry. Previews are free.`}</p>
-            <div className="extra-arcade">{brainGames.filter(g => inGameBundle(g.id)).map(gameCard)}</div>
-          </>
-        ) : (
-          <>
-            <p>Practise planning, recall and spatial reasoning with 20 more games. One unlock costs {gameBundlePrice} credits. Each play or retry costs 1 credit while Pro is active.</p>
-            <Link className="workspace-cta" href="/app/subscriptions#pro-benefits">Explore Pro</Link>
-          </>
-        )}
-      </section>
+      <div className="audio-banner-wrap" id="game-collection">
+        <section className="audio-pass-banner" aria-label="Brain Studio collection">
+          <div className="audio-banner-intro">
+            <span className="audio-emblem" aria-hidden="true"><Icon name="layers" size={38} /></span>
+            <div><h2>Brain Studio collection</h2>
+              <p>20 games for planning, recall and spatial reasoning. Each play or retry costs 1 credit while Pro is active.</p>
+            </div>
+          </div>
+          <div className="audio-banner-art" aria-hidden="true">
+            <svg className="collection-controller" viewBox="0 0 200 142" fill="none">
+              <defs><linearGradient id="gamepad-shell" x2=".25" y2="1"><stop stopColor="#fff5d7"/><stop offset=".55" stopColor="#ffb980"/><stop offset="1" stopColor="#db6160"/></linearGradient></defs>
+              <ellipse cx="102" cy="125" rx="67" ry="7" fill="#420b1d" opacity=".55" />
+              <g transform="rotate(-10 100 70)">
+                <path d="M66 25 Q36 25 29 60 L19 101 C15 128 42 134 59 111 L78 90 H122 L141 111 C158 134 185 128 181 101 L171 60 Q164 25 134 25Z" fill="url(#gamepad-shell)" stroke="#ffc79c" strokeWidth="2"/>
+                <path d="M43 61H73M58 46V76" stroke="#612038" strokeWidth="10" strokeLinecap="round"/>
+                <g fill="#892843"><circle cx="141" cy="46" r="6"/><circle cx="127" cy="60" r="6"/><circle cx="155" cy="60" r="6"/><circle cx="141" cy="74" r="6"/></g>
+                <rect x="91" y="64" width="18" height="6" rx="3" fill="#862038"/>
+              </g>
+            </svg>
+          </div>
+          <div className="audio-banner-offer">
+            <strong><Icon name="crown" size={20} />Pro only</strong>
+            <p>{collection ? "Collection unlocked" : <><b>{gameBundlePrice}</b> credits once</>}</p>
+            {pro ? <a className="audio-cta" href="#collection-games">{collection ? "View games" : "Preview games"} <Icon name="arrow-right" size={16}/></a>
+              : <Link className="audio-cta" href="/app/subscriptions#pro-benefits">Explore Pro <Icon name="arrow-right" size={16}/></Link>}
+          </div>
+        </section>
+      </div>
+      {pro && <div className="extra-arcade" id="collection-games">{brainGames.filter(g => inGameBundle(g.id)).map(gameCard)}</div>}
       <ArcadeCard state={challengeState} day={today} member={wallet.current} credits={credits} initiallyOpen={launch === "challenge"} />
     </>
   );

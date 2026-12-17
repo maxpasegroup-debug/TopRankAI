@@ -29,7 +29,7 @@ describe("public exam discovery", () => {
   });
   it("combines category, state and preparation filters", () => {
     expect(filterExamDirectory(directory,{category:"civil-services-government",state:"Kerala"}).exams.map(exam => exam.code)).toEqual(["KERALA_PSC"]);
-    expect(filterExamDirectory(directory,{mode:"preparation"}).exams.map(e=>e.code).sort()).toEqual(["KERALA_PSC","NDA"]);
+    expect(filterExamDirectory(directory,{mode:"preparation"}).exams.map(e=>e.code).sort()).toEqual(["AIIMS_NORCET","AISSEE","CUET","IBPS_RRB_OFFICE_ASSISTANT","IBPS_RRB_SCALE_I","ICAR_AICE_PHD","ICAR_AIEEA_PG","KERALA_PSC","LIC_AAO","NDA","SBI_JA","SBI_PO","UGC_NET"]);
     expect(filterExamDirectory(directory,{category:"law",mode:"preparation"}).total).toBe(0);
   });
   it("keeps a published guide without a supported pattern out of coaching results",()=>{expect(filterExamDirectory(buildExamDirectory([{...nda,parts:[]}]),{q:"NDA",mode:"preparation"}).total).toBe(0);});

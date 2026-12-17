@@ -2,7 +2,8 @@
 import { EvaPortrait } from "@/components/eva/eva-companion";
 import {confirmAction} from "@/components/platform/AppToaster";
 
-import { type ReactNode, useEffect, useRef, useState, useTransition } from "react";
+import { createPortal } from "react-dom";
+import { useId, type ReactNode, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   openRazorpayCheckout,
@@ -25,6 +26,7 @@ type Selection =
   | { kind: "pack"; counts: number[] };
 type Props = {
   summary: ReactNode;
+  offer?: TrainingPlan;
   audioPublished: boolean;
   initialPlan?: TrainingPlan;
   initialMonths?: BillingMonths;
@@ -54,7 +56,7 @@ type Props = {
 };
 
 export function TrainingWallet({
-  current, expiry, audioPublished, summary,
+  current, expiry, audioPublished, summary, offer,
   initialPlan, initialMonths = 1, initialCredits = 100, currentMonths, standardAllowance, renewalAt, endLabel,
   schedule,
   mode,
@@ -193,6 +195,150 @@ export function TrainingWallet({
         router.refresh();
       }
     });
+  }
+  const reviewId = useId();
+  const offerDialog = useRef<HTMLDialogElement>(null);
+  const [portal, setPortal] = useState<Element | null>(null);
+  useEffect(() => {
+    if (offer) setPortal(document.querySelector(".tp-student-workspace") ?? document.body);
+  }, [offer]);
+  const reviewDialog = (
+      <dialog
+        ref={dialog}
+        className="wallet-dialog"
+        aria-labelledby={reviewId}
+        onCancel={(e) => {
+          if (busy) e.preventDefault();
+        }}
+      >
+        <span className="tp-section-label">
+          {mode === "live" ? "Payment review" : "Demo checkout"}
+        </span>
+        <EvaPortrait decorative mood={busy ? "thinking" : "curious"} /><h2 id={reviewId}>
+          {order?.kind === "plan"
+            ? trainingPlans[order.plan].name + " membership"
+            : "Credit top-up"}
+        </h2>
+        {review && (
+          <>
+            <p>
+              {order?.kind === "plan"
+                ? trainingPlans[order.plan].name +
+                  (order.months === 12 ? " · annual membership" : " · monthly membership")
+                : "One-time credit top-up"}
+            </p>
+            <div className="wallet-total">
+              <strong>{money(review.rupees)}</strong>
+              <span>
+                {order?.kind === "plan" ? (order.months === 12 ? "per year" : "per month") : "one time"} ·{" "}
+                {review.credits} credits{order?.kind === "plan" ? " each month" : ""}
+              </span>
+            </div>
+          </>
+        )}
+        <p>
+          {mode === "live"
+            ? order?.kind === "plan"
+              ? order.months === 12 ? "Billed once a year for up to two annual payments. Your allowance refreshes each month. Cancel future renewal in your wallet." : "Authorise monthly billing for up to 12 payments. Cancel future charges from your wallet. Each paid month refreshes your monthly allowance."
+              : "This is a one-time payment. Credits appear after Razorpay confirms payment."
+            : order?.kind === "plan"
+              ? "Your demo plan starts today. It replaces your current plan and monthly allowance. Top-ups are retained. Renew manually at expiry."
+              : "Credits will be added to your demo wallet."}
+        </p>
+        {replacing && (
+          <p>
+            Paying for this plan closes your unfinished {replacing.label}{" "}
+            checkout.
+          </p>
+        )}
+        {mandateBlocked ? (
+          <p role="status">
+            You already have an authorised {activeMandate?.label} subscription.
+            Manage its renewal in your wallet before starting another.
+          </p>
+        ) : (
+          <label className="wallet-agreement">
+            <input
+              type="checkbox"
+              checked={agreed}
+              onChange={(event) => setAgreed(event.target.checked)}
+            />
+            <span>
+              {switching && mode === "live" && <><strong>New billing starts on {expiry}.</strong> Your current access and credits stay on their existing schedule until then. {replaceForSwitch && "Continuing stops your old automatic renewal before checkout. If you close checkout, you’ll need to authorise the new renewal later."} </>}
+              {upgrade && <><strong>Start Pro today at {money(review?.rupees ?? 0)}. </strong>Pro replaces your remaining Standard allowance with 750 monthly credits. Your top-ups carry over. {replacingRenewal && "Continuing stops Standard auto-renewal before checkout. If you close checkout, your paid Standard access lasts until expiry."} </>}I agree to the{" "}
+              <a href="/app/settings/terms#wallet" target="_blank" rel="noreferrer">
+                payment, cancellation and refund terms
+              </a>{" "}
+              and the{" "}
+              <a href="/app/settings/privacy" target="_blank" rel="noreferrer">
+                privacy policy
+              </a>
+              .
+              {mode === "live" &&
+                order?.kind === "plan" &&
+                review &&
+                " I authorise " +
+                  money(review.rupees) +
+                  (order.months === 12 ? " per year for up to two payments." : " per month for up to 12 payments.")}
+            </span>
+          </label>
+        )}
+        {schedule && !switching && order?.kind === "plan" && (
+          <p>
+            Your {schedule.name} schedule will change to {schedule.count} papers
+            per day.
+          </p>
+        )}
+        {error && <p role="alert">{error}</p>}
+        <div className="path-actions">
+          {!mandateBlocked && (
+            <button
+              className="tp-btn"
+              disabled={busy || !agreed}
+              onClick={confirm}
+            >
+              {busy
+                ? "Opening checkout…"
+                : mode === "live" && review
+                  ? switching ? "Authorise new billing" : "Pay " + money(review.rupees)
+                  : "Confirm demo purchase"}
+            </button>
+          )}
+          <button
+            className="tp-btn tp-btn-ghost"
+            disabled={busy}
+            onClick={() => dialog.current?.close()}
+          >
+            Cancel
+          </button>
+        </div>
+      </dialog>
+  );
+  if (offer) {
+    const standard = offer === "STANDARD_MONTHLY";
+    const quote = membershipQuote(offer, standard ? standardCredits : trainingPlans[offer].credits, months);
+    return <>
+      <button type="button" className="discovery-link" disabled={!portal || busy}
+        onClick={() => offerDialog.current?.showModal()}>Unlock {standard ? "Hybrid" : "Elite Hybrid"}</button>
+      {notice && <p role="status">{notice}</p>}
+      {portal && createPortal(<>
+        <dialog ref={offerDialog} className="assessment-upgrade" aria-label={trainingPlans[offer].name + " membership"}>
+          <div className="assessment-upgrade-tools">
+            <BillingSwitch value={months} change={setMonths} />
+            <button type="button" aria-label="Close plan" onClick={() => offerDialog.current?.close()}>×</button>
+          </div>
+          <MembershipCard plan={offer} quote={quote} audioPublished={audioPublished} changeCredits={standard ? setStandardCredits : undefined}>
+            {scheduled ? <a className="membership-action" href="/app/subscriptions#manage-subscription">Manage scheduled renewal</a> :
+              <button type="button" className="membership-action" disabled={mode === "closed" || busy}
+                onClick={() => {
+                  offerDialog.current?.close();
+                  choose({kind:"plan", plan:offer, months, credits:quote.credits});
+                }}>{mode === "closed" ? "Payments temporarily unavailable" : "Review payment · " + money(quote.rupees)}</button>}
+          </MembershipCard>
+        </dialog>
+        {reviewDialog}
+      </>, portal)}
+    </>;
   }
   return (
     <>
@@ -371,116 +517,11 @@ export function TrainingWallet({
         </section>
       ))}
       </div>}
-      <dialog
-        ref={dialog}
-        className="wallet-dialog"
-        aria-labelledby="demo-review"
-        onCancel={(e) => {
-          if (busy) e.preventDefault();
-        }}
-      >
-        <span className="tp-section-label">
-          {mode === "live" ? "Payment review" : "Demo checkout"}
-        </span>
-        <EvaPortrait decorative mood={busy ? "thinking" : "curious"} /><h2 id="demo-review">
-          {order?.kind === "plan"
-            ? trainingPlans[order.plan].name + " membership"
-            : "Credit top-up"}
-        </h2>
-        {review && (
-          <>
-            <p>
-              {order?.kind === "plan"
-                ? trainingPlans[order.plan].name +
-                  (order.months === 12 ? " · annual membership" : " · monthly membership")
-                : "One-time credit top-up"}
-            </p>
-            <div className="wallet-total">
-              <strong>{money(review.rupees)}</strong>
-              <span>
-                {order?.kind === "plan" ? (order.months === 12 ? "per year" : "per month") : "one time"} ·{" "}
-                {review.credits} credits{order?.kind === "plan" ? " each month" : ""}
-              </span>
-            </div>
-          </>
-        )}
-        <p>
-          {mode === "live"
-            ? order?.kind === "plan"
-              ? order.months === 12 ? "Billed once a year for up to two annual payments. Your allowance refreshes each month. Cancel future renewal in your wallet." : "Authorise monthly billing for up to 12 payments. Cancel future charges from your wallet. Each paid month refreshes your monthly allowance."
-              : "This is a one-time payment. Credits appear after Razorpay confirms payment."
-            : order?.kind === "plan"
-              ? "Your demo plan starts today. It replaces your current plan and monthly allowance. Top-ups are retained. Renew manually at expiry."
-              : "Credits will be added to your demo wallet."}
-        </p>
-        {replacing && (
-          <p>
-            Paying for this plan closes your unfinished {replacing.label}{" "}
-            checkout.
-          </p>
-        )}
-        {mandateBlocked ? (
-          <p role="status">
-            You already have an authorised {activeMandate?.label} subscription.
-            Manage its renewal in your wallet before starting another.
-          </p>
-        ) : (
-          <label className="wallet-agreement">
-            <input
-              type="checkbox"
-              checked={agreed}
-              onChange={(event) => setAgreed(event.target.checked)}
-            />
-            <span>
-              {switching && mode === "live" && <><strong>New billing starts on {expiry}.</strong> Your current access and credits stay on their existing schedule until then. {replaceForSwitch && "Continuing stops your old automatic renewal before checkout. If you close checkout, you’ll need to authorise the new renewal later."} </>}
-              {upgrade && <><strong>Start Pro today at {money(review?.rupees ?? 0)}. </strong>Pro replaces your remaining Standard allowance with 750 monthly credits. Your top-ups carry over. {replacingRenewal && "Continuing stops Standard auto-renewal before checkout. If you close checkout, your paid Standard access lasts until expiry."} </>}I agree to the{" "}
-              <a href="/app/settings/terms#wallet" target="_blank" rel="noreferrer">
-                payment, cancellation and refund terms
-              </a>{" "}
-              and the{" "}
-              <a href="/app/settings/privacy" target="_blank" rel="noreferrer">
-                privacy policy
-              </a>
-              .
-              {mode === "live" &&
-                order?.kind === "plan" &&
-                review &&
-                " I authorise " +
-                  money(review.rupees) +
-                  (order.months === 12 ? " per year for up to two payments." : " per month for up to 12 payments.")}
-            </span>
-          </label>
-        )}
-        {schedule && !switching && order?.kind === "plan" && (
-          <p>
-            Your {schedule.name} schedule will change to {schedule.count} papers
-            per day.
-          </p>
-        )}
-        {error && <p role="alert">{error}</p>}
-        <div className="path-actions">
-          {!mandateBlocked && (
-            <button
-              className="tp-btn"
-              disabled={busy || !agreed}
-              onClick={confirm}
-            >
-              {busy
-                ? "Opening checkout…"
-                : mode === "live" && review
-                  ? switching ? "Authorise new billing" : "Pay " + money(review.rupees)
-                  : "Confirm demo purchase"}
-            </button>
-          )}
-          <button
-            className="tp-btn tp-btn-ghost"
-            disabled={busy}
-            onClick={() => dialog.current?.close()}
-          >
-            Cancel
-          </button>
-        </div>
-      </dialog>
+      {reviewDialog}
     </>
   );
+}
+
+export function AssessmentUpgrade(props: Pick<Props, "subscriptions" | "audioPublished" | "current" | "mode"> & {offer: TrainingPlan}) {
+  return <TrainingWallet {...props} summary={null} paymentReturn={null} endLabel="" currentMonths={1} standardAllowance={100} />;
 }

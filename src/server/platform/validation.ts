@@ -66,7 +66,7 @@ const registrationFields = z.object({
   privacyAccepted: z.literal(true),
   ...baseProfile,
   exams: z.array(examSelectionSchema).max(512),
-  guideChoices: z.array(z.object({code:z.string().max(80),level:z.enum(["BEGINNER","INTERMEDIATE","ADVANCED","EXTREME"]),year:z.number().int().min(2020).max(2100),targetDate:futureDate,papers:dailyPapers,dailyMinutes:z.number().int().min(15).max(1440).optional()})).max(512).optional(),
+  guideChoices: z.array(z.object({partCodes:z.array(z.string().max(80)).max(32).optional(),code:z.string().max(80),level:z.enum(["BEGINNER","INTERMEDIATE","ADVANCED","EXTREME"]),year:z.number().int().min(2020).max(2100),targetDate:futureDate,papers:dailyPapers,dailyMinutes:z.number().int().min(15).max(1440).optional()})).max(512).optional(),
   examGoals: examGoalsSchema.default([]),
 }).strict();
 function datedGoals(value: {examGoals: string[]; guideChoices?: {code:string}[]}, ctx:z.RefinementCtx) {

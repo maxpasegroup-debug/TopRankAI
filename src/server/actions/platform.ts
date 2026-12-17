@@ -11,11 +11,12 @@ import { suggestStudyPlan, type StudyPlanSuggestion } from "@/server/ai/tasks";
 import { TrainingAllowanceError } from "@/server/platform/ai-quota";
 import { withTrainingCredit } from "@/server/platform/credit-usage";
 import { getCandidateExams, getSelectedExam } from "@/server/platform/candidate";
+import { activeBlock, mergeBlock } from "@/server/platform/paper-clock";
 import { ensureDailyExam, startDailyExam, submitDailyExam } from "@/server/platform/daily-exam";
 import { getPlannerData } from "@/server/platform/insights";
 import { markAllNotificationsRead, markNotificationRead } from "@/server/platform/notifications";
 import { todayDate } from "@/server/platform/utils";
-import { readExamPattern } from "@/server/platform/patterns";
+import { examPattern } from "@/server/platform/patterns";
 import { canonicalExamCode } from "@/shared/exam-directory";
 import { examGuidance } from "@/server/platform/exam-day";
 import { futureDate, profileUpdateSchema, attemptAnswerSchema, examSelectionSchema } from "@/server/platform/validation";
@@ -93,8 +94,9 @@ export async function savePaperDraft(attemptId: string, revision: number, index:
   if (!parsed.success || !Number.isSafeInteger(revision) || !Number.isSafeInteger(index))
     return { ok: false as const, message: "This draft could not be read." };
   const attempt = await prisma.examAttempt.findFirst({ where: { id: attemptId, userId: user.id },
-    select: { dailyExam: { select: { questionIds: true } } } });
-  const ids = new Set(attempt?.dailyExam.questionIds);
+    select: { draftAnswers:true, deadline:true, dailyExam: { select: { questionIds: true, configSnapshot:true, durationMinutes:true } } } });
+  const block = attempt && activeBlock(attempt.dailyExam, attempt.deadline);
+  const ids = new Set(block?.ids ?? attempt?.dailyExam.questionIds);
   if (!attempt || index < 0 || index >= ids.size || parsed.data.some(a => !ids.has(a.questionId)) ||
     new Set(parsed.data.map(a => a.questionId)).size !== parsed.data.length)
     return { ok: false as const, message: "This draft does not match your paper." };
@@ -110,9 +112,11 @@ export async function savePaperDraft(attemptId: string, revision: number, index:
     });
     if (invalid) return { ok: false as const, message: "One answer does not match the options on this paper. Reload to check your selection." };
   }
+  const draftAnswers = mergeBlock(block,block ? attemptAnswerSchema.parse(attempt.draftAnswers) : [],parsed.data);
+  if (!draftAnswers || (block && Date.now()>=block.end)) return {ok:false as const,message:"This section is over. Open the current section to continue."};
   const changed = await prisma.examAttempt.updateMany({
     where: { id: attemptId, userId: user.id, status: "IN_PROGRESS", deadline: { gt: new Date() }, draftRevision: revision },
-    data: { draftAnswers: parsed.data, draftRevision: { increment: 1 }, draftIndex: index },
+    data: { draftAnswers, draftRevision: { increment: 1 }, draftIndex: index + (block?.start ?? 0) },
   });
   if (!changed.count) return { ok: false as const, message: "The paper changed in another session or the timer ended. Reload to open the latest saved paper." };
   return { ok: true as const, revision: revision + 1 };
@@ -261,7 +265,7 @@ export async function updateExamPlan(raw: unknown, goals?: string[], guideSelect
   for (const item of parsed.data) {
     const exam = examById.get(item.examId);
     if (!exam) return { ok: false as const, message: "One or more exams are unavailable." };
-    const pattern = readExamPattern(exam.configuration?.sections);
+    const pattern = examPattern(exam.code, exam.configuration?.sections);
     const codes = validPaperCodes(exam.code, pattern?.parts ?? [], item);
     if (!codes) return { ok: false as const, message: `Choose valid papers for ${exam.name}.` };
     partByExam.set(item.examId, codes);

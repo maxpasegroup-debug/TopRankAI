@@ -150,7 +150,7 @@ export const directoryRecords: DirectoryRecord[] = [
     "category": "school-entrance",
     "summary": "Entrance test for admission to the school classes covered by the current Sainik Schools bulletin.",
     "authority": "National Testing Agency",
-    "officialUrl": "https://exams.nta.ac.in/AISSEE/",
+    "officialUrl": "https://exams.nta.nic.in/sainik-school-society/",
     "kind": "exam"
   },
   {

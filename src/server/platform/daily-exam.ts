@@ -17,9 +17,10 @@ import { sittingKey } from "./scheduled-sitting";
 import { getPaperSchedule, checkPaperSlot } from "./paper-schedule";
 import { getCandidateExams, type CandidateExam } from "./candidate";
 import { notify } from "./notifications";
-import { findExamPart, readExamPattern, matchesOfficialPaper, supportsFullPaper, type PatternPart, type PatternSection } from "./patterns";
+import { questionQuotas, matchesOfficialPaper, supportsFullPaper, type PatternPart, type PatternSection } from "./patterns";
 import { addDays, formatDate, formatDateTime, localDateKey, percent, todayDate, toNumber } from "./utils";
 
+import { activeBlock, mergeBlock } from "./paper-clock";
 const answerSchema = z.array(z.object({
   questionId: z.string().min(1).max(100),
   selected: z.array(z.string().max(120)).max(8).default([]),
@@ -40,7 +41,7 @@ export type PaperMeta = {
   sectionCoverage: { name: string; required: number; selected: number }[];
 };
 
-type PaperPlanQuestion = { questionId: string; section: string | null; marks: number; negativeMarks: number };
+type PaperPlanQuestion = { partialCredit?:boolean; qualifyingOnly?:boolean; questionId: string; section: string | null; marks: number; negativeMarks: number };
 
 type PoolItem = {
   questionId: string;
@@ -228,6 +229,8 @@ export function readPaperQuestions(snapshot: unknown): PaperPlanQuestion[] {
       section: typeof row.section === "string" ? row.section : null,
       marks: asNumber(row.marks),
       negativeMarks: asNumber(row.negativeMarks),
+      ...(row.partialCredit===true ? {partialCredit:true} : {}),
+      ...(row.qualifyingOnly===true ? {qualifyingOnly:true} : {}),
     }];
   });
 }
@@ -276,6 +279,8 @@ function selectPaperQuestions(pool: PoolItem[], part: PatternPart, recent: Set<s
     picks.push({
       questionId: item.questionId,
       section: sectionName,
+      ...(section?.partialCredit ? {partialCredit:true} : {}),
+      ...(section?.qualifyingOnly ? {qualifyingOnly:true} : {}),
       marks,
       negativeMarks,
     });
@@ -283,7 +288,7 @@ function selectPaperQuestions(pool: PoolItem[], part: PatternPart, recent: Set<s
 
   for (const section of part.sections) {
     let taken = 0;
-    for (const [kind, quota] of [["NUMERICAL", section.numericalCount ?? 0], ["SINGLE_CHOICE", section.mcqCount ?? 0]] as const) {
+    for (const [kind, quota] of questionQuotas(section)) {
       let count = 0;
       for (const item of pool) {
         if (count >= quota) break;
@@ -335,7 +340,7 @@ async function buildDailyPaper(input: {
   }
   const mode = "FULL_MOCK" as const;
   const durationMinutes = officialDuration;
-  const marksTotal = picks.reduce((sum, item) => sum + item.marks, 0);
+  const marksTotal = picks.reduce((sum, item) => item.qualifyingOnly ? sum : sum + item.marks, 0);
   const penaltyTotal = picks.reduce((sum, item) => sum + item.negativeMarks, 0);
 
   return {
@@ -406,6 +411,14 @@ export function gradeAnswer(question: {
     status = same ? "CORRECT" : "INCORRECT";
   }
   return status;
+}
+
+// JEE Advanced 2026 section 2 gives one mark per correct selection on a
+// strict subset. An extra incorrect choice forfeits all partial credit.
+export function subsetCredit(options:{id:string;isCorrect:boolean}[], selected:string[]) {
+  const correct = new Set(options.filter(o=>o.isCorrect).map(o=>o.id));
+  const picked = new Set(selected);
+  return picked.size < correct.size && [...picked].every(id=>correct.has(id)) ? picked.size : 0;
 }
 
 export function playerQuestions(
@@ -516,7 +529,7 @@ export async function ensureDailyExam(userId: string, exam: CandidateExam, slot 
   const runKey = sittingKey(exam.targetId, localDateKey(today), slot, sitting.startsAt, exam.level, part);
   const jobs = await prisma.paperPreparation.findMany({ where: { sittingKey: runKey }, select: { state: true, written: true, quantity: true } });
   if (!jobs.length) throw new StudyMessage("Select Prepare exam in Training Arena to get started.");
-  if (jobs.some(job => job.state !== "ready" || job.written !== job.quantity)) throw new StudyMessage("Please allow about 5 minutes for EVA to prepare your paper. We’ll let you know when it’s ready.");
+  if (jobs.some(job => job.state !== "ready" || job.written !== job.quantity)) throw new StudyMessage("Please allow about 10 minutes for EVA to prepare your paper. We’ll let you know when it’s ready.");
   const pool = await prisma.questionExam.findMany({
     where: {
       examId: exam.examId,
@@ -597,6 +610,7 @@ export async function ensureDailyExam(userId: string, exam: CandidateExam, slot 
           formatVersion: 2,
           preparationPaid: await settlePreparation(tx,userId,runKey,dailyPaperCost(generated),"delivered"),
           ...plan.meta,
+          ...(part.blocks ? {blocks:part.blocks} : {}),
           level: exam.level,
           durationMinutes: plan.durationMinutes,
           positiveMarks: exam.positiveMarks,
@@ -707,8 +721,11 @@ export async function submitDailyExam(userId: string, attemptId: string, rawAnsw
   const expired = attempt.deadline.getTime() <= Date.now();
   if (!expired && revision !== undefined && revision !== attempt.draftRevision)
     throw new StudyMessage("Your paper was updated in another session. Reload before submitting.");
-  const answers = expired
-    ? answerSchema.parse(attempt.draftAnswers) : inputAnswers;
+  const block = activeBlock(attempt.dailyExam, attempt.deadline);
+  if (!expired && block && !block.final) throw new StudyMessage("You can submit in the final timed section.");
+  const saved = expired || block ? answerSchema.parse(attempt.draftAnswers) : [];
+  const answers = expired ? saved : mergeBlock(block,saved,inputAnswers);
+  if (!answers) throw new StudyMessage("The section has ended. Reload to continue.");
 
   const [questions, links] = await Promise.all([
     frozenQuestions(attempt.dailyExam),
@@ -746,7 +763,7 @@ export async function submitDailyExam(userId: string, attemptId: string, rawAnsw
     const penalty = snapshotQuestion
       ? snapshotQuestion.negativeMarks
       : toNumber(link?.negativeMarks ?? 1);
-    totalMarks += marks;
+    if (!snapshotQuestion?.qualifyingOnly) totalMarks += marks;
     const submitted = answerByQuestion.get(questionId);
     const selected = submitted?.selected ?? [];
     const status = gradeAnswer(question, selected);
@@ -755,15 +772,16 @@ export async function submitDailyExam(userId: string, attemptId: string, rawAnsw
       awarded = marks;
       correctCount += 1;
     } else if (status === "INCORRECT") {
-      awarded = -penalty;
+      const partial = snapshotQuestion?.partialCredit ? subsetCredit(question.options,selected) : 0;
+      awarded = partial || -penalty;
       incorrectCount += 1;
-      negativeMarks += penalty;
+      if (!partial) negativeMarks += penalty;
       revisionItems.push({ questionId, topicId: resolvedTopic?.id ?? null });
     } else {
       unansweredCount += 1;
     }
-    obtainedMarks += awarded;
-    const subjectKey = question.subject.name;
+    if (!snapshotQuestion?.qualifyingOnly) obtainedMarks += awarded;
+    const subjectKey = snapshotQuestion?.qualifyingOnly ? snapshotQuestion.section ?? question.subject.name : question.subject.name;
     addToBreakdown(subjectBreakdown, subjectKey, status, awarded);
     addToBreakdown(topicBreakdown, resolvedTopic?.title ?? "Unmapped topic", status, awarded);
 

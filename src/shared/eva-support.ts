@@ -22,7 +22,7 @@ export const supportFacts = {
   multiple: "Yes, you can prepare for multiple exams. Choose Add a dream in Dream Book for each one and set its own target date, level and study schedule.",
   coverage: homeFaq.coverage.a,
   scoring: homeFaq.scoring.a,
-  waiting: "Allow about five minutes for EVA to prepare a paper. It can take longer. Check Training Arena for its status or watch for the ready notification. You don’t need to start another paper.",
+  waiting: "Allow about ten minutes for EVA to prepare a paper. It can take longer. Check Training Arena for its status or watch for the ready notification. You don’t need to start another paper.",
   mobile: "Yes 😊 Open toprankai.online in your phone’s browser and sign in with the same account. You can practise papers, ask EVA and check your progress there. No download needed.",
   desktop: "Yes. Open toprankai.online in a browser on your computer and sign in with the same account to continue studying.",
   install: "Check Settings & Help for Install TopRank AI on supported devices. On iPhone or iPad, open the site in Safari and choose Share → Add to Home Screen.",

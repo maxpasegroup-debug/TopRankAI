@@ -6,13 +6,13 @@ import { sittingKey } from "./scheduled-sitting";
 import { getPaperSchedule } from "./paper-schedule";
 import { ensureDailyExam, recordPaperReady } from "./daily-exam";
 import { pushKeys } from "./push-config";
+import { PREPARATION_MS } from "@/shared/daily-workload";
 import { todayDate } from "./utils";
 
 async function prepareDuePapers() {
-  const now = new Date();
   const day = todayDate();
   const users = await prisma.candidateExamTarget.findMany({
-    where: { active: true, user: { status: "ACTIVE", subscription: { status: "ACTIVE", endsAt: { gt: now } } } },
+    where: { active: true, user: { status: "ACTIVE" }, exam: { active: true } },
     distinct: ["userId"], select: { userId: true },
   });
   for (const { userId } of users) {
@@ -57,6 +57,10 @@ async function deliverPush() {
     const discard = () => prisma.pushDelivery.deleteMany({ where: { notificationId: job.notificationId, endpoint: job.endpoint } });
     if (row.notification.dismissedAt || row.notification.readAt || session.revokedAt || session.expiresAt <= new Date() ||
         session.userId !== row.notification.userId || Date.now()-row.notification.createdAt.getTime() > 86400000) { await discard(); return; }
+    const ttl = row.notification.id.startsWith("paper-reminder-")
+      ? Math.floor((row.notification.createdAt.getTime() + PREPARATION_MS - Date.now()) / 1000)
+      : 3600;
+    if (ttl <= 0) { await discard(); return; }
     if (row.notification.id.startsWith("paper-ready-")) {
       const paper = await prisma.dailyExam.findFirst({ where: { id: row.notification.id.slice("paper-ready-".length), userId: session.userId, scheduledDate: todayDate(), status: "SCHEDULED" } });
       if (!paper) { await discard(); return; }
@@ -64,7 +68,7 @@ async function deliverPush() {
     try {
       await sendNotification({ endpoint: job.endpoint, keys: { auth: row.device.auth, p256dh: row.device.p256dh } },
         JSON.stringify({ id: job.notificationId, title: row.notification.title, body: row.notification.body.slice(0, 300) }),
-        { vapidDetails: { ...keys, subject: "mailto:hello@toprankai.online" }, TTL: 3600, timeout: 10000 });
+        { vapidDetails: { ...keys, subject: "mailto:hello@toprankai.online" }, TTL: ttl, timeout: 10000 });
       await discard();
     } catch (error) {
       const status = (error as { statusCode?: number }).statusCode;

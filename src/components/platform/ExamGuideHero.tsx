@@ -19,7 +19,7 @@ export function ExamGuideHero({ exam }: { exam: DirectoryExam }) {
           <h1>{exam.name}</h1><p>{exam.summary}</p>
           <div className="tp-guide-authority"><Icon name="landmark" size={20}/><div><span>Conducting body</span><strong>{exam.authority}</strong></div></div>
           <div className="tp-guide-actions"><Link className="tp-btn tp-btn-lg" href={"/register?exam="+encodeURIComponent(exam.code)}>{hasCoaching(exam) ? "Start preparing" : "Save this exam goal"}<Icon name="arrow-right" size={18}/></Link><a href="#guide-syllabus" className="tp-text-link">{guide.contentLevel === "category" ? "Explore study topics" : "Explore the syllabus"} <Icon name="chevron-down" size={16}/></a></div>
-          <p className="tp-guide-availability">{hasCoaching(exam) ? "Full mock practice is supported for selected stages. Choose your stage in Dream Book." : "Explore the official exam details and save this goal. Full mock coaching is currently unavailable for this exam."}</p>
+          <p className="tp-guide-availability">{hasCoaching(exam) ? "Choose a supported practice paper in Dream Book." : "Explore the official exam details and save this goal. Full practice papers are currently unavailable for this exam."}</p>
         </div>
 
       </div>

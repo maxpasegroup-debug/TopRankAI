@@ -7,6 +7,7 @@ import { syllabusReference } from "./official-syllabus";
 import { z } from "zod";
 import { directoryRecords } from "@/data/exam-directory";
 import { generateStructured } from "@/server/ai/providers";
+import { directoryDefaultParts } from "./patterns";
 import { discoverPaperFormat } from "./discover-paper-format";
 import { transcribePdf } from "@/server/ai/pdf";
 
@@ -119,8 +120,9 @@ export async function refreshExamSources(examId:string) {
       await prisma.syllabusSource.upsert({where:{examId_url:{examId,url:resource.url}},create:{examId,url:resource.url,label:resource.label,kind,status:"FAILED",error:"Latest official source check failed"},update:{kind,error:"Latest official source check failed"}});
     }
   }
-  if(!checked || missingPrimary) throw new Error("Verified syllabus sources could not be refreshed");
-  await discoverPaperFormat(exam, async url => {
+  // Some authorities publish the scheme in a recruitment notice separately
+  // from the syllabus. Always check the scheme even when a syllabus URL failed.
+  const verified = await discoverPaperFormat(exam, async url => {
     const {buffer}=await download(url, new Set([new URL(url).hostname]));
     const hash=createHash("sha256").update(buffer).digest("hex");
     if (buffer.subarray(0,5).toString("ascii")!=="%PDF-") return {text:htmlText(buffer.toString("utf8")),hash};
@@ -130,4 +132,7 @@ export async function refreshExamSources(examId:string) {
     if (!extracted.ok) throw new Error("Official paper format document unavailable");
     return {text:extracted.text,hash};
   });
+  const hasReviewedScope = directoryDefaultParts(exam.code).some(part =>
+    part.verified && part.sourceUrl && part.sections.every(section => section.scope));
+  if((!checked && !verified && !hasReviewedScope) || missingPrimary) throw new Error("Verified syllabus sources could not be refreshed");
 }

@@ -72,7 +72,7 @@ export function DreamEditor({
     [pending, submit] = useTransition();
   const steps = [
     "Dream details",
-    ...(exam.parts.length && !exam.guideOnly ? ["Exam papers"] : []),
+    ...(exam.parts.length ? ["Exam papers"] : []),
     ...(planning ? ["Daily routine", "Review plan"] : []),
   ];
   const current = steps[step],

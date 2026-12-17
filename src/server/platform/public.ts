@@ -4,7 +4,7 @@ import { prisma } from "@/server/db";
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { PUBLIC_CONTENT_TAG } from "./public-cache";
-import { readExamPattern, type PatternPart } from "./patterns";
+import { directoryDefaultParts, examPattern, type PatternPart } from "./patterns";
 import { toNumber } from "./utils";
 
 export type PublicExam = {
@@ -44,7 +44,7 @@ function mapExam(exam: {
   examSubjects: { subject: { name: string } }[];
   _count: { questionExams: number; syllabusUnits: number };
 }): PublicExam {
-  const pattern = readExamPattern(exam.configuration?.sections);
+  const pattern = examPattern(exam.code, exam.configuration?.sections);
   return {
     id: exam.id,
     code: exam.code,
@@ -154,16 +154,17 @@ export async function getRegistrationOptions() {
   const groups = new Map<string, StudyGroup>();
   for (const entry of buildExamDirectory(exams)) {
     const exam = entry.preparation;
+    const parts = exam?.parts ?? directoryDefaultParts(entry.code);
     const option: StudyExam = {
       id: exam?.id ?? guideId(entry.code), code: exam?.code ?? entry.code,
       officialUrl: entry.officialUrl, name: entry.name, shortName: exam?.shortName ?? null, guideOnly: !exam,
-      subjectNames: exam?.subjectNames ?? [], dailyTestQuestions: exam?.dailyTestQuestions ?? 0,
-      dailyTestMinutes: exam?.dailyTestMinutes ?? 0,
-      parts: exam?.parts.map(part => ({
+      subjectNames: exam?.subjectNames ?? [], dailyTestQuestions: parts[0]?.totalQuestions ?? exam?.dailyTestQuestions ?? 0,
+      dailyTestMinutes: parts[0]?.durationMinutes ?? exam?.dailyTestMinutes ?? 0,
+      parts: parts.map(part => ({
         code: part.code, name: part.name, sectionNames: part.sections.map(section => section.name),
         durationMinutes: part.durationMinutes, totalQuestions: part.totalQuestions,
         totalMarks: part.totalMarks, verified: part.verified,
-      })) ?? [],
+      })),
     };
     const group = groups.get(entry.category) ?? { name: entry.categoryName, slug: entry.category, exams: [] };
     group.exams.push(option);

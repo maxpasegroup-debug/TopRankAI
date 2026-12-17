@@ -2,10 +2,11 @@ import { prisma } from "@/server/db";
 import type { Prisma, PreparationLevel } from "@/generated/prisma/client";
 import { directoryRecords } from "@/data/exam-directory";
 import { canonicalExamCode } from "@/shared/exam-directory";
+import { validPaperCodes } from "@/shared/paper-choices";
 import { directoryDefaultParts, readExamPattern } from "./patterns";
 import { lockAccount } from "./training-wallet";
 
-type Routine = { level:PreparationLevel; date:Date; count:number; start:number; gap:number; minutes:number };
+type Routine = { partCodes?:string[]; level:PreparationLevel; date:Date; count:number; start:number; gap:number; minutes:number };
 export async function activateDirectoryDream(tx:Prisma.TransactionClient,userId:string,code:string,routine:Routine) {
   const entry=directoryRecords.find(record=>record.code===canonicalExamCode(code));
   if(!entry) return;
@@ -23,14 +24,17 @@ export async function activateDirectoryDream(tx:Prisma.TransactionClient,userId:
     const data = {totalQuestions:part.totalQuestions, durationMinutes:part.durationMinutes, dailyTestQuestions:part.totalQuestions, dailyTestMinutes:part.durationMinutes, sections:{parts}};
     await tx.examConfiguration.upsert({where:{examId:exam.id}, update:data, create:{examId:exam.id,...data}});
   }
+  const codes=validPaperCodes(entry.code,parts,{partCodes:routine.partCodes});
+  if (parts.length && routine.partCodes && !codes) throw new Error("Choose valid papers for this exam.");
+  const selection=codes?.length ? {examParts:codes,examPart:codes[0]} : {};
   const targetYear=routine.date.getUTCFullYear();
   await tx.candidateExamTarget.updateMany({where:{userId,examId:exam.id,active:true,targetYear:{not:targetYear}},data:{active:false}});
   const key={userId,examId:exam.id,targetYear};
-  await tx.candidateExamTarget.upsert({where:{userId_examId_targetYear:key},update:{active:true,preparationLevel:routine.level,targetExamDate:routine.date,dailyPaperCount:routine.count,dailyStartMinutes:routine.start,paperGapMinutes:routine.gap,dailyMinutes:routine.minutes},create:{...key,preparationLevel:routine.level,targetExamDate:routine.date,dailyPaperCount:routine.count,dailyStartMinutes:routine.start,paperGapMinutes:routine.gap,dailyMinutes:routine.minutes}});
+  await tx.candidateExamTarget.upsert({where:{userId_examId_targetYear:key},update:{...selection,active:true,preparationLevel:routine.level,targetExamDate:routine.date,dailyPaperCount:routine.count,dailyStartMinutes:routine.start,paperGapMinutes:routine.gap,dailyMinutes:routine.minutes},create:{...key,...selection,preparationLevel:routine.level,targetExamDate:routine.date,dailyPaperCount:routine.count,dailyStartMinutes:routine.start,paperGapMinutes:routine.gap,dailyMinutes:routine.minutes}});
 }
 
 export async function restoreDirectoryTargets() {
-  const learners=await prisma.studentProfile.findMany({where:{user:{subscription:{status:"ACTIVE",endsAt:{gt:new Date()}}}},select:{userId:true,examGoalCodes:true,user:{select:{dreams:true,candidateExamTargets:{where:{active:true,exam:{active:true}},select:{exam:{select:{code:true}}}}}}}});
+  const learners=await prisma.studentProfile.findMany({where:{user:{status:"ACTIVE"}},select:{userId:true,examGoalCodes:true,user:{select:{dreams:true,candidateExamTargets:{where:{active:true,exam:{active:true}},select:{exam:{select:{code:true}}}}}}}});
   for(const {userId,examGoalCodes,user} of learners) {
     const active=new Set(user.candidateExamTargets.map(t=>canonicalExamCode(t.exam.code)));
     for(const code of new Set([...examGoalCodes,...user.dreams.map(d=>d.code)])) {

@@ -1,9 +1,10 @@
 "use client";
 
+import { PREPARATION_MS } from "@/shared/daily-workload";
 import { useEffect, useState } from "react";
 import { EvaPortrait } from "@/components/eva/eva-companion";
 
-const estimateMs = 5 * 60_000;
+const estimateMs = PREPARATION_MS;
 const messageMs = 4_800;
 const letterMs = 42;
 

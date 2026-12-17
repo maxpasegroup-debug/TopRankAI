@@ -3,8 +3,10 @@ import { isPaid, planForSubscription } from "./plans";
 const levels = ["BEGINNER", "INTERMEDIATE", "ADVANCED", "EXTREME"] as const;
 export type DailyLevel = typeof levels[number];
 export const EXAM_BREAK_MINUTES = 45;
-export const PREPARATION_MINUTES = 5;
-export const validPaperGap = (minutes: number) => Number.isInteger(minutes) && minutes >= PREPARATION_MINUTES && minutes <= 1440;
+export const PREPARATION_MINUTES = 10;
+export const PREPARATION_MS = PREPARATION_MINUTES * 60_000;
+const MINIMUM_PAPER_GAP = 5;
+export const validPaperGap = (minutes: number) => Number.isInteger(minutes) && minutes >= MINIMUM_PAPER_GAP && minutes <= 1440;
 export function examTime(minutes: number) {
   return new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "UTC" }).format(minutes * 60000) + " IST";
 }

@@ -4,7 +4,7 @@ import { isPaid, planForSubscription } from "@/shared/plans";
 import { cache } from "react";
 import { prisma } from "@/server/db";
 import { selectedPapers } from "@/shared/paper-choices";
-import { readExamPattern, type PatternPart } from "./patterns";
+import { examPattern, type PatternPart } from "./patterns";
 import { dateFromKey, localDateKey, addDays, percent, todayDate, toNumber } from "./utils";
 import { getUnreadNotificationCount } from "./notifications";
 
@@ -65,7 +65,7 @@ export const getCandidateExams = cache(async (userId: string): Promise<Candidate
     const subscription = target.user.subscription;
     const plan = planForSubscription(subscription);
     const monthly = isPaid(plan);
-    const pattern = readExamPattern(target.exam.configuration?.sections);
+    const pattern = examPattern(target.exam.code, target.exam.configuration?.sections);
     const parts = selectedPapers(target.exam.code, pattern?.parts ?? [], {
       partCodes: target.examParts?.length ? target.examParts : undefined, partCode: target.examPart ?? undefined,
     });

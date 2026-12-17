@@ -9,6 +9,7 @@ export type PaperQuestion = {
   options: { id: string; code: string; text: string }[];
 };
 type Props = {
+  moreBlocks?: boolean;
   question: PaperQuestion; selected: string[]; locked: boolean;
   index: number; total: number; flagged: boolean; saving: boolean;
   onRevealChange: (id: string, active: boolean) => void;
@@ -22,7 +23,7 @@ function RevealCopy({ full, visible, cursor = false }: { full: string; visible: 
   </span>;
 }
 
-export function EvaPaperQuestion({ question, selected, locked, index, total, flagged, saving,
+export function EvaPaperQuestion({ moreBlocks, question, selected, locked, index, total, flagged, saving,
   onRevealChange, onSelect, onNumber, onFlag, onBack, onNext }: Props) {
   const choiceKey=JSON.stringify(question.options.map(option => option.text));
   const plan=useMemo(()=>questionRevealPlan(question.text,JSON.parse(choiceKey) as string[]),[question.text,choiceKey]);
@@ -68,7 +69,7 @@ export function EvaPaperQuestion({ question, selected, locked, index, total, fla
       <div className="c10-question-controls">
         <button type="button" className="c10-back-button" disabled={index === 0 || locked} onClick={onBack}>Back</button>
         <button type="button" className="c10-flag-button" aria-pressed={flagged} onClick={onFlag} disabled={locked}><span aria-hidden="true">⚑</span> {flagged ? "Flagged for review" : "Flag for review"}</button>
-        <button type="submit" className="c10-button c10-next-button" disabled={!done || locked}>{saving ? "Saving…" : index === total - 1 ? "Review and submit" : "Next"}</button>
+        <button type="submit" className="c10-button c10-next-button" disabled={!done || locked}>{saving ? "Saving…" : index === total - 1 ? moreBlocks ? "Review section" : "Review and submit" : "Next"}</button>
       </div>
     </div>
   </form>;

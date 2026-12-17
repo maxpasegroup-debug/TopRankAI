@@ -3,7 +3,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { EXAM_BREAK_MINUTES, examTime, paperCount } from "@/shared/daily-workload";
 import { selectedPapers } from "@/shared/paper-choices";
 import { localDateKey } from "./utils";
-import { readExamPattern, supportsFullPaper } from "./patterns";
+import { examPattern, supportsFullPaper } from "./patterns";
 
 export type DreamSchedule = {
   code: string; name: string; start: number; count: number; gap: number; duration: number;
@@ -55,7 +55,7 @@ export async function savedScheduleConflict(tx:Prisma.TransactionClient,userId:s
     include:{user:{select:{dreams:{where:{waitingForResult:true,archived:false},select:{code:true}}}},exam:{select:{name:true,code:true,configuration:{select:{sections:true}}}}}});
   const today = Date.parse(localDateKey(new Date()));
   const schedules=targets.filter(t=>!t.user?.dreams.some(d=>d.code===canonicalExamCode(t.exam.code))).map(t=>{
-    const parts=selectedPapers(t.exam.code,readExamPattern(t.exam.configuration?.sections)?.parts ?? [],{partCodes:t.examParts.length?t.examParts:undefined,partCode:t.examPart ?? undefined});
+    const parts=selectedPapers(t.exam.code,examPattern(t.exam.code, t.exam.configuration?.sections)?.parts ?? [],{partCodes:t.examParts.length?t.examParts:undefined,partCode:t.examPart ?? undefined});
     const duration=Math.max(0,...parts.filter(p=>supportsFullPaper(p,t.exam.code)).map(p=>p.durationMinutes));
     const edit=proposed?.targetId===t.id ? proposed : null;
     return {code:t.exam.code,name:t.exam.name,start:edit?.startMinutes ?? t.dailyStartMinutes,gap:t.paperGapMinutes ?? EXAM_BREAK_MINUTES,count:edit?.count ?? paperCount(t.preparationLevel,t.dailyPaperCount),duration,

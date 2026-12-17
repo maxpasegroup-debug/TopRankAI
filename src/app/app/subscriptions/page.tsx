@@ -1,9 +1,8 @@
 import { validPaperCount } from "@/shared/daily-workload";
-import { hasPublishedBrainAudio } from "@/server/platform/audio-pass";
 import { monthStart } from "@/server/platform/pro";
 import { WalletActivityDisclosure } from "@/components/platform/app/WalletActivityDisclosure";
 import { standardBundles, isTrainingPlan } from "@/shared/training-wallet";
-import { liveCheckoutEnabled } from "@/server/platform/razorpay";
+import { checkoutOptions } from "@/server/platform/checkout-options";
 import Link from "next/link";
 import { Suspense } from "react";
 import { aiUsageSummary } from "@/server/platform/ai-quota";
@@ -31,40 +30,12 @@ export default async function WalletPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const [user, params] = await Promise.all([requireAuth(), searchParams]);
-  const [subscription, exams, mandates, rewards, audioPublished] = await Promise.all([
+  const [subscription, exams, {subscriptions: mandates, mode, audioPublished}, rewards] = await Promise.all([
     getSubscription(user.id),
     typeof params.target === "string" ? getCandidateExams(user.id) : [],
-    prisma.billingCheckout.findMany({
-      where: {
-        userId: user.id,
-        planId: { not: null },
-        providerId: { not: null },
-        OR: [
-          {
-            state: {
-              in: [
-                "active",
-                "pending",
-                "halted",
-                "paused",
-                "authenticated",
-                "cancelling",
-              ],
-            },
-          },
-          { state: "created", expiresAt: { gt: new Date() } },
-        ],
-      },
-      orderBy: { createdAt: "desc" },
-    }),
+    checkoutOptions(user.id),
     rewardsWallet(user.id),
-    hasPublishedBrainAudio(),
   ]);
-  const mode = liveCheckoutEnabled()
-    ? "live"
-    : process.env.NODE_ENV === "production"
-      ? "closed"
-      : "demo";
   const wallet = balance(subscription);
   const returnedLink = params.razorpay_payment_link_id;
   const checkoutId = params.checkout;
@@ -99,9 +70,9 @@ export default async function WalletPage({
       ? { targetId: target.targetId, name: target.name, count, startMinutes }
       : undefined;
 
-  const activeMandate = mandates.find(item => item.product === subscription?.plan && item.state === "active");
+  const activeMandate = mandates.find(item => item.plan === subscription?.plan && item.state === "active");
   const features = featureObject(subscription?.features);
-  const currentMonths = activeMandate?.billingMonths === 12 || typeof features.annualAnchor === "string" ? 12 : 1;
+  const currentMonths = activeMandate?.months === 12 || typeof features.annualAnchor === "string" ? 12 : 1;
   const standardAllowance = standardBundles.find(b => b.credits === (activeMandate?.credits ?? features.monthlyAllowance))?.credits ?? 100;
   const isPro = wallet.current && subscription?.plan === "PRO_MONTHLY";
   const endLabel = activeMandate ? "Renews on" : "Access until";
@@ -155,13 +126,7 @@ export default async function WalletPage({
         }
         current={wallet.current ? subscription!.plan : ""}
         mode={mode}
-        subscriptions={mandates.map((item) => ({
-          id: item.id,
-          label: planLabel(item.product),
-          switchDate: item.switchAt && item.switchAt > new Date() ? date(item.switchAt) : undefined,
-          plan: item.product,
-          state: item.state, credits:item.credits, months:item.billingMonths === 12 ? 12 : 1,
-        }))}
+        subscriptions={mandates}
         schedule={schedule}
       />
       <p className="wallet-credit-note">

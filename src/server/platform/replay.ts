@@ -2,7 +2,7 @@ import "server-only";
 import { prisma } from "@/server/db";
 import { getProSubscription } from "./pro";
 import { frozenQuestions } from "./frozen-paper";
-import { gradeAnswer, playerQuestions, readPaperQuestions } from "./daily-exam";
+import { gradeAnswer, playerQuestions, readPaperQuestions, subsetCredit } from "./daily-exam";
 
 export const REDO_WINDOW_MS = 72 * 60 * 60 * 1000;
 
@@ -30,7 +30,7 @@ async function loadReplay(userId: string, id: string) {
     const row = plan.get(q.id);
     const link = links.find(l => l.questionId === q.id);
     return {
-      ...q, marks: row && row.marks > 0 ? row.marks : Number(link?.marks ?? 4),
+      ...q, qualifyingOnly: row?.qualifyingOnly, partialCredit: row?.partialCredit, marks: row && row.marks > 0 ? row.marks : Number(link?.marks ?? 4),
       penalty: row ? row.negativeMarks : Number(link?.negativeMarks ?? 1),
     };
   });
@@ -43,7 +43,7 @@ export async function openReplay(userId: string, id: string) {
   const data = await loadReplay(userId, id);
   if (!data) return null;
   const { paper, expiresAt, durationMinutes, answers } = data;
-  return { paper, expiresAt, durationMinutes, totalMarks: Number(answers.reduce((sum, q) => sum + q.marks, 0).toFixed(2)) };
+  return { paper, expiresAt, durationMinutes, totalMarks: Number(answers.reduce((sum, q) => q.qualifyingOnly ? sum : sum + q.marks, 0).toFixed(2)) };
 }
 
 export async function gradeReplay(userId: string, id: string, responses: { questionId: string; selected: string[] }[]) {
@@ -54,7 +54,8 @@ export async function gradeReplay(userId: string, id: string, responses: { quest
   const review = data.answers.map(q => {
     const selected = selections.get(q.id) ?? [];
     const status = gradeAnswer(q, selected);
-    marks += status === "CORRECT" ? q.marks : status === "INCORRECT" ? -q.penalty : 0;
+    const partial = q.partialCredit ? subsetCredit(q.options,selected) : 0;
+    if (!q.qualifyingOnly) marks += status === "CORRECT" ? q.marks : status === "INCORRECT" ? partial || -q.penalty : 0;
     const correct = q.numericalAnswer ?? q.options.filter(o => o.isCorrect).map(o => o.code + ". " + o.text).join(", ");
     return { id: q.id, status, correct, explanation: q.explanation };
   });

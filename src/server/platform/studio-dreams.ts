@@ -25,7 +25,7 @@ export const getDreamBook = cache(async (userId: string) => {
       const activeTarget = targets.find(t => canonicalExamCode(t.code) === canonicalExamCode(exam.code));
       return ({
       ...exam,
-      ...(activeTarget && exam.guideOnly ? {id:activeTarget.examId,guideOnly:false,dailyTestMinutes:activeTarget.dailyTestMinutes,parts:activeTarget.parts.map(p=>({...p,sectionNames:p.sections.map(s=>s.name)}))} : {}),
+      ...(activeTarget && exam.guideOnly ? {id:activeTarget.examId,guideOnly:false,dailyTestMinutes:activeTarget.dailyTestMinutes,parts:exam.parts.length ? exam.parts : activeTarget.parts.map(p=>({...p,sectionNames:p.sections.map(s=>s.name)}))} : {}),
       category: group.slug,
       categoryName: group.name,
     }); }),

@@ -12,6 +12,7 @@ vi.mock("@/server/platform/candidate", () => ({ computeStreak: async () => 7 }))
 vi.mock("@/server/platform/notifications", () => ({ notify: vi.fn() }));
 vi.mock("@/server/ai/tasks", () => ({}));
 
+import { subsetCredit } from "@/server/platform/daily-exam";
 import { openReplay, gradeReplay, REDO_WINDOW_MS } from "@/server/platform/replay";
 import { getReadiness } from "@/server/platform/insights";
 
@@ -19,6 +20,15 @@ describe("free practice", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     paid.mockResolvedValue({ plan: "PRO_MONTHLY" });
+  });
+
+  it("awards JEE partial credit only for strict subsets of correct answers",()=>{
+    const answers = ["a","b","c","d"].map(id=>({id,isCorrect:id!=="d"}));
+    expect(subsetCredit(answers,["a","b"])).toBe(2);
+    expect(subsetCredit(answers,["b","b"])).toBe(1);
+    expect(subsetCredit(answers,["b","d"])).toBe(0);
+    expect(subsetCredit(answers,["a","b","c"])).toBe(0);
+    expect(subsetCredit(answers,[])).toBe(0);
   });
 
   it("only permits existing submitted papers belonging to this learner", async () => {

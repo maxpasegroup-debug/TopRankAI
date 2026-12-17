@@ -27,13 +27,14 @@ const TIME_WARNINGS = [
 export function DailyPlayer({
   dailyExamId,
   attemptId,
-  initialDraft, initialIndex, initialRevision,
+  initialDraft, initialIndex, initialRevision, block,
   paper,
   remainingSeconds,
   durationMinutes,
   totalMarks,
   practice,
 }: {
+  block?: { number: number; count: number; previousAnswers: number; total: number };
   practice?: { expiresAt: number | null };
   dailyExamId: string;
   attemptId: string;
@@ -46,6 +47,7 @@ export function DailyPlayer({
   totalMarks: number;
 }) {
   const router = useRouter();
+  const moreBlocks = !!block && block.number < block.count;
   const [result, setResult] = useState<Awaited<ReturnType<typeof scoreReplay>>>(null);
   const [expired, setExpired] = useState(false);
   const practiceOnly = !!practice;
@@ -85,7 +87,7 @@ export function DailyPlayer({
   const previousRemaining = useRef(remainingSeconds);
   const submittedRef = useRef(false);
   const questionEnteredAt = useRef(Date.now());
-  const storageKey = practiceOnly ? "toprank_replay_" + dailyExamId : "toprank_attempt_" + attemptId;
+  const storageKey = practiceOnly ? "toprank_replay_" + dailyExamId : "toprank_attempt_" + attemptId + (block ? "_" + block.number : "");
   const replayDeadline = useRef(0);
 
   useEffect(() => {
@@ -204,16 +206,17 @@ export function DailyPlayer({
     [answers, attemptId, dailyExamId, paper, router, storageKey, practiceOnly],
   );
 
-  const confirmSubmit = useCallback(async () => {
+  async function confirmSubmit() {
     if (pending || navigating.current || submittedRef.current) return;
+    if (moreBlocks) { void advance(0); return; }
     const confirmed = await confirmAction({
       title: "Submit this paper?",
-      description: practiceOnly ? "Your practice score is temporary. This won’t update My Evolution or your original result." : `You answered ${answeredCount} of ${paper.length} questions and flagged ${flaggedCount}. Once submitted, the paper is scored immediately and cannot be reopened.`,
+      description: practiceOnly ? "Your practice score is temporary. This won’t update My Evolution or your original result." : `You answered ${answeredCount+(block?.previousAnswers ?? 0)} of ${block?.total ?? paper.length} questions and flagged ${flaggedCount}${block ? " in this section" : ""}. Once submitted, the paper is scored immediately and cannot be reopened.`,
       confirmLabel: "Submit and score",
       cancelLabel: "Keep working",
     });
     if (confirmed) submit(false);
-  }, [answeredCount, flaggedCount, paper.length, pending, submit, practiceOnly]);
+  }
 
   useEffect(() => {
     if (result || expired) return;
@@ -237,8 +240,8 @@ export function DailyPlayer({
         id: noticeSeq.current,
         level: "over",
         seconds: 0,
-        title: "Time is up",
-        detail: "Scoring your paper now.",
+        title: moreBlocks ? "Section complete" : "Time is up",
+        detail: moreBlocks ? "Opening the next section…" : "Scoring your paper now.",
       });
       return;
     }
@@ -248,7 +251,7 @@ export function DailyPlayer({
     // Tiers run high to low, so the last crossed tier is the most urgent one.
     const warning = crossed[crossed.length - 1];
     noticeSeq.current += 1;
-    setTimeNotice({ id: noticeSeq.current, ...warning });
+    setTimeNotice({ id: noticeSeq.current, ...warning, ...(moreBlocks ? {detail:"This section will close automatically."} : {}) });
     if (warning.seconds <= 60 && typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
       navigator.vibrate(warning.seconds <= 5 ? [90, 60, 90] : 110);
     }
@@ -262,11 +265,17 @@ export function DailyPlayer({
 
   useEffect(() => {
     if (remaining !== 0 || expired || result) return;
+    if (moreBlocks) {
+      try { window.localStorage.removeItem(storageKey); } catch { /* Optional cache */ }
+      router.refresh();
+      const retry = window.setInterval(() => router.refresh(), 3000);
+      return () => window.clearInterval(retry);
+    }
     // Let the closing notice animate before the result opens. The question area is
     // locked at zero, so nobody can answer while this short pause runs.
     const timer = window.setTimeout(() => void submit(true), 1500);
     return () => window.clearTimeout(timer);
-  }, [remaining, submit, expired, result]);
+  }, [remaining, submit, expired, result, moreBlocks, router, storageKey]);
 
   function persist(target: number, snapshot: typeof answers) {
     if (practiceOnly) return Promise.resolve(true);
@@ -291,7 +300,7 @@ export function DailyPlayer({
   const initialSnapshot = useRef(answers);
   useEffect(() => {
     if (practiceOnly || !hydrated || navigating.current || submittedRef.current || answers === initialSnapshot.current) return;
-    const timer = window.setTimeout(() => { void persist(index, answers); }, 400);
+    const timer = window.setTimeout(() => { void persist(index, answers); }, block ? 50 : 400);
     return () => window.clearTimeout(timer);
   }, [answers, index, hydrated, practiceOnly]);
 
@@ -410,10 +419,11 @@ export function DailyPlayer({
                 onClick={() => void confirmSubmit()}
                 disabled={pending || locked}
               >
-                {pending ? "Scoring…" : "Submit"}
+                {moreBlocks ? "Review section" : pending ? "Scoring…" : "Submit"}
               </button>
             </div>
           </div>
+          {block && <p role="status" className="tp-small tp-mt-8">Timed section {block.number} of {block.count} · {moreBlocks ? "Review these answers before the next section opens automatically." : "Last section. Submit to finish the paper."}</p>}
           {practice && <p className="tp-small tp-muted tp-mt-8">Free practice · No effect on My Evolution. Return in this tab to resume. The clock keeps running.</p>}
           {locked && saveError && <button className="studio-action" disabled={pending} onClick={() => submit(true)}>Retry scoring</button>}
           <div className="tp-meter tp-mt-16"><span style={{ width: `${((index + 1) / paper.length) * 100}%` }} /></div>
@@ -495,7 +505,7 @@ export function DailyPlayer({
                 <p role="status">{saving ? "EVA is saving your progress and opening the section…" : "Your next section is ready. The paper timer continues."}</p>
                 <div className="c10-question-controls"><button className="c10-back-button" disabled={saving || locked} onClick={() => setSectionTarget(null)}>Back</button>
                   <button className="c10-next-button" disabled={saving || locked} onClick={() => void advance(sectionTarget)}>Yes, continue</button></div>
-              </div> : hydrated && <EvaPaperQuestion key={current.id} question={current} index={index} total={paper.length}
+              </div> : hydrated && <EvaPaperQuestion moreBlocks={moreBlocks} key={current.id} question={current} index={index} total={paper.length}
                 selected={answers[current.id]?.selected ?? []} flagged={answers[current.id]?.flagged ?? false}
                 saving={saving} locked={locked || saving || pending} onRevealChange={onReveal}
                 onSelect={id => choose(current, id)} onNumber={value => setNumerical(current, value)}
@@ -585,7 +595,7 @@ export function DailyPlayer({
         </div>
 
         <button type="button" className="tp-btn tp-btn-accent tp-btn-block tp-mt-16" onClick={() => void confirmSubmit()} disabled={pending || locked}>
-          {pending ? "Scoring…" : "Submit paper"}
+          {moreBlocks ? "Review section" : pending ? "Scoring…" : "Submit paper"}
         </button>
         <p className="tp-xs tp-faint tp-mt-8" style={{ lineHeight: 1.5 }}>
           {practice ? "Practice only. Unanswered questions carry no penalty." : <>Your paper is submitted automatically after {durationMinutes} minutes. Unanswered questions carry no penalty.

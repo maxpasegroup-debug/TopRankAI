@@ -1,13 +1,13 @@
 import type { PatternPart } from "./patterns";
 import { createHash } from "node:crypto";
-import { PREPARATION_MINUTES, type DailyLevel } from "@/shared/daily-workload";
+import { PREPARATION_MS, type DailyLevel } from "@/shared/daily-workload";
 
 export function sittingKey(targetId:string, day:string, slot:number, start:Date, level:DailyLevel, part:string | PatternPart) {
-  return createHash("sha256").update(["official-v2",targetId,day,slot,start.toISOString(),level,typeof part==="string" ? part : JSON.stringify([part.code, part.durationMinutes,part.totalQuestions,part.totalMarks,part.sections])].join("/")).digest("hex");
+  return createHash("sha256").update(["official-v2",targetId,day,slot,start.toISOString(),level,typeof part==="string" ? part : JSON.stringify([part.code, part.durationMinutes,part.totalQuestions,part.totalMarks,part.sections,...(part.blocks ? [part.blocks] : [])])].join("/")).digest("hex");
 }
 export function preparationWindow(start:Date, now:Date) {
   const remaining=start.getTime()-now.getTime();
-  return remaining>0 && remaining<=PREPARATION_MINUTES*60000;
+  return remaining>0 && remaining<=PREPARATION_MS;
 }
 export const examLevels = {
   BEGINNER:{difficulty:"EASY",instruction:"Use foundational recall, simple examples and a single reasoning step. Avoid traps."},

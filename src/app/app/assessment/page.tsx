@@ -1,3 +1,5 @@
+import { checkoutOptions } from "@/server/platform/checkout-options";
+import { AssessmentUpgrade } from "@/components/platform/app/TrainingWallet";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { prisma } from "@/server/db";
@@ -113,6 +115,7 @@ export default async function AssessmentPage({searchParams}:{searchParams:Promis
       </section>;
     }
     if(general && examLink && !params.notice && !active) redirect(examLink);
+    const checkout = tier === "pro" ? null : await checkoutOptions(user.id);
     return <>
       <header className="assessment-head"><div><h1>My Assessment</h1>
         <p>Discover your strengths. Understand your preparation. Unlock your potential.</p></div>{picker}
@@ -124,7 +127,7 @@ export default async function AssessmentPage({searchParams}:{searchParams:Promis
             <div className="level-top"><b>{spec.plan}</b><span>{current?"Your level":locked?"Upgrade":"Included"}</span></div>
             <h2>{spec.title}</h2><p>{spec.aim}</p>
             <div className="level-details"><b>{spec.dimensions} dimensions</b><span>{spec.minutes}</span><span>Every {spec.days} days</span></div>
-            {locked?<Link className="discovery-link" href="/app/subscriptions?view=plans">Unlock {spec.title}</Link>:
+            {locked && checkout ? <AssessmentUpgrade {...checkout} current={tier==="standard"?"STANDARD_MONTHLY":""} offer={key==="pro"?"PRO_MONTHLY":"STANDARD_MONTHLY"} />:
               !current?<span className="level-included">Part of {level.title}</span>:
               !exam && !active?<Link className="tp-btn" href="/app/dream-book">Choose a dream</Link>:
               expired?<Link className="tp-btn" href={"/app/dream-book?edit="+encodeURIComponent(scope)}>Update target date</Link>:

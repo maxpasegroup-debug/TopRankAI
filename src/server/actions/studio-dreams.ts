@@ -103,7 +103,7 @@ export async function saveDream(_: string, form: FormData) {
   )
     return "Choose subjects offered for this exam.";
   const editingParts =
-    !exam.guideOnly && (editingPlan || form.get("paperChoices") === "yes");
+    !!exam.parts.length && (editingPlan || form.get("paperChoices") === "yes");
   const selectedParts = editingParts
     ? validPaperCodes(exam.code, exam.parts, {
         partCodes: form.getAll("part").map(String),
@@ -136,7 +136,7 @@ export async function saveDream(_: string, form: FormData) {
       create: { userId: user.id, code, ...fields },
       update: fields,
     });
-    if (exam.guideOnly) await activateDirectoryDream(tx,user.id,code,{level:level.data,date:targetDate,count,start,gap,minutes:dream?.plan?.minutes ?? 45});
+    if (exam.guideOnly) await activateDirectoryDream(tx,user.id,code,{partCodes:selectedParts ?? undefined,level:level.data,date:targetDate,count,start,gap,minutes:dream?.plan?.minutes ?? 45});
     if (!exam.guideOnly) {
       const year = targetDate.getUTCFullYear();
       const current = await tx.candidateExamTarget.findFirst({

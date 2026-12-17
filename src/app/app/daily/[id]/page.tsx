@@ -1,3 +1,4 @@
+import { activeBlock, paperBlocks } from "@/server/platform/paper-clock";
 import { dailyPaperCost } from "@/shared/activity-prices";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -6,7 +7,7 @@ import { DailyPlayer } from "@/components/platform/app/DailyPlayer";
 import { StartExamButton } from "@/components/platform/app/StartExamButton";
 import { featureObject } from "@/server/platform/training-wallet";
 import { requireAuth } from "@/server/auth/session";
-import { getAttemptPaper, paperMarkingRules } from "@/server/platform/daily-exam";
+import { getAttemptPaper, paperMarkingRules, readPaperQuestions } from "@/server/platform/daily-exam";
 import { attemptAnswerSchema } from "@/server/platform/validation";
 import { EvaCompanion } from "@/components/eva/eva-companion";
 import { formatDate, toNumber } from "@/server/platform/utils";
@@ -29,6 +30,8 @@ export default async function DailyExamPlayerPage({ params }: { params: Promise<
 
   const daily = paper.dailyExam;
   const meta = paper.meta;
+  const blocks = paperBlocks(daily.configSnapshot);
+  const marking = readPaperQuestions(daily.configSnapshot);
 
   if (paper.state === "NOT_STARTED") {
     const warning = daily.status === "MISSED" || daily.status === "EXPIRED" || daily.status === "SUBMITTED";
@@ -82,10 +85,15 @@ export default async function DailyExamPlayerPage({ params }: { params: Promise<
             <h3 style={{ fontSize: 17, marginBottom: 12 }}>Before you begin</h3>
             <div className="tp-stack tp-gap-12 tp-small tp-muted">
               <p><strong style={{ color: "var(--tp-ink)" }}>One attempt.</strong> Submitting ends the paper for today.</p>
+              {marking.some(q=>q.partialCredit) &&
+                <p>For multiple-select questions, a complete answer earns 4 marks. If you choose only some correct options, you earn 1 mark per correct selection. Choosing any wrong option costs 1 mark.</p>}
+              {marking.some(q=>q.qualifyingOnly) &&
+                <p>English is qualifying only. Your ranking score excludes these marks.</p>}
               {paperMarkingRules(daily.configSnapshot).map(rule => <p key={rule.marks + "/" + rule.penalty}>
                 <strong>{rule.section || "Marking"}</strong><br />
                 Correct +{rule.marks} · Incorrect {rule.hasPenalty ? "−" + rule.penalty : "0"} · Unanswered 0
               </p>)}
+              {blocks && <p><strong>Timed sections</strong><br/>{blocks.map(b=>b.minutes).join(" + ")} minutes. Each section closes automatically. You cannot go back.</p>}
               <p><strong style={{ color: "var(--tp-ink)" }}>Time limit.</strong> Your timer keeps running if you refresh the page or leave the exam.</p>
             </div>
             <div className="tp-note tp-mt-16">
@@ -98,6 +106,9 @@ export default async function DailyExamPlayerPage({ params }: { params: Promise<
     );
   }
 
+  const block = activeBlock(daily,paper.attempt.deadline);
+  const draft = attemptAnswerSchema.parse(paper.attempt.draftAnswers);
+  const draftIndex = paper.attempt.draftIndex;
   return (
     <>
       <div className="tp-page-head">
@@ -110,13 +121,15 @@ export default async function DailyExamPlayerPage({ params }: { params: Promise<
       </div>
 
       <DailyPlayer
+        key={paper.attempt.id + "/" + (block?.number ?? 0)}
+        block={block ? {number:block.number,count:block.count,previousAnswers:draft.filter(a=>!block.ids.includes(a.questionId) && a.selected.length).length,total:daily.questionIds.length} : undefined}
         dailyExamId={daily.id}
         attemptId={paper.attempt.id}
-        initialDraft={attemptAnswerSchema.parse(paper.attempt.draftAnswers)}
-        initialIndex={paper.attempt.draftIndex}
+        initialDraft={block ? draft.filter(a=>block.ids.includes(a.questionId)) : draft}
+        initialIndex={block ? Math.min(block.ids.length - 1, Math.max(0, draftIndex - block.start)) : draftIndex}
         initialRevision={paper.attempt.draftRevision}
-        paper={paper.paper}
-        remainingSeconds={paper.remainingSeconds}
+        paper={block ? paper.paper.slice(block.start,block.next) : paper.paper}
+        remainingSeconds={block ? Math.max(0,Math.ceil((block.end-Date.now())/1000)) : paper.remainingSeconds}
         durationMinutes={daily.durationMinutes}
         totalMarks={toNumber(daily.totalMarks)}
       />

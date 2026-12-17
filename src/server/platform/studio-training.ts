@@ -1,3 +1,5 @@
+import { singlePaperChoice } from "@/shared/paper-choices";
+import { PREPARATION_MS } from "@/shared/daily-workload";
 import { prisma } from "@/server/db";
 import { supportsFullPaper } from "./patterns";
 import { randomInt } from "node:crypto";
@@ -21,6 +23,8 @@ export type Session = {
   purchase?: { slot: number; day: string; key: string; cost: number };
   count?: number;
   minutes?: number;
+  marks?: number;
+  format?: string;
   href?: string;
   slot?: number;
   sourceId?: string;
@@ -120,7 +124,7 @@ export async function getTrainingSessions(
 ): Promise<Session[]> {
   if (exam.waitingForResult) return [];
   let day = todayDate();
-  const firstPossible = new Date(Date.now() + 300000);
+  const firstPossible = new Date(Date.now() + PREPARATION_MS);
   if (localDateKey(firstPossible) !== day.toISOString().slice(0,10)) {
     const tomorrow = new Date(localDateKey(firstPossible) + "T00:00:00Z");
     const upcoming = await getPaperSchedule(userId, exam, tomorrow);
@@ -165,24 +169,27 @@ export async function getTrainingSessions(
   }) : null;
   const canOpen=!!next?.available && complete;
   const purchase=key && part && next && !batches.length && !next.hasPaper && next.status==="SCHEDULED" &&
-    +next.startsAt<=Date.now()+300000 && (!next.slot || schedule[next.slot-1]?.status==="SUBMITTED")
+    +next.startsAt<=Date.now()+PREPARATION_MS && (!next.slot || schedule[next.slot-1]?.status==="SUBMITTED")
     ? {key, day:localDateKey(day), slot:next.slot, cost:dailyPaperCost(part.totalQuestions)} : undefined;
+  const pendingFormat = part?.name ?? exam.name;
   const daily: Session = paper
     ? existing("daily", paper)
-    : !supportsFullPaper(part, exam.code) ? {kind:"daily", title:titles.daily, status:"Locked", detail:"A full paper will open once the official question format and marking rules for this paper are supported."} : {
+    : !supportsFullPaper(part, exam.code) ? {kind:"daily", title:titles.daily, status:"Locked", detail:!part && singlePaperChoice(exam.code) ? "Edit this dream in Dream Book and choose your "+(exam.code==="AISSEE"?"entrance class.":"exam subject.") : "EVA needs a verified official format for "+pendingFormat+" before preparing this paper. No credits have been spent."} : {
         kind: "daily",
         title: titles.daily,
         detail: delayed ? "Preparation stopped. Check your wallet for the refund and choose a new start time." : preparing ? checked+" of "+totalQuestions+" questions are ready. We’ll let you know when your paper is complete." : purchase ? "Reserve " + purchase.cost + " credits to prepare this paper. Starting or resuming it is included." : next?.available
-          ? (part?.name ?? exam.shortName ?? exam.name)
+          ? "Your paper is ready."
           : next
-            ? complete ? "Verified. Your paper opens at " + formatDateTime(next.startsAt) + " IST." : "Choose Prepare exam from " + formatDateTime(new Date(+next.startsAt - 300000)) + " IST."
+            ? complete ? "Verified. Your paper opens at " + formatDateTime(next.startsAt) + " IST." : "Choose Prepare exam from " + formatDateTime(new Date(+next.startsAt - PREPARATION_MS)) + " IST."
             : "Your scheduled sittings for today have ended.",
         status: delayed ? "Delayed" : preparing ? "Preparing" : purchase ? "Ready to prepare" : canOpen ? "Ready" : "Upcoming",
         purchase,
         preparationStartedAt:order?.createdAt.getTime(),
         slot: canOpen ? next.slot : undefined,
-        count: part?.totalQuestions ?? exam.totalQuestions,
-        minutes: part?.durationMinutes ?? exam.durationMinutes,
+        format: part.name,
+        marks: part.totalMarks,
+        count: part.totalQuestions,
+        minutes: part.durationMinutes,
       };
   if (daily.status === "Completed" && next)
     daily.detail +=

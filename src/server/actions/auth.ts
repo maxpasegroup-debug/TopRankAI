@@ -22,7 +22,8 @@ import { createSession, revokeSession, sessionCookieOptions, SESSION_COOKIE } fr
 import { ACCOUNT_POLICY_VERSION, latestEligibleBirthDate } from "@/shared/account-policy";
 import { ageFromDate } from "@/server/platform/utils";
 import { validPaperCodes } from "@/shared/paper-choices";
-import { readExamPattern } from "@/server/platform/patterns";
+import { activateDirectoryDream } from "@/server/platform/directory-training";
+import { directoryDefaultParts, examPattern } from "@/server/platform/patterns";
 import { registrationPasswordSchema, registrationSchema, resumedRegistrationSchema } from "@/server/platform/validation";
 import { DRAFT_PASSWORD_COOKIE, registrationPassword, rememberRegistrationPassword } from "@/server/auth/registration-password";
 
@@ -98,11 +99,18 @@ export async function registerCandidate(raw: unknown, verification?: unknown, cr
   }
   const examById = new Map(exams.map((exam) => [exam.id, exam]));
 
+  for (const choice of input.guideChoices ?? []) {
+    if (!choice.partCodes?.length) continue;
+    const parts = directoryDefaultParts(choice.code);
+    if (!input.examGoals.includes(choice.code) || !parts.length || !validPaperCodes(choice.code, parts, choice)) {
+      return { ok: false, field: "exams", message: "Choose valid papers for your selected exam." };
+    }
+  }
   const partByExam = new Map<string, string[]>();
   for (const selection of input.exams) {
     const exam = examById.get(selection.examId);
     if (!exam) return { ok: false, message: "One or more selected exams are unavailable." };
-    const pattern = readExamPattern(exam.configuration?.sections);
+    const pattern = examPattern(exam.code, exam.configuration?.sections);
     const codes = validPaperCodes(exam.code, pattern?.parts ?? [], selection);
     if (!codes) return { ok: false, field: "exams", message: `Choose valid papers for ${exam.name}.` };
     partByExam.set(selection.examId, codes);
@@ -177,6 +185,13 @@ export async function registerCandidate(raw: unknown, verification?: unknown, cr
       if (input.guideChoices?.length) await tx.studyDream.createMany({
         data:input.guideChoices.filter(choice=>input.examGoals.includes(choice.code)).map(choice=>({userId:user.id,code:choice.code,aspiration:"",level:choice.level,targetDate:new Date(choice.targetDate),plan:{...defaultPlan(choice.dailyMinutes),preferredPapers:choice.papers ?? includedPapers(choice.level)}})),skipDuplicates:true,
       });
+      for (const choice of input.guideChoices ?? []) {
+        if (!input.examGoals.includes(choice.code) || !choice.partCodes?.length) continue;
+        await activateDirectoryDream(tx,user.id,choice.code,{
+          level:choice.level,date:new Date(choice.targetDate),minutes:choice.dailyMinutes ?? 45,
+          count:choice.papers ?? includedPapers(choice.level),start:480,gap:45,partCodes:choice.partCodes,
+        });
+      }
       if (input.exams.length) await tx.candidateExamTarget.createMany({
         data: input.exams.map((exam) => ({
           userId: user.id,
