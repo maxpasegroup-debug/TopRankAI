@@ -167,6 +167,15 @@ async function Challenge({ userId }: { userId: string }) {
   );
 }
 
+function GameGrid({ id, title, children }: { id?: string; title: string; children: React.ReactNode }) {
+  return (
+    <section className="studio-panel" id={id}>
+      <h2>{title}</h2>
+      <div className="extra-arcade">{children}</div>
+    </section>
+  );
+}
+
 async function GameHub({
   pro,
   userId,
@@ -262,12 +271,9 @@ async function GameHub({
           )}
         </section>
       </div>
-      <section className="studio-panel">
-        <h2>More games &amp; reasoning tests</h2>
-        <div className="extra-arcade">
-          {brainGames.slice(6).filter(g => !inGameBundle(g.id)).map(gameCard)}
-        </div>
-      </section>
+      <GameGrid title="More games &amp; reasoning tests">
+        {brainGames.slice(6).filter(g => !inGameBundle(g.id)).map(gameCard)}
+      </GameGrid>
       <div className="audio-banner-wrap" id="game-collection">
         <section className="audio-pass-banner" aria-label="Brain Studio collection">
           <div className="audio-banner-intro">
@@ -296,7 +302,11 @@ async function GameHub({
           </div>
         </section>
       </div>
-      {pro && <div className="extra-arcade" id="collection-games">{brainGames.filter(g => inGameBundle(g.id)).map(gameCard)}</div>}
+      {pro && (
+        <GameGrid id="collection-games" title="Pro games">
+          {brainGames.filter(g => inGameBundle(g.id)).map(gameCard)}
+        </GameGrid>
+      )}
       <ArcadeCard state={challengeState} day={today} member={wallet.current} credits={credits} initiallyOpen={launch === "challenge"} />
     </>
   );
