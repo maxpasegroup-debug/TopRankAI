@@ -22,7 +22,7 @@ if (
 )
   throw new Error("Use the isolated EVA verification cluster.");
 process.env.DATABASE_URL = url.href;
-process.env.EVA_INCLUDED_CHAT = "true";
+process.env.EVA_INCLUDED_CHAT = "verified";
 process.env.AI_FEATURES_ENABLED = "true";
 process.env.ANTHROPIC_API_KEY = "test-key-never-sent";
 const { prisma } = await import("../src/server/db");

@@ -269,8 +269,7 @@ export function EvaWorkspace({
             <strong>{offer.title}</strong>
             {offer.kind === "exam" ? (
               <p>
-                180 questions · 15 credits where available. Check your exam
-                format and confirm the price in Training Arena.
+                Check your exam format and confirm the price in Training Arena.
               </p>
             ) : (
               <p>

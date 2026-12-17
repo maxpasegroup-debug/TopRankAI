@@ -595,11 +595,15 @@ export async function ensureDailyExam(userId: string, exam: CandidateExam, slot 
   try {
     const created = await prisma.$transaction(async tx => {
       await lockAccount(tx,userId);
-      if(evaRevision() && (await approvedInventory(tx,plan.picks.map(q=>q.questionId))).size!==part.totalQuestions)
-        throw new StudyMessage("This paper needs a fresh review. No credits were spent.");
+      const receipt=await tx.activityCharge.findUnique({where:{userId_operation:{userId,operation:"prepare/"+runKey}},select:{paperDebit:true}});
+      const debit=featureObject(receipt?.paperDebit);
+      const bankIds=typeof debit.confirmedCost==="number" ? plan.picks.map(q=>q.questionId)
+        : Array.isArray(debit.bankIds) ? debit.bankIds.filter((id):id is string=>typeof id==="string") : [];
+      if(bankIds.length && (await approvedInventory(tx,bankIds)).size!==bankIds.length)
+        throw new StudyMessage("A question needs a fresh review. This paper cannot be opened.");
       const target=await tx.candidateExamTarget.findFirst({where:{id:exam.targetId,active:true},select:{preparationLevel:true,dailyStartMinutes:true,paperGapMinutes:true,examParts:true,dailyPaperCount:true}});
       if(!target || target.preparationLevel!==exam.level || target.dailyStartMinutes!==exam.dailyStartMinutes || target.paperGapMinutes!==(exam.paperGapMinutes ?? 45) || (target.dailyPaperCount!==null && slot>=target.dailyPaperCount) || (target.examParts.length && !target.examParts.includes(part.code))) throw new StudyMessage("The paper schedule changed.");
-      return tx.dailyExam.create({
+      const delivered=await tx.dailyExam.create({
       data: {
         userId,
         examId: exam.examId,
@@ -631,7 +635,9 @@ export async function ensureDailyExam(userId: string, exam: CandidateExam, slot 
       },
       include: { attempt: true },
     });
-    });
+      if(bankIds.length) await frozenQuestions(delivered,tx);
+      return delivered;
+    }, {timeout:20000});
     await ensureGoals(userId, exam, plan.picks.length, revisionDue);
     await recordPaperReady(created);
     return created;

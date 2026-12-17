@@ -65,13 +65,13 @@ export async function prepareDailyExam(code: string, slot = 0) {
   }
 }
 
-export async function requestScheduledPaper(code: string, slot: number, day: string, key: string, quote: number): Promise<PlatformActionResult> {
+export async function requestScheduledPaper(code: string, slot: number, day: string, key: string, quote: number, reviewed = false): Promise<PlatformActionResult> {
   const user = await requireAuth();
   try {
     const exam = await getSelectedExam(user.id, code);
     if (!exam || exam.code !== code || !Number.isSafeInteger(slot) || slot < 0) return { ok: false, message: "Choose an exam from your training plan." };
     const { purchasePaper } = await import("@/server/platform/paper-preparation");
-    await purchasePaper(user.id, exam, slot, day, key, quote);
+    await purchasePaper(user.id, exam, slot, day, key, quote, reviewed);
     revalidatePath("/app", "layout");
     return { ok: true };
   } catch (error) {

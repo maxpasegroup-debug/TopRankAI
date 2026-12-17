@@ -6,23 +6,25 @@ import { StudyMessage } from "./public-message";
 import { examLevels } from "./scheduled-sitting";
 import type { CandidateExam } from "./candidate";
 import { reviewedPaperPrice } from "@/shared/eva-training";
-import { evaRevision } from "@/server/ai/eva-policy";
+import { evaRevision, inventoryOnly } from "@/server/ai/eva-policy";
 import { dailyPaperCost } from "@/shared/activity-prices";
 
 export const paperPrice = (n: number) =>
   evaRevision() ? reviewedPaperPrice(n) : dailyPaperCost(n);
 
-// A complete inventory match is required before publishing any scheduled tags.
-// Editors sign off on both the answer and the exact official section mapping.
-export async function assignInventory(
+// This read-only selection is repeated under the account lock at confirmation.
+export async function scheduledInventory(
   tx: Prisma.TransactionClient,
   userId: string,
   exam: CandidateExam,
   part: PatternPart,
   day: Date,
-  key: string,
   priorities: string[],
 ) {
+  const ids: string[] = [];
+  const counts = new Map<string,number>();
+  if (!evaRevision()) return {ids, counts, cost:dailyPaperCost(part.totalQuestions), reviewed:false};
+
   const papers = await tx.dailyExam.findMany({
     where: {
       userId,
@@ -48,8 +50,7 @@ export async function assignInventory(
     distinct: ["sittingKey"],
   });
   const tags = other.map((p) => "scheduled:" + p.sittingKey);
-  const used = new Set<string>(),
-    ids: string[] = [];
+  const used = new Set<string>();
   let repeats = 0;
   const missing = (name: string) =>
     new StudyMessage(
@@ -57,9 +58,8 @@ export async function assignInventory(
         name +
         ". No credits were spent.",
     );
-  for (const section of part.sections) {
-    if (section.sharedStem || section.response || !section.subjectCode)
-      throw missing(section.name);
+  for (const [index,section] of part.sections.entries()) {
+    if (section.sharedStem || section.response || !section.subjectCode || exam.code==="NATA" || (part.code==="DEGREE_PRELIM" && section.name==="Regional Language")) continue;
     for (const [type, quota] of questionQuotas(section)) {
       if (!quota) continue;
       const rows = await tx.question.findMany({
@@ -81,6 +81,8 @@ export async function assignInventory(
               active: true,
               status: "PUBLISHED",
               category: section.name,
+              marks: Number(section.marksPerQuestion.toFixed(2)),
+              negativeMarks: Number(section.negativeMarks.toFixed(2)),
             },
           },
           id: { notIn: [...blocked, ...ids] },
@@ -107,7 +109,7 @@ export async function assignInventory(
       const score = (r: (typeof rows)[number]) =>
         Number(priorities.includes(topic(r))) * 4 +
         Number(r.difficulty === examLevels[exam.level].difficulty) * 2 +
-        Number(recent.has(r.id));
+        Number(!recent.has(r.id));
       const seen = new Map<string, number>();
       const approved = await approvedInventory(
         tx,
@@ -145,12 +147,23 @@ export async function assignInventory(
         if (recent.has(r.id)) repeats++;
         if (++count === quota) break;
       }
-      if (count !== quota) throw missing(section.name);
+      counts.set(index+"/"+type,count);
     }
   }
-  if (ids.length !== part.totalQuestions) throw missing(part.name);
-  await tx.question.updateMany({
-    where: { id: { in: ids } },
-    data: { tags: { push: "scheduled:" + key } },
-  });
+  const reviewed = ids.length === part.totalQuestions;
+  if (!reviewed && inventoryOnly()) throw missing(part.name);
+  // A student with only the registration bonus can still prepare one full exam.
+  const price = reviewed ? reviewedPaperPrice(part.totalQuestions) : dailyPaperCost(part.totalQuestions);
+  const cost = exam.monthlyUntil ? price : Math.min(price, dailyPaperCost(part.totalQuestions));
+  return {ids, counts, reviewed, cost};
+}
+
+export async function paperQuote(...input: Parameters<typeof scheduledInventory>) {
+  try {
+    const {reviewed,cost} = await scheduledInventory(...input);
+    return {reviewed,cost};
+  } catch(error) {
+    if (inventoryOnly() && error instanceof StudyMessage) return {reviewed:true, cost:reviewedPaperPrice(input[3].totalQuestions)};
+    throw error;
+  }
 }

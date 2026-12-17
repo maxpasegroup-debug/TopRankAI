@@ -1,3 +1,5 @@
+import { approvedInventory } from "@/server/question/authoring";
+import { verifiedRollout } from "@/server/ai/eva-policy";
 import { prisma } from "@/server/db";
 import type { LearningCheck, Prisma } from "@/generated/prisma/client";
 
@@ -70,25 +72,33 @@ export const diagnosticQuestionFilter = {
   ],
 } satisfies Prisma.QuestionWhereInput;
 
+export function eligibleQuestionFilter():Prisma.QuestionWhereInput {
+  if(!verifiedRollout()) return diagnosticQuestionFilter;
+  const {AND,...base}=diagnosticQuestionFilter;
+  return {...base,AND:[{OR:[...AND[0].OR!,{sourceType:"AI_GENERATED",bankCheck:{passed:true}}]},...AND.slice(1)]};
+}
+
 export async function examCheckItems(tx: Prisma.TransactionClient, userId: string, examId:string, past: CheckItem[], focus:string, level="INTERMEDIATE", focusField: "subject" | "topic" = "topic", limit=5) {
   const used = new Set(past.map(q => q.stem.trim().toLowerCase()));
   const rows = await tx.question.findMany({
-    where:{...diagnosticQuestionFilter,id:{notIn:past.map(q=>q.id)},
+    where:{...eligibleQuestionFilter(),id:{notIn:past.map(q=>q.id)},
       userAnswers:{none:{attempt:{userId}}},attempts:{none:{userId}},
       exams:{some:{examId,active:true,status:"PUBLISHED"}},
-      ...(focus && focusField === "subject" ? {subject:{name:focus,active:true,status:"PUBLISHED"}} : focus ? {OR:[{topic:{title:focus}},{topicId:null,chapter:{title:focus}},{topicId:null,chapterId:null,subject:{name:focus}}]} : {})},
-    select:{id:true,text:true,explanation:true,difficulty:true,subject:{select:{name:true}},topic:{select:{title:true}},chapter:{select:{title:true}},
+      ...(focus && focusField === "subject" ? {subject:{name:focus,active:true,status:"PUBLISHED"}} : focus ? {OR:[{topic:{title:focus}},{topicId:null,syllabusRef:focus},{topicId:null,chapter:{title:focus}},{topicId:null,chapterId:null,subject:{name:focus}}]} : {})},
+    select:{id:true,sourceType:true,syllabusRef:true,text:true,explanation:true,difficulty:true,subject:{select:{name:true}},topic:{select:{title:true}},chapter:{select:{title:true}},
       options:{where:{active:true},orderBy:{order:"asc"},select:{text:true,isCorrect:true}}},
     orderBy:{id:"asc"},take:Math.max(200,limit*3),
   });
+  const approved=verifiedRollout()?await approvedInventory(tx,rows.filter(r=>r.sourceType==="AI_GENERATED").map(r=>r.id)):null;
   const groups = new Map<string,CheckItem[]>();
   const preferred=level==="BEGINNER" ? "EASY" : level==="INTERMEDIATE" ? "MEDIUM" : "HARD";
   rows.sort((a,b)=>Number(b.difficulty===preferred)-Number(a.difficulty===preferred));
   for (const q of rows) {
+    if(approved && q.sourceType==="AI_GENERATED" && !approved.has(q.id))continue;
     const stem = q.text.trim().toLowerCase();
     if (used.has(stem) || !q.explanation?.trim() || q.options.length<2 || q.options.filter(o=>o.isCorrect).length!==1) continue;
     used.add(stem);
-    const topic = q.topic?.title ?? q.chapter?.title ?? q.subject.name;
+    const topic = q.topic?.title ?? q.syllabusRef ?? q.chapter?.title ?? q.subject.name;
     const item = {id:q.id, subject:q.subject.name, topic, chapter:q.chapter?.title ?? topic, difficulty:q.difficulty, stem:q.text, options:q.options.map(o=>o.text), key:q.options.findIndex(o=>o.isCorrect), explanation:q.explanation};
     const group = groups.get(q.subject.name) ?? [];
     group.push(item);

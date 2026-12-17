@@ -35,7 +35,7 @@ export function includedFacts(answer:string){
   if(!includedChat()) return answer;
   if(!evaRevision() && (answer===supportFacts.challenge || answer===supportFacts.custom || answer===supportFacts.paperCost)) return answer;
   if(answer===supportFacts.challenge) return "Open Brain Studio for your included first daily challenge. Each retry costs one training credit.";
-  if(answer===supportFacts.custom || answer===supportFacts.paperCost) return "Check your quote before starting. Reviewed practice costs 3 credits for 10 or 25 questions, 6 for 50, 10 for 100 and 15 for a 180-question paper. A prepared paper never costs extra to resume.";
+  if(answer===supportFacts.custom || answer===supportFacts.paperCost) return "Check your quote before starting. Reviewed practice costs 3 credits for 10 or 25 questions, 6 for 50, 10 for 100 and 15 for a full 180-question paper on a paid plan with enough reviewed questions. Training Arena confirms the price for your scheduled paper. A prepared paper never costs extra to resume.";
   if(answer===supportFacts.supportCost || answer===supportFacts.credits)
     return "Regular chat and AI support share your paid plan’s fair-use allowance. They never spend training credits. Quick answers and team replies are free. Open AI Wallet for training credits.";
   if(answer===supportFacts.study) return "Ask study questions in Talk to EVA. Paid plans include conversations under fair use. Confirm a quoted training activity only when you’re ready.";

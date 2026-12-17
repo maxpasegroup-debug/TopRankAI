@@ -94,7 +94,7 @@ export async function streamEva(
       ? 1200
       : scope.operation === "eva_analysis"
         ? 1080
-        : 800;
+        : scope.operation === "eva_solve" ? 800 : 1600;
   const payload = (model: string) =>
     JSON.stringify({
       model,

@@ -1,3 +1,5 @@
+import { bankFields, bankFingerprint } from "./bank-check";
+import { verifiedRollout } from "@/server/ai/eva-policy";
 import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/server/db";
@@ -62,8 +64,7 @@ function validateRevision(
   return record;
 }
 
-// Machine drafts need explicit staff approval. Editorial revisions require both
-// current signatures, even if an older approval timestamp is still present.
+// Machine checks never override staff revisions or source licensing.
 export async function approvedInventory(tx: Prisma.TransactionClient, ids: string[]) {
   const result = new Set<string>();
   for (let i = 0; i < ids.length; i += 500) {
@@ -78,6 +79,16 @@ export async function approvedInventory(tx: Prisma.TransactionClient, ids: strin
     const editorial = new Map(reviews.map(row=>[row.entityId,row]));
     const licences = new Map(sources.map(row=>[row.entityId,row]));
     for (const row of approved) if (!editorial.has(row.id) && !licences.has(row.id)) result.add(row.id);
+    if (verifiedRollout()) {
+      const candidates = batch.filter(id=>!result.has(id) && !editorial.has(id) && !licences.has(id));
+      if(candidates.length) {
+        const checked = await tx.question.findMany({
+          where:{id:{in:candidates},bankCheck:{passed:true}},
+          select:{...bankFields,bankCheck:{select:{fingerprint:true}}}
+        });
+        for(const q of checked) if(q.bankCheck && bankFingerprint(q)===q.bankCheck.fingerprint) result.add(q.id);
+      }
+    }
     if (!editorial.size) continue;
     const records = await tx.question.findMany({where:{id:{in:[...editorial.keys()]},status:"PUBLISHED",
       active:true,reviewStatus:"REVIEWED",sourceType:{not:"SEED"}},select:revisionFields});

@@ -1,10 +1,13 @@
 import { z } from "zod";
 
-export const evaRevision = () => process.env.EVA_INCLUDED_CHAT === "true";
-// Conversation billing can be rolled out without switching to inventory-only exams.
+// "verified" uses bank prices only for complete matches. "true" is inventory-only.
+export const inventoryOnly = () => process.env.EVA_INCLUDED_CHAT === "true";
+export const verifiedRollout = () => process.env.EVA_INCLUDED_CHAT === "verified";
+export const evaRevision = () => inventoryOnly() || verifiedRollout();
 export const includedChat = () => evaRevision() || process.env.EVA_INCLUDED_CHAT === "chat-only";
 export const meteredOperation = (operation: string) =>
-  evaRevision() || (includedChat() && operation === "eva_support_reply");
+  inventoryOnly() || (includedChat() && operation === "eva_support_reply") ||
+  (verifiedRollout() && ["study_notes","study_plan","assessment_coaching","assessment_strategy"].includes(operation));
 export const MICRO = 1_000_000;
 export const economy = "claude-haiku-5-5";
 export const advanced = "claude-sonnet-5-5";

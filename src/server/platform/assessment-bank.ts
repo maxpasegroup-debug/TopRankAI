@@ -1,4 +1,4 @@
-import { evaRevision } from "@/server/ai/eva-policy";
+import { inventoryOnly } from "@/server/ai/eva-policy";
 import { createHash } from "node:crypto";
 import type { PaperPreparation,Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/server/db";
@@ -33,7 +33,7 @@ export async function supplement(db:Prisma.TransactionClient,examId:string,day:s
   }
   const missing=target-items.length;
   if(missing<=0) return "ready";
-  if(evaRevision()) return "limited";
+  if(inventoryOnly()) return "limited";
   if(batches.some(b=>b.state==="pending")) return "pending";
   // Reserve one bounded retry for gaps caused by a failed or partially approved batch.
   // All learners share the same day/scope IDs, including retries.

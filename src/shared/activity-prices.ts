@@ -1,7 +1,7 @@
 export const loginBonus = 10;
 export const activityPrices = { exam: 10, game: 1, eva: 1, note: 1 } as const;
 
-// All supported paper lengths use the same price, regardless of question source.
+// Existing flat rate for papers that still need generation.
 export function dailyPaperCost(_freshQuestions?: number) {
   return activityPrices.exam;
 }

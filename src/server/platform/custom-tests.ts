@@ -1,9 +1,10 @@
+import { frozenQuestions } from "./frozen-paper";
 import { StudyMessage } from "./public-message";
 import { prisma } from "@/server/db";
 import { type CandidateExam } from "./candidate";
 import { addDays, formatDate, toNumber, todayDate } from "./utils";
 import { lockAccount, chargeActivity, balance, featureObject } from "./training-wallet";
-import { diagnosticQuestionFilter } from "./learning-check";
+import { eligibleQuestionFilter } from "./learning-check";
 import { approvedInventory } from "@/server/question/authoring";
 import { recentExamReview } from "./apex-history";
 import { practicePrices, type PracticeSize } from "@/shared/eva-training";
@@ -66,7 +67,7 @@ export async function loadReviewedPool(examId: string, input?: Pick<CustomTestIn
       status: "PUBLISHED",
       active: true,
       question: {
-        ...(evaRevision()?diagnosticQuestionFilter:{}),
+        ...(evaRevision()?eligibleQuestionFilter():{}),
         status: "PUBLISHED",
         active: true,
         reviewStatus: "REVIEWED",
@@ -82,6 +83,7 @@ export async function loadReviewedPool(examId: string, input?: Pick<CustomTestIn
       question: {
         select: {
           text: true,
+          syllabusRef:true,
           options:{where:{active:true},select:{isCorrect:true,text:true}},
           difficulty: true,
           subjectId: true,
@@ -108,7 +110,7 @@ export async function loadReviewedPool(examId: string, input?: Pick<CustomTestIn
       subjectId: row.question.subjectId,
       subjectName: row.question.subject.name,
       topicId: row.question.topicId,
-      topicTitle: row.question.topic?.title ?? null,
+      topicTitle: row.question.topic?.title ?? row.question.syllabusRef ?? null,
       difficulty: row.question.difficulty,
       text: row.question.text,
     });
@@ -187,7 +189,7 @@ export async function createCustomTest(userId: string, exam: CandidateExam, inpu
   // Round robin across topics so the highest priority topic cannot crowd out the rest.
   const occurrences=new Map<string,number>();
   const ranked=ordered.map(row=>{
-    const key=row.topicId??row.subjectId, round=occurrences.get(key)??0;
+    const key=row.topicId??row.topicTitle??row.subjectId, round=occurrences.get(key)??0;
     occurrences.set(key,round+1);
     return {row,round};
   });
@@ -196,7 +198,7 @@ export async function createCustomTest(userId: string, exam: CandidateExam, inpu
     questionId: row.questionId,
     section: row.subjectName,
     marks: row.marks > 0 ? row.marks : exam.positiveMarks,
-    negativeMarks: row.negativeMarks > 0 ? row.negativeMarks : exam.negativeMarks,
+    negativeMarks: row.negativeMarks >= 0 ? row.negativeMarks : exam.negativeMarks,
     subject: row.subjectName,
     difficulty: row.difficulty,
   }));
@@ -213,7 +215,7 @@ export async function createCustomTest(userId: string, exam: CandidateExam, inpu
       const id=featureObject(existing?.paperDebit).paperId;
       if(typeof id==="string") return {id};
       if(!balance(await tx.subscription.findUnique({where:{userId}})).current) throw new StudyMessage("Reopen your plan to continue.");
-      const valid=await tx.question.count({where:{...diagnosticQuestionFilter,id:{in:picks.map(q=>q.questionId)},exams:{some:{examId:exam.examId,status:"PUBLISHED",active:true}}}});
+      const valid=await tx.question.count({where:{...eligibleQuestionFilter(),id:{in:picks.map(q=>q.questionId)},exams:{some:{examId:exam.examId,status:"PUBLISHED",active:true}}}});
       if(valid!==count || await tx.dailyExam.count({where:{userId,examId:exam.examId,scheduledDate:{gte:addDays(today,-7)},questionIds:{hasSome:picks.map(q=>q.questionId)}}}))
         throw new StudyMessage("Your practice set changed. Ask EVA for another session.");
     }
@@ -260,6 +262,7 @@ export async function createCustomTest(userId: string, exam: CandidateExam, inpu
         aiGeneratedCount: 0,
       },
     });
+    if(evaRevision()) await frozenQuestions(paper,tx);
     if(offer){
       const debit=await chargeActivity(tx,userId,offer.operation,practicePrices[offer.count]);
       if(!debit) throw new StudyMessage("This activity has already been delivered.");

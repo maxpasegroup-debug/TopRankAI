@@ -1,9 +1,9 @@
 import { prisma } from "@/server/db";
 import { getEnv } from "@/server/env";
-import { evaRevision } from "./eva-policy";
+import { inventoryOnly } from "./eva-policy";
 
 export async function drawExamFigure(description: string, examId: string) {
-  if(evaRevision()) throw new Error("Image generation needs a verified spending envelope.");
+  if(inventoryOnly()) throw new Error("Image generation needs a verified spending envelope.");
   const env = getEnv();
   if (!env.OPENAI_API_KEY || env.AI_FEATURES_ENABLED === "false") throw new Error("Image generation is unavailable");
   const model = "gpt-image-2.6-sunburst";

@@ -11,7 +11,8 @@ import { sittingKey } from "./scheduled-sitting";
 import { getPaperSchedule } from "./paper-schedule";
 import { todayDate, localDateKey, formatDateTime } from "./utils";
 import { lockAccount } from "./training-wallet";
-import { paperPrice as dailyPaperCost } from "./eva-inventory";
+import { paperQuote } from "./eva-inventory";
+import { recentExamReview } from "./apex-history";
 import { evaRevision } from "@/server/ai/eva-policy";
 
 export type FocusKind = "weakness" | "revision";
@@ -170,9 +171,9 @@ export async function getTrainingSessions(
     where:{userId_operation:{userId,operation:"prepare/"+key}},select:{createdAt:true},
   }) : null;
   const canOpen=!!next?.available && complete;
-  const purchase=key && part && next && !batches.length && !next.hasPaper && next.status==="SCHEDULED" &&
+  const purchase=key && part && supportsFullPaper(part,exam.code) && next && !batches.length && !next.hasPaper && next.status==="SCHEDULED" &&
     +next.startsAt<=Date.now()+PREPARATION_MS && (!next.slot || schedule[next.slot-1]?.status==="SUBMITTED")
-    ? {key, day:localDateKey(day), slot:next.slot, cost:dailyPaperCost(part.totalQuestions),...(evaRevision()?{reviewed:true}:{})} : undefined;
+    ? {key, day:localDateKey(day), slot:next.slot, ...await paperQuote(prisma,userId,exam,part,day,evaRevision()?(await recentExamReview(userId,exam.examId)).priorities.map(t=>t.title):[])} : undefined;
   const pendingFormat = part?.name ?? exam.name;
   const daily: Session = paper
     ? existing("daily", paper)

@@ -1,6 +1,6 @@
 import { requireRole } from "@/server/auth/session";
 import { EvaCosts } from "./EvaCosts";
-import { evaRevision, includedChat } from "@/server/ai/eva-policy";
+import { evaRevision, includedChat, inventoryOnly } from "@/server/ai/eva-policy";
 import { costInRupees, getInrQuote } from "@/server/admin/inr-costs";
 import { providerCost } from "@/server/admin/provider-costs";
 import { prisma } from "@/server/db";
@@ -25,7 +25,7 @@ export default async function AdminAiPage() {
     <header className="tp-page-head"><div><h1>AI usage</h1><p>{start.toLocaleDateString("en-IN", {month:"long",year:"numeric",timeZone:"UTC"})} · Month to date (UTC)</p></div></header>
     <section className="tp-admin-grid">
       {([[ "OpenAI", config.model, openai ],[ "Anthropic", config.reviewer, anthropic ]] as const).map(([name, model, billed]) =>
-        <article className="tp-admin-stat" key={name}><strong>{name}</strong><span>{evaRevision()?(name==="Anthropic"?"Haiku 5.5 · Sonnet 5.5":"No pilot route"):includedChat() && name==="Anthropic"?model+" · Haiku 5.5 chat":model}</span><p>Provider-reported cost</p><b>{costInRupees(billed, quote)}</b>
+        <article className="tp-admin-stat" key={name}><strong>{name}</strong><span>{inventoryOnly()?(name==="Anthropic"?"Haiku 5.5 · Sonnet 5.5":"No pilot route"):includedChat() && name==="Anthropic"?model+" · Haiku 5.5":model}</span><p>Provider-reported cost</p><b>{costInRupees(billed, quote)}</b>
           {typeof billed==="number" && <p>Difference from recorded usage · {costInRupees(billed-models.filter(m=>m.provider===name.toLowerCase()).reduce((s,m)=>s+Number(m._sum.estimatedUsd??0),0),quote)}</p>}
         </article>)}
     </section>

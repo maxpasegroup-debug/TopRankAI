@@ -16,9 +16,11 @@ import { eligibleRepeat, exposureHistory, pruneExposureReferences } from "./ques
 import { examLevels } from "./scheduled-sitting";
 import { writeDailyBatch } from "@/server/ai/daily-questions";
 import { getCandidateExams, partForSlot, type CandidateExam } from "./candidate";
-import { assignInventory, paperPrice as dailyPaperCost } from "./eva-inventory";
+import { scheduledInventory } from "./eva-inventory";
+import { getEnv } from "@/server/env";
+import { bankFields, bankFingerprint } from "@/server/question/bank-check";
 import { recentExamReview } from "./apex-history";
-import { evaRevision } from "@/server/ai/eva-policy";
+import { evaRevision, inventoryOnly, verifiedRollout } from "@/server/ai/eva-policy";
 import { chargeActivity, checkActivityBalance, featureObject, lockAccount, settlePreparation } from "./training-wallet";
 import { restoreDirectoryTargets } from "./directory-training";
 import { getPaperSchedule } from "./paper-schedule";
@@ -59,13 +61,13 @@ export async function schedulePapers() {
           const key=sittingKey(exam.targetId,day,sitting.slot,sitting.startsAt,exam.level,part);
           const remaining=Math.max(1,Math.ceil((+sitting.startsAt-+now)/60000));
           await prisma.notification.createMany({skipDuplicates:true,data:[{id:"paper-reminder-"+key,userId,type:"DAILY_EXAM",
-            title:"Prepare your paper · "+remaining+" min until your exam",body:(exam.shortName || exam.name)+" starts at "+sitting.startsAt.toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit",timeZone:"Asia/Kolkata"})+" IST. Open Training Arena and choose Prepare exam to spend "+dailyPaperCost(part.totalQuestions)+" credits.",
+            title:"Prepare your paper · "+remaining+" min until your exam",body:(exam.shortName || exam.name)+" starts at "+sitting.startsAt.toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit",timeZone:"Asia/Kolkata"})+" IST. Open Training Arena to review the credit quote and prepare your paper.",
             href:"/app/training/open?exam="+encodeURIComponent(exam.code)}]});
         }
       }
     }
   }
-  if(!evaRevision() && adminJobs.length) await prisma.paperPreparation.createMany({data:adminJobs,skipDuplicates:true});
+  if(!inventoryOnly() && adminJobs.length) await prisma.paperPreparation.createMany({data:adminJobs,skipDuplicates:true});
 }
 let nextCatalogueCheck=0;
 
@@ -89,15 +91,14 @@ export async function scheduleRanking(now = new Date()) {
   await publishRanking(day);
 }
 
-export async function purchasePaper(userId:string, exam:CandidateExam, slot:number, day:string, expectedKey:string, quote:number) {
+export async function purchasePaper(userId:string, exam:CandidateExam, slot:number, day:string, expectedKey:string, quote:number, expectedReviewed=false) {
   const now=new Date(), date=new Date(day+"T00:00:00Z");
   if(day!==localDateKey(now) && day!==localDateKey(new Date(+now+PREPARATION_MS))) throw new StudyMessage("Refresh Training Arena for today's schedule.");
   const schedule=await getPaperSchedule(userId,exam,date), sitting=schedule[slot], part=partForSlot(exam,date,slot);
   if(!sitting || !supportsFullPaper(part,exam.code) || sitting.status!=="SCHEDULED" || sitting.hasPaper ||
      +sitting.startsAt>+now+PREPARATION_MS || (slot>0 && schedule[slot-1]?.status!=="SUBMITTED")) throw new StudyMessage("This sitting is unavailable. Refresh your schedule.");
   const key=sittingKey(exam.targetId,day,slot,sitting.startsAt,exam.level,part);
-  const cost=dailyPaperCost(part.totalQuestions);
-  if(key!==expectedKey || cost!==quote) throw new StudyMessage("Your schedule or credit quote changed. Refresh Training Arena.");
+  if(key!==expectedKey || !Number.isSafeInteger(quote)) throw new StudyMessage("Your schedule or credit quote changed. Refresh Training Arena.");
   const priorities=evaRevision()?(await recentExamReview(userId,exam.examId)).priorities.map(t=>t.title):[];
   const jobs:Job[]=[];
   part.sections.forEach((section,index)=>{
@@ -116,12 +117,23 @@ export async function purchasePaper(userId:string, exam:CandidateExam, slot:numb
     const dream=await tx.studyDream.findUnique({where:{userId_code:{userId,code:canonicalExamCode(exam.code)}},select:{waitingForResult:true}});
     if(dream?.waitingForResult) throw new StudyMessage("Resume this dream in Dream Book before preparing a paper.");
     if(await tx.paperPreparation.count({where:{sittingKey:key}})) throw new StudyMessage("This paper already has a preparation request.");
-    if(evaRevision()){
+    const {ids,counts,cost,reviewed}=await scheduledInventory(tx,userId,exam,part,date,priorities);
+    if(cost!==quote || reviewed!==expectedReviewed) throw new StudyMessage("Your credit quote changed. Refresh Training Arena to confirm the new price.");
+    if(ids.length){
+      await tx.question.updateMany({where:{id:{in:ids}},data:{tags:{push:"scheduled:"+key}}});
+      // Pre-fill each exact section and type, leaving the worker only the shortfall.
+      for(const job of jobs){
+        const group=job.section+"/"+job.kind, available=counts.get(group)??0;
+        job.written=Math.min(job.quantity,available);
+        counts.set(group,available-job.written);
+        if(job.written===job.quantity) job.state="ready";
+      }
+    }
+    if(reviewed){
       await checkActivityBalance(tx,userId,cost);
-      await assignInventory(tx,userId,exam,part,date,key,priorities);
       await tx.activityCharge.create({data:{userId,operation,cost:0,examId:exam.examId,paperState:"pending",
-        paperDebit:{day,slot,targetId:exam.targetId,confirmedCost:cost}}});
-      await tx.paperPreparation.createMany({data:jobs.map(job=>({...job,state:"ready",written:job.quantity}))});
+        paperDebit:{day,slot,targetId:exam.targetId,confirmedCost:cost,bankIds:ids}}});
+      await tx.paperPreparation.createMany({data:jobs});
       return;
     }
     const debit=await chargeActivity(tx,userId,operation,cost);
@@ -136,7 +148,7 @@ export async function purchasePaper(userId:string, exam:CandidateExam, slot:numb
       const key = { examId: exam.examId, subjectId: subject.id };
       await tx.examSubject.upsert({ where: { examId_subjectId: key }, update: {}, create: key });
     }
-    await tx.activityCharge.update({where,data:{examId:exam.examId,paperState:"pending",paperDebit:{...debit,day,slot,targetId:exam.targetId,cycle:debit.cycle ?? null}}});
+    await tx.activityCharge.update({where,data:{examId:exam.examId,paperState:"pending",paperDebit:{...debit,day,slot,targetId:exam.targetId,cycle:debit.cycle ?? null,bankIds:ids}}});
     await tx.paperPreparation.createMany({data:jobs});
   },{timeout:20000});
 }
@@ -269,7 +281,7 @@ async function prepareBatch(job: PaperPreparation, lease: string) {
   }
   const teaching = guidance?.teaching;
   let history = await exposureHistory(job);
-  let repeat = subject && section && !section.sharedStem && !section.response && exam?.code!=="NATA" && job.level ? eligibleRepeat(history, job, subject.id, section.name, examLevels[job.level].difficulty) : undefined;
+  let repeat = !verifiedRollout() && subject && section && !section.sharedStem && !section.response && exam?.code!=="NATA" && job.level ? eligibleRepeat(history, job, subject.id, section.name, examLevels[job.level].difficulty) : undefined;
   if (repeat && job.level) {
     const cutoff = addDays(new Date(job.day+"T00:00:00Z"),-7).toISOString().slice(0,10);
     const recentStems = history.filter(q=>q.lastDay>=cutoff).map(q=>q.text);
@@ -356,6 +368,13 @@ async function prepareBatch(job: PaperPreparation, lease: string) {
         if(q.image) await tx.questionFigure.create({data:{questionId:id,png:new Uint8Array(Buffer.from(q.image,"base64"))}});
         if(q.options.length) await tx.questionOption.createMany({data:q.options.map((text,i)=>({questionId:id,code:String.fromCharCode(65+i),text,order:i,isCorrect:q.choices.includes(i)}))});
         await tx.questionExam.create({data:{questionId:id,examId:job.examId,status:"PUBLISHED",active:true,marks,negativeMarks,category:section!.name}});
+        // writeDailyBatch requires an independent, blind answer match before publication.
+        if(verifiedRollout() && !section!.sharedStem && !section!.response && !q.image){
+          const row=await tx.question.findUniqueOrThrow({where:{id},select:bankFields});
+          const fingerprint=bankFingerprint(row);
+          if(fingerprint) await tx.questionBankCheck.create({data:{questionId:id,fingerprint,
+            reviewer:getEnv().ANTHROPIC_REVIEW_MODEL,auditId:"publication/"+id,passed:true}});
+        }
         added++;
       }
       if(!added || (section?.sharedStem && added !== 2)) throw new Error("No unique approved questions");
@@ -400,12 +419,12 @@ export function startPaperPreparation() {
   async function schedule() {
     if(pendingSchedule) return;
     pendingSchedule=true;
-    if(!evaRevision()) try { await scheduleRanking(); } catch { logger.warn("Unable to schedule Ranking Test"); }
+    if(!inventoryOnly()) try { await scheduleRanking(); } catch { logger.warn("Unable to schedule Ranking Test"); }
     try { await schedulePapers(); await refundUnavailablePapers(); } catch { logger.warn("Unable to check exam schedules"); } finally { pendingSchedule=false; }
   }
   let claiming=false;
   async function work() {
-    if(evaRevision() || claiming || workers>=8) return;
+    if(inventoryOnly() || claiming || workers>=8) return;
     claiming=true;
     try {
       const rows=await claimWork(8-workers);

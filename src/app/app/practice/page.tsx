@@ -53,7 +53,7 @@ export default async function PracticePage() {
     <>
       <div className="tp-page-head">
         <div>
-          <div className="tp-eyebrow">{exam.shortName ?? exam.name} · Unlimited custom tests</div>
+          <div className="tp-eyebrow">{exam.shortName ?? exam.name} · Custom practice</div>
           <h1>Custom tests</h1>
           <p>Choose your subjects and difficulty. You’ll see your score as soon as you submit.</p>
         </div>

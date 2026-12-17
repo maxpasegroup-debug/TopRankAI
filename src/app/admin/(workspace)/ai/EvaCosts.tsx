@@ -3,6 +3,7 @@ import { requireRole } from "@/server/auth/session";
 import { prisma } from "@/server/db";
 import { currentPolicy, cycle } from "@/server/ai/eva-spend";
 import {
+  verifiedRollout,
   defaults,
   limits,
   MICRO,
@@ -53,6 +54,7 @@ export async function EvaCosts({
   start: Date;
   enabled: boolean;
 }) {
+  const checks = await prisma.questionBankCheck.groupBy({by:["passed"],_count:{_all:true}});
   const [policy, spend, charges, messages, payments, versions, support] =
     await Promise.all([
       currentPolicy(),
@@ -132,7 +134,11 @@ export async function EvaCosts({
   const forecast = (total * duration) / Math.max(86400000, Date.now() - +start);
   return (
     <section className="tp-card tp-card-pad tp-stack tp-gap-16">
-      <h2>EVA spending · {enabled ? full ? "Pilot enabled" : "Chat and support only" : "Pilot off"}</h2>
+      <h2>Independent question checks</h2>
+      <p>{checks.find(c=>c.passed)?._count._all ?? 0} answers matched · {checks.find(c=>!c.passed)?._count._all ?? 0} held for review</p>
+      <p>These counts include prior checks. Reuse requires an unchanged question and a matching exam format.</p>
+      <h2>EVA spending · {verifiedRollout() ? "Chat, coaching and training" : enabled ? full ? "Pilot enabled" : "Chat and support only" : "Pilot off"}</h2>
+      {verifiedRollout() && <p>These limits cover chat, support, assessment coaching and paid EVA tasks. Paper and diagnostic generation, background jobs and bank checks are reported separately in metered usage.</p>}
       {!full && <p>Only study chat and AI support use these limits. Paper generation, assessments and other training still use their existing policies. The figures below exclude those provider costs.</p>}
       <p>
         Month to date · {money(known)} metered · {money(total - known)} awaiting
@@ -158,7 +164,7 @@ export async function EvaCosts({
                 "Top-up / referral / promo ₹",
                 "Failed / uncertain ₹",
                 "Current allowance cycle",
-                full ? "Cash contribution" : "Receipts less chat costs",
+                full ? "Receipts less EVA costs" : "Receipts less chat costs",
               ].map((s) => (
                 <th key={s}>{s}</th>
               ))}

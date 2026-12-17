@@ -39,6 +39,7 @@ export async function writeQuestionNote(input: z.infer<typeof request>) {
   if (wallet.monthly + wallet.extra + earned.available < activityPrices.note)
     return { error: insufficientCredits(0,1,wallet.current) };
   const figure = q.attemptId ? await prisma.questionFigure.findUnique({where:{questionId:parsed.data.questionId},select:{png:true}}) : null;
+  if(figure && evaRevision()) return {error:"EVA currently creates notes for text questions only. No credit was spent."};
   const teaching = q.examCode ? await paperExplanationGuidance(user.id,canonicalExamCode(q.examCode)) : undefined;
   const generated = await generateStudyNotes({
     requestKey,

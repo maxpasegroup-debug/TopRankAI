@@ -637,7 +637,20 @@ model StudentSavedResource {
   @@index([resourceId])
 }
 
+// Content-bound independent AI checks. Never stand in for staff publication or licensing.
+model QuestionBankCheck {
+  questionId String @id
+  fingerprint String
+  reviewer String
+  auditId String
+  passed Boolean
+  checkedAt DateTime @default(now())
+  question Question @relation(fields:[questionId],references:[id],onDelete:Cascade)
+  @@index([passed, checkedAt])
+}
+
 model Question {
+  bankCheck QuestionBankCheck?
   id            String               @id @default(cuid())
   code          String               @unique
   text          String
