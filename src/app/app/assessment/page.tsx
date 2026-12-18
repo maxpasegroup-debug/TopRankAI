@@ -1,3 +1,4 @@
+import { singlePaperChoice } from "@/shared/paper-choices";
 import { checkoutOptions } from "@/server/platform/checkout-options";
 import { AssessmentUpgrade } from "@/components/platform/app/TrainingWallet";
 import Link from "next/link";
@@ -63,12 +64,12 @@ export default async function AssessmentPage({searchParams}:{searchParams:Promis
 
   async function questionStep() {
     if (missingPaper && dream) {
-      const choice=scope==="AISSEE"?"class":"paper";
+      const choice=scope==="AISSEE"?"class":singlePaperChoice(scope)?"subject":"papers";
       return <div className="assessment-alert">
         <div role="alert"><strong>Choose your {choice} to continue</strong>
           <p>{access} EVA needs your {choice} to select the right questions.</p>
         </div>
-        {dream.target && !dream.target.parts.length && dream.exam.parts.length>0 && params.notice!=="conflict" ?
+        {singlePaperChoice(scope) && dream.target && !dream.target.parts.length && dream.exam.parts.length>0 && params.notice!=="conflict" ?
           <form action={chooseAssessmentPaper}>
             <input type="hidden" name="scope" value={scope}/>
             <label htmlFor="assessment-paper">Exam {choice} for assessments and daily practice</label>

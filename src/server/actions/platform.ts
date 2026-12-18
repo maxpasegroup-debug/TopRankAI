@@ -18,7 +18,8 @@ import { ensureDailyExam, startDailyExam, submitDailyExam } from "@/server/platf
 import { getPlannerData } from "@/server/platform/insights";
 import { markAllNotificationsRead, markNotificationRead } from "@/server/platform/notifications";
 import { todayDate } from "@/server/platform/utils";
-import { examPattern } from "@/server/platform/patterns";
+import { directoryDefaultParts, examPattern } from "@/server/platform/patterns";
+import { activateDirectoryDream } from "@/server/platform/directory-training";
 import { canonicalExamCode } from "@/shared/exam-directory";
 import { examGuidance } from "@/server/platform/exam-day";
 import { futureDate, profileUpdateSchema, attemptAnswerSchema, examSelectionSchema } from "@/server/platform/validation";
@@ -27,7 +28,7 @@ import { validPaperCount } from "@/shared/daily-workload";
 import { targetWorkload } from "@/server/platform/target-workload";
 import { isExamFeedbackPending } from "@/server/platform/exam-feedback";
 import { ValidationApiError } from "@/server/api/errors";
-import { validPaperCodes } from "@/shared/paper-choices";
+import { choiceMessage, validPaperCodes } from "@/shared/paper-choices";
 import { examGoalsSchema } from "@/server/platform/validation";
 import { requireStudyUser, SubscriptionRequired } from "@/server/platform/study-access";
 import { z } from "zod";
@@ -267,8 +268,13 @@ const targetListSchema = z.array(examSelectionSchema.transform(item => ({...item
 export async function updateExamPlan(raw: unknown, goals?: string[], guideSelections?:unknown) {
   const user = await requireAuth();
   const savedGoals = examGoalsSchema.safeParse(goals ?? []);
-  const guides = z.array(z.object({code:z.string(),date:futureDate,level:z.enum(["BEGINNER","INTERMEDIATE","ADVANCED","EXTREME"])})).safeParse(guideSelections ?? []);
+  const guides = z.array(z.object({code:z.string(),date:futureDate,partCodes:z.array(z.string().min(1).max(80)).max(100).optional(),dailyMinutes:z.number().int().min(15).max(1440).optional(),level:z.enum(["BEGINNER","INTERMEDIATE","ADVANCED","EXTREME"])})).safeParse(guideSelections ?? []);
   if (!savedGoals.success || !guides.success || savedGoals.data.some(code=>!guides.data.some(g=>g.code===code)) || guides.data.some(g=>!savedGoals.data.includes(g.code))) return {ok:false as const,message:"Choose a target date for every saved exam."};
+  for (const guide of guides.data) {
+    if (!validPaperCodes(guide.code, directoryDefaultParts(guide.code), guide)) {
+      return {ok:false as const,message:choiceMessage(guide.code)};
+    }
+  }
   const parsed = targetListSchema.safeParse(raw);
   if (!savedGoals.success || (parsed.success && !parsed.data.length && !savedGoals.data.length)) return { ok: false as const, message: "Choose at least one exam or goal." };
   if (!parsed.success) return { ok: false as const, message: "Choose at least one exam and a valid preparation level." };
@@ -289,15 +295,27 @@ export async function updateExamPlan(raw: unknown, goals?: string[], guideSelect
   }
   try {
     await prisma.$transaction(async (tx) => {
+      await lockAccount(tx,user.id);
+      await tx.candidateExamTarget.updateMany({ where: { userId: user.id, active: true, examId: { notIn: exams.map((exam) => exam.id) } }, data: { active: false } });
       for (const guide of guides.data) {
         const targetDate = new Date(guide.date);
         await tx.studyDream.upsert({where:{userId_code:{userId:user.id,code:guide.code}},create:{userId:user.id,code:guide.code,aspiration:"",level:guide.level,targetDate},update:{level:guide.level,targetDate,archived:false}});
+        if (directoryDefaultParts(guide.code).length) {
+          const prior = await tx.candidateExamTarget.findFirst({
+            where:{userId:user.id,exam:{code:guide.code}}, orderBy:{updatedAt:"desc"},
+            select:{dailyStartMinutes:true,paperGapMinutes:true,dailyPaperCount:true,dailyMinutes:true},
+          });
+          await activateDirectoryDream(tx,user.id,guide.code,{
+            level:guide.level,date:targetDate,partCodes:guide.partCodes,
+            minutes:guide.dailyMinutes??prior?.dailyMinutes??45,
+            start:prior?.dailyStartMinutes??480,gap:prior?.paperGapMinutes??45,count:prior?.dailyPaperCount??1,
+          });
+        }
       }
       if (goals !== undefined) await tx.studentProfile.upsert({
         where: { userId: user.id }, update: { examGoalCodes: savedGoals.data },
         create: { userId: user.id, examGoalCodes: savedGoals.data },
       });
-      await tx.candidateExamTarget.updateMany({ where: { userId: user.id, active: true, examId: { notIn: exams.map((exam) => exam.id) } }, data: { active: false } });
       for (const item of parsed.data) {
         const workload = await targetWorkload(tx, user.id, item.examId, item.level);
         const targetExamDate = new Date(item.targetDate);

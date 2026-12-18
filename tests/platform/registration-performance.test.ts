@@ -140,6 +140,14 @@ describe("registration transaction", () => {
     expect(mocks.tx.candidateExamTarget.createMany).not.toHaveBeenCalled();
   });
 
+  it("requires an explicit class before registering an AISSEE dream", async () => {
+    mocks.exams.mockResolvedValue([]);
+    const choice = {code:"AISSEE", level:"BEGINNER", year:input.exams[0].targetYear, targetDate:input.exams[0].targetDate};
+    expect(await registerCandidate({ ...input, exams: [], guideChoices:[choice], examGoals:["AISSEE"] }))
+      .toMatchObject({ok:false, field:"exams", message:"Select Class VI or Class IX."});
+    expect(mocks.transaction).not.toHaveBeenCalled();
+  });
+
   it("requires a listed goal or a preparation exam", async () => {
     for (const examGoals of [[], ["UNKNOWN_EXAM"]]) {
       expect((await registerCandidate({ ...input, exams: [], examGoals })).ok).toBe(false);

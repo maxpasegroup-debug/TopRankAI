@@ -10,6 +10,8 @@ import { journeySchema, learningProgressSchema, planSchema, sessionSchema, taskS
 import type { z } from "zod";
 import { assertDailyCapacity, assertFutureStudyDate } from "./schedule";
 import { targetWorkload } from "@/server/platform/target-workload";
+import { choiceMessage, validPaperCodes } from "@/shared/paper-choices";
+import { examPattern } from "@/server/platform/patterns";
 import { calendarDay } from "@/shared/study-calendar";
 
 const published = { status: "PUBLISHED" as const, active: true };
@@ -21,14 +23,20 @@ export async function getJourney(user: AuthUser) {
   const profile = await prisma.studentProfile.findUnique({ where: { userId: user.id }, select: profileSelect });
   const [exams, targets] = await Promise.all([
     prisma.exam.findMany({ where: { active: true }, orderBy: [{ category: "asc" }, { name: "asc" }],
-      select: { id: true, name: true, code: true, category: true, description: true, officialUrl: true, status: true } }),
+      select: { id: true, name: true, code: true, category: true, description: true, officialUrl: true, status: true, configuration:{select:{sections:true}} } }),
     prisma.candidateExamTarget.findMany({ where: { userId: user.id, active: true }, include: { exam: { select: { id: true, name: true, code: true, category: true } } }, orderBy: [{ createdAt: "asc" }, { id: "asc" }] }),
   ]);
   const subjects = profile?.targetExamId ? await prisma.examSubject.findMany({
     where: { examId: profile.targetExamId, ...published, subject: published }, orderBy: { order: "asc" },
     select: { subject: { select: { id: true, name: true } } },
   }) : [];
-  return { profile, exams, targets, subjects: subjects.map((row) => row.subject) };
+  const options = exams.map(({configuration,...exam}) => {
+    const parts = examPattern(exam.code,configuration?.sections)?.parts ?? [];
+    return {...exam, parts:parts.map(({code,name,sections,durationMinutes,totalQuestions,totalMarks,verified})=>({
+      code,name,sectionNames:sections.map(s=>s.name),durationMinutes,totalQuestions,totalMarks,verified,
+    }))};
+  });
+  return { profile, exams:options, targets, subjects: subjects.map((row) => row.subject) };
 }
 
 export async function saveJourney(user: AuthUser, input: z.infer<typeof journeySchema>) {
@@ -46,11 +54,21 @@ export async function saveJourney(user: AuthUser, input: z.infer<typeof journeyS
     if (examTargets) {
       const distinctExamIds = [...new Set(examTargets.map((target) => target.examId))];
       if (distinctExamIds.length !== examTargets.length) throw new ValidationApiError("Choose each exam once and set one target year for it");
-      const available = await tx.exam.count({ where: { id: { in: distinctExamIds }, ...published } });
-      if (available !== distinctExamIds.length) throw new ValidationApiError("One or more selected exams are unavailable");
+      const available = await tx.exam.findMany({ where: { id: { in: distinctExamIds }, ...published },
+        select:{id:true,code:true,configuration:{select:{sections:true}}} });
+      if (available.length !== distinctExamIds.length) throw new ValidationApiError("One or more selected exams are unavailable");
       const activeIds: string[] = [];
       for (const target of examTargets) {
-        const workload = await targetWorkload(tx, user.id, target.examId, target.preparationLevel);
+        const exam = available.find(e=>e.id===target.examId)!;
+        const prior = currentTargets.find(t=>t.examId===target.examId);
+        const parts = examPattern(exam.code,exam.configuration?.sections)?.parts ?? [];
+        const codes = validPaperCodes(exam.code,parts,{
+          partCodes:target.partCodes ?? (prior?.examParts.length ? prior.examParts : undefined),
+          partCode:prior?.examPart ?? undefined,
+        });
+        if(!codes) throw new ValidationApiError(choiceMessage(exam.code));
+        const workload = {...await targetWorkload(tx, user.id, target.examId, target.preparationLevel),
+          examParts:codes,examPart:codes[0]??null};
         const saved = await tx.candidateExamTarget.upsert({
           where: { userId_examId_targetYear: { userId: user.id, examId: target.examId, targetYear: target.targetYear } },
           create: { userId: user.id, examId:target.examId, targetYear:target.targetYear, targetExamDate:new Date(target.targetDate), dailyMinutes:target.dailyMinutes, ...workload, active: true },

@@ -1,7 +1,7 @@
 import type { Prisma, LearningCheck } from "@/generated/prisma/client";
 import { prisma } from "@/server/db";
 import { evaRevision } from "@/server/ai/eva-policy";
-import { singlePaperChoice } from "@/shared/paper-choices";
+import { requiresSelection, singlePaperChoice } from "@/shared/paper-choices";
 import { balance } from "./training-wallet";
 import { localDateKey } from "./utils";
 import { getDreamBook } from "./studio-dreams";
@@ -74,7 +74,9 @@ export async function discover(db:Prisma.TransactionClient,userId:string,book:Aw
 export type Discovery = Awaited<ReturnType<typeof discover>>;
 
 export function missingAssessmentPaper(dream:Discovery["dream"]) {
-  return !!dream && singlePaperChoice(dream.code) && dream.target?.parts.length !== 1;
+  if (!dream) return false;
+  if (singlePaperChoice(dream.code)) return dream.target?.parts.length !== 1;
+  return requiresSelection(dream.code, dream.exam.parts) && !dream.target?.parts.length;
 }
 
 export async function prepare(db:Prisma.TransactionClient,state:Discovery,enqueue=false) {

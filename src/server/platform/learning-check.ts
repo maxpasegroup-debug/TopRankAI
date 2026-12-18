@@ -1,3 +1,4 @@
+import { singlePaperChoice } from "@/shared/paper-choices";
 import { approvedInventory } from "@/server/question/authoring";
 import type { CandidateExam } from "./candidate";
 import { verifiedRollout } from "@/server/ai/eva-policy";
@@ -80,11 +81,13 @@ export function eligibleQuestionFilter():Prisma.QuestionWhereInput {
 }
 
 // Different disciplines under the same exam ID must never be sampled together.
-export function selectedCategories(target?: Pick<CandidateExam,"code"|"parts"> | null) {
-  if(!target || !["AISSEE","CUET","UGC_NET","ICAR_AIEEA_PG","ICAR_AICE_PHD"].includes(target.code))return undefined;
+export function selectedCategories(target?: Pick<CandidateExam,"code"|"parts"|"restrictToSelectedPapers"> | null) {
+  if (!target) return undefined;
+  if (!target.restrictToSelectedPapers && !singlePaperChoice(target.code) &&
+      target.code !== "CUET" && target.code !== "CUET_UG") return undefined;
   return {in:[...new Set(target.parts.flatMap(p=>p.sections.map(s=>s.name)))]};
 }
-export async function examCheckItems(tx: Prisma.TransactionClient, userId: string, examId:string, past: CheckItem[], focus:string, level="INTERMEDIATE", focusField: "subject" | "topic" = "topic", limit=5, target?:Pick<CandidateExam,"code"|"parts">|null) {
+export async function examCheckItems(tx: Prisma.TransactionClient, userId: string, examId:string, past: CheckItem[], focus:string, level="INTERMEDIATE", focusField: "subject" | "topic" = "topic", limit=5, target?:Pick<CandidateExam,"code"|"parts"|"restrictToSelectedPapers">|null) {
   const used = new Set(past.map(q => q.stem.trim().toLowerCase()));
   const rows = await tx.question.findMany({
     where:{...eligibleQuestionFilter(),id:{notIn:past.map(q=>q.id)},

@@ -3,13 +3,15 @@ import { includedPapers, paperCount } from "@/shared/daily-workload";
 import { isPaid, planForSubscription } from "@/shared/plans";
 import { cache } from "react";
 import { prisma } from "@/server/db";
-import { selectedPapers } from "@/shared/paper-choices";
+import { requiresSelection, selectedPapers } from "@/shared/paper-choices";
 import { examPattern, type PatternPart } from "./patterns";
 import { dateFromKey, localDateKey, addDays, percent, todayDate, toNumber } from "./utils";
 import { getUnreadNotificationCount } from "./notifications";
 
 export type CandidateExam = {
   targetId: string;
+  needsPaperChoice?: boolean;
+  restrictToSelectedPapers?: boolean;
   examId: string;
   code: string;
   name: string;
@@ -99,6 +101,8 @@ export const getCandidateExams = cache(async (userId: string): Promise<Candidate
       officialUrl: target.exam.officialUrl,
       subjectCount: target.exam._count.examSubjects,
       parts, firstStudyDay, part,
+      needsPaperChoice: !parts.length && requiresSelection(target.exam.code, pattern?.parts ?? []),
+      restrictToSelectedPapers: parts.length < (pattern?.parts.length ?? 0),
       patternNote: pattern?.note ?? null,
     };
   });

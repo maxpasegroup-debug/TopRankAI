@@ -18,7 +18,7 @@ import { ACTIVE_EXAM_COOKIE } from "@/server/platform/cookies";
 import { canonicalExamCode } from "@/shared/exam-directory";
 import { validPaperCount, validPaperGap } from "@/shared/daily-workload";
 import { defaultPlan, levels } from "@/shared/studio-plan";
-import { selectedPapers, validPaperCodes } from "@/shared/paper-choices";
+import { choiceMessage, validPaperCodes } from "@/shared/paper-choices";
 
 async function learner() {
   const user = await requireAuth();
@@ -102,15 +102,10 @@ export async function saveDream(_: string, form: FormData) {
     plan.subjects.some((s) => !exam.subjectNames.includes(s))
   )
     return "Choose subjects offered for this exam.";
-  const editingParts =
-    !!exam.parts.length && (editingPlan || form.get("paperChoices") === "yes");
-  const selectedParts = editingParts
-    ? validPaperCodes(exam.code, exam.parts, {
-        partCodes: form.getAll("part").map(String),
-      })
-    : null;
-  if (editingParts && !selectedParts)
-    return "Choose valid papers for this exam.";
+  const selectedParts = validPaperCodes(exam.code, exam.parts, {
+    partCodes: form.getAll("part").map(String),
+  });
+  if (!selectedParts) return choiceMessage(exam.code);
   const count = Number(form.get("papers"));
   const start = Number(form.get("start"));
   const gap = Number(form.get("gap") ?? dream?.target?.paperGapMinutes ?? dream?.plan?.paperGapMinutes ?? 45);
@@ -136,18 +131,14 @@ export async function saveDream(_: string, form: FormData) {
       create: { userId: user.id, code, ...fields },
       update: fields,
     });
-    if (exam.guideOnly) await activateDirectoryDream(tx,user.id,code,{partCodes:selectedParts ?? undefined,level:level.data,date:targetDate,count,start,gap,minutes:dream?.plan?.minutes ?? 45});
+    if (exam.guideOnly) await activateDirectoryDream(tx,user.id,code,{partCodes:selectedParts,level:level.data,date:targetDate,count,start,gap,minutes:dream?.plan?.minutes ?? 45});
     if (!exam.guideOnly) {
       const year = targetDate.getUTCFullYear();
       const current = await tx.candidateExamTarget.findFirst({
         where: { userId: user.id, examId: exam.id, active: true },
         orderBy: { createdAt: "asc" },
       });
-      const parts =
-        selectedParts ??
-        selectedPapers(exam.code, exam.parts, {
-          partCodes: current?.examParts.length ? current.examParts : undefined,
-        }).map((p) => p.code);
+      const parts = selectedParts;
       const data = {
         active: true,
         preparationLevel: level.data,

@@ -4,7 +4,8 @@ import type { PaperPreparation,Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/server/db";
 import { writeDailyBatch } from "@/server/ai/daily-questions";
 import { checkQuestionNovelty } from "@/server/ai/question-novelty";
-import { directoryDefaultParts, supportsFullPaper } from "./patterns";
+import { directoryDefaultParts, examPattern, supportsFullPaper } from "./patterns";
+import { validPaperCodes } from "@/shared/paper-choices";
 import { getOfficialSyllabusExcerpt } from "./syllabus-sources";
 import type { CheckItem } from "./learning-check";
 
@@ -51,20 +52,32 @@ export async function supplement(db:Prisma.TransactionClient,examId:string,day:s
 
 export async function prepareDiagnosticBatch(job:PaperPreparation,lease:string){
   const {field,focus,papers=[]}=JSON.parse(job.detail!) as {field:string;focus:string;papers?:string[]};
-  const exam=await prisma.exam.findFirstOrThrow({where:{id:job.examId,active:true},select:{code:true,name:true,status:true}});
+  const exam=await prisma.exam.findFirstOrThrow({where:{id:job.examId,active:true},select:{code:true,name:true,status:true,configuration:{select:{sections:true}}}});
   // Private directory targets can be active without a public listing. Only
   // reviewed formats with a matching published subject may supply their scope.
-  const formats=directoryDefaultParts(exam.code);
-  const parts=formats.filter(p=>supportsFullPaper(p,exam.code) &&
-    (papers.length ? papers.includes(p.code) : formats.length===1));
+  const formats=exam.status==="PUBLISHED"
+    ? examPattern(exam.code,exam.configuration?.sections)?.parts ?? []
+    : directoryDefaultParts(exam.code);
+  const codes=validPaperCodes(exam.code,formats,{partCodes:papers});
+  if (!codes) throw Error("Choose valid papers for this exam.");
+  const chosen=formats.filter(p=>codes.includes(p.code));
+  const parts=chosen.filter(p=>supportsFullPaper(p,exam.code));
+  // Some alternatives share a generic subject (e.g. both AISSEE classes).
+  // In that case only the selected section's syllabus can identify the right level.
+  const restricted=chosen.length < formats.length;
+  const allowedSubjects = restricted ? new Set(chosen.flatMap(p=>p.sections
+    .flatMap(s=>s.subjectCode && !s.subjectCode.startsWith("PRACTICE_") ? [s.subjectCode] : []))) : null;
   if(exam.status!=="PUBLISHED" && (exam.status!=="DRAFT" || !parts.length)) throw Error("Verified syllabus passage unavailable");
   const topics=await prisma.syllabusTopic.findMany({where:{active:true,...(focus && field==="topic"?{title:focus}:{}),
     chapter:{active:true,unit:{active:true,examId:job.examId,subject:{active:true,status:"PUBLISHED",...(focus && field==="subject"?{name:focus}:{})}}}},
-    select:{title:true,description:true,chapter:{select:{title:true,unit:{select:{subject:{select:{id:true,name:true}}}}}}},orderBy:{id:"asc"}});
+    select:{title:true,description:true,chapter:{select:{title:true,unit:{select:{subject:{select:{id:true,name:true,code:true}}}}}}},orderBy:{id:"asc"}});
   const subjects=await prisma.examSubject.findMany({where:{examId:job.examId,active:true,status:"PUBLISHED",subject:{active:true,status:"PUBLISHED"}},
     select:{subject:{select:{id:true,name:true,code:true}}},orderBy:{subjectId:"asc"}});
-  const choices=topics.map(t=>({subject:t.chapter.unit.subject,chapter:t.chapter.title,title:t.title,description:t.description}));
+  const matchesPaper = (code:string|null) => !allowedSubjects || (code !== null && allowedSubjects.has(code));
+  const choices=topics.filter(t=>matchesPaper(t.chapter.unit.subject.code))
+    .map(t=>({subject:t.chapter.unit.subject,chapter:t.chapter.title,title:t.title,description:t.description}));
   if(!choices.length) for(const {subject} of subjects){
+    if(!matchesPaper(subject.code)) continue;
     if(focus && field==="subject" && subject.name!==focus) continue;
     choices.push({subject,title:focus||subject.name,chapter:subject.name,description:null});
   }

@@ -21,7 +21,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { createSession, revokeSession, sessionCookieOptions, SESSION_COOKIE } from "@/server/auth/session";
 import { ACCOUNT_POLICY_VERSION, latestEligibleBirthDate } from "@/shared/account-policy";
 import { ageFromDate } from "@/server/platform/utils";
-import { validPaperCodes } from "@/shared/paper-choices";
+import { choiceMessage, validPaperCodes } from "@/shared/paper-choices";
 import { activateDirectoryDream } from "@/server/platform/directory-training";
 import { directoryDefaultParts, examPattern } from "@/server/platform/patterns";
 import { registrationPasswordSchema, registrationSchema, resumedRegistrationSchema } from "@/server/platform/validation";
@@ -100,10 +100,9 @@ export async function registerCandidate(raw: unknown, verification?: unknown, cr
   const examById = new Map(exams.map((exam) => [exam.id, exam]));
 
   for (const choice of input.guideChoices ?? []) {
-    if (!choice.partCodes?.length) continue;
     const parts = directoryDefaultParts(choice.code);
-    if (!input.examGoals.includes(choice.code) || !parts.length || !validPaperCodes(choice.code, parts, choice)) {
-      return { ok: false, field: "exams", message: "Choose valid papers for your selected exam." };
+    if (!input.examGoals.includes(choice.code) || !validPaperCodes(choice.code, parts, choice)) {
+      return { ok: false, field: "exams", message: choiceMessage(choice.code) };
     }
   }
   const partByExam = new Map<string, string[]>();
@@ -186,7 +185,7 @@ export async function registerCandidate(raw: unknown, verification?: unknown, cr
         data:input.guideChoices.filter(choice=>input.examGoals.includes(choice.code)).map(choice=>({userId:user.id,code:choice.code,aspiration:"",level:choice.level,targetDate:new Date(choice.targetDate),plan:{...defaultPlan(choice.dailyMinutes),preferredPapers:choice.papers ?? includedPapers(choice.level)}})),skipDuplicates:true,
       });
       for (const choice of input.guideChoices ?? []) {
-        if (!input.examGoals.includes(choice.code) || !choice.partCodes?.length) continue;
+        if (!choice.partCodes?.length) continue;
         await activateDirectoryDream(tx,user.id,choice.code,{
           level:choice.level,date:new Date(choice.targetDate),minutes:choice.dailyMinutes ?? 45,
           count:choice.papers ?? includedPapers(choice.level),start:480,gap:45,partCodes:choice.partCodes,

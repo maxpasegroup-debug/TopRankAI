@@ -3,6 +3,14 @@ import type { Prisma } from "@/generated/prisma/client";
 vi.mock("@/server/db",()=>({prisma:{}}));
 import {activateDirectoryDream} from "@/server/platform/directory-training";
 
+it.each(["AISSEE","ICAR_AICE_PHD","ICAR_AIEEA_PG","UGC_NET","AIIMS_NORCET","CUET"])("rejects a %s goal without an explicit selection before making any writes",async code=>{
+  const tx={exam:{upsert:vi.fn()}};
+  await expect(activateDirectoryDream(tx as unknown as Prisma.TransactionClient,"learner",code,{
+    level:"INTERMEDIATE",date:new Date("2027-04-25"),count:1,start:480,gap:45,minutes:30,
+  })).rejects.toThrow("Choose valid papers");
+  expect(tx.exam.upsert).not.toHaveBeenCalled();
+});
+
 it("restores a learner's archived catalogue identity as a private practice track",async()=>{
   const tx={exam:{upsert:vi.fn().mockResolvedValue({id:"psc",active:false}),update:vi.fn()},
     subject:{upsert:vi.fn().mockResolvedValue({id:"reasoning"})},examSubject:{upsert:vi.fn()},

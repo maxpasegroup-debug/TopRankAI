@@ -14,6 +14,9 @@ import {
 import { PaperGapField } from "./PaperGapField";
 import { validPaperGap, validPaperCount } from "@/shared/daily-workload";
 import {
+  choiceLabel,
+  choiceMessage,
+  requiredPapers,
   selectedPapers,
   validPaperCodes,
   type StudyExam,
@@ -70,9 +73,11 @@ export function DreamEditor({
   const [step, setStep] = useState(0),
     [error, setError] = useState(""),
     [pending, submit] = useTransition();
+  const choose = requiredPapers(exam.code, exam.parts).length < exam.parts.length;
+  const choiceStep = choiceLabel(exam.code);
   const steps = [
+    ...(choose ? [choiceStep] : []),
     "Dream details",
-    ...(exam.parts.length ? ["Exam papers"] : []),
     ...(planning ? ["Daily routine", "Review plan"] : []),
   ];
   const current = steps[step],
@@ -86,10 +91,10 @@ export function DreamEditor({
     )
       issue = "Enter an aspiration and a valid daily start time.";
     if (
-      current === "Exam papers" &&
+      (current === choiceStep || last) &&
       !validPaperCodes(exam.code, exam.parts, { partCodes: parts })
     )
-      issue = "Select the papers you want to practise.";
+      issue = choiceMessage(exam.code);
     if (
       current === "Daily routine" &&
       (plan.minutes < 15 ||
@@ -99,7 +104,7 @@ export function DreamEditor({
         "Choose between 15 and 1,440 minutes for daily revision.";
     if (current === "Dream details" && !validPaperCount(papers)) issue = "Enter a positive whole number for papers per day.";
     if (current === "Dream details" && papers > 1 && !validPaperGap(gap)) issue = "Enter a gap between 5 and 1440 minutes.";
-    if (!target || target < earliestExamDate()) issue = targetDateHint;
+    if (current === "Dream details" && (!target || target < earliestExamDate())) issue = targetDateHint;
     setError(issue);
     if (issue) return;
     if (!last) {
@@ -120,7 +125,6 @@ export function DreamEditor({
       start: String(hours * 60 + minutes),
       minutes: String(plan.minutes),
       intensity: plan.intensity,
-      paperChoices: "yes",
     }).forEach(([k, v]) => form.set(k, v));
     parts.forEach((p) => form.append("part", p));
     plan.subjects.forEach((s) => form.append("subjects", s));
@@ -154,6 +158,10 @@ export function DreamEditor({
       <div key={current} className="dream-step-content">
         {current === "Dream details" && (
           <>
+            {exam.parts.length > 0 && <p className="dream-paper-summary">
+              <strong>{choose ? "Selected" : "Included"}</strong>{" "}
+              {exam.parts.filter(p => parts.includes(p.code)).map(p => p.name).join(" · ")}
+            </p>}
             <label>
               Aspiration
               <input
@@ -199,11 +207,11 @@ export function DreamEditor({
                 </label>
               </div>
               {papers > 1 && <PaperGapField value={gap} onChange={setGap} />}
-              {exam.guideOnly && <p>Your preferred schedule will be saved. Reminders begin when daily papers are available for this exam.</p>}
+              {exam.guideOnly && !exam.parts.length && <p>Your preferred schedule will be saved. Reminders begin when daily papers are available for this exam.</p>}
           </>
         )}
-        {current === "Exam papers" && (
-          <PaperChoices exam={exam} codes={parts} onChange={setParts} />
+        {current === choiceStep && (
+          <PaperChoices exam={exam} codes={parts} onChange={codes=>{setParts(codes);setError("");}} />
         )}
         {current === "Daily routine" && (
           <>

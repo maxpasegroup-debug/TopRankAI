@@ -6,6 +6,7 @@ export const journeySchema = z.object({
   aspiration: z.string().trim().max(2000).optional(),
   examTargets: z.array(z.object({
     examId: z.string().min(1).max(100),
+    partCodes: z.array(z.string().min(1).max(80)).max(100).optional(),
     targetYear: z.number().int().optional(),
     targetDate: futureDate,
     preparationLevel: z.enum(["BEGINNER", "INTERMEDIATE", "ADVANCED", "EXTREME"]),

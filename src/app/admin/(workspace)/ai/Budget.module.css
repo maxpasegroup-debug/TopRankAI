@@ -5,9 +5,23 @@
 .panel h2 {
   margin-bottom: 6px;
 }
-.panel form > button {
-  justify-self: start;
-  align-self: flex-start;
+.actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.actions button {
+  min-height: 44px;
+}
+.actions button[type="button"] {
+  border: 1px solid var(--tp-line-strong);
+  color: var(--tp-ink);
+}
+.actions p {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--tp-ink-soft);
 }
 .groups {
   display: grid;
@@ -114,6 +128,7 @@
   }
 }
 @container (width < 420px) {
+  .actions button { width: 100%; }
   .fields, .groups fieldset:last-child .fields {
     grid-template-columns: minmax(0, 1fr);
   }

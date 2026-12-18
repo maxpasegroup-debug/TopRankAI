@@ -3,6 +3,7 @@ import { requireRole } from "@/server/auth/session";
 import { prisma } from "@/server/db";
 import { cycle } from "@/server/ai/eva-spend";
 import styles from "./Budget.module.css";
+import { BudgetActions } from "./BudgetActions";
 import {
   verifiedRollout,
   defaults,
@@ -50,9 +51,9 @@ export function BudgetPanel({ policy }: { policy: Policy }) {
         <h2 id="budget-title">Budget limits and routing</h2>
         <p>Monthly limits apply to new requests. Set a limit to zero to pause that category.</p>
       </div>
-      <form action={updateBudget} className="tp-stack tp-gap-16">
+      <form key={JSON.stringify(policy)} action={updateBudget} className="tp-stack tp-gap-16">
         <BudgetFields policy={policy} />
-        <button className="tp-btn" type="submit">Save budget settings</button>
+        <BudgetActions defaults={defaults} />
       </form>
     </section>
   );

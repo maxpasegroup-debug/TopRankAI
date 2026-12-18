@@ -18,7 +18,7 @@ import { clearRegistrationDraft, readRegistrationDraft, writeRegistrationDraft }
 import { educationStages, indianStates, languages } from "@/shared/india";
 import { districtsFor } from "@/shared/india-districts";
 
-import { requiredPapers, selectedPapers, type StudyExam as RegistrationExam, type StudyGroup as Group } from "@/shared/paper-choices";
+import { choiceMessage, requiredPapers, selectedPapers, validPaperCodes, type StudyExam as RegistrationExam, type StudyGroup as Group } from "@/shared/paper-choices";
 import { PaperChoices } from "../PaperChoices";
 import { StudioSelect } from "../app/StudioSelect";
 import { phoneCountries, internationalPhone, restorePhone } from "@/shared/registration-phone";
@@ -276,8 +276,8 @@ export function RegisterConversation({ groups, currentYear, initialExam, verifyE
     if (step === "exams" || step === "plan") {
       for (const choice of selected) {
         const exam = examById.get(choice.examId);
-        if (exam?.parts.length && !selectedPapers(exam.code, exam.parts, choice).length)
-          return `Choose at least one paper for ${exam.shortName ?? exam.name}.`;
+        if (exam && !validPaperCodes(exam.code, exam.parts, choice))
+          return `${exam.shortName ?? exam.name} · ${choiceMessage(exam.code)}`;
       }
     }
     if (step === "review" && !accepted) return "Accept the terms and privacy notice to create the account.";

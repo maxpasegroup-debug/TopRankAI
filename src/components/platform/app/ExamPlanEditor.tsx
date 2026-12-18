@@ -4,7 +4,7 @@ import { earliestExamDate, targetDateHint } from "@/shared/exam-target-date";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
-import { requiredPapers, selectedPapers, type StudyExam as CatalogueExam, type StudyGroup as Group } from "@/shared/paper-choices";
+import { choiceMessage, requiredPapers, validPaperCodes, type StudyExam as CatalogueExam, type StudyGroup as Group } from "@/shared/paper-choices";
 import { PaperChoices } from "../PaperChoices";
 import { Icon } from "../Icon";
 import { confirmAction, toast } from "../AppToaster";
@@ -91,10 +91,10 @@ export function ExamPlanEditor({ groups, initial, currentYear, initialSearch }: 
       if (exam?.guideOnly) goals.push(exam.code);
       return exam && !exam.guideOnly;
     });
-    for (const item of practice) {
+    for (const item of selected) {
       const exam = examById.get(item.examId)!;
-      if (exam.parts.length && !selectedPapers(exam.code, exam.parts, item).length) {
-        toast.error(`Choose at least one paper for ${exam.shortName ?? exam.name}.`);
+      if (!exam || !validPaperCodes(exam.code, exam.parts, item)) {
+        toast.error(exam ? `${exam.shortName ?? exam.name} · ${choiceMessage(exam.code)}` : "Choose an available exam.");
         return;
       }
     }
@@ -106,7 +106,7 @@ export function ExamPlanEditor({ groups, initial, currentYear, initialSearch }: 
         level: item.level,
         targetYear: Number(item.targetDate.slice(0,4)), targetDate:item.targetDate,
         dailyMinutes: item.dailyMinutes,
-      })), goals, selected.flatMap(item=>{const exam=examById.get(item.examId);return exam?.guideOnly ? [{code:exam.code,date:item.targetDate,level:item.level}] : []}));
+      })), goals, selected.flatMap(item=>{const exam=examById.get(item.examId);return exam?.guideOnly ? [{code:exam.code,date:item.targetDate,level:item.level,partCodes:item.partCodes,dailyMinutes:item.dailyMinutes}] : []}));
       if (!result.ok) {
         toast.error(result.message, { id: toastId });
         return;
@@ -132,11 +132,6 @@ export function ExamPlanEditor({ groups, initial, currentYear, initialSearch }: 
             <div className="tp-stack tp-gap-16">
               {selected.map((item) => {
                 const exam = examById.get(item.examId);
-                if (exam?.guideOnly) return <div key={item.examId} className="tp-card p-4">
-                  <div className="tp-row-between"><h3>{exam.name}</h3>
-                  <button type="button" className="tp-btn tp-btn-ghost tp-btn-sm" onClick={() => toggle(exam)}>Remove</button></div>
-                  <p className="text-sm text-muted">Saved goal</p>
-                </div>;
                 return (
                   <div key={item.examId} className="tp-card" style={{ padding: 16, background: "var(--tp-surface-2)" }}>
                     <div className="tp-row-between" style={{ alignItems: "flex-start" }}>
@@ -241,7 +236,7 @@ export function ExamPlanEditor({ groups, initial, currentYear, initialSearch }: 
                               <p>{exam.subjectNames.slice(0, 4).join(" · ")}</p>
                             </span>
                             <span className="tp-xs tp-faint tp-nowrap">
-                              {exam.guideOnly ? "Guide" : "Daily practice"}
+                              {exam.guideOnly && !exam.parts.length ? "Exam goal" : "Daily practice"}
                             </span>
                           </label>
                         );

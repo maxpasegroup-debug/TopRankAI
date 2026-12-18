@@ -1,6 +1,7 @@
 import {describe,expect,it,vi} from "vitest";
 import type { PaperPreparation,Prisma } from "@/generated/prisma/client";
-import type { CheckItem } from "@/server/platform/learning-check";
+import { selectedCategories, type CheckItem } from "@/server/platform/learning-check";
+import { examPatterns } from "../../prisma/platform-seed/patterns";
 import { supplement,prepareDiagnosticBatch } from "@/server/platform/assessment-bank";
 
 const mock=vi.hoisted(()=>({
@@ -77,6 +78,34 @@ describe("Assessment questions",()=>{
     await prepareDiagnosticBatch(job,"lease");
     expect(mock.author).toHaveBeenCalledWith(expect.objectContaining({topic:"Nursing",syllabus:expect.stringContaining("NORCET Stage I nursing"),references:[expect.stringMatching(/^https:/)]}));
     expect(mock.update).toHaveBeenLastCalledWith(expect.objectContaining({data:expect.objectContaining({state:"ready",written:1})}));
+  });
+  it("keeps unrelated papers out of both stored and generated questions",async()=>{
+    const paper=examPatterns.JEE_MAIN.parts[0];
+    const selected=selectedCategories({code:"JEE_MAIN",parts:[paper],restrictToSelectedPapers:true});
+    expect(selected?.in).toEqual(["Physics","Chemistry","Mathematics"]);
+    const job={examId:"ex",day:"2026-12-17",batch:0,failures:0,quantity:5,
+      detail:JSON.stringify({field:"topic",focus:"",papers:[paper.code]})} as PaperPreparation;
+    const exam={name:"JEE Main",code:"JEE_MAIN",status:"PUBLISHED",configuration:{sections:examPatterns.JEE_MAIN}};
+    mock.exam.mockResolvedValueOnce(exam);
+    mock.subjects.mockResolvedValueOnce([{subject:{name:"Drawing",code:"DRAWING",id:"drawing"}}]);
+    mock.source.mockClear();
+    mock.author.mockClear();
+    await expect(prepareDiagnosticBatch(job,"lease")).rejects.toThrow("Verified syllabus");
+    expect(mock.source).not.toHaveBeenCalled();
+    expect(mock.author).not.toHaveBeenCalled();
+  });
+  it("uses the class-specific syllabus instead of a shared subject for AISSEE",async()=>{
+    const job={examId:"ex",day:"2026-12-17",batch:0,failures:0,quantity:1,
+      detail:JSON.stringify({field:"topic",focus:"",papers:["CLASS_IX"]})} as PaperPreparation;
+    mock.exam.mockResolvedValueOnce({name:"AISSEE",code:"AISSEE",status:"PUBLISHED"});
+    mock.subjects.mockResolvedValueOnce([{subject:{name:"Entrance",id:"exam",code:"PRACTICE_AISSEE"}}]);
+    mock.read.mockResolvedValueOnce([]);
+    mock.author.mockResolvedValueOnce([{text:"Class IX question",choices:[0],options:["a","b","c","d"],difficulty:"EASY",explanation:"Reviewed."}]);
+    mock.novelty.mockImplementation(async q=>q);
+    mock.source.mockClear();
+    await prepareDiagnosticBatch(job,"lease");
+    expect(mock.source).not.toHaveBeenCalled();
+    expect(mock.author).toHaveBeenLastCalledWith(expect.objectContaining({syllabus:expect.stringContaining("Class IX")}));
   });
   it("isolates shared question sets by the chosen papers, regardless of selection order",async()=>{
     mock.read.mockResolvedValue([]);

@@ -1,4 +1,4 @@
-import { singlePaperChoice } from "@/shared/paper-choices";
+import { choiceMessage } from "@/shared/paper-choices";
 import { PREPARATION_MS } from "@/shared/daily-workload";
 import { prisma } from "@/server/db";
 import { supportsFullPaper } from "./patterns";
@@ -177,7 +177,7 @@ export async function getTrainingSessions(
   const pendingFormat = part?.name ?? exam.name;
   const daily: Session = paper
     ? existing("daily", paper)
-    : !supportsFullPaper(part, exam.code) ? {kind:"daily", title:titles.daily, status:"Locked", detail:!part && singlePaperChoice(exam.code) ? "Edit this dream in Dream Book and choose your "+(exam.code==="AISSEE"?"entrance class.":"exam subject.") : "EVA needs a verified official format for "+pendingFormat+" before preparing this paper. No credits have been spent."} : {
+    : !supportsFullPaper(part, exam.code) ? {kind:"daily", title:titles.daily, status:"Locked", detail:!part && exam.needsPaperChoice ? "Edit this dream in Dream Book. "+choiceMessage(exam.code) : "EVA needs a verified official format for "+pendingFormat+" before preparing this paper. No credits have been spent."} : {
         kind: "daily",
         title: titles.daily,
         detail: purchase?.reviewed ? "Confirm " + purchase.cost + " credits. You’ll only pay when your full reviewed paper is delivered." :
