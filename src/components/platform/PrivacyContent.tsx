@@ -89,7 +89,12 @@ const makeSections = (workspace: boolean): PolicySection[] => [
       <p>
         When an AI feature is enabled, we send OpenAI the context needed
         for that task, such as a question, a topic or a summary of your practice
-        performance. Anthropic independently reviews generated exam questions and answer keys. We record the operation, model, response time and success
+        performance. Anthropic independently reviews generated exam questions and answer keys.
+        For daily quality reviews, EVA sends Anthropic broad study patterns for one
+        student at a time, excluding names, contact details, messages, answers and exact scores.
+        Platform administrators can see the student’s name, performance summary and suggested
+        improvements for up to 30 days. These reviews do not change scores or rankings.
+        We record the operation, model, response time and success
         state to monitor reliability and usage. Objective scores are calculated
         from the marking rules. We do not sell personal data.
       </p>

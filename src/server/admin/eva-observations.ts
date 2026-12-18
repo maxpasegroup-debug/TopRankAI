@@ -1,63 +1,115 @@
 import { prisma } from "@/server/db";
-import { countLearner, type reviewWindow, type Summary } from "./eva-review";
+import { apexReview } from "@/server/platform/apex";
+import { changeInAccuracy, type Evidence, type Signal, type reviewWindow } from "./eva-review";
 
-// Bounded student batches. No free text, demographic fields or individual results
-// are retained after reducing a batch into counts of distinct learners.
-export async function collectPatterns(window:ReturnType<typeof reviewWindow>) {
-  const {from,end,previous,firstDate,date,horizon,yesterday}=window;
-  const week={gte:from,lt:end}, prior={gte:previous,lt:from};
-  const dates={gte:firstDate,lt:date};
-  const summary:Summary={students:0,active:0,patterns:[]};
-  let lastId="";
-  const take=100;
-  for (;;) {
-    const students=await prisma.user.findMany({
-      where:{id:{gt:lastId},role:{in:["STUDENT","CANDIDATE"]},status:"ACTIVE",createdAt:{lt:end}},
-      orderBy:{id:"asc"},take,
-      select:{
-        id:true,
-        examAttempts:{where:{submittedAt:week,status:"SUBMITTED"},
-          select:{examId:true,correctCount:true,incorrectCount:true,unansweredCount:true}},
-        candidateExamTargets:{where:{active:true,targetExamDate:{gte:date,lte:horizon},exam:{active:true}},select:{examId:true}},
-        practiceAttempts:{where:{submittedAt:week},select:{correct:true}},
-        dailyGoals:{where:{goalDate:dates},select:{completedAt:true}},
-        learningChecks:{where:{kind:{not:"PAPER_REVIEW"},OR:[{startedAt:week},{submittedAt:week},{reviewedAt:week}]},
-          select:{startedAt:true,submittedAt:true,reviewedAt:true}},
-        _count:{select:{
-          practiceAttempts:{where:{submittedAt:prior}},
-          examAttempts:{where:{submittedAt:prior,status:"SUBMITTED"}},
-          dailyExams:{where:{scheduledDate:dates,status:{in:["MISSED","EXPIRED"]}}},
-          revisionQueue:{where:{status:"PENDING",dueDate:{lt:date}}},
-          studySessions:{where:{startedAt:week}},
-          lessonProgress:{where:{completedAt:week}},
-          topicProgress:{where:{lastStudiedAt:week}},
-          brainSessions:{where:{startedAt:week}},
-          brainGames:{where:{solvedAt:week}},
-          brainRetries:{where:{startedAt:week}},
-          audioSessions:{where:{lastPlayedAt:week}},
-          helpRequests:{where:{createdAt:week}},
-          aiUsageLogs:{where:{createdAt:week,success:false}},
-        }},
-      },
-    });
-    for(const student of students) {
-      const {examAttempts,practiceAttempts,dailyGoals,learningChecks,_count:n}=student;
-      countLearner(summary,{
-        papers:examAttempts,attempts:practiceAttempts.length,wrong:practiceAttempts.filter(a=>!a.correct).length,
-        goals:dailyGoals.length,done:dailyGoals.filter(g=>g.completedAt).length,overdue:n.revisionQueue,
-        unreviewed:learningChecks.some(c=>c.submittedAt && !c.reviewedAt),
-        unfinished:learningChecks.some(c=>!c.submittedAt && c.startedAt<yesterday),
-        nearWithoutPaper:student.candidateExamTargets.some(t=>!examAttempts.some(a=>a.examId===t.examId)),
-        retries:n.brainRetries,missed:n.dailyExams,
-        help:n.helpRequests,failures:n.aiUsageLogs,
-        otherStudy:!!(n.studySessions || n.lessonProgress || n.topicProgress || n.brainSessions ||
-          n.brainGames || n.audioSessions || learningChecks.length),
-        previousStudy:!!(n.examAttempts || n.practiceAttempts),
-      });
+export const studentsOnly = {role:{in:["STUDENT","CANDIDATE"] as ("STUDENT"|"CANDIDATE")[]},status:"ACTIVE"} as const;
+type Window = ReturnType<typeof reviewWindow>;
+const batchSize = 100;
+
+function readBatch({previous,from,end,firstDate,date}:Window,lastId:string) {
+  const week={gte:from,lt:end}, dates={gte:firstDate,lt:date};
+  return prisma.user.findMany({
+    where:{...studentsOnly,id:{gt:lastId},createdAt:{lt:end}},orderBy:{id:"asc"},take:batchSize,
+    select:{
+      id:true,
+      examAttempts:{where:{submittedAt:{gte:previous,lt:end},status:"SUBMITTED"},orderBy:{submittedAt:"desc"},
+        select:{examId:true,submittedAt:true,correctCount:true,incorrectCount:true,unansweredCount:true,
+          topicBreakdown:true,timeTakenSeconds:true}},
+      candidateExamTargets:{where:{active:true,exam:{active:true}},
+        select:{examId:true,targetExamDate:true,exam:{select:{name:true,shortName:true}}}},
+      practiceAttempts:{where:{submittedAt:{gte:previous,lt:end}},select:{examId:true,correct:true,submittedAt:true}},
+      dailyGoals:{where:{goalDate:dates},select:{completedAt:true}},
+      learningChecks:{where:{kind:{not:"PAPER_REVIEW"},OR:[{startedAt:week},{submittedAt:week},{reviewedAt:week}]},
+        select:{startedAt:true,submittedAt:true,reviewedAt:true,result:true}},
+      _count:{select:{
+        dailyExams:{where:{scheduledDate:dates,status:{in:["MISSED","EXPIRED"]}}},
+        revisionQueue:{where:{status:"PENDING",dueDate:{lt:date}}},
+        studySessions:{where:{startedAt:week}},
+        lessonProgress:{where:{completedAt:week}},
+        topicProgress:{where:{lastStudiedAt:week}},
+        brainSessions:{where:{startedAt:week}},
+        brainGames:{where:{solvedAt:week}},
+        brainRetries:{where:{startedAt:week}},
+        audioSessions:{where:{lastPlayedAt:week}},
+        helpRequests:{where:{createdAt:week}},
+        aiUsageLogs:{where:{createdAt:week,success:false}},
+      }},
+    },
+  });
+}
+type Student=Awaited<ReturnType<typeof readBatch>>[number];
+
+export function evidenceFor(student:Student, window:Window): Evidence {
+  const {examAttempts,practiceAttempts,candidateExamTargets,dailyGoals,learningChecks,_count:n}=student;
+  const {from,end,date,yesterday}=window;
+  const papers=examAttempts.filter(a=>a.submittedAt && a.submittedAt>=from);
+  const previousPapers=examAttempts.filter(a=>a.submittedAt && a.submittedAt<from);
+  const practice=practiceAttempts.filter(a=>a.submittedAt>=from);
+  function score(rows:typeof papers, attempts:typeof practice) {
+    const correct=rows.reduce((sum,p)=>sum+p.correctCount,0)+attempts.filter(a=>a.correct).length;
+    return {correct,attempted:rows.reduce((sum,p)=>sum+p.correctCount+p.incorrectCount,0)+attempts.length};
+  }
+  const current=score(papers,practice);
+  const previous=score(previousPapers,practiceAttempts.filter(a=>a.submittedAt<from));
+  const exams=candidateExamTargets.map(t=>{
+    const submitted=papers.filter(p=>p.examId===t.examId);
+    return {name:t.exam.shortName || t.exam.name, papers:submitted.length,
+      days:t.targetExamDate && t.targetExamDate>=date ? Math.round((+t.targetExamDate-+date)/86400000) : null,
+      score:score(submitted,practice.filter(p=>p.examId===t.examId))};
+  });
+  const checks=learningChecks.filter(c=>c.submittedAt && c.submittedAt>=from && c.submittedAt<end);
+  const assessments={correct:0,attempted:0};
+  for(const {result} of checks) {
+    if(!result || typeof result!=="object" || Array.isArray(result)) continue;
+    const {correct,total}=result;
+    if(typeof correct==="number" && typeof total==="number" && Number.isSafeInteger(correct) &&
+      Number.isSafeInteger(total) && correct>=0 && total>=correct){
+      assessments.correct+=correct;
+      assessments.attempted+=total;
     }
-    if(students.length<take) break;
+  }
+  const done=dailyGoals.filter(g=>g.completedAt && g.completedAt<end).length;
+  const active=!!(papers.length || practice.length || done || learningChecks.length || n.studySessions ||
+    n.lessonProgress || n.topicProgress || n.brainSessions || n.brainGames || n.brainRetries || n.audioSessions);
+  const tray=apexReview(papers).priorities[0];
+  const topic=tray ? {title:tray.title,missed:tray.missed,papers:tray.papers} : null;
+  const trend=changeInAccuracy({current,previous});
+  const signals:Signal[]=[];
+  if(exams.some(e=>e.days!==null && e.days<=30 && e.papers===0)) signals.push("upcoming");
+  if(topic && topic.papers>=2) signals.push("mistakes");
+  if(current.attempted>=10 && current.correct*10<=current.attempted*6) signals.push("practice");
+  if(papers.some(p=>{
+    const total=p.correctCount+p.incorrectCount+p.unansweredCount;
+    return total>=4 && p.unansweredCount*4>=total;
+  })) signals.push("pacing");
+  if(n.revisionQueue>=3) signals.push("revision");
+  if(dailyGoals.length>=4 && done*2<dailyGoals.length) signals.push("planning");
+  if(n.brainRetries>=2) signals.push("reasoning");
+  if(checks.some(c=>!c.reviewedAt)) signals.push("review");
+  if(learningChecks.some(c=>!c.submittedAt && c.startedAt<yesterday)) signals.push("assessment");
+  if((previous.attempted || previousPapers.length) && !active) signals.push("return");
+  if(n.helpRequests>=2) signals.push("guidance");
+  if(n.aiUsageLogs>=2) signals.push("reliability");
+  if(n.dailyExams>=2) signals.push("missed");
+  if(trend) signals.push(trend>0?"progress":"decline");
+  if(!signals.length && active) signals.push("learning");
+  return {current,previous,papers:papers.length,skipped:papers.reduce((s,p)=>s+p.unansweredCount,0),
+    missed:n.dailyExams, assessments, checks:checks.length,due:n.revisionQueue,done,goals:dailyGoals.length,
+    games:n.brainGames,retries:n.brainRetries,sessions:n.studySessions,active,topic,exams,signals};
+}
+
+export async function snapshotStudents(window:Window) {
+  let lastId="";
+  for(;;){
+    const students=await readBatch(window,lastId);
+    if(!students.length) break;
+    await prisma.evaStudentReview.createMany({
+      data:students.map(student=>{
+        const evidence=evidenceFor(student,window);
+        return {day:window.day,userId:student.id,evidence,status:evidence.signals.length?"QUEUED":"NO_DATA"};
+      }),skipDuplicates:true,
+    });
+    if(students.length<batchSize) break;
     lastId=students[students.length-1].id;
   }
-  summary.patterns.sort((a,b)=>b.count-a.count);
-  return summary;
 }

@@ -1,104 +1,119 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { countLearner, reviewPrompt, reviewWindow, validateIdeas, type Summary } from "@/server/admin/eva-review";
+import { accuracy, changeInAccuracy, reviewWindow, studentPrompt, validateAdvice } from "@/server/admin/eva-review";
+import { evidenceFor, snapshotStudents } from "@/server/admin/eva-observations";
 import { runSiteReview } from "@/server/admin/eva-review-worker";
-import { collectPatterns } from "@/server/admin/eva-observations";
 
-const mocks=vi.hoisted(()=>({
-  get:vi.fn(),history:vi.fn(),create:vi.fn(),update:vi.fn(),students:vi.fn(),generate:vi.fn(),policy:vi.fn(),
+const m=vi.hoisted(()=>({
+  day:vi.fn(),create:vi.fn(),update:vi.fn(),list:vi.fn(),save:vi.fn(),purge:vi.fn(),
+  claim:vi.fn(),queue:vi.fn(),policy:vi.fn(),generate:vi.fn(),
 }));
 vi.mock("@/server/db",()=>({prisma:{
-  user:{findMany:mocks.students},
-  evaSiteReview:{findUnique:mocks.get,findMany:mocks.history,createMany:mocks.create,updateMany:mocks.update},
+  user:{findMany:m.list},evaSiteReview:{findUnique:m.day,createMany:m.create,updateMany:m.update},
+  evaStudentReview:{createMany:m.save,deleteMany:m.purge,findMany:m.queue,updateMany:m.claim},
 }}));
-vi.mock("@/server/ai/providers",()=>({generateStructured:mocks.generate,claudeReviewSchema:()=>({})}));
-vi.mock("@/server/ai/eva-spend",()=>({BudgetError:class extends Error{},currentPolicy:mocks.policy}));
-const now=new Date("2026-12-17T18:31:00Z");
-const idea={signal:"pacing",title:"Try a midpoint time check",change:"Show how many questions remain when half the paper time is left.",measure:"Compare the share of unanswered questions."};
-const student={
-  id:"private-student-key",email:"private@example.test",examAttempts:[{correctCount:6,incorrectCount:4,unansweredCount:5}],
-  candidateExamTargets:[],practiceAttempts:[],learningChecks:[],dailyGoals:[],_count:{},
-};
+vi.mock("@/server/ai/providers",()=>({generateStructured:m.generate,claudeReviewSchema:()=>({})}));
+vi.mock("@/server/ai/eva-spend",()=>({BudgetError:class extends Error{},currentPolicy:m.policy}));
 
-beforeEach(()=>{
-  vi.resetAllMocks();
-  mocks.update.mockResolvedValue({count:1});
-  mocks.history.mockResolvedValue([]);
-  mocks.students.mockResolvedValue([student]);
-  mocks.policy.mockResolvedValue({routing:"adaptive",shared:500});
-  mocks.generate.mockResolvedValue({ok:true,data:{suggestions:[idea]}});
-});
-describe("EVA product suggestions",()=>{
-  it("rolls over at midnight in India and includes seven complete days",()=>{
-    const times=reviewWindow(now);
-    expect(times.day).toBe("2026-12-18");
-    expect(times.from.toISOString()).toBe("2026-12-10T18:30:00.000Z");
-    expect(times.end.toISOString()).toBe("2026-12-17T18:30:00.000Z");
-    expect(reviewWindow(new Date("2026-12-17T18:29:59Z")).day).toBe("2026-12-17");
+const now=new Date("2026-12-17T18:31:00Z");
+const window=reviewWindow(now);
+const paper={examId:"one",submittedAt:new Date("2026-12-16T05:00Z"),correctCount:6,incorrectCount:4,
+  unansweredCount:5,timeTakenSeconds:100,topicBreakdown:{"Secret title":{correct:1,incorrect:2,unanswered:0}}};
+const target={examId:"one",targetExamDate:new Date("2026-12-28"),exam:{name:"Hidden course",shortName:null}};
+const student={id:"secret-id",examAttempts:[paper],candidateExamTargets:[target],practiceAttempts:[],
+  dailyGoals:[],learningChecks:[],_count:{dailyExams:0,revisionQueue:0,studySessions:0,lessonProgress:0,
+    topicProgress:0,brainSessions:0,brainGames:0,brainRetries:0,audioSessions:0,helpRequests:0,aiUsageLogs:0}};
+const inactive={...student,examAttempts:[],candidateExamTargets:[]};
+const row={id:"review-one",updatedAt:now,status:"QUEUED",evidence:evidenceFor(student,window)};
+const other={...row,id:"review-two",evidence:evidenceFor({...inactive,_count:{...inactive._count,revisionQueue:4}},window)};
+const advice={performance:"Several answers were left blank.",nextStep:"Start with one short timed practice set.",
+  improvement:{signal:"pacing",change:"Add a halfway checkpoint.",measure:"Track skipped answers next week."}};
+
+describe("Individual daily EVA reviews",()=>{
+  beforeEach(()=>{
+    vi.resetAllMocks();
+    m.day.mockResolvedValue({status:"STUDENTS"});
+    m.update.mockResolvedValue({count:1});
+    m.claim.mockResolvedValue({count:1});
+    m.list.mockResolvedValue([]);
+    m.queue.mockResolvedValue([row]);
+    m.policy.mockResolvedValue({shared:500,routing:"adaptive"});
+    m.generate.mockResolvedValue({ok:true,data:advice});
   });
-  it("checks each learner once even with several attempts and multiple batches",async()=>{
-    const first=Array.from({length:100},(_,i)=>({...student,id:"id"+i,examAttempts:[...student.examAttempts,...student.examAttempts]}));
-    mocks.students.mockResolvedValueOnce(first);
-    const summary=await collectPatterns(reviewWindow(now));
-    expect(mocks.students.mock.calls[0][0].where).toMatchObject({status:"ACTIVE",role:{in:["STUDENT","CANDIDATE"]}});
-    expect(mocks.students.mock.calls[1][0].where.id).toEqual({gt:"id99"});
-    expect(summary).toMatchObject({students:101,active:101});
-    expect(summary.patterns).toContainEqual({signal:"pacing",count:101});
-    expect(summary.patterns).toContainEqual({signal:"practice",count:101});
-    expect(JSON.stringify(summary)).not.toContain("private");
-    expect(reviewPrompt(summary,[])).not.toContain("101");
+  it("uses complete IST days and compares attempted answers excluding blanks",()=>{
+    expect(window.day).toBe("2026-12-18");
+    expect(window.from.toISOString()).toBe("2026-12-10T18:30:00.000Z");
+    expect(reviewWindow(new Date(+window.end-1)).day).toBe("2026-12-17");
+    const facts=evidenceFor({...student,examAttempts:[paper,paper,
+      {...paper,submittedAt:new Date(+window.from-1),correctCount:4,incorrectCount:6}]},window);
+    expect(accuracy(facts.current)).toBe(60);
+    expect(changeInAccuracy(facts)).toBe(20);
+    expect(facts.topic).toMatchObject({missed:4,papers:2});
+    expect(facts.signals).toEqual(expect.arrayContaining(["progress","mistakes","practice","pacing"]));
+    expect(changeInAccuracy(row.evidence)).toBeNull();
+    expect(accuracy(row.evidence.previous)).toBeNull();
   });
-  it("checks upcoming exams independently when a student has several dreams",async()=>{
-    mocks.students.mockResolvedValueOnce([{...student,candidateExamTargets:[{examId:"a"},{examId:"b"}],
-      examAttempts:[{...student.examAttempts[0],examId:"b"}]}]);
-    const summary=await collectPatterns(reviewWindow(now));
-    expect(summary.patterns).toContainEqual({signal:"upcoming",count:1});
+  it("separates upcoming exams and does not export names, identifiers, free text or exact scores",()=>{
+    const facts=evidenceFor({...student,candidateExamTargets:[target,{...target,examId:"two"}]},window);
+    expect(facts.signals).toContain("upcoming");
+    expect(row.evidence.signals).not.toContain("upcoming");
+    expect(facts.exams.map(e=>e.papers)).toEqual([1,0]);
+    expect(studentPrompt(facts)).not.toMatch(/hidden|secret|@|correctCount|submittedAt|2026|6\/10/i);
+    expect(JSON.parse(studentPrompt(facts)).examPractice.map((e:{papers:string})=>e.papers)).toEqual(["one","none"]);
+    expect(()=>validateAdvice(advice,other.evidence)).toThrow();
+    expect(validateAdvice({...advice,improvement:null},other.evidence).improvement).toBeNull();
   });
-  it("does not treat missing activity as poor ability",()=>{
-    const stats:Summary={students:0,active:0,patterns:[]};
-    countLearner(stats,{papers:[],attempts:0,wrong:0,goals:0,done:0,overdue:0,unreviewed:false,unfinished:false,
-      nearWithoutPaper:false,retries:0,missed:0,help:0,failures:0,otherStudy:false,previousStudy:false});
-    expect(stats).toEqual({students:1,active:0,patterns:[]});
+  it("pages through every eligible student, retaining students without evidence separately",async()=>{
+    m.list.mockResolvedValueOnce(Array.from({length:100},(_,i)=>({...inactive,id:"empty-"+i}))).mockResolvedValueOnce([student]);
+    await snapshotStudents(window);
+    expect(m.list.mock.calls[0][0].where).toMatchObject({status:"ACTIVE",role:{in:["STUDENT","CANDIDATE"]},createdAt:{lt:window.end}});
+    expect(m.list.mock.calls[1][0].where.id).toEqual({gt:"empty-99"});
+    expect(m.save.mock.calls[0][0].data[0]).toMatchObject({status:"NO_DATA",evidence:{active:false,signals:[]}});
+    expect(m.save.mock.calls[1][0]).toMatchObject({skipDuplicates:true,data:[{userId:student.id,status:"QUEUED"}]});
   });
-  it("requests a single shared review without private inputs and stores supported ideas",async()=>{
+  it("replaces a legacy summary, removes expired rows and never bills student credits",async()=>{
+    m.day.mockResolvedValueOnce({status:"READY"});
+    m.list.mockResolvedValueOnce([student]);
     await runSiteReview(now);
-    const request=mocks.generate.mock.calls[0][0];
-    expect(request).toMatchObject({operation:"eva_site_review",requestKey:"eva-site-review/2026-12-18",role:"review"});
+    expect(m.purge).toHaveBeenCalledWith({where:{day:{lt:"2026-11-19"}}});
+    expect(m.update.mock.calls.at(-1)![0].data.status).toBe("STUDENTS");
+    const request=m.generate.mock.calls[0][0];
+    expect(request).toMatchObject({operation:"eva_student_review",requestKey:"eva-student-review/review-one",role:"review"});
     expect(request).not.toHaveProperty("userId");
-    expect(request.prompt).not.toMatch(/private|@|answers?\s*:/);
-    expect(mocks.update.mock.calls.at(-1)![0].data).toMatchObject({status:"READY",suggestions:[idea]});
+    expect(m.claim.mock.calls.at(-1)![0]).toMatchObject({where:{id:row.id},data:{status:"READY",focus:"pacing",advice}});
   });
-  it("rejects duplicate or unsupported observations",()=>{
-    const data:Summary={students:1,active:1,patterns:[{signal:"pacing",count:1}]};
-    expect(()=>validateIdeas({suggestions:[idea,idea]},data)).toThrow();
-    expect(()=>validateIdeas({suggestions:[{...idea,signal:"planning"}]},data)).toThrow();
-    expect(validateIdeas({suggestions:[]},data)).toEqual([]);
-  });
-  it("skips a completed day and respects another worker's claim",async()=>{
-    mocks.get.mockResolvedValueOnce({status:"READY",updatedAt:now});
+  it("keeps prompts and results separate, including a completed review with no site idea",async()=>{
+    m.queue.mockResolvedValueOnce([row,other]);
+    m.generate.mockResolvedValueOnce({ok:true,data:advice}).mockResolvedValueOnce({ok:true,data:{...advice,
+      performance:"Some revision items are pending.",improvement:null}});
     await runSiteReview(now);
-    expect(mocks.update).not.toHaveBeenCalled();
-    mocks.update.mockResolvedValueOnce({count:0});
-    await runSiteReview(now);
-    expect(mocks.students).not.toHaveBeenCalled();
-    expect(mocks.generate).not.toHaveBeenCalled();
+    expect(m.generate.mock.calls[0][0].prompt).not.toContain("revision");
+    expect(m.generate.mock.calls[1][0].prompt).not.toContain("pacing");
+    expect(m.generate.mock.calls[1][0].prompt).toContain("revision");
+    expect(m.claim.mock.calls.at(-1)![0]).toMatchObject({where:{id:other.id},data:{status:"READY",focus:null}});
   });
-  it("honours pause and shared limits without contacting a provider",async()=>{
+  it("avoids duplicate snapshots, claims and requests",async()=>{
+    m.day.mockResolvedValueOnce(null);
+    m.update.mockResolvedValueOnce({count:0});
+    await runSiteReview(now);
+    expect(m.queue).not.toHaveBeenCalled();
+    m.claim.mockResolvedValueOnce({count:0});
+    await runSiteReview(now);
+    expect(m.save).not.toHaveBeenCalled();
+    expect(m.generate).not.toHaveBeenCalled();
+  });
+  it("honours paused routing and disabled shared spending",async()=>{
     for(const policy of [{routing:"paused",shared:500},{routing:"adaptive",shared:0}]){
-      mocks.policy.mockResolvedValueOnce(policy);
+      m.policy.mockResolvedValueOnce(policy);
       await runSiteReview(now);
-      expect(mocks.update.mock.calls.at(-1)![0].data.status).toBe("PAUSED");
+      expect(m.claim.mock.calls.at(-1)![0].data.status).toBe("PAUSED");
     }
-    expect(mocks.generate).not.toHaveBeenCalled();
+    expect(m.generate).not.toHaveBeenCalled();
   });
-  it("separates no evidence, no recommendation and service failures",async()=>{
-    mocks.students.mockResolvedValueOnce([]);
+  it("isolates one failed review and continues with the next student",async()=>{
+    m.queue.mockResolvedValueOnce([other,row]);
+    m.generate.mockResolvedValueOnce({ok:false,code:"FAILED"});
     await runSiteReview(now);
-    expect(mocks.generate).not.toHaveBeenCalled();
-    expect(mocks.update.mock.calls.at(-1)![0].data).toMatchObject({status:"READY",suggestions:[]});
-    mocks.generate.mockResolvedValueOnce({ok:true,data:{suggestions:[]}}).mockResolvedValueOnce({ok:false,code:"FAILED"});
-    await runSiteReview(now);
-    expect(mocks.update.mock.calls.at(-1)![0].data).toMatchObject({status:"READY",suggestions:[]});
-    await runSiteReview(now);
-    expect(mocks.update.mock.calls.at(-1)![0].data.status).toBe("FAILED");
+    expect(m.claim.mock.calls[1][0]).toMatchObject({where:{id:other.id},data:{status:"FAILED"}});
+    expect(m.claim.mock.calls.at(-1)![0]).toMatchObject({where:{id:row.id},data:{status:"READY"}});
   });
 });

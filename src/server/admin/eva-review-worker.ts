@@ -1,69 +1,106 @@
+import type { EvaStudentReview } from "@/generated/prisma/client";
 import { prisma } from "@/server/db";
 import { logger } from "@/server/logger";
 import { BudgetError, currentPolicy } from "@/server/ai/eva-spend";
 import { claudeReviewSchema, generateStructured } from "@/server/ai/providers";
-import { collectPatterns } from "./eva-observations";
-import { responseSchema, reviewPrompt, reviewWindow, validateIdeas, type Summary } from "./eva-review";
+import { shiftDay } from "@/shared/study-calendar";
+import { snapshotStudents, studentsOnly } from "./eva-observations";
+import { evidenceSchema, responseSchema, reviewWindow, studentPrompt, validateAdvice } from "./eva-review";
 
 const system = [
-  "You are EVA, a product adviser for TopRank AI, a student exam preparation service.",
-  "Use only the supplied learning patterns. Recommend zero to three distinct small changes to the website.",
-  "TopRank already has Dream Book goals, daily papers, mistake review, assessments, Brain Studio games, EVA coaching, progress reports and support.",
-  "Recommend a specific improvement to those experiences. Consider exam readiness, independent thinking, reflection, communication, confidence and self-management.",
-  "Never assign personality traits or IQ, diagnose anyone, speculate about individuals or claim a cause or promised result.",
-  "Each idea needs one exact input signal, a short action title, a concrete change with an example of what a student will see, and a measurable way to check the result.",
-  "Use plain English. Do not invent numbers, manufacture evidence, suggest surveillance, sell upgrades or refer to named individuals.",
-  "Prefer fresh ideas. Skip recently suggested themes unless a different intervention is warranted. Return an empty suggestions array when evidence is insufficient.",
+  "You are EVA. Advise a TopRank AI administrator about ONE learner using only this learner's observations.",
+  "Write in plain English. In performance explain a specific strength, gap or uncertainty. Do not repeat data mechanically.",
+  "In nextStep give a concrete study intervention for this learner, with an example. If evidence is sparse say what to check next.",
+  "In improvement choose one exact supplied signal, a specific website change that would help this learner and a way to measure it.",
+  "Use null for improvement if the evidence does not justify a product change. Never invent results, subjects, causes, identities or a diagnosis.",
+  "Support independent thinking, confidence and habits through actions. Never rate personality or IQ or treat a retry or support request as failure.",
+  "TopRank already offers Dream Book, scheduled practice papers, mistake reviews, assessments, Brain Studio and coaching.",
+  "Suggest changes to those tools. Keep each field to one or two short sentences. No sales pitches or promises.",
 ].join(" ");
 
-// A unique day and an atomic claim tolerate overlapping deployments. The same
-// daily spend key also prevents a stale worker from paying for a second call.
-export async function runSiteReview(now=new Date()) {
-  const window=reviewWindow(now);
-  const {day,start}=window;
-  const table=prisma.evaSiteReview;
-  const existing=await table.findUnique({where:{day},select:{status:true,updatedAt:true}});
-  if(existing && (["READY","FAILED"].includes(existing.status) ||
-    +existing.updatedAt>+now-30*60_000)) return;
-  if(!existing) await table.createMany({data:[{day}],skipDuplicates:true});
+async function reviewStudent(row:EvaStudentReview) {
+  const table=prisma.evaStudentReview;
+  const claimedAt=new Date();
   const claim=await table.updateMany({
-    where:{day,OR:[{status:"QUEUED"},{status:{in:["RUNNING","PAUSED","UNAVAILABLE"]},updatedAt:{lte:new Date(+now-30*60_000)}}]},
-    data:{status:"RUNNING",attempts:{increment:1},updatedAt:now},
+    where:{id:row.id,status:row.status,updatedAt:row.updatedAt,user:studentsOnly},
+    data:{status:"RUNNING",updatedAt:claimedAt},
   });
   if(!claim.count) return;
-  let summary:Summary|undefined;
-  const finish=(status:"READY"|"PAUSED"|"UNAVAILABLE"|"FAILED",suggestions:ReturnType<typeof validateIdeas>=[])=>
-    table.updateMany({where:{day,status:"RUNNING",updatedAt:now},
-      data:{status,summary,suggestions,finishedAt:new Date()}});
+  const where={id:row.id,status:"RUNNING",updatedAt:claimedAt};
   try {
-    summary=await collectPatterns(window);
-    if(!summary.patterns.length) return finish("READY");
-    const policy=await currentPolicy();
-    if(!policy.shared || policy.routing==="paused") return finish("PAUSED");
-    const history=await table.findMany({where:{day:{gte:start,lt:day},status:"READY"},
-      orderBy:{day:"desc"},take:3,select:{suggestions:true}});
-    const recent=history.flatMap(row=>{
-      const result=responseSchema.safeParse({suggestions:row.suggestions});
-      return result.success ? result.data.suggestions.map(i=>i.signal) : [];
-    });
+    const facts=evidenceSchema.parse(row.evidence);
     const result=await generateStructured({
-      operation:"eva_site_review",requestKey:"eva-site-review/"+day,role:"review",
-      system,prompt:reviewPrompt(summary,recent),maxOutputTokens:1400,
+      // A stable internal key makes a stale claim safe to resume. No student ID or
+      // review ID is included in the provider request, or charged to student credits.
+      operation:"eva_student_review",requestKey:"eva-student-review/"+row.id,role:"review",
+      system,prompt:studentPrompt(facts),maxOutputTokens:1024,
       schema:responseSchema,reviewOutputSchema:claudeReviewSchema(responseSchema),
     });
-    if(!result.ok) return finish(result.code==="NOT_CONFIGURED"?"UNAVAILABLE":"FAILED");
-    return finish("READY",validateIdeas(result.data,summary));
+    if(result.ok){
+      const advice=validateAdvice(result.data,facts);
+      await table.updateMany({where,data:{status:"READY",advice,focus:advice.improvement?.signal ?? null}});
+      return;
+    }
+    const status=result.code==="NOT_CONFIGURED"?"UNAVAILABLE":"FAILED";
+    await table.updateMany({where,data:{status}});
+    return status;
   } catch(error) {
-    if(error instanceof BudgetError) return finish("PAUSED");
-    logger.warn({day},"EVA site review could not finish");
-    return finish("FAILED");
+    const status=error instanceof BudgetError?"PAUSED":"FAILED";
+    await table.updateMany({where,data:{status}});
+    return status;
   }
 }
 
-let timer: NodeJS.Timeout | undefined;
+export async function runSiteReview(now=new Date()) {
+  const window=reviewWindow(now);
+  const {day}=window;
+  const table=prisma.evaStudentReview;
+  const stale=new Date(+now-30*60_000);
+  const daily=prisma.evaSiteReview;
+  const existing=await daily.findUnique({where:{day},select:{status:true}});
+  // A legacy site-wide result does not mean anyone received an individual review.
+  if(existing?.status!=="STUDENTS"){
+    if(!existing) await daily.createMany({data:[{day}],skipDuplicates:true});
+    const claim=await daily.updateMany({
+      where:{day,status:{not:"STUDENTS"},OR:[{status:{not:"SNAPSHOT"}},{updatedAt:{lte:stale}}]},
+      data:{status:"SNAPSHOT",updatedAt:now,attempts:{increment:1}},
+    });
+    if(!claim.count) return;
+    await table.deleteMany({where:{day:{lt:shiftDay(day,-29)}}});
+    await snapshotStudents(window);
+    await daily.updateMany({where:{day,status:"SNAPSHOT",updatedAt:now},
+      data:{status:"STUDENTS",finishedAt:new Date()}});
+  }
+  const waiting={day,user:studentsOnly,OR:[
+    {status:"QUEUED"},{status:{in:["RUNNING","PAUSED","UNAVAILABLE"]},updatedAt:{lte:stale}},
+  ]};
+  const queue=await table.findMany({where:waiting,orderBy:{id:"asc"},take:40});
+  if(!queue.length) return;
+  const policy=await currentPolicy();
+  if(!policy.shared || policy.routing==="paused"){
+    await table.updateMany({where:waiting,data:{status:"PAUSED"}});
+    return;
+  }
+  for(const row of queue){
+    const status=await reviewStudent(row);
+    if(status==="PAUSED" || status==="UNAVAILABLE"){
+      await table.updateMany({where:waiting,data:{status}});
+      return;
+    }
+  }
+}
+
+let timer:NodeJS.Timeout | undefined;
 export function startSiteReviews() {
   if(timer) return;
-  const tick=()=>runSiteReview().catch(()=>logger.warn("EVA site review scheduler unavailable"));
+  let busy=false;
+  async function tick() {
+    if(busy) return;
+    busy=true;
+    try { await runSiteReview(); }
+    catch { logger.warn("EVA student review scheduler unavailable"); }
+    finally { busy=false; }
+  }
   void tick();
   timer=setInterval(tick,10*60_000).unref();
 }
