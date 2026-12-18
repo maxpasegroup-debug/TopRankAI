@@ -279,8 +279,8 @@ const sainik: PatternPart[] = [
     durationMinutes: 150, totalQuestions: 125, totalMarks: 300,
     sections: [
       mcqs("AISSEE", "Language", 25, 2, 0, "Class VI entrance, English. Comprehension, grammar, vocabulary, sentence formation, spelling and idioms."),
-      mcqs("AISSEE", "Mathematics", 50, 3, 0, "Class VI entrance. Natural numbers, fractions, LCM and HCF, ratio, percentage, geometry, measurement and conversion of units."),
-      mcqs("AISSEE", "Intelligence", 25, 2, 0, "Class VI entrance. Analogies, patterns, classification, logical analysis and reasoning."),
+      mcqs("AISSEE", "Class VI · Mathematics", 50, 3, 0, "Class VI entrance. Natural numbers, fractions, LCM and HCF, ratio, percentage, geometry, measurement and conversion of units."),
+      mcqs("AISSEE", "Class VI · Intelligence", 25, 2, 0, "Class VI entrance. Analogies, patterns, classification, logical analysis and reasoning."),
       mcqs("AISSEE", "General Knowledge", 25, 2, 0, "Class VI entrance. Everyday science, environment, India, culture, sport and important events."),
     ],
   },
@@ -288,8 +288,8 @@ const sainik: PatternPart[] = [
     code: "CLASS_IX", name: "AISSEE · Class IX", verified: true, sourceUrl: sainikSource,
     durationMinutes: 180, totalQuestions: 150, totalMarks: 400,
     sections: [
-      mcqs("AISSEE", "Mathematics", 50, 4, 0, "Class IX entrance. Rational numbers, linear equations, exponents, factorisation, geometry, mensuration and data handling."),
-      mcqs("AISSEE", "Intelligence", 25, 2, 0, "Class IX entrance. Analogies, patterns, classification, logical analysis and reasoning."),
+      mcqs("AISSEE", "Class IX · Mathematics", 50, 4, 0, "Class IX entrance. Rational numbers, linear equations, exponents, factorisation, geometry, mensuration and data handling."),
+      mcqs("AISSEE", "Class IX · Intelligence", 25, 2, 0, "Class IX entrance. Analogies, patterns, classification, logical analysis and reasoning."),
       mcqs("AISSEE", "English", 25, 2, 0, "Class IX entrance. Comprehension, tenses, articles, prepositions, voice, speech, synonyms and antonyms."),
       mcqs("AISSEE", "General Science", 25, 2, 0, "Class IX entrance. Force, pressure, friction, light, sound, fuels, combustion, crops and microorganisms."),
       mcqs("AISSEE", "Social Science", 25, 2, 0, "Class IX entrance. Indian history, the Constitution, parliament, judiciary, resources, agriculture and industries."),

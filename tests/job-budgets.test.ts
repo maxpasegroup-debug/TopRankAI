@@ -7,6 +7,7 @@ import {
   economy,
   maximumCost,
 } from "@/server/ai/eva-policy";
+import { examPattern } from "@/server/platform/patterns";
 import { failureLabel } from "@/server/admin/ai-failures";
 import {
   matchesLanguage,
@@ -148,6 +149,11 @@ describe("AI background budgets", () => {
     expect(mocks.reserve).toHaveBeenCalledWith(
       expect.objectContaining({ search: true }),
     );
+  });
+  it("keeps the two AISSEE classes separate when subjects and marks overlap", () => {
+    const [junior, senior] = examPattern("AISSEE", null)!.parts;
+    const names = new Set(junior.sections.map(section => section.name));
+    expect(senior.sections.some(section => names.has(section.name))).toBe(false);
   });
   it("requires the regional language in both stems and choices", () => {
     expect(regionalLanguage("ta")).toBe("Tamil");

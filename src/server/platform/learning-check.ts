@@ -81,7 +81,7 @@ export function eligibleQuestionFilter():Prisma.QuestionWhereInput {
 
 // Different disciplines under the same exam ID must never be sampled together.
 export function selectedCategories(target?: Pick<CandidateExam,"code"|"parts"> | null) {
-  if(!target || !["CUET","UGC_NET","ICAR_AIEEA_PG","ICAR_AICE_PHD"].includes(target.code))return undefined;
+  if(!target || !["AISSEE","CUET","UGC_NET","ICAR_AIEEA_PG","ICAR_AICE_PHD"].includes(target.code))return undefined;
   return {in:[...new Set(target.parts.flatMap(p=>p.sections.map(s=>s.name)))]};
 }
 export async function examCheckItems(tx: Prisma.TransactionClient, userId: string, examId:string, past: CheckItem[], focus:string, level="INTERMEDIATE", focusField: "subject" | "topic" = "topic", limit=5, target?:Pick<CandidateExam,"code"|"parts">|null) {
