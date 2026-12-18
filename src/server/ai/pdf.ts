@@ -2,7 +2,7 @@ import { extractText } from "unpdf";
 
 // Extract official text locally. Never fabricate OCR for an image-only document.
 export async function transcribePdf(input: { buffer: Buffer; label: string; timeoutMs?: number }): Promise<{ok:true;text:string}|{ok:false;message:string}> {
-  if (input.buffer.length > 15 * 1024 * 1024) return {ok:false,message:"The PDF exceeds 15 MB."};
+  if (input.buffer.length > 20 * 1024 * 1024) return {ok:false,message:"The PDF exceeds 20 MB."};
   if (input.buffer.subarray(0,5).toString("ascii")==="%PDF-") {
     try {
       const {text}=await extractText(new Uint8Array(input.buffer),{mergePages:false});

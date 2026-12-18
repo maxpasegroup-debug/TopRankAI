@@ -275,7 +275,9 @@ async function prepareBatch(job: PaperPreparation, lease: string) {
     references = excerpt.sources.map(s => s.url);
     const past = await prisma.question.findMany({where:{subjectId:subject.id,sourceType:"PREVIOUS_YEAR",reviewStatus:"REVIEWED",active:true,exams:{some:{examId:exam.id}}},orderBy:[{sourceYear:{sort:"desc",nulls:"last"}},{id:"asc"}],take:4,select:{text:true,source:true,sourceYear:true}});
     previous=past.map(q=>[q.sourceYear,q.text.slice(0,600)].filter(Boolean).join(" "));
-    const docs=await prisma.syllabusSource.findMany({where:{examId:exam.id,kind:"PYQ",status:"IMPORTED",content:{not:null}},orderBy:{fetchedAt:"desc"},take:3,select:{content:true,url:true}});
+    const docs=await prisma.syllabusSource.findMany({where:{examId:exam.id,kind:"PYQ",status:"IMPORTED",content:{not:null},
+      // Answer keys are official reference documents, never generation prompts.
+      NOT:{label:{contains:"answer key",mode:"insensitive"}}},orderBy:{fetchedAt:"desc"},take:3,select:{content:true,url:true}});
     for(const doc of docs) {
       const raw=doc.content ?? "", at=raw.toLowerCase().indexOf(topic.toLowerCase());
       if(at>=0) { previous.push(raw.slice(Math.max(0,at-180),at+850)); references.push(doc.url); }

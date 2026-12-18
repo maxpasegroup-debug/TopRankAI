@@ -7,8 +7,8 @@ import { requireAuth } from "@/server/auth/session";
 import { assertStudent } from "@/server/student/service";
 import { getDreamBook } from "@/server/platform/studio-dreams";
 import { GENERAL, checkHref, itemsOf, resultOf } from "@/server/platform/learning-check";
-import { beginDiscovery, updatePreferences } from "@/server/actions/discovery";
-import { discoveryFor, kindOf, prepare } from "@/server/platform/discovery";
+import { beginDiscovery, chooseAssessmentPaper, updatePreferences } from "@/server/actions/discovery";
+import { discoveryFor, kindOf, missingAssessmentPaper, prepare } from "@/server/platform/discovery";
 import { activities, checkIn, interview, plusDays, runOf } from "@/shared/discovery";
 import { answerIndex, covers, levels, tiers, unanswered } from "@/shared/assessment-levels";
 import { formatDate } from "@/server/platform/utils";
@@ -19,6 +19,7 @@ import "./discovery.css";
 
 export const metadata={title:"My Assessment"};
 const notices:Record<string,string>={
+  conflict:"This paper overlaps another exam. Adjust your schedule in Dream Book, then choose the paper again.",
   unavailable:"EVA couldn’t prepare an AI interpretation. No credits were spent.",
   changed:"Your assessment options changed. Review them before continuing.",
   credits:"You need more credits for this optional report. No credits were spent.",
@@ -56,10 +57,30 @@ export default async function AssessmentPage({searchParams}:{searchParams:Promis
   const brainLink=checkHref(GENERAL)+"&report="+brain?.id+(exam?"&from="+encodeURIComponent(exam.code):"");
   const setup=personal.length>0 || (!general && individual.length>0);
   const needsBrain=!general && !!brainDate && brainDate<=today;
-  const retake=tier==="free" && !general && !dream?.exam.guideOnly &&
-    <p className="assessment-note">You can retake Basic {level.days} days after you finish the full {title} assessment.</p>;
+  const missingPaper=missingAssessmentPaper(dream);
+  const editDream="/app/dream-book?edit="+encodeURIComponent(scope);
+  const access=tier==="free" ? "Basic is free. You don’t need to upgrade." : level.title+" is included in your "+level.plan+" plan.";
 
   async function questionStep() {
+    if (missingPaper && dream) {
+      const choice=scope==="AISSEE"?"class":"paper";
+      return <div className="assessment-alert">
+        <div role="alert"><strong>Choose your {choice} to continue</strong>
+          <p>{access} EVA needs your {choice} to select the right questions.</p>
+        </div>
+        {dream.target && !dream.target.parts.length && dream.exam.parts.length>0 && params.notice!=="conflict" ?
+          <form action={chooseAssessmentPaper}>
+            <input type="hidden" name="scope" value={scope}/>
+            <label htmlFor="assessment-paper">Exam {choice} for assessments and daily practice</label>
+            <select id="assessment-paper" name="paper" required defaultValue="">
+              <option value="" disabled>Select your {choice}</option>
+              {dream.exam.parts.map(p=><option key={p.code} value={p.code}>{p.name}</option>)}
+            </select>
+            <Submit>Save and continue</Submit>
+          </form> :
+          <Link className="tp-btn" href={editDream}>Update {choice} in Dream Book</Link>}
+      </div>;
+    }
     const {run,requested,pending,availability}=await prepare(prisma,state);
     const full=run.target===requested;
     const guide=dream?.exam.guideOnly && !full;
@@ -75,8 +96,11 @@ export default async function AssessmentPage({searchParams}:{searchParams:Promis
         : full ? <p>All {requested} questions are ready. Each answer is saved so you can pause and come back.</p>
         : guide ? <p>The full assessment is unavailable for this exam. Choose another exam in My Assessment to take a full test.</p>
         : pending ? <><Preparing/><progress aria-label="Questions reviewed" value={run.target} max={requested}/><strong>{run.target} of {requested} questions approved</strong></>
-        : limited ? <p role="status">EVA couldn’t finish the {requested} questions today. You can try again on {dateText(plusDays(today,1))}. Your assessment hasn’t started.</p>
-        : retry ? <p role="status">EVA couldn’t finish reviewing all {requested} questions for {title}. You can try again now. Your assessment hasn’t started.</p>
+        : limited || retry ? <div className="assessment-alert" role="alert">
+          <strong>{run.target} of {requested} questions ready</strong>
+          <p>{access} Your assessment hasn’t started.</p>
+          <p>{limited ? "We’ve reached today’s preparation limit for this set. Try again on "+dateText(plusDays(today,1))+"." : "EVA still needs to check the remaining questions. Try again now."}</p>
+        </div>
         : <p>Ask EVA to prepare and check {requested} questions for {title}. This can take a few minutes. You can come back here to start when they’re ready.</p>}
       {tier==="pro" && !general && full && <p>Aim for {run.seconds} seconds per question. The last five have a shorter time target.</p>}
       {!pending && !full && run.target>0 && <p>Try {run.target} reviewed questions now as a short practice round. It won’t start your retake period.</p>}
@@ -84,6 +108,7 @@ export default async function AssessmentPage({searchParams}:{searchParams:Promis
         {!limited && !guide && <Submit>{general?"Start brain exercises":full?"Start assessment":retry?"Try again":"Prepare questions"}</Submit>}
         {!full && run.target>0 && <button type="submit" name="sample" value="yes">Try {run.target} now</button>}
       </div>}
+      {full && tier==="free" && !general && <p className="assessment-note">You can retake Basic {level.days} days after completing this assessment.</p>}
     </form>;
   }
   async function upgradeOptions(){
@@ -139,9 +164,8 @@ export default async function AssessmentPage({searchParams}:{searchParams:Promis
         <div className="discovery-eva"><EVA compact state="curious"/>EVA · {general?title:level.title+" assessment"}</div>
         <h2>{general?"Eight quick exercises":title+" · "+nextTitle}</h2>
         {await questionStep()}
-        {retake}
         <div className="discovery-actions"><Link href={home}>Back to My Assessment</Link></div>
-        {!general && !dream?.exam.guideOnly && await upgradeOptions()}
+        {!missingPaper && !general && !dream?.exam.guideOnly && await upgradeOptions()}
       </section>;
     }
     if(general && examLink && !params.notice && !active) redirect(examLink);
@@ -165,7 +189,6 @@ export default async function AssessmentPage({searchParams}:{searchParams:Promis
               <p>{setup?"Answer a few questions about your study habits. ":""}{needsBrain?"Complete eight brain exercises, then continue to the "+title+" questions. The exercises have their own report.":"Next, prepare your "+title+" questions."}</p>
               <Link className="tp-btn" href={start}>{setup?"Set up assessment":"Continue to brain exercises"}</Link>
             </> : await questionStep()}
-            {retake}
           </>}
       </section>
       <section className="discovery-card">
@@ -201,7 +224,7 @@ export default async function AssessmentPage({searchParams}:{searchParams:Promis
     </>;
   }
   return <main className="discovery" data-dashboard={!view && !selected}>
-    {params.notice && notices[params.notice] && <p role="alert" className="tp-note">{notices[params.notice]} {params.notice==="credits" && <Link href="/app/subscriptions">AI Wallet</Link>}</p>}
+    {params.notice && notices[params.notice] && <p role="alert" className="tp-note">{notices[params.notice]} {params.notice==="credits" && <Link href="/app/subscriptions">AI Wallet</Link>}{params.notice==="conflict" && <Link href={editDream}>Change schedule</Link>}</p>}
     {selected && <div className="discovery-actions"><Link href={home}>Back to My Assessment</Link></div>}
     {await content()}
   </main>;

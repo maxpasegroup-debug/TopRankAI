@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { publicMessage, StudyMessage } from "@/server/platform/public-message";
 import { getSyllabusDocuments } from "@/server/platform/syllabus-sources";
-import { refreshExamSources } from "@/server/platform/official-monitor";
+import { readPastPaper, refreshExamSources } from "@/server/platform/official-monitor";
 import manifest from "../../syllabus/sources.json";
 
 const db = vi.hoisted(() => ({
@@ -12,6 +12,27 @@ vi.mock("@/server/db", () => ({prisma:db}));
 vi.mock("server-only",()=>({}));
 vi.mock("@/server/platform/discover-paper-format",()=>({discoverPaperFormat:vi.fn()}));
 afterEach(()=>{vi.unstubAllGlobals();vi.clearAllMocks();});
+
+it("accepts an answer table without the word question and verifies the official link on short notices",async()=>{
+  const title="Final Answer Keys";
+  const url="https://exam.example/notice";
+  const hosts=new Set(["exam.example","files.example"]);
+  const table=Buffer.from("Final Answer Key Q.No Ans "+ "1 2 3 4 ".repeat(50));
+  expect(await readPastPaper(table,title,url,hosts)).toMatchObject({format:"HTML",content:table.toString().trim()});
+  const notice=(link:string)=>readPastPaper(Buffer.from('<main><a href="'+link+'">Final Answer Keys</a></main>'),title,url,hosts);
+  await expect(notice("https://files.example/result.pdf")).resolves.toMatchObject({content:expect.stringContaining("https://files.example/result.pdf")});
+  await expect(notice("https://other.example/result.pdf")).rejects.toThrow("No exam content");
+  await expect(notice("http://files.example/result.pdf")).rejects.toThrow("No exam content");
+});
+
+it("imports a pinned HTML syllabus without requiring it to be a PDF",async()=>{
+  const source=manifest.find(s=>s.examCode==="UCEED")!;
+  db.exam.findUniqueOrThrow.mockResolvedValue({id:"design",code:source.examCode,officialUrl:null});
+  db.syllabusSource.findUnique.mockResolvedValue(null);
+  vi.stubGlobal("fetch",vi.fn(async()=>new Response("<main>Syllabus "+"visual reasoning ".repeat(30)+"</main>")));
+  await refreshExamSources("design");
+  expect(db.syllabusSource.upsert).toHaveBeenCalledWith(expect.objectContaining({create:expect.objectContaining({kind:"SYLLABUS",format:"HTML",status:"IMPORTED"})}));
+});
 
 it("only displays messages written for students",()=>{
   expect(publicMessage(new Error("database detail"),"Please retry")).toBe("Please retry");

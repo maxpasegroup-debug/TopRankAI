@@ -29,6 +29,7 @@ type Props = {
   summary: ReactNode;
   offer?: TrainingPlan;
   brainOffer?: boolean;
+  reportOffer?: boolean;
   audioPublished: boolean;
   initialPlan?: TrainingPlan;
   initialMonths?: BillingMonths;
@@ -58,7 +59,7 @@ type Props = {
 };
 
 export function TrainingWallet({
-  current, expiry, audioPublished, summary, offer, brainOffer,
+  current, expiry, audioPublished, summary, offer, brainOffer, reportOffer,
   initialPlan, initialMonths = 1, initialCredits = 100, currentMonths, standardAllowance, renewalAt, endLabel,
   schedule,
   mode,
@@ -335,9 +336,11 @@ export function TrainingWallet({
     const standard = offer === "STANDARD_MONTHLY";
     const quote = membershipQuote(offer, standard ? standardCredits : trainingPlans[offer].credits, months);
     return <>
-      <button type="button" className={brainOffer?"audio-cta":"discovery-link"} disabled={!portal || busy || awaitingPayment}
+      <button type="button" className={brainOffer ? "audio-cta" : reportOffer ? "tp-btn" : "discovery-link"} disabled={!portal || busy || awaitingPayment}
         aria-haspopup="dialog" onClick={() => offerDialog.current?.showModal()}>
-        {awaitingPayment ? "Confirming payment…" : brainOffer ? <>Unlock Pro <Icon name="arrow-right" size={16}/></> : standard ? "Unlock Hybrid" : "Unlock Elite Hybrid"}
+        {awaitingPayment ? "Confirming payment…" : brainOffer ? <>Unlock Pro <Icon name="arrow-right" size={16}/></> :
+          reportOffer ? (standard ? "Unlock My Hybrid Assessment" : "Unlock My Elite Hybrid Assessment") :
+          standard ? "Unlock Hybrid" : "Unlock Elite Hybrid"}
       </button>
       {notice && <p role="status">{notice}</p>}
       {portal && createPortal(<>
@@ -541,6 +544,6 @@ export function TrainingWallet({
   );
 }
 
-export function AssessmentUpgrade(props: Pick<Props, "subscriptions" | "audioPublished" | "current" | "mode"> & {offer: TrainingPlan; brainOffer?:boolean}) {
+export function AssessmentUpgrade(props: Pick<Props, "subscriptions" | "audioPublished" | "current" | "mode" | "brainOffer" | "reportOffer"> & {offer: TrainingPlan}) {
   return <TrainingWallet {...props} summary={null} paymentReturn={null} endLabel="" currentMonths={1} standardAllowance={100} />;
 }

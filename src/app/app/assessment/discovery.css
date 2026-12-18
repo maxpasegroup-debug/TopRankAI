@@ -90,6 +90,12 @@
 .dimension-list span {color:var(--tp-muted);}
 .discovery :is(#my-next,#assessment-levels) {scroll-margin-top:6rem;}
 .discovery .assessment-note {font-size:.92rem;}
+.discovery .assessment-alert {
+  display:grid; gap:.65rem; padding:1rem;
+  border:1px solid var(--edge); border-inline-start:4px solid var(--tp-brand);
+  border-radius:.9rem; background:var(--tp-surface);
+}
+.discovery .assessment-alert select { width:100%; min-width:0; text-overflow:ellipsis; }
 .discovery .assessment-upgrades {display:grid;gap:.75rem;border-top:1px solid var(--tp-line);padding-top:1rem;}
 .discovery .assessment-upgrades > div {display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap;}
 .discovery .assessment-upgrades span {font-size:.93rem;}

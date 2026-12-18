@@ -2,13 +2,8 @@
   container-type: inline-size;
   min-width: 0;
 }
-.panel summary {
-  cursor: pointer;
-  font-weight: 700;
-  padding-block: 12px;
-}
-.panel summary::marker {
-  color: var(--tp-brand);
+.panel h2 {
+  margin-bottom: 6px;
 }
 .panel form > button {
   justify-self: start;
@@ -39,7 +34,8 @@
   gap: 14px 20px;
   align-items: end;
 }
-.fields label {
+.fields > label,
+.routing {
   display: grid;
   gap: 7px;
   min-width: 0;
@@ -48,7 +44,7 @@
   line-height: 1.4;
   color: var(--tp-ink-soft);
 }
-.fields label :is(input, select) {
+.fields > label input {
   width: 100%;
   min-width: 0;
   height: 44px;
@@ -62,16 +58,55 @@
   font-size: 1rem;
   font-variant-numeric: tabular-nums;
 }
-.fields label select {
-  padding-right: 36px;
-  text-overflow: ellipsis;
-}
-.fields label :is(input, select):focus-visible {
+.fields > label input:focus-visible,
+.choices label:has(:focus-visible) {
   outline: 2px solid var(--tp-brand);
   outline-offset: 2px;
 }
 .routing {
   grid-column: span 2;
+}
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.choices label {
+  flex: 1 0 auto;
+  min-height: 44px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 6px 10px;
+  color: var(--tp-ink);
+  border: 1px solid var(--tp-line-strong);
+  border-radius: 10px;
+  background: var(--tp-surface);
+  cursor: pointer;
+}
+.choices label:has(:checked) {
+  color: var(--tp-brand);
+  background: var(--tp-brand-soft);
+  border-color: currentColor;
+}
+.choices input[type="radio"] {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--tp-brand);
+  cursor: pointer;
+}
+@container (width < 1040px) {
+  .groups fieldset:last-child .fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .routing {
+    grid-column: 1 / -1;
+  }
 }
 @container (width < 860px) {
   .fields {
@@ -79,10 +114,16 @@
   }
 }
 @container (width < 420px) {
-  .fields {
+  .fields, .groups fieldset:last-child .fields {
     grid-template-columns: minmax(0, 1fr);
   }
-  .routing {
-    grid-column: auto;
+}
+
+@container (width < 500px) {
+  .choices {
+    flex-direction: column;
+  }
+  .choices label {
+    justify-content: flex-start;
   }
 }

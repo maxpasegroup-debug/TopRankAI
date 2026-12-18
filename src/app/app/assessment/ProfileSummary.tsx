@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { AssessmentUpgrade } from "@/components/platform/app/TrainingWallet";
+import { checkoutOptions } from "@/server/platform/checkout-options";
 import { levels } from "@/shared/assessment-levels";
 import { type Tier,runOf } from "@/shared/discovery";
 import { type Discovery } from "@/server/platform/discovery";
@@ -6,8 +8,11 @@ import { type LearningCheck } from "@/generated/prisma/client";
 import { itemsOf,resultOf } from "@/server/platform/learning-check";
 import { evidence } from "@/server/platform/discovery-report";
 
-export function ProfileSummary({state,row,tier}:{state:Discovery;row:LearningCheck;tier:Tier}){
+export async function ProfileSummary({state,row,tier}:{state:Discovery;row:LearningCheck;tier:Tier}){
   const {profile,scope,papers,brain,today}=state;
+  // A Basic report may still be the latest one after an upgrade.
+  const checkout = state.tier === "pro" ? null : await checkoutOptions(state.userId);
+  const standard = state.tier === "standard";
   const current=brain[0], skills=resultOf(current);
   const exam=resultOf(row)!;
   const responses={...profile.answers,...profile.exams[scope]?.answers};
@@ -66,6 +71,9 @@ export function ProfileSummary({state,row,tier}:{state:Discovery;row:LearningChe
         <a download={"performance-"+month+".csv"} href={"data:text/csv;charset=utf-8,"+encodeURIComponent(csv)}>Download {month} report</a>
       </div>
     </>}
-    {tier==="free" && <Link href="/app/subscriptions?view=plans" className="tp-btn">Unlock My Hybrid Assessment</Link>}
+    {checkout && <AssessmentUpgrade key={state.tier} {...checkout}
+      current={standard ? "STANDARD_MONTHLY" : ""}
+      offer={standard ? "PRO_MONTHLY" : "STANDARD_MONTHLY"}
+      reportOffer />}
   </section>;
 }

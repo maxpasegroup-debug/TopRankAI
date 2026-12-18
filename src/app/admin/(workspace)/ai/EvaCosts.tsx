@@ -1,7 +1,8 @@
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/server/auth/session";
 import { prisma } from "@/server/db";
-import { currentPolicy, cycle } from "@/server/ai/eva-spend";
+import { cycle } from "@/server/ai/eva-spend";
+import styles from "./Budget.module.css";
 import {
   verifiedRollout,
   defaults,
@@ -34,8 +35,29 @@ const money = (n: number) =>
     minimumFractionDigits: 2,
     maximumFractionDigits: 4,
   });
-import styles from "./Budget.module.css";
 const plans = ["standard", "pro"] as const;
+const routingOptions = [
+  ["economy", "Economy only"],
+  ["adaptive", "Adaptive"],
+  ["paused", "Pause provider calls"],
+] as const;
+
+export function BudgetPanel({ policy }: { policy: Policy }) {
+  return (
+    <section id="budget-limits" aria-labelledby="budget-title"
+      className={`tp-card tp-card-pad tp-stack tp-gap-16 ${styles.panel}`}>
+      <div>
+        <h2 id="budget-title">Budget limits and routing</h2>
+        <p>Monthly limits apply to new requests. Set a limit to zero to pause that category.</p>
+      </div>
+      <form action={updateBudget} className="tp-stack tp-gap-16">
+        <BudgetFields policy={policy} />
+        <button className="tp-btn" type="submit">Save budget settings</button>
+      </form>
+    </section>
+  );
+}
+
 function BudgetFields({ policy }: { policy: Policy }) {
   function field(key: Exclude<keyof Policy, "routing">, label: string) {
     return <label key={key}>
@@ -59,31 +81,36 @@ function BudgetFields({ policy }: { policy: Policy }) {
       <div className={styles.fields}>
         {field("shared", "Shared jobs (₹/month)")}
         {field("fx", "Exchange rate (₹/USD)")}
-        <label className={styles.routing}>
-          <span>Model routing</span>
-          <select name="routing" defaultValue={policy.routing}>
-            <option value="economy">Economy only</option>
-            <option value="adaptive">Adaptive</option>
-            <option value="paused">Pause provider calls</option>
-          </select>
-        </label>
+        <div className={styles.routing} role="radiogroup" aria-labelledby="routing-title">
+          <span id="routing-title">Model routing</span>
+          <div className={styles.choices}>
+            {routingOptions.map(([value, label]) => (
+              <label key={value}>
+                <input type="radio" name="routing" value={value}
+                  defaultChecked={policy.routing === value} required />
+                {label}
+              </label>
+            ))}
+          </div>
+        </div>
       </div>
     </fieldset>
   </div>;
 }
 export async function EvaCosts({
   start,
+  policy,
   enabled,
   full,
 }: {
   full: boolean;
   start: Date;
+  policy: Policy;
   enabled: boolean;
 }) {
   const checks = await prisma.questionBankCheck.groupBy({by:["passed"],_count:{_all:true}});
-  const [policy, spend, charges, messages, payments, versions, support] =
+  const [spend, charges, messages, payments, versions, support] =
     await Promise.all([
-      currentPolicy(),
       prisma.aiSpend.groupBy({
         by: ["userId", "bucket", "status"],
         where: { createdAt: { gte: start } },
@@ -299,22 +326,12 @@ export async function EvaCosts({
         </table>
       </div>
       {!users.length && <p>No student activity recorded this month.</p>}
-      <details className={styles.panel}>
-        <summary>Budget limits and routing</summary>
-        <form action={updateBudget} className="tp-stack tp-gap-16">
-          <p>
-            Monthly limits apply to new requests. Set a limit to zero to pause that category.
-          </p>
-          <BudgetFields policy={policy} />
-          <button className="tp-btn">Save and record change</button>
-        </form>
-        <h3>Recent policy changes</h3>
-        {versions.map((v) => (
-          <p key={v.id} style={{ overflowWrap: "anywhere" }}>
-            {v.createdAt.toISOString()} · {v.actor.name} · {v.detail}
-          </p>
-        ))}
-      </details>
+      {versions.length > 0 && <h3>Recent budget changes</h3>}
+      {versions.map((v) => (
+        <p key={v.id} style={{ overflowWrap: "anywhere" }}>
+          {v.createdAt.toISOString()} · {v.actor.name} · {v.detail}
+        </p>
+      ))}
     </section>
   );
 }

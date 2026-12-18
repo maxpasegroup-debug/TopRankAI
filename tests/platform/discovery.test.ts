@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { Discovery } from "@/server/platform/discovery";
+import { missingAssessmentPaper, prepare, type Discovery } from "@/server/platform/discovery";
 import { teachingPreferences, focusFirst, prioritise, coachingRequest, insightSchema } from "@/server/platform/coaching";
 import { profileOf } from "@/shared/discovery";
 import { creditQuote, defaultPolicy, type Run, weights } from "@/shared/discovery";
@@ -7,6 +7,19 @@ import { adapt, brainRound, recommend } from "@/server/platform/discovery-rules"
 import { analyse, preparationIndex } from "@/server/platform/discovery-report";
 import type { CheckItem } from "@/server/platform/learning-check";
 vi.mock("@/server/db",()=>({prisma:{}}));
+vi.mock("server-only",()=>({}));
+
+it("asks for the missing class before selecting or generating AISSEE questions on every plan",async()=>{
+  const dream={code:"AISSEE",target:{parts:[]}};
+  for(const tier of ["free","standard","pro"]){
+    const state={dream,tier,next:{activity:"initial"}} as unknown as Discovery;
+    expect(missingAssessmentPaper(state.dream)).toBe(true);
+    expect(await prepare({} as Parameters<typeof prepare>[0],state,true)).toMatchObject({availability:"selection",items:[],pending:false});
+  }
+  for(const code of ["CLASS_VI","CLASS_IX"]){
+    expect(missingAssessmentPaper({code:"AISSEE",target:{parts:[{code}]}} as Discovery["dream"])).toBe(false);
+  }
+});
 
 const question=(id:string,difficulty:CheckItem["difficulty"],topic=id):CheckItem=>({
   id,difficulty,subject:"Science",topic,stem:id,options:["a","b"],key:0,explanation:"Test",

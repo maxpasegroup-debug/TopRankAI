@@ -19,6 +19,9 @@ import { selectedOption, answerIndex, unanswered } from "@/shared/assessment-lev
 import { getEnv } from "@/server/env";
 import { coachingRequest, insightSchema, prioritise } from "@/server/platform/coaching";
 import { rewardsWallet } from "@/server/platform/studio-rewards";
+import { singlePaperChoice, selectedPapers, validPaperCodes } from "@/shared/paper-choices";
+import { examPattern } from "@/server/platform/patterns";
+import { savedScheduleConflict } from "@/server/platform/schedule-conflicts";
 
 async function learner(scope:string) {
   const user=await requireAuth();
@@ -77,6 +80,36 @@ export async function updatePreferences(form:FormData) {
   redirect("/app/profile");
 }
 
+// Older dreams can predate a required class or subject choice. Never overwrite
+// an existing choice here, even on a stale form or a concurrent submission.
+export async function chooseAssessmentPaper(form:FormData) {
+  const scope=value(form,"scope");
+  const {userId,book}=await learner(scope);
+  const target=book.dreams.find(d=>d.code===scope)?.target;
+  if(!target || !singlePaperChoice(scope)) redirect("/app/dream-book?edit="+encodeURIComponent(scope));
+  class ScheduleConflict extends Error {}
+  const outcome=await prisma.$transaction(async tx=>{
+    await lockAccount(tx,userId);
+    const row=await tx.candidateExamTarget.findFirst({
+      where:{id:target.targetId,userId,active:true,exam:{active:true,code:scope}},
+      select:{examPart:true,examParts:true,exam:{select:{configuration:{select:{sections:true}}}}},
+    });
+    if(!row) return "&notice=changed";
+    const parts=examPattern(scope,row.exam.configuration?.sections)?.parts??[];
+    const codes=validPaperCodes(scope,parts,{partCode:value(form,"paper")});
+    if(!codes?.length) return "&notice=changed";
+    const current=selectedPapers(scope,parts,{partCodes:row.examParts.length?row.examParts:undefined,partCode:row.examPart??undefined});
+    if(current.length) return "&view=guided";
+    await tx.candidateExamTarget.update({where:{id:target.targetId},data:{examPart:codes[0],examParts:codes}});
+    if(await savedScheduleConflict(tx,userId,new Set([scope]))) throw new ScheduleConflict();
+    return "&view=guided";
+  }).catch(error=>{
+    if(error instanceof ScheduleConflict) return "&notice=conflict";
+    throw error;
+  });
+  go(scope,outcome);
+}
+
 export async function beginDiscovery(form:FormData) {
   const scope=value(form,"scope");
   const {userId,book}=await learner(scope);
@@ -89,7 +122,8 @@ export async function beginDiscovery(form:FormData) {
     if(unanswered(state.tier,true,state.profile).length || (scope!==GENERAL && (unanswered(state.tier,false,state.profile.exams[scope]).length ||
         (state.brainDate && state.brainDate<=state.today)))) return "&view=guided";
     const sample=value(form,"sample")==="yes";
-    const {run,items,pending,requested}=await prepare(tx,state,!sample);
+    const {run,items,pending,requested,availability}=await prepare(tx,state,!sample);
+    if(availability==="selection") return "&view=guided";
     if(pending || (!sample && run.target<requested && !state.dream?.exam.guideOnly)) return "&view=waiting";
     if(!items.length) return "&notice=bank";
     if(scope===GENERAL && book.dreams.some(d=>d.code===value(form,"from"))) run.returnDream=value(form,"from");

@@ -1,0 +1,223 @@
+4.4 SCHEME OF EXAMINATION.
+4.4.1 Mode of Examination: Paper pencil on OMR answer sheets for admission to both
+Class VI and Class IX.
+4.4.2 Type of Questions : Multiple Choice Questions
+4.4.3 Scheme of Examination is as follows:
+4.4.3.1 For VI Std (Based on topics listed in Appendix ‘II’)
+Section Topic No. of
+Questions
+Marks for each
+Correct answer Total marks
+A Language 25 2 50
+B Mathematics 50 3 150
+C Intelligence 25 2 50
+D General Knowledge 25 2 50
+Total 125 300
+ALL INDIA SAINIK SCHOOLS ENTRANCE EXAMINATION - 2027
+17
+4.4.3.2 For IX Std (Based on topics listed in Appendix ‘III’)
+Section Topic No. of
+Questions
+Marks for each
+Correct answer Total marks
+A Mathematics 50 4 200
+B Intelligence 25 2 50
+C English 25 2 50
+D General Science 25 2 50
+E Social Science 25 2 50
+Total 150 400
+4.4.4 There is no negative marking for a wrong response.
+4.5 MEDIUM OF EXAMINATION.
+4.5.1 For admission to Class IX: English only
+4.5.2 For admission to Class VI:
+• English • Marathi • Odia • Bengali
+• Hindi • Assamese • Punjabi • Tamil
+• Gujarati • Telugu • Kannada • Urdu
+• Malayalam
+4.5.3 A candidate can choose any of the above languages irrespective of school applied
+for.
+4.5.4 Option of medium of Question Paper should be carefully chosen while filling in the
+Application Form. The option once exercised cannot be changed.
+4.5.5 Candidates opting for English or Hindi would be provided bilingual Exam Booklet
+(i.e., in English and Hindi).
+4.5.6 Candidates opting for regional languages would be provided Exam Booklet in the
+language opted by the candidate in their application form and English.
+4.5.7 In case of any ambiguity in translation/construction of a question in the exam, its
+English version (except for the Language section questions) shall be treated as final
+and the decision of NTA shall be final in this regard.
+4.5.8 Candidates passing in AISSEE-2027 would be eligible for admission,
+irrespective of the medium of the examination, subject to meeting other
+eligibility criteria.
+ALL INDIA SAINIK SCHOOLS ENTRANCE EXAMINATION - 2027
+18
+4.6 SYLLABUS FOR THE EXAM.
+4.6.1 Syllabus is as prescribed by the SSS. Topics covered are in Appendix ‘II’ and ‘III’.
+4.6.2 Question papers of the earlier exams are available on the NTA website
+www.nta.ac.in
+
+APPENDIX- II
+(Refers to Para 4.6 of Information Bulletin 2027)
+TOPICS COVERED IN CLASS VI: MATHEMATICS
+Total Question – 50 Max Marks– 150
+Sl. Topics Sl. Topics
+1. Natural Numbers 14. Conversion of Units
+2. LCM and HCF 15. Roman Numerals
+3. Unitary Method 16. Types of Angles
+4. Fractions 17. Circle
+5. Ratio and Proportion 18. Volume of Cube and Cuboids
+6. Profit and Loss 19. Prime and Composite Numbers
+7. Simplification 20. Plane Figures
+8. Average 21. Decimal Numbers
+9. Percentage 22. Speed and Time
+10. Area and Perimeter 23. Operation on Numbers
+11. Simple Interest 24. Temperature
+12. Lines and Angles 25. Arranging of Fractions
+13. Complementary and Supplementary Angles
+TOPICS COVERED IN CLASS VI: INTELLIGENCE
+Total Question- 25 Max Marks- 50
+Sl. Topics Sl. Topics
+1 Analogies (Mathematical & Verbal) 5. Series and Sequences
+2. Pattern (Spatial and Mathematical) 6. Critical Thinking and Problem Solving
+3. Classification 7. Familial Relations
+4. Visual & Logical Reasoning
+TOPICS COVERED IN CLASS VI: LANGUAGES (ENGLISH / HINDI / REGIONAL LANGUAGES)
+Total Question- 25 Max Marks- 50
+Sl. Topics Sl. Topics
+1. Comprehension Passage 14. Sentence Formation
+2. Preposition 15. Antonyms
+3. Article 16. Synonyms
+4. Vocabulary 17. Adjectives
+5. Verbs and Type 18. Interjection
+6. Confusing Words 19. Idioms and Phrases
+7. Question Tags 20. Collective Nouns
+8. Types of sentence 21. Number
+9. Tense forms 22. Gender
+10. Kinds of Nouns 23. Adverbs
+11. Kinds of Pronouns 24. Rhyming Words
+12. Correct Spelling 25. Singular / Plural
+13. Ordering of words in sentence
+ALL INDIA SAINIK SCHOOLS ENTRANCE EXAMINATION - 2027
+46
+Questions in the language(s) section will be based on topics dealt till Class V.
+TOPICS COVERED IN CLASS VI: GENERAL KNOWLEDGE
+Total Question- 25 Max Marks- 50
+Sl. Topics Sl. Topics
+1. National symbol of India 12. Energy (renewal & non-renewal)
+2. India: at a Glance 13. Climate (Earthquake, Flood & Natural
+Calamities)
+3.
+Art & Culture of India (monuments,
+dance, music, religion, language, food &
+dress)
+14. Use of water in daily life & related
+functions
+4. Indian literacy and cultural award
+(current) 15. Tasting, Digestion & Food
+preservation
+5. Natural & international personality &
+achievements (current) 16. Life of Farmers, Farming techniques,
+seed germination & dispersal
+6. Indian Defence system 17. Tribal Community & Forest
+7. Sports 18. Scientific Devices used in daily life
+8. National & International
+organisation 19. Water pollution & Microbial diseases
+9. Solar system & our earth 20. Relationship between humans & animals &
+their physical functions
+10. Mountain terrain & lifestyle 21. Function of plant, animal & human
+11. Water-cycle evaporation & Condensation 22. Super senses & young ones of animals
+ALL INDIA SAINIK SCHOOLS ENTRANCE EXAMINATION - 2027
+47
+APPENDIX- III
+(Refers to Para 4.6 of Information Bulletin 2027)
+TOPICS COVERED IN CLASS IX: MATHEMATICS
+Total Question – 50 Max Marks– 200
+Sl. Topics Sl.No. Topics Sl. Topics
+1. Rational Numbers 13. Simple Interest 25. Data handling
+2. Linear Equations in One
+Variable 14. Compound Interest 26. Bar graph
+3. Understanding Quadrilaterals 15. Discount 27. Line graph
+4. Triangles & its Properties 16. Visualizing solid shape 28. Playing with numbers
+5. Angles sum property 17. View of 2D & 3D shapes 29. Divisibility test
+6. Pythagoras theorem 18. Euler’s Formula 30. Statistics
+7. Square & Square roots 19. Mensuration 31. Mean, mode, median of
+raw data
+8. Cubes & Cube roots 20. Area & perimeter 32. Probability
+9. Comparing quantities 21. Volume & Surface area 33. Parallel lines
+10. Percentage 22. Exponents & powers
+34. Time & work11. Profit & loss 23. Direct and inverse
+proportion
+12. Algebraic expression 24. Factorization
+TOPICS COVERED IN CLASS IX: INTELLIGENCE
+Total Question- 25 Max Marks- 50
+Sl. Topics Sl. Topics
+1 Analogies (Mathematical & Verbal) 5. Series and Sequences
+2. Pattern (Spatial and Mathematical) 6. Critical Thinking and Problem Solving
+3. Classification 7. Familial Relations
+4. Visual & Logical Reasoning
+TOPICS COVERED IN CLASS IX: ENGLISH
+Total Question- 25 Max Marks- 50
+Sl. Topics Sl. Topics Sl. Topics Sl. Topics
+1. Spotting Errors 10. Modals 19. Phrase and Clauses 28. Voices
+2. Comprehension
+Passage 11. Confusing Words 20. Kinds of Noun 29. Types of
+Sentences
+3. Antonyms 12. Subject-Verb Agreement 21. Adjectives 30. Personal Pronoun
+4. Synonyms 13. Correct Spellings 22. Interjection 31. Change of Gender
+5. Prepositions 14. Order of words in a
+sentence 23. Question Tags 32. Change of Number
+6. Articles 15. Idioms and Phrases 24. Adverbs
+7. Types of Verbs 16. Sentence Improvement 25. Conjunctions
+8. Tense Form 17. Change of sentence as
+directed 26. Conditions
+9. Narration 18. Sentence Formation 27. Comparison of
+Adjectives
+ALL INDIA SAINIK SCHOOLS ENTRANCE EXAMINATION - 2027
+48
+TOPICS COVERED IN CLASS IX: GENERAL SCIENCE
+Total Question- 25 Max Marks- 50
+Sl. Topics Sl. Topics Sl. Topics
+1. Fossil Fuel: Coal and
+Petroleum 10. Chemical Effects of Electric
+Current 19. Cropping Seasons
+2. Combustion and Flame 11. Stars and Solar Systems 20. Agricultural Practices
+3. Cell Structure and Function 12. Pollution of Air and Water 21. Conservation of Plants
+and Animals
+4. Reproduction in Plants &
+Animals 13. Global Warming 22.
+Biosphere Reserves,
+National Parks and
+Sanctuaries
+5. Force, Friction and
+Pressure 14. Micro-Organisms 23. Reaching the age of
+Adolescence
+6. Sound and its basics 15. Some Natural
+Phenomenon 24. Changes during Puberty
+7. Reflection and Dispersion
+of Light 16. How to find calorific value
+of fuel?
+25. Endocrine Glands and
+Hormones
+8. Metals and Non Metals 17. Electroplating and
+Artificial Jewellery
+9. Synthetic Fibers and
+Plastics 18. Relation between types of
+friction.
+TOPICS COVERED IN CLASS IX: SOCIAL SCIENCE
+Total Question- 25 Max Marks- 50
+Sl. Topics Sl. Topics
+1. Geographical diversity of India 13. Understanding Market
+2. Resource & their conservation 14. Economic activity around us
+3. Weather & Climate 15. The beginning of Indian Civilization
+4. Land form & life 16. India’s cultural root
+5. Locating places on the earth 17. New beginnings – City & State
+6. Ocean & Continents 18. The rise of empire
+7. From the Rules to the ruled: Type of
+Government 19. Age of re-organization
+8. The Constitution of India 20. The Gupta Era: an age of tireless creativity
+9. Universal franchise & India’s electoral
+system 21. Reshaping India’s political map
+10. The parliament system: legislature &
+executive 22. The rise of Marathas
+11. Grassroot democracy: local & self
+Government 23. The colonial era in India
+12. From barter to money

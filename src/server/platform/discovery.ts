@@ -1,6 +1,7 @@
 import type { Prisma, LearningCheck } from "@/generated/prisma/client";
 import { prisma } from "@/server/db";
 import { evaRevision } from "@/server/ai/eva-policy";
+import { singlePaperChoice } from "@/shared/paper-choices";
 import { balance } from "./training-wallet";
 import { localDateKey } from "./utils";
 import { getDreamBook } from "./studio-dreams";
@@ -72,6 +73,10 @@ export async function discover(db:Prisma.TransactionClient,userId:string,book:Aw
 }
 export type Discovery = Awaited<ReturnType<typeof discover>>;
 
+export function missingAssessmentPaper(dream:Discovery["dream"]) {
+  return !!dream && singlePaperChoice(dream.code) && dream.target?.parts.length !== 1;
+}
+
 export async function prepare(db:Prisma.TransactionClient,state:Discovery,enqueue=false) {
   const {userId,dream,next,rows,completed,config,tier,price,today}=state;
   const activity=next.activity;
@@ -82,6 +87,10 @@ export async function prepare(db:Prisma.TransactionClient,state:Discovery,enqueu
     const seed=Array.from(userId+today).reduce((n,c)=>(Math.imul(n,31)+c.charCodeAt(0))|0,1);
     const items=skillsRound(seed,tier,hard);
     return {items,pending:false,availability:"ready" as const,requested:items.length,run:{...base,target:items.length}};
+  }
+  if (missingAssessmentPaper(dream)) {
+    // Never mix classes or enqueue a shared diagnostic with no selected paper.
+    return {items:[],pending:false,availability:"selection" as const,requested:levels[tier].questions,run:{...base,target:0}};
   }
   const previous=completed.map(resultOf).filter(r=>!!r);
   const last=previous[0];

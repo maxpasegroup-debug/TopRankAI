@@ -11,11 +11,10 @@ import { directoryDefaultParts } from "./patterns";
 import { discoverPaperFormat } from "./discover-paper-format";
 import { transcribePdf } from "@/server/ai/pdf";
 
-const maxBytes = 12 * 1024 * 1024;
 function htmlText(html:string) {
-  return html.replace(/<(script|style|nav|footer)\b[^>]*>[\s\S]*?<\/\1>/gi," ").replace(/<[^>]+>/g," ").replace(/&nbsp;|&#160;/gi," ").replace(/&amp;/g,"&").replace(/[ \t]+/g," ").trim();
+  return html.replace(/<(script|style|nav|footer)\b[^>]*>[\s\S]*?<\/\1>/gi," ").replace(/<[^>]+>/g," ").replace(/&nbsp;|&#160;/gi," ").replace(/&amp;/g,"&").replace(/&#8211;|&ndash;/gi,"–").replace(/[ \t]+/g," ").trim();
 }
-async function download(raw:string,hosts:Set<string>) {
+async function download(raw:string,hosts:Set<string>,maxBytes=12 * 1024 * 1024) {
   let url = new URL(raw);
   for(let i=0;i<4;i++) {
     if(url.protocol!=="https:" || url.username || url.password || url.port || !hosts.has(url.hostname)) throw new Error("Unsupported official host");
@@ -34,13 +33,44 @@ async function download(raw:string,hosts:Set<string>) {
   throw new Error("Official document redirected too often");
 }
 
+// Answer keys often contain only a heading and a table of Q.No / Ans pairs.
+// Keep a linked notice as an index, without treating arbitrary links as documents.
+export async function readPastPaper(buffer:Buffer,label:string,url:string,hosts:Set<string>) {
+  const pdf=buffer.subarray(0,5).toString("ascii")==="%PDF-";
+  let content:string;
+  if (pdf) {
+    const extracted=await transcribePdf({buffer,label});
+    if(!extracted.ok) throw new Error("PDF text unavailable");
+    content=extracted.text;
+  } else {
+    const html=buffer.toString("utf8");
+    const main=html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i)?.[1] ?? html;
+    content=htmlText(main);
+    if (/answer.key/i.test(label) && /answer.key/i.test(content)) {
+      for (const match of main.matchAll(/<a\b[^>]*?href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
+        if (!/answer.key/i.test(htmlText(match[2]))) continue;
+        let link:URL;
+        try { link=new URL(match[1],url); } catch { continue; }
+        if (link.protocol==="https:" && !link.port && !link.username && !link.password &&
+            hosts.has(link.hostname) && /\.pdf$/i.test(link.pathname)) {
+          return {format:"HTML",content:content+"\n"+link.href};
+        }
+      }
+    }
+  }
+  const table=/answer.key/i.test(label) && /answer.key/i.test(content) &&
+    /\b(?:Q\.?\s*No\.?|Question)\s*Ans/i.test(content) && /\d/.test(content);
+  if (!table && (content.length<300 || !/syllab|question|unit\s+[0-9ivx]|paper|section/i.test(content))) throw new Error("No exam content");
+  return {format:pdf?"PDF":"HTML",content};
+}
+
 export async function refreshExamSources(examId:string) {
   const exam=await prisma.exam.findUniqueOrThrow({where:{id:examId},select:{id:true,name:true,code:true,officialUrl:true}});
   const pinned=manifest.filter(s=>s.examCode===exam.code);
   const hosts=new Set(pinned.map(s=>new URL(s.url).hostname));
-  const resources: {label:string;url:string;sha256?:string}[]=[...pinned];
+  const resources: {label:string;url:string;sha256?:string;format?:string}[]=[...pinned];
   const reference=syllabusReference(exam.code);
-  if(reference && !resources.some(r=>r.url===reference.url)) { resources.push(reference); hosts.add(new URL(reference.url).hostname); }
+  if(reference && !resources.some(r=>r.url===reference.url.split("#")[0])) { resources.push(reference); hosts.add(new URL(reference.url).hostname); }
   const entry=directoryRecords.find(record=>record.code===exam.code);
   if(!reference && entry) {
     const domain=new URL(entry.officialUrl).hostname.replace(/^www\./,"");
@@ -85,11 +115,13 @@ export async function refreshExamSources(examId:string) {
   for(const resource of resources) {
     const kind=/question.paper|previous.year|answer.key/i.test(resource.label)?"PYQ" as const:"SYLLABUS" as const;
     try {
-      const {buffer}=await download(resource.url,hosts).catch(error => {
+      // The pinned NIFT prospectus is 17 MB. Retain the smaller cap for discovered links.
+      const maxBytes=resource.sha256 && resource.format==="PDF" ? 20*1024*1024 : undefined;
+      const {buffer,url}=await download(resource.url,hosts,maxBytes).catch(error => {
         const alternate=new URL(resource.url);
         alternate.hostname=alternate.hostname.startsWith("www.") ? alternate.hostname.slice(4) : "www."+alternate.hostname;
         if (!hosts.has(alternate.hostname)) throw error;
-        return download(alternate.href,hosts);
+        return download(alternate.href,hosts,maxBytes);
       });
       const hash=createHash("sha256").update(buffer).digest("hex");
       const where={examId_url:{examId,url:resource.url}};
@@ -97,27 +129,36 @@ export async function refreshExamSources(examId:string) {
       if(old?.contentHash===hash && old.status==="IMPORTED" && old.content) { await prisma.syllabusSource.update({where,data:{kind,fetchedAt:new Date(),error:null}}); if(kind==="SYLLABUS") checked++; continue; }
       const pdf=buffer.subarray(0,5).toString("ascii")==="%PDF-";
       let content="";
-      if(pdf && resource.sha256===hash) {
+      if(kind==="PYQ") {
+        content=(await readPastPaper(buffer,resource.label,url,hosts)).content;
+      } else if(pdf && resource.sha256===hash) {
         const slug=resource.label.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,80);
         const base=join(process.cwd(),"syllabus",exam.code,slug);
         try { content=await readFile(base+".txt","utf8"); } catch { /* Re-extract when the archived text is unavailable. */ }
       }
-      if(pdf && !content) {
+      if(kind==="SYLLABUS" && pdf && !content) {
         const extracted=await transcribePdf({buffer,label:resource.label});
         if(!extracted.ok) throw new Error("PDF text unavailable");
         content=extracted.text;
-      } else if(!pdf) {
+      } else if(kind==="SYLLABUS" && !pdf) {
         const html=buffer.toString("utf8");
         content=htmlText(html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i)?.[1] ?? html);
       }
-      if(content.length<300 || !/syllab|question|unit\s+[0-9ivx]|paper|section/i.test(content)) throw new Error("No exam content");
-      if (kind==="SYLLABUS" && resource.sha256 && !pdf) throw new Error("Official PDF expected");
-      const data={label:resource.label,kind,content:content.replace(/\u0000/g,"").slice(0,480000),contentHash:hash,status:"IMPORTED" as const,fetchedAt:new Date(),format:pdf?"PDF":"HTML",error:null};
+      if(kind==="SYLLABUS" && (content.length<300 || !/syllab|question|unit\s+[0-9ivx]|paper|section/i.test(content))) throw new Error("No exam content");
+      if (resource.format==="PDF" && !pdf) throw new Error("Official PDF expected");
+      const data={label:resource.label,kind,content:content.replace(/\u0000/g,"").slice(0,resource.sha256 ? 2_000_000 : 480000),contentHash:hash,status:"IMPORTED" as const,fetchedAt:new Date(),format:pdf?"PDF":"HTML",error:null};
       await prisma.syllabusSource.upsert({where,create:{...where.examId_url,...data},update:data});
       if (kind==="SYLLABUS") checked++;
-    } catch {
+    } catch (error) {
       if (resource.sha256 && kind==="SYLLABUS") missingPrimary=true;
-      await prisma.syllabusSource.upsert({where:{examId_url:{examId,url:resource.url}},create:{examId,url:resource.url,label:resource.label,kind,status:"FAILED",error:"Latest official source check failed"},update:{kind,error:"Latest official source check failed"}});
+      const message=error instanceof Error && [
+        "Official document unavailable","Official document too large","Official document redirected too often",
+        "PDF text unavailable","Official PDF expected","No exam content","Unsupported official host",
+      ].includes(error.message) ? error.message : "Latest official source check failed";
+      await prisma.syllabusSource.upsert({where:{examId_url:{examId,url:resource.url}},
+        create:{examId,url:resource.url,label:resource.label,kind,status:"FAILED",error:message,
+          format:resource.format??(/\.pdf$/i.test(new URL(resource.url).pathname)?"PDF":"HTML")},
+        update:{kind,error:message}});
     }
   }
   // Some authorities publish the scheme in a recruitment notice separately
