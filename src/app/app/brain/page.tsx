@@ -39,7 +39,7 @@ export const metadata = { title: "Brain Studio" };
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ view?: string; game?: string; play?: string }>;
+  searchParams: Promise<{ view?: string; listen?:string; category?:string; language?:string; game?: string; play?: string }>;
 }) {
   const user = await requireStudyUser(),
     params = await searchParams,
@@ -60,7 +60,7 @@ export default async function Page({
           title: true,
           language: true,
           topic: true,
-          thumbnailUrl: true,
+          thumbnailUrl: true, seconds:true,
           sessions:{where:{userId:user.id},select:{position:true,completedAt:true,lastPlayedAt:true}},
         },
       })
@@ -79,7 +79,7 @@ export default async function Page({
       )}
       {audio && <Link href="/app/brain">← Brain Studio</Link>}
       {audio ? (
-        pro && <AudioLibrary tracks={recordings} />
+        pro && <AudioLibrary tracks={recordings} category={params.category} language={params.language} playing={params.listen} />
       ) : (
         <GameHub upgrade={upgrade} pro={pro} userId={user.id} launch={params.play} audioBanner={banner} />
       )}

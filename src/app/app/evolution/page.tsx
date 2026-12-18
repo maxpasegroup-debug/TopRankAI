@@ -118,6 +118,7 @@ export default async function Page({
             {dream?.exam.shortName || dream?.exam.name || "exam preparation"}.
           </p>
           <GoalPicker book={book} />
+          {dream?.target?.monthlyUntil && <Link className="tp-btn tp-btn-ghost" href="/app/coach">My coaching plan</Link>}
         </div>
         <img src="/brand/studio-art/evolution.svg" alt="" draggable={false} />
         <div className="evo-index">

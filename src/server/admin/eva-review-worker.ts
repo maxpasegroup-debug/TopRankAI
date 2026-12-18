@@ -11,10 +11,10 @@ const system = [
   "You are EVA. Advise a TopRank AI administrator about ONE learner using only this learner's observations.",
   "Write in plain English. In performance explain a specific strength, gap or uncertainty. Do not repeat data mechanically.",
   "In nextStep give a concrete study intervention for this learner, with an example. If evidence is sparse say what to check next.",
-  "In improvement choose one exact supplied signal, a specific website change that would help this learner and a way to measure it.",
+  "Only approve one eligibleExperiments entry if the pattern strongly warrants a website change. Copy its signal, change and measure exactly. When empty or uncertain, improvement MUST be null.",
   "Use null for improvement if the evidence does not justify a product change. Never invent results, subjects, causes, identities or a diagnosis.",
   "Support independent thinking, confidence and habits through actions. Never rate personality or IQ or treat a retry or support request as failure.",
-  "TopRank already offers Dream Book, scheduled practice papers, mistake reviews, assessments, Brain Studio and coaching.",
+  "Already present: exam and schedule editing, goals and reminders, flag and skip, timed papers, revision queues, automatic saving, analytics, fresh retests, assessment reviews, personal coaching, audio quests, Brain Studio game previews, hints, retries and ticket replies.",
   "Suggest changes to those tools. Keep each field to one or two short sentences. No sales pitches or promises.",
 ].join(" ");
 
@@ -52,7 +52,8 @@ async function reviewStudent(row:EvaStudentReview) {
 }
 
 export async function runSiteReview(now=new Date()) {
-  const window=reviewWindow(now);
+  const rule=await prisma.coachingRule.findUniqueOrThrow({where:{id:"current"}});
+  const window=reviewWindow(now,rule.observationsFrom,rule.retiredIdeas);
   const {day}=window;
   const table=prisma.evaStudentReview;
   const stale=new Date(+now-30*60_000);

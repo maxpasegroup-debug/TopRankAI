@@ -1,8 +1,6 @@
 import { readForm } from "@/server/api/bounded-form";
 import { getProSubscription } from "./pro";
-import { includedChat } from "@/server/ai/eva-policy";
 import { paidSupportAnswer, saveSupportReply, includedFacts } from "./eva-support";
-import { activityPrices } from "@/shared/activity-prices";
 import { supportAnswer, supportHandoff } from "@/shared/eva-support";
 import { z } from "zod";
 import { getCurrentUser } from "@/server/auth/session";
@@ -51,8 +49,6 @@ export async function submitFeedback(request: Request, support = false) {
             previous.images.some((image, i) => image.digest !== images[i].digest)) return { status: 409 as const };
         return { status: 200 as const, entry: feedbackMessage(previous) };
       }
-      if (membership && !includedChat() && form.get("replyPrice") !== String(activityPrices.eva))
-        return { status: 412 as const };
       const recent = await tx.helpRequest.count({ where: { userId: user.id, category: { not: null }, createdAt: { gt: new Date(Date.now() - 3_600_000) } } });
       if (recent >= 20) return { status: 429 as const };
       const attachments = [];
@@ -67,7 +63,6 @@ export async function submitFeedback(request: Request, support = false) {
       return { status: 201 as const, entry: feedbackMessage(saved) };
     }, { timeout: 70_000 });
     if (outcome.status === 409) return fail("This submission has already been used for another message.", 409);
-    if (outcome.status === 412) return fail("Reopen EVA Support to check the AI reply price before sending.", 412);
     if (outcome.status === 429) return fail("You’ve sent several messages recently. Please try again in an hour.", 429);
     if (membership && outcome.status === 201) {
       // Save the inbox entry first. Never hold a transaction open while EVA writes.

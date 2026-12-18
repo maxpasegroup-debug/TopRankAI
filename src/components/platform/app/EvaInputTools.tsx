@@ -7,7 +7,8 @@ type Dictation = {
   onresult: ((event:{results: ArrayLike<ArrayLike<{transcript:string}>>})=>void)|null;
   onerror: ((event:{error:string})=>void)|null; onend:(()=>void)|null;
 };
-export function EvaInputTools({onText,onFile,onError,disabled,accept,children}:{
+export function EvaInputTools({onText,onFile,onError,disabled,accept,children,language}:{
+  language?:string;
   children: ReactNode;
   onText:(text:string)=>void; onFile:(file:File)=>void; onError:(text:string)=>void; disabled:boolean; accept:string;
 }) {
@@ -19,7 +20,7 @@ export function EvaInputTools({onText,onFile,onError,disabled,accept,children}:{
     const browser = window as typeof window & {SpeechRecognition?:new()=>Dictation; webkitSpeechRecognition?:new()=>Dictation};
     const Engine = browser.SpeechRecognition ?? browser.webkitSpeechRecognition;
     if (!Engine) {onError("This browser doesn’t support dictation. Use the microphone on your keyboard or type your message."); return;}
-    const engine = new Engine(); speech.current = engine; engine.lang = document.documentElement.lang || "en-IN";
+    const engine = new Engine(); speech.current = engine; engine.lang = language || document.documentElement.lang || "en-IN";
     engine.onresult = event => onText(Array.from(event.results).map(row => row[0].transcript).join(" "));
     engine.onerror = event => {if (event.error !== "aborted") onError(event.error === "not-allowed" ? "Allow microphone access to dictate a message." : "Dictation stopped. You can try again or type.");};
     engine.onend = () => setListening(false);

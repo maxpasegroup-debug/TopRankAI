@@ -1,5 +1,4 @@
 import { StudyMessage } from "./public-message";
-import { dailyPaperCost } from "@/shared/activity-prices";
 import { paperPrice } from "./eva-inventory";
 import { TrainingAllowanceError } from "./ai-quota";
 import { approvedInventory } from "@/server/question/authoring";
@@ -615,7 +614,7 @@ export async function ensureDailyExam(userId: string, exam: CandidateExam, slot 
         configSnapshot: {
           formatVersion: 2,
           preparationKey: runKey,
-          preparationPaid: await settlePreparation(tx,userId,runKey,dailyPaperCost(generated),"delivered"),
+          preparationPaid: await settlePreparation(tx,userId,runKey,paperPrice(plan.picks.length),"delivered"),
           ...plan.meta,
           ...(part.description ? {practiceNote:part.description} : {}),
           ...(exam.code==="NATA" ? {adaptive:true} : {}),

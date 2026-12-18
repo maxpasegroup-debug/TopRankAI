@@ -89,6 +89,8 @@ export async function removeMember(_: string, form: FormData) {
     if (recurring)
       return "Close the recurring checkout or cancel its mandate before removing this account.";
     await tx.user.update({ where: { id }, data: { status: "DELETED" } });
+    await tx.coachingDrill.deleteMany({where:{userId:id}});
+    await tx.coachingPreference.deleteMany({where:{userId:id}});
     await tx.evaStudentReview.deleteMany({ where: { userId: id } });
     await tx.session.updateMany({
       where: { userId: id, revokedAt: null },

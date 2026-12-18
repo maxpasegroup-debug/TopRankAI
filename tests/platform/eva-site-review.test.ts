@@ -8,7 +8,7 @@ const m=vi.hoisted(()=>({
   claim:vi.fn(),queue:vi.fn(),policy:vi.fn(),generate:vi.fn(),
 }));
 vi.mock("@/server/db",()=>({prisma:{
-  user:{findMany:m.list},evaSiteReview:{findUnique:m.day,createMany:m.create,updateMany:m.update},
+  coachingRule:{findUniqueOrThrow:async()=>({observationsFrom:new Date(0),retiredIdeas:[]})},user:{findMany:m.list},evaSiteReview:{findUnique:m.day,createMany:m.create,updateMany:m.update},
   evaStudentReview:{createMany:m.save,deleteMany:m.purge,findMany:m.queue,updateMany:m.claim},
 }}));
 vi.mock("@/server/ai/providers",()=>({generateStructured:m.generate,claudeReviewSchema:()=>({})}));
@@ -19,11 +19,11 @@ const window=reviewWindow(now);
 const paper={examId:"one",submittedAt:new Date("2026-12-16T05:00Z"),correctCount:6,incorrectCount:4,
   unansweredCount:5,timeTakenSeconds:100,topicBreakdown:{"Secret title":{correct:1,incorrect:2,unanswered:0}}};
 const target={examId:"one",targetExamDate:new Date("2026-12-28"),exam:{name:"Hidden course",shortName:null}};
-const student={id:"secret-id",examAttempts:[paper],candidateExamTargets:[target],practiceAttempts:[],
+const student={coachingDrills:[],evaReviews:[],aiUsageLogs:[],brainRetries:[],id:"secret-id",examAttempts:[paper],candidateExamTargets:[target],practiceAttempts:[],
   dailyGoals:[],learningChecks:[],_count:{dailyExams:0,revisionQueue:0,studySessions:0,lessonProgress:0,
     topicProgress:0,brainSessions:0,brainGames:0,brainRetries:0,audioSessions:0,helpRequests:0,aiUsageLogs:0}};
 const inactive={...student,examAttempts:[],candidateExamTargets:[]};
-const row={id:"review-one",updatedAt:now,status:"QUEUED",evidence:evidenceFor(student,window)};
+const row={id:"review-one",updatedAt:now,status:"QUEUED",evidence:evidenceFor({...student,examAttempts:[paper,{...paper,submittedAt:new Date(+paper.submittedAt-86400000)}]},window)};
 const other={...row,id:"review-two",evidence:evidenceFor({...inactive,_count:{...inactive._count,revisionQueue:4}},window)};
 const advice={performance:"Several answers were left blank.",nextStep:"Start with one short timed practice set.",
   improvement:{signal:"pacing",change:"Add a halfway checkpoint.",measure:"Track skipped answers next week."}};
@@ -59,7 +59,9 @@ describe("Individual daily EVA reviews",()=>{
     expect(facts.exams.map(e=>e.papers)).toEqual([1,0]);
     expect(studentPrompt(facts)).not.toMatch(/hidden|secret|@|correctCount|submittedAt|2026|6\/10/i);
     expect(JSON.parse(studentPrompt(facts)).examPractice.map((e:{papers:string})=>e.papers)).toEqual(["one","none"]);
-    expect(()=>validateAdvice(advice,other.evidence)).toThrow();
+    expect(validateAdvice(advice,other.evidence).improvement).toBeNull();
+    expect(validateAdvice(advice,facts).improvement).toBeNull();
+    expect(validateAdvice(advice,row.evidence).improvement?.change).toContain("section replay");
     expect(validateAdvice({...advice,improvement:null},other.evidence).improvement).toBeNull();
   });
   it("pages through every eligible student, retaining students without evidence separately",async()=>{
@@ -79,7 +81,7 @@ describe("Individual daily EVA reviews",()=>{
     const request=m.generate.mock.calls[0][0];
     expect(request).toMatchObject({operation:"eva_student_review",requestKey:"eva-student-review/review-one",role:"review"});
     expect(request).not.toHaveProperty("userId");
-    expect(m.claim.mock.calls.at(-1)![0]).toMatchObject({where:{id:row.id},data:{status:"READY",focus:"pacing",advice}});
+    expect(m.claim.mock.calls.at(-1)![0]).toMatchObject({where:{id:row.id},data:{status:"READY",focus:"pacing",advice:{performance:advice.performance}}});
   });
   it("keeps prompts and results separate, including a completed review with no site idea",async()=>{
     m.queue.mockResolvedValueOnce([row,other]);
@@ -90,6 +92,18 @@ describe("Individual daily EVA reviews",()=>{
     expect(m.generate.mock.calls[1][0].prompt).not.toContain("pacing");
     expect(m.generate.mock.calls[1][0].prompt).toContain("revision");
     expect(m.claim.mock.calls.at(-1)![0]).toMatchObject({where:{id:other.id},data:{status:"READY",focus:null}});
+  });
+  it("excludes pre-launch activity, repeated ideas and shipped changes",async()=>{
+    const since=new Date("2026-12-15T10:32:11Z");
+    await snapshotStudents(reviewWindow(now,since));
+    const query=m.list.mock.calls[0][0].select;
+    expect(query.examAttempts.where.startedAt.gte).toEqual(since);
+    expect(query.learningChecks.where.startedAt.gte).toEqual(since);
+    expect(query._count.select.revisionQueue.where.createdAt.gte).toEqual(since);
+    const twice={...student,examAttempts:[paper,{...paper,submittedAt:new Date(+paper.submittedAt-86400000)}]};
+    expect(evidenceFor(twice,reviewWindow(now,new Date(0),["pacing"])).gaps).toEqual([]);
+    expect(evidenceFor({...twice,evaReviews:[{focus:"pacing"}]},window).gaps).toEqual([]);
+    expect(evidenceFor({...twice,examAttempts:[paper,paper]},window).gaps).toEqual([]);
   });
   it("avoids duplicate snapshots, claims and requests",async()=>{
     m.day.mockResolvedValueOnce(null);

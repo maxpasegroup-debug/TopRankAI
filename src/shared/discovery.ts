@@ -41,7 +41,7 @@ export type Activity = keyof typeof activities;
 export type Tier = "free" | "standard" | "pro";
 export const intervals = {brain:1,weekly:7,retention:14,monthly:30,personal:60,advanced:90,final:7,correction:1};
 export const draftPrices:Record<Activity,number> = {
-  initial:0,additional:5,brain:3,weekly:2,retention:3,monthly:10,advanced:15,final:0,correction:0,strategy:10,intensive:20,
+  initial:0,additional:0,brain:0,weekly:0,retention:0,monthly:0,advanced:0,final:0,correction:0,strategy:0,intensive:0,
 };
 export const modelChoices = ["Default", "Exam", "Reviewer", "Rules only"] as const;
 export type ModelChoice = typeof modelChoices[number];
@@ -53,9 +53,8 @@ export type Policy = {
 export const weights = { knowledge:30,accuracy:20,retention:15,speed:10,mocks:15,revision:5,consistency:5 };
 export const defaultPolicy:Policy = {enabled:false,prices:draftPrices,days:intervals,
   standard:["initial","correction"],pro:["initial","correction","monthly"],standardModel:"Default",proModel:"Exam",weights};
-export function creditQuote(rules:Policy, tier:Tier, activity:Activity) {
-  if (!["strategy","intensive"].includes(activity) || !rules.enabled || (tier!=="free" && rules[tier].includes(activity))) return 0;
-  return rules.prices[activity];
+export function creditQuote(_rules:Policy, _tier:Tier, _activity:Activity) {
+  return 0;
 }
 export type Run = {
   activity:Activity; target:number; seconds:number; times:number[]; tier:Tier; cost:number;

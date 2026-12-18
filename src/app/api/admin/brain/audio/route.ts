@@ -1,3 +1,4 @@
+import {questFor} from "@/shared/audio-quests";
 import { detectImageType, AVATAR_MAX_BYTES } from "@/server/storage/image";
 import { getCurrentUser } from "@/server/auth/session";
 import { requireAuthOrigin } from "@/server/auth/request-security";
@@ -40,14 +41,14 @@ export async function POST(req: Request) {
     .safeParse(Object.fromEntries(data));
   const file = data.get("file");
   if (
-    !input.success ||
+    !input.success || !questFor(input.data.topic,input.data.title) ||
     !(file instanceof File) ||
     !file.size ||
     file.size > 23 * 1024 * 1024
   )
     return Response.json(
       {
-        message: "Enter a title, topic, language and a recording under 23 MB.",
+        message: "Select a quest, category, language and a recording under 23 MB.",
       },
       { status: 400 },
     );

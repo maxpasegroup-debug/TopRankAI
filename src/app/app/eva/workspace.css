@@ -245,3 +245,5 @@
     width: min(70vw, 16rem);
   }
 }
+
+.coach-voice{font-size:.8rem;color:var(--tp-muted);padding:.25rem .8rem}.coach-voice summary{cursor:pointer;font-weight:650}.coach-voice label{display:flex;align-items:center;gap:.8rem;margin:.45rem 0}.coach-voice select{max-width:12rem}.coach-voice p{line-height:1.45}

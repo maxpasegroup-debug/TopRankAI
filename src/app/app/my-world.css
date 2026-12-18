@@ -85,3 +85,5 @@
   .world-horizon .world-hero-tools .dream-picker { margin-inline:0; }
   .world-dashboard .world-actions > * { flex:auto; }
 }
+
+.world-briefing{display:flex;gap:1rem;align-items:center;justify-content:space-between;flex-wrap:wrap;background:linear-gradient(115deg,var(--tp-surface),var(--tp-brand-soft))}.world-briefing small{color:var(--tp-action);font-weight:700}.world-briefing h2{font-size:1.3rem;margin:.25rem 0}.world-briefing p{font-size:.94rem;margin:0;color:var(--tp-muted)}

@@ -152,6 +152,8 @@ enum SubscriptionStatus {
 }
 
 model User {
+  coachingPreferences CoachingPreference[]
+  coachingDrills CoachingDrill[]
   learningChecks LearningCheck[]
   introductoryMock IntroductoryMock?
   emptyAudioPreview Boolean @default(false)
@@ -379,6 +381,8 @@ model ExamCategory {
 }
 
 model Exam {
+  coachingPreferences CoachingPreference[]
+  coachingDrills CoachingDrill[]
   id        String        @id @default(cuid())
   code      String        @unique
   name      String
@@ -1883,4 +1887,45 @@ model LearningCheck {
   reviewedAt DateTime?
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   @@index([userId, scope, startedAt])
+}
+
+model CoachingRule {
+  id String @id
+  observationsFrom DateTime @default(now())
+  intervals Int[] @default([1,3,7,14,30])
+  retiredIdeas String[] @default([])
+  updatedAt DateTime @updatedAt
+}
+
+model CoachingPreference {
+  userId String
+  examId String
+  minutes Int
+  goal String
+  resumeDay String?
+  updatedAt DateTime @updatedAt
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  exam Exam @relation(fields:[examId],references:[id],onDelete:Cascade)
+  @@id([userId,examId])
+}
+
+model CoachingDrill {
+  id String @id @default(cuid())
+  userId String
+  examId String
+  concept String
+  sourceId String
+  questionId String
+  reflection String
+  stage Int
+  issuedAt DateTime @default(now())
+  submittedAt DateTime?
+  selection Int?
+  correct Boolean?
+  dueDay String?
+  version String
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  exam Exam @relation(fields:[examId],references:[id],onDelete:Cascade)
+  @@unique([userId,questionId])
+  @@index([userId,examId,issuedAt])
 }

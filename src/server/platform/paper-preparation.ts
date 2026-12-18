@@ -101,7 +101,7 @@ export async function purchasePaper(userId:string, exam:CandidateExam, slot:numb
      +sitting.startsAt>+now+PREPARATION_MS || (slot>0 && schedule[slot-1]?.status!=="SUBMITTED")) throw new StudyMessage("This sitting is unavailable. Refresh your schedule.");
   const key=sittingKey(exam.targetId,day,slot,sitting.startsAt,exam.level,part);
   if(key!==expectedKey || !Number.isSafeInteger(quote)) throw new StudyMessage("Your schedule or credit quote changed. Refresh Training Arena.");
-  const priorities=evaRevision()?(await recentExamReview(userId,exam.examId)).priorities.map(t=>t.title):[];
+  const priorities=evaRevision()?(await recentExamReview(userId,exam.examId)).trainingTopics:[];
   const jobs:Job[]=[];
   part.sections.forEach((section,index)=>{
     for(const [kind,count] of questionQuotas(section)) {
@@ -224,7 +224,7 @@ async function prepareBatch(job: PaperPreparation, lease: string) {
     const sectionSeed = digest([job.sittingKey, job.section, job.kind].join("/"));
     const start = parseInt(sectionSeed.slice(0,8),16) + job.batch + job.written + job.failures;
     const focus = job.failures || job.written ? undefined : guidance?.apex
-      ? apexTopic(topics.map(t=>t.title),guidance.apex.priorities,job.batch,guidance.focus)
+      ? apexTopic(topics.map(t=>t.title),guidance.apex.priorities,job.batch,guidance.focus,guidance.apex.recallDue)
       : job.batch===0 ? guidance?.focus : undefined;
     // A shared parent subject can cover multiple independently assessed sections.
     for(const candidate of section.scope ? [] : focusFirst(topics,start,focus).slice(0,32)) {

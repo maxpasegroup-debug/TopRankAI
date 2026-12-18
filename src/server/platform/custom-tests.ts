@@ -168,7 +168,7 @@ export async function createCustomTest(userId: string, exam: CandidateExam, inpu
     select: { questionIds: true },
   });
   const seen = new Set(recentPapers.flatMap((paper) => paper.questionIds));
-  const priority=offer ? (await recentExamReview(userId,exam.examId)).priorities.map(t=>t.title) : [];
+  const priority=offer ? (await recentExamReview(userId,exam.examId)).trainingTopics : [];
   if(offer){
     const recent=await prisma.dailyExam.findMany({where:{userId,examId:exam.examId,scheduledDate:{gte:addDays(today,-7)}},select:{questionIds:true}});
     const blocked=new Set(recent.flatMap(p=>p.questionIds));

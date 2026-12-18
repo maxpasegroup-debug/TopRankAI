@@ -24,21 +24,13 @@ import { structuredScope } from "@/server/ai/eva-spend";
 vi.mock("@/server/db", () => ({ prisma: {} }));
 
 describe("EVA financial policy", () => {
-  it("keeps existing generation routes and prices during an included-chat rollout", () => {
-    try {
-      vi.stubEnv("EVA_INCLUDED_CHAT", "chat-only");
-      expect(includedChat()).toBe(true);
-      expect(evaRevision()).toBe(false);
-      expect(meteredOperation("eva_support_reply")).toBe(true);
-      for (const op of ["daily_exam_questions", "question_novelty_review", "assessment_coaching", "study_plan"])
-        expect(meteredOperation(op)).toBe(false);
-      vi.stubEnv("EVA_INCLUDED_CHAT", "false");
-      expect(includedChat()).toBe(false);
-      expect(meteredOperation("eva_support_reply")).toBe(false);
-      vi.stubEnv("EVA_INCLUDED_CHAT", "true");
-      expect(includedChat()).toBe(true);
-      expect(meteredOperation("daily_exam_questions")).toBe(true);
-    } finally { vi.unstubAllEnvs(); }
+  it("never reactivates legacy pay-per-reply flags",()=>{
+    try{for(const flag of ["false","chat-only","true","verified",undefined]){
+      vi.stubEnv("EVA_INCLUDED_CHAT",flag);
+      expect(includedChat() && evaRevision()).toBe(true);
+      for(const op of ["eva_support_reply","assessment_coaching","study_plan"]) expect(meteredOperation(op)).toBe(true);
+      for(const op of ["daily_exam_questions","question_novelty_review","eva_student_review"]) expect(meteredOperation(op)).toBe(false);
+    }}finally{vi.unstubAllEnvs()}
   });
   it.each([false, true])("constrains all three buckets for Pro=%s", (pro) => {
     const plan = limits(defaults, pro);

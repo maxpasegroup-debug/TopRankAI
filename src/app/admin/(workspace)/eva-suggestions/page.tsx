@@ -1,3 +1,5 @@
+import {revalidatePath} from "next/cache";
+import {experiments} from "@/server/admin/review-gaps";
 import Link from "next/link";
 import type { Prisma } from "@/generated/prisma/client";
 import { Icon } from "@/components/platform/Icon";
@@ -17,6 +19,21 @@ const format = (day:string) => new Date(day).toLocaleDateString("en-IN",{
   day:"numeric",month:"short",year:"numeric",timeZone:"UTC",
 });
 const path="/admin/eva-suggestions";
+async function retire(form:FormData){
+  "use server";
+  const admin=await requireRole(["PLATFORM_ADMIN"]);
+  const key=String(form.get("idea"));
+  if(!Object.prototype.hasOwnProperty.call(experiments,key))return;
+  const retired=form.get("retire")==="yes";
+  await prisma.$transaction(async tx=>{
+    const item=await tx.coachingRule.findUniqueOrThrow({where:{id:"current"}});
+    const ideas=new Set(item.retiredIdeas);
+    if(retired)ideas.add(key);else ideas.delete(key);
+    await tx.coachingRule.update({where:{id:"current",updatedAt:item.updatedAt},data:{retiredIdeas:[...ideas]}});
+    await tx.auditEvent.create({data:{actorId:admin.id,action:retired?"RETIRE_EVA_IDEA":"RESTORE_EVA_IDEA",entity:"CoachingRule",entityId:key}});
+  });
+  revalidatePath(path);
+}
 const size=15;
 type Query={day?:string;q?:string;filter?:string;p?:string};
 
@@ -24,11 +41,14 @@ export default async function SuggestionsPage({searchParams}:{searchParams:Promi
   await requireRole(["PLATFORM_ADMIN"]);
   const params=await searchParams;
   const today=reviewWindow(new Date()).day;
+  const rule=await prisma.coachingRule.findUniqueOrThrow({where:{id:"current"}});
+  const firstDay=reviewWindow(rule.observationsFrom).day;
   const dates=await prisma.evaSiteReview.findMany({
     where:{day:{gte:shiftDay(today,-29),lte:today},status:"STUDENTS"},
     select:{day:true},orderBy:{day:"desc"},take:30,
   });
   const day=dates.find(d=>d.day===params.day)?.day ?? today;
+  const periodStart=shiftDay(day,-7)<firstDay?firstDay:shiftDay(day,-7);
   const history=[today,...dates.map(d=>d.day).filter(d=>d!==today)];
   const q=typeof params.q==="string"?params.q.trim().slice(0,120):"";
   const filter=typeof params.filter==="string" && (["ideas","none","pending"].includes(params.filter) ||
@@ -67,7 +87,7 @@ export default async function SuggestionsPage({searchParams}:{searchParams:Promi
         <div>
           <span className={styles.eyebrow}><Icon name="spark" size={16}/> EVA Suggestions · {format(day)}</span>
           <h1>Student reviews</h1>
-          <p>{format(shiftDay(day,-7))} – {format(shiftDay(day,-1))} · IST</p>
+          <p>{day<=firstDay?"No suggestion yet · Collecting new study activity":format(periodStart)+" – "+format(shiftDay(day,-1))+" · IST"}</p>
         </div>
         <dl className={styles.stats}>
           <div><dt>Students</dt><dd>{students}</dd></div>
@@ -103,6 +123,12 @@ export default async function SuggestionsPage({searchParams}:{searchParams:Promi
         {signals[t.key][0]} <strong>{t.count}</strong> <Icon name="arrow-right" size={14}/>
       </Link>)}</div>
     </section>}
-    <p className={styles.note}>Admin only · Reviews cover seven complete days and stay here for 30 days. EVA receives broad study patterns for one student at a time. Student credits, marks and rankings are unaffected.</p>
+    {(themes.length>0||rule.retiredIdeas.length>0) && <section className={styles.themes}><h2>Manage recommendations</h2>
+      <p>Retire an idea when it ships. It will stay in the original review and will be excluded from future suggestions.</p>
+      {Object.entries(experiments).map(([key,e])=>{const retired=rule.retiredIdeas.includes(key);
+        if(!retired && !themes.some(t=>t.key===key))return null;
+        return <form key={key} action={retire} className={styles.top}><input type="hidden" name="idea" value={key}/><p>{e.change}</p><button className="tp-btn tp-btn-ghost tp-btn-sm" name="retire" value={retired?"no":"yes"}>{retired?"Restore":"Retire idea"}</button></form>
+      })}</section>}
+    <p className={styles.note}>Admin only · Reviews cover up to seven days of new activity and stay here for 30 days. EVA receives broad study patterns for one student at a time. Student credits, marks and rankings are unaffected.</p>
   </div>;
 }

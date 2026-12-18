@@ -1,7 +1,11 @@
+import { experiments } from "./review-gaps";
 import { z } from "zod";
 import { calendarDay, shiftDay } from "@/shared/study-calendar";
 
 export const signals = {
+  recovery:["Service recovery",experiments.recovery.evidence],
+  replay:["Game completion",experiments.replay.evidence],
+  followup:["Recall after correction",experiments.followup.evidence],
   practice: ["Accuracy", "At least 40% wrong across ten or more attempts"],
   pacing: ["Time management", "At least a quarter of one paper left unanswered"],
   mistakes: ["Recurring mistakes", "Errors on the same topic across multiple papers"],
@@ -30,7 +34,7 @@ export const evidenceSchema = z.object({
   games:count, retries:count, sessions:count, active:z.boolean(),
   topic:z.object({title:z.string(), missed:count, papers:count}).nullable(),
   exams:z.array(z.object({name:z.string(), papers:count, days:z.number().int().nullable(), score})),
-  signals:z.array(signal),
+  signals:z.array(signal),gaps:z.array(z.enum(["pacing","recovery","replay","followup","review"])).default([]),
 });
 export type Evidence = z.infer<typeof evidenceSchema>;
 
@@ -43,11 +47,12 @@ export const responseSchema = z.object({
 }).strict();
 export type Advice = z.infer<typeof responseSchema>;
 
-export function reviewWindow(now:Date) {
+export function reviewWindow(now:Date,cutoff=new Date(0),retired:string[]=[]) {
   const day=calendarDay(now,"Asia/Kolkata");
   const start=shiftDay(day,-7);
   const midnight=(date:string)=>new Date(date+"T00:00:00+05:30");
-  return {day, start, previous:midnight(shiftDay(day,-14)), from:midnight(start), end:midnight(day),
+  const clamp=(time:Date)=>new Date(Math.max(+cutoff,+time));
+  return {cutoff,retired,day, start, previous:clamp(midnight(shiftDay(day,-14))), from:clamp(midnight(start)), end:midnight(day),
     yesterday:midnight(shiftDay(day,-1)), date:new Date(day), firstDate:new Date(start), horizon:new Date(shiftDay(day,30))};
 }
 
@@ -84,13 +89,18 @@ export function studentPrompt(facts:Evidence) {
     })),
     skipped:frequency(facts.skipped), recurringErrors:facts.topic ? frequency(facts.topic.papers) : "none",
     missedPapers:frequency(facts.missed), retries:frequency(facts.retries),
+    eligibleExperiments:facts.gaps.map(key=>({signal:key,...experiments[key]})),
     observations:facts.signals.map(key=>({signal:key,fact:signals[key][1]})),
   });
 }
 
 export function validateAdvice(raw:unknown, facts:Evidence) {
   const advice=responseSchema.parse(raw);
-  if(advice.improvement && !facts.signals.includes(advice.improvement.signal))
-    throw new Error("Suggestion lacks supporting evidence");
-  return advice;
+  if(advice.improvement){
+    const key=facts.gaps.find(k=>k===advice.improvement?.signal);
+    if(!key) return {...advice,improvement:null};
+    // Site changes and measurements come only from the reviewed gap catalogue.
+    return {...advice,improvement:{signal:key,change:experiments[key].change,measure:experiments[key].measure}};
+  }
+  return {...advice,improvement:null};
 }

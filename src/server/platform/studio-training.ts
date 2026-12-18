@@ -173,7 +173,7 @@ export async function getTrainingSessions(
   const canOpen=!!next?.available && complete;
   const purchase=key && part && supportsFullPaper(part,exam.code) && next && !batches.length && !next.hasPaper && next.status==="SCHEDULED" &&
     +next.startsAt<=Date.now()+PREPARATION_MS && (!next.slot || schedule[next.slot-1]?.status==="SUBMITTED")
-    ? {key, day:localDateKey(day), slot:next.slot, ...await paperQuote(prisma,userId,exam,part,day,evaRevision()?(await recentExamReview(userId,exam.examId)).priorities.map(t=>t.title):[])} : undefined;
+    ? {key, day:localDateKey(day), slot:next.slot, ...await paperQuote(prisma,userId,exam,part,day,evaRevision()?(await recentExamReview(userId,exam.examId)).trainingTopics:[])} : undefined;
   const pendingFormat = part?.name ?? exam.name;
   const daily: Session = paper
     ? existing("daily", paper)

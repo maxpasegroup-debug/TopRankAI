@@ -1,9 +1,11 @@
+import { reviewedPaperPrice } from "./eva-training";
 export const loginBonus = 10;
-export const activityPrices = { exam: 10, game: 1, eva: 1, note: 1 } as const;
+export const activityPrices = { exam: 10, game: 1, note: 1 } as const;
 
-// Existing flat rate for papers that still need generation.
-export function dailyPaperCost(_freshQuestions?: number) {
-  return activityPrices.exam;
+// Price the full paper once. A shortfall in reviewed inventory must not change the quote.
+export function dailyPaperCost(size:number, paid:boolean) {
+  const cost=reviewedPaperPrice(size);
+  return paid ? cost : Math.min(loginBonus,cost);
 }
 
 export function insufficientCredits(available:number,cost:number,member=false) {

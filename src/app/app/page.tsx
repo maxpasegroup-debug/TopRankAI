@@ -1,3 +1,4 @@
+import {CoachBriefing} from "@/components/platform/app/CoachBriefing";
 import { requireAuth } from "@/server/auth/session";
 import { redirect } from "next/navigation";
 import { getProSubscription } from "@/server/platform/pro";
@@ -54,6 +55,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
           </div>}
         </div>
       </header>
+      {sub && book.active?.target && <CoachBriefing userId={user.id}/>}
       <MyWorldDashboard book={book} userId={user.id} paid={!!sub} />
     </div>
   );

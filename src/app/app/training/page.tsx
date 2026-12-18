@@ -46,6 +46,7 @@ export default async function Page({
       >
         <GoalPicker book={book} to="/app/training" />
       </StudioHero>
+      {target && target.monthlyUntil && <Link className="tp-btn tp-btn-ghost" href="/app/coach">My coaching plan · Corrections & recall →</Link>}
       <nav className="studio-tabs" aria-label="Training views">
         <Link aria-current={!history && !redo ? "page" : undefined} href="/app/training">
           Today

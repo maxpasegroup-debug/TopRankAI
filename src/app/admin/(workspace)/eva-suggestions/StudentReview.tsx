@@ -1,3 +1,4 @@
+import {experiments} from "@/server/admin/review-gaps";
 import Link from "next/link";
 import type { EvaStudentReview } from "@/generated/prisma/client";
 import { Icon } from "@/components/platform/Icon";
@@ -9,7 +10,7 @@ const states:Record<string,[string,string]>={
   NEW:["New student","The first review will run after midnight IST."],
   QUEUED:["Scheduled","EVA will review this student shortly."],
   RUNNING:["In progress","EVA is preparing this student’s review."],
-  NO_DATA:["Not enough activity","No suggestions yet. EVA needs more study activity to assess progress."],
+  NO_DATA:["No suggestion yet","EVA needs more recent activity to assess progress."],
   PAUSED:["Review paused","Check the shared AI budget and routing."],
   FAILED:["Review incomplete","EVA could not complete this review. The next daily review will run automatically."],
   UNAVAILABLE:["AI unavailable","The AI provider was unavailable during this review."],
@@ -38,7 +39,7 @@ export function StudentReview({name,review,signedUpToday}:{
       <span className={styles.tag} data-idea={!!idea}>{idea ? signals[idea.signal][0] : advice ? "No change suggested" : label}</span>
     </header>
     <div className={styles.body}>
-      {facts && <section className={styles.results}>
+      {facts && (status!=="NO_DATA" || facts.active) && <section className={styles.results}>
         <h3>Performance</h3>
         <div className={styles.score}>
           {score===null ? <span>No scored practice yet</span> : <>
@@ -71,12 +72,12 @@ export function StudentReview({name,review,signedUpToday}:{
             <h3><Icon name="spark" size={16}/> What to improve on TopRank</h3>
             {idea ? <>
               <p>{idea.change}</p>
-              <p><strong>Evidence</strong> · {signals[idea.signal][1]}</p>
+              <p><strong>Evidence</strong> · {experiments[idea.signal].evidence}</p>
               <p><strong>How to check progress</strong> · {idea.measure}</p>
-            </> : <p>No suggestions yet. EVA found no clear need for a site change in this review.</p>}
+            </> : <p>No suggestion yet. EVA found no clear need for a site change in this review.</p>}
           </div>
         </> : <div>
-          <h3>{label}</h3><p>{detail}</p>
+          {status!=="NO_DATA" && <h3>{label}</h3>}<p>{detail}</p>
           {["PAUSED","FAILED","UNAVAILABLE"].includes(status) && <Link className="tp-btn tp-btn-ghost tp-btn-sm" href="/admin/ai">Check AI usage</Link>}
         </div>}
       </section>

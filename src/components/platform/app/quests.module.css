@@ -1,0 +1,21 @@
+.library{display:grid;gap:1rem;min-width:0}
+.library>a{justify-self:start}
+.library h2,.library h3{margin:0;text-wrap:balance}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(.8rem,1.5vw,1.5rem)}
+.tile{border:1px solid var(--tp-line);background:var(--tp-surface);border-radius:1.15rem;overflow:hidden;box-shadow:0 5px 19px #3416310d}
+.tile{display:flex;flex-direction:column;color:inherit;text-decoration:none;transition:transform .18s,border-color .18s}
+.tile:hover,.tile:focus-visible{transform:translateY(-3px);border-color:var(--tp-brand)}
+.tile>svg{width:100%;display:block}
+.tile strong{padding:1rem 1rem .55rem;font-size:clamp(.95rem,1.2vw,1.14rem);line-height:1.3;text-wrap:balance}
+.tile span{padding:0 1rem 1rem;display:flex;align-items:center;justify-content:space-between;gap:.25rem;margin-top:auto;font-size:.83rem;color:var(--tp-muted)}
+.tile span svg{flex:none}
+.languages{display:flex;flex-wrap:wrap;gap:.5rem}
+.languages a[aria-current]{box-shadow:0 0 0 2px var(--tp-brand)}
+.player{margin-top:.7rem}
+.player img{width:5rem;aspect-ratio:1;object-fit:cover;border-radius:.75rem}
+@media(max-width:1160px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:800px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tile strong{padding:.8rem .7rem .5rem}.tile span{padding:0 .7rem .8rem;font-size:.75rem}.player img{display:none}}
+@media(max-width:500px){.tile span svg{display:none}}
+@media(prefers-reduced-motion:reduce){.tile:hover{transform:none}}
+
+.episodes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,16rem),1fr));gap:1.65rem 1.2rem}.episodes>a{color:inherit;text-decoration:none}.episodes h3{font-size:1rem;line-height:1.38}.episodes small{font-size:.85rem;color:var(--tp-muted)}.cover{aspect-ratio:16/9;display:grid;place-items:center;position:relative;overflow:hidden;border-radius:.95rem;background:var(--tp-surface-2)}.cover svg,.cover img{width:100%;height:100%;position:absolute;object-fit:cover}.cover b{position:absolute;bottom:8px;right:8px;font-size:.73rem;border-radius:6px;background:#151222d9;color:white;padding:.22rem .5rem}.cover i{height:4px;position:absolute;left:0;bottom:0;background:#ef365b}.caption{margin-top:.7rem}.episodes a:is(:hover,[aria-current]) .cover{box-shadow:0 0 0 3px var(--tp-brand)}.now{background:var(--tp-surface);padding:1.1rem;border:1px solid var(--tp-line);border-radius:1rem;scroll-margin-top:6rem}

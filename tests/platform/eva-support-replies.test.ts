@@ -89,7 +89,7 @@ describe("EVA Support quick replies", () => {
     expect(supportAnswer(q)).toBe(a);
   });
   it("includes the actual prices in the answers", () => {
-    expect(supportAnswer("custom tests")).toContain("10 credits");
+    expect(supportAnswer("custom tests")).toContain("3 credits for 10 or 25");
     expect(Object.values(supportFacts).join(" ")).not.toContain("${");
   });
   it.each([...studentPages, ...studentTools])("covers menu item $label", ({ label }) => {
@@ -118,7 +118,7 @@ describe("paid support replies", () => {
 
   it.each(["PRO_MONTHLY", "STANDARD_MONTHLY"])("writes an original response even for known topics on %s", async plan => {
     mock.generate.mockResolvedValue({ ok: true, data: { action: "answer", reply: "Hi! Still looking for the quiz?" } });
-    expect(await paidSupportAnswer({ ...input, plan })).toEqual({ reply: "Hi! Still looking for the quiz?", cost: 1 });
+    expect(await paidSupportAnswer({ ...input, plan })).toEqual({ reply: "Hi! Still looking for the quiz?", cost: 0 });
     expect(mock.history).toHaveBeenCalledWith(expect.objectContaining({
       where: expect.objectContaining({ userId: "student", category: "EVA_SUPPORT", id: { not: "latest" } }),
       take: 3,
@@ -126,23 +126,16 @@ describe("paid support replies", () => {
     expect(mock.generate.mock.calls[0][0].prompt).toContain("Open Dream Book.");
   });
 
-  it("tries the second provider and flags unsupported requests", async () => {
-    mock.generate.mockResolvedValueOnce({ ok: false }).mockResolvedValueOnce({ ok: true, data: { action: "team", reply: "" } });
-    expect(await paidSupportAnswer(input)).toEqual({ reply: supportHandoff, cost: 0 });
-    expect(mock.generate.mock.calls.map(([request]) => request.role)).toEqual(["author", "review"]);
+  it("forwards unsupported requests without charging", async()=>{
+    mock.generate.mockResolvedValue({ok:true,data:{action:"team",reply:""}});
+    expect(await paidSupportAnswer(input)).toEqual({reply:supportHandoff,cost:0});
+    expect(mock.generate).toHaveBeenCalledTimes(1);
   });
-
-  it("makes a provider outage explicit", async () => {
-    mock.generate.mockResolvedValue({ ok: false });
-    expect(await paidSupportAnswer(input)).toEqual({ reply: expect.stringContaining("couldn’t connect"), cost: 0 });
-  });
-
-  it("forwards questions without a paid generation when out of credits", async () => {
-    mock.account.mockResolvedValue({ plan: input.plan, status: "ACTIVE", endsAt: new Date(Date.now() + 60_000), features: {} });
-    expect(await paidSupportAnswer(input)).toEqual({ cost: 0, reply: expect.stringContaining(teamFollowUp) });
+  it("uses local help for an expired subscription",async()=>{
+    mock.account.mockResolvedValue(null);
+    expect(await paidSupportAnswer(input)).toEqual({reply:supportAnswer(input.message),cost:0});
     expect(mock.generate).not.toHaveBeenCalled();
   });
-
   afterEach(() => vi.unstubAllEnvs());
   const row = { ...input, id: "latest", images: [], response: null, autoReply: null };
   it.each(["PRO_MONTHLY", "STANDARD_MONTHLY"])("includes chat at zero wallet balance on %s", async plan => {
@@ -163,15 +156,15 @@ describe("paid support replies", () => {
     expect(mock.generate).toHaveBeenCalledTimes(1);
     expect(mock.charge).not.toHaveBeenCalled();
   });
-  it("saves and charges only once even if a reply is delivered twice", async () => {
+  it("saves once and never charges even if a reply is delivered twice", async () => {
     const answer = { reply: "Hello there!", cost: 1 };
     const saved = { ...row, autoReply: answer.reply };
     mock.current.mockResolvedValueOnce(row).mockResolvedValue(saved);
     mock.charge.mockResolvedValue({ monthly: 1 });
     mock.update.mockResolvedValue(saved);
-    expect(await saveSupportReply(input.userId, row.id, answer)).toMatchObject({ creditsSpent: 1, autoReply: answer.reply });
+    expect(await saveSupportReply(input.userId, row.id, answer)).toMatchObject({ creditsSpent: 0, autoReply: answer.reply });
     await saveSupportReply(input.userId, row.id, answer);
-    expect(mock.charge).toHaveBeenCalledExactlyOnceWith(expect.anything(), "student", "support/latest", 1);
+    expect(mock.charge).not.toHaveBeenCalled();
     expect(mock.update).toHaveBeenCalledTimes(1);
   });
 

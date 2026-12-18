@@ -3,6 +3,8 @@ import { directoryDefaultParts, type PatternPart } from "@/server/platform/patte
 import { dailySchedule } from "@/shared/daily-workload";
 import { preparationWindow, sittingKey } from "@/server/platform/scheduled-sitting";
 
+vi.mock("@/server/platform/apex-history",()=>({recentExamReview:async()=>({priorities:[],trainingTopics:[],recallDue:[]})}));
+vi.mock("@/server/platform/eva-inventory",()=>({scheduledInventory:async()=>({ids:[],counts:new Map(),cost:10,reviewed:false})}));
 const db=vi.hoisted(()=>({
   studyDream:{findUnique:vi.fn()}, candidateExamTarget:{findMany:vi.fn()}, paperPreparation:{createMany:vi.fn(),updateMany:vi.fn(),count:vi.fn()},
   activityCharge:{findUnique:vi.fn(),update:vi.fn()},

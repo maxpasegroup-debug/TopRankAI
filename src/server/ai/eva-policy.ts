@@ -1,13 +1,13 @@
 import { z } from "zod";
 
-// "verified" uses bank prices only for complete matches. "true" is inventory-only.
+// Included chat and the revised training tariff apply even if a legacy flag remains.
 export const inventoryOnly = () => process.env.EVA_INCLUDED_CHAT === "true";
-export const verifiedRollout = () => process.env.EVA_INCLUDED_CHAT === "verified";
-export const evaRevision = () => inventoryOnly() || verifiedRollout();
-export const includedChat = () => evaRevision() || process.env.EVA_INCLUDED_CHAT === "chat-only";
+export const verifiedRollout = () => !inventoryOnly();
+export const evaRevision = () => true;
+export const includedChat = () => true;
 export const meteredOperation = (operation: string) =>
-  inventoryOnly() || (includedChat() && operation === "eva_support_reply") ||
-  (verifiedRollout() && ["study_notes","study_plan","assessment_coaching","assessment_strategy"].includes(operation));
+  operation === "eva_support_reply" ||
+  (["study_notes","study_plan","assessment_coaching","assessment_strategy"].includes(operation));
 export const MICRO = 1_000_000;
 export const economy = "claude-haiku-5-5";
 export const authorModel = "gpt-6-luna";

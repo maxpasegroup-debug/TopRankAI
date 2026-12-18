@@ -33,9 +33,11 @@ describe("A single assessment and profile",()=>{
     expect(tiers.map(t=>levels[t].days)).toEqual([90,30,15]);
     expect(recommend({tier:"free",today:"2026-01-01",history:[{day:"2026-01-01",activity:"initial"}],other:false,papers:[],rules:defaultPolicy}).day).toBe("2026-04-01");
   });
-  it("lets the welcome grant cover exactly one paper at any length",()=>{
+  it("prices the whole paper and caps free-account quotes at the welcome grant",()=>{
     expect(loginBonus).toBe(10);
-    for(const n of [0,1,50,100,180,200])expect(dailyPaperCost(n)).toBe(loginBonus);
+    const sizes=[10,25,50,100,180];
+    expect(sizes.map(n=>dailyPaperCost(n,false))).toEqual([3,3,6,10,10]);
+    expect(sizes.map(n=>dailyPaperCost(n,true))).toEqual([3,3,6,10,15]);
     expect(insufficientCredits(0,1)).toMatch(/out of credits.*Choose a plan/);
     expect(insufficientCredits(0,10,true)).toMatch(/Top up/);
   });

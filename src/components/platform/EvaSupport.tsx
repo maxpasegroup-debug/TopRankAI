@@ -1,6 +1,5 @@
 "use client";
 import Link from "next/link";
-import { activityPrices } from "@/shared/activity-prices";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { EvaPortrait } from "@/components/eva/eva-companion";
@@ -150,7 +149,6 @@ function SupportPanel({ close }: { close: () => void }) {
     key.current ||= crypto.randomUUID();
     body.set("requestKey", key.current);
     body.set("category", "EVA_SUPPORT");
-    if (data.paid && !data.included) body.set("replyPrice", String(activityPrices.eva));
     body.set("message", message.trim());
     if (file) body.append("images", file);
     try {
@@ -325,7 +323,7 @@ function SupportPanel({ close }: { close: () => void }) {
         )}
         {data?.paid && (
           <small className="eva-support-price" id="eva-support-price">
-            {data.included ? "Chat included under fair use · Team replies are free" : <>AI reply · {activityPrices.eva} credit &nbsp;·&nbsp; Team replies are free</>}
+            Chat included under fair use · Team replies are free
           </small>
         )}
         <EvaMessageBar

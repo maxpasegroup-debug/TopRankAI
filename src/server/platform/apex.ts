@@ -29,11 +29,22 @@ export function apexReview(rows: Paper[]) {
   return { newestFirst: trend, priorities };
 }
 
+// Reviews are newest first. Only the latest result for each concept can affect scheduling.
+export function dueRecallTopics(rows:{concept:string;dueDay:string|null;title:string}[],day:string){
+  const handled=new Set<string>(),due=new Set<string>();
+  for(const row of rows){
+    if(handled.has(row.concept))continue;
+    handled.add(row.concept);
+    if(row.title && row.dueDay && row.dueDay<=day)due.add(row.title);
+  }
+  return [...due].slice(0,3);
+}
+
 // A learner's weak topic may only move ahead inside a matching official section.
-export function apexTopic(titles: string[], priorities: Topic[], batch: number, diagnostic?: string) {
+export function apexTopic(titles: string[], priorities: Topic[], batch: number, diagnostic?: string, recall:string[]=[]) {
   if (batch > 1) return undefined;
   const allowed = new Map(titles.map(t => [t.trim().toLowerCase(), t]));
-  const focus = [...priorities.filter(t=>t.papers>=2).map(t=>t.title), diagnostic, ...priorities.map(t=>t.title)];
+  const focus = [...recall,...priorities.filter(t=>t.papers>=2).map(t=>t.title), diagnostic, ...priorities.map(t=>t.title)];
   const matches = focus.map(t => t && allowed.get(t.trim().toLowerCase())).filter(Boolean);
   return [...new Set(matches)][batch];
 }

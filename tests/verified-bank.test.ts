@@ -23,7 +23,7 @@ function fixture(changed=false, blocked=false) {
       [{...item,text:changed?"Updated":item.text,bankCheck:check}] : [item])},
     contentEditorialRecord:{findMany:async()=>[]},
     contentSource:{findMany:async()=>blocked?[{entityId:item.id}]:[]},
-    dailyExam:{findMany:async()=>[]}, paperPreparation:{findMany:async()=>[]},
+    dailyExam:{findMany:async()=>[]}, coachingDrill:{findMany:async()=>[]}, paperPreparation:{findMany:async()=>[]},
   } as unknown as Prisma.TransactionClient;
 }
 afterEach(()=>vi.unstubAllEnvs());
@@ -47,7 +47,7 @@ describe("Content-bound question bank",()=>{
     expect(agrees(numeric,{choices:[],numeric:"",clear:true})).toBe(false);
   });
   it("keeps staff and licensing rules and blocks expired content",async()=>{
-    vi.stubEnv("EVA_INCLUDED_CHAT","chat-only");
+    vi.stubEnv("EVA_INCLUDED_CHAT","true");
     expect((await approvedInventory(fixture(),[item.id])).size).toBe(0);
     vi.stubEnv("EVA_INCLUDED_CHAT","verified");
     expect((await approvedInventory(fixture(),[item.id])).size).toBe(1);
@@ -59,7 +59,7 @@ describe("Content-bound question bank",()=>{
       {totalQuestions:n,sections:[{name:"Math",subjectCode:"MATH",marksPerQuestion:1,negativeMarks:0,mcqCount:n}]} as PatternPart,new Date(),[]);
     expect(await ask(1)).toMatchObject({reviewed:true,cost:3,ids:[item.id]});
     const partial=await ask(2);
-    expect(partial).toMatchObject({reviewed:false,cost:10});
+    expect(partial).toMatchObject({reviewed:false,cost:3});
     expect(partial.counts.get("0/SINGLE_CHOICE")).toBe(1);
     vi.stubEnv("EVA_INCLUDED_CHAT","true");
     await expect(ask(2)).rejects.toThrow(/independently reviewed/);

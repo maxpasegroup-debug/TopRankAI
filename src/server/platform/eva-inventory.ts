@@ -5,9 +5,10 @@ import { addDays } from "./utils";
 import { StudyMessage } from "./public-message";
 import { examLevels } from "./scheduled-sitting";
 import type { CandidateExam } from "./candidate";
-import { reviewedPaperPrice } from "@/shared/eva-training";
-import { evaRevision, inventoryOnly } from "@/server/ai/eva-policy";
 import { dailyPaperCost } from "@/shared/activity-prices";
+import { reviewedPaperPrice } from "@/shared/eva-training";
+import { inventoryOnly } from "@/server/ai/eva-policy";
+
 
 export function regionalLanguage(preference?:string|null) {
   switch(preference?.toLowerCase()){
@@ -20,8 +21,7 @@ export function matchesLanguage(language:string, text:string, options:string[]){
   const script=language==="Tamil"?/\p{Script=Tamil}/u:language==="Kannada"?/\p{Script=Kannada}/u:/\p{Script=Malayalam}/u;
   return [text,...options].every(s=>script.test(s));
 }
-export const paperPrice = (n: number) =>
-  evaRevision() ? reviewedPaperPrice(n) : dailyPaperCost(n);
+export const paperPrice = reviewedPaperPrice;
 
 // This read-only selection is repeated under the account lock at confirmation.
 export async function scheduledInventory(
@@ -34,7 +34,6 @@ export async function scheduledInventory(
 ) {
   const ids: string[] = [];
   const counts = new Map<string,number>();
-  if (!evaRevision()) return {ids, counts, cost:dailyPaperCost(part.totalQuestions), reviewed:false};
 
   const papers = await tx.dailyExam.findMany({
     where: {
@@ -49,6 +48,9 @@ export async function scheduledInventory(
       .filter((p) => p.scheduledDate >= addDays(day, -7))
       .flatMap((p) => p.questionIds),
   );
+  const drillItems=await tx.coachingDrill.findMany({where:{userId,examId:exam.examId,
+    OR:[{submittedAt:null},{submittedAt:{gte:addDays(day,-7)}}]},select:{questionId:true}});
+  for(const item of drillItems)blocked.add(item.questionId);
   const recent = new Set(papers.flatMap((p) => p.questionIds));
   const other = await tx.paperPreparation.findMany({
     where: {
@@ -192,8 +194,7 @@ export async function scheduledInventory(
   const reviewed = ids.length === part.totalQuestions;
   if (!reviewed && inventoryOnly()) throw missing(part.name);
   // A student with only the registration bonus can still prepare one full exam.
-  const price = reviewed ? reviewedPaperPrice(part.totalQuestions) : dailyPaperCost(part.totalQuestions);
-  const cost = exam.monthlyUntil ? price : Math.min(price, dailyPaperCost(part.totalQuestions));
+  const cost = dailyPaperCost(part.totalQuestions,!!exam.monthlyUntil);
   return {ids, counts, reviewed, cost};
 }
 
@@ -202,7 +203,7 @@ export async function paperQuote(...input: Parameters<typeof scheduledInventory>
     const {reviewed,cost} = await scheduledInventory(...input);
     return {reviewed,cost};
   } catch(error) {
-    if (inventoryOnly() && error instanceof StudyMessage) return {reviewed:true, cost:reviewedPaperPrice(input[3].totalQuestions)};
+    if (inventoryOnly() && error instanceof StudyMessage) return {reviewed:true, cost:dailyPaperCost(input[3].totalQuestions,!!input[2].monthlyUntil)};
     throw error;
   }
 }

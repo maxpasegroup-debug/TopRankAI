@@ -1,4 +1,6 @@
 "use client";
+import {audioCategories} from "@/shared/audio-categories";
+import {quests} from "@/shared/audio-quests";
 import { AudioPlayer } from "@/components/platform/AudioPlayer";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
@@ -43,6 +45,7 @@ function MediaDrop({ cover, version }: { cover?: boolean; version: number }) {
   );
 }
 export function AudioUpload() {
+  const [category,setCategory]=useState(0);
   const router = useRouter(),
     [version, setVersion] = useState(0),
     [busy, setBusy] = useState(false),
@@ -65,6 +68,7 @@ export function AudioUpload() {
           const result = await r.json();
           if (!r.ok) throw Error(result.message);
           form.reset();
+          setCategory(0);
           setVersion((v) => v + 1);
           setMessage("Recording saved.");
           router.refresh();
@@ -76,13 +80,13 @@ export function AudioUpload() {
       }}
     >
       <label>
-        Recording title
-        <input name="title" required maxLength={140} />
+        Category
+        <select className="tp-input" name="topic" value={audioCategories[category][1]} onChange={e=>setCategory(e.target.selectedIndex)}>{audioCategories.map(c=><option key={c[0]}>{c[1]}</option>)}</select>
       </label>
       <div className="ops-pair">
         <label>
-          Topic
-          <input name="topic" required placeholder="Study focus" />
+          Audio quest
+          <select key={category} className="tp-input" name="title" required>{quests[audioCategories[category][0]].map((q,i)=><option key={q} value={q}>{i+1}. {q}</option>)}</select>
         </label>
         <label>
           Language

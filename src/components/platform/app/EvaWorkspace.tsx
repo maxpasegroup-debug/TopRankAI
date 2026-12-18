@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { EvaPortrait } from "@/components/eva/eva-companion";
+import { VoiceReply } from "./VoiceReply";
 import { EvaInputTools } from "./EvaInputTools";
 import { deliverEvaActivity } from "@/server/actions/eva-training";
 import { offerFor } from "@/shared/eva-training";
@@ -16,6 +17,7 @@ const starters = [
 ];
 export function EvaWorkspace({
   name,
+  apex=false,
   member,
   examId,
   threadId,
@@ -23,6 +25,7 @@ export function EvaWorkspace({
   allowance,
   trainingOffers,
 }: {
+  apex?: boolean;
   trainingOffers: boolean;
   allowance?: { percent: number; reset: string } | null;
   name: string;
@@ -32,6 +35,7 @@ export function EvaWorkspace({
   initial: Turn[];
 }) {
   const router = useRouter();
+  const [language,setLanguage]=useState("en-IN");
   const [turns, setTurns] = useState(initial);
   const [text, setText] = useState(""),
     [error, setError] = useState(""),
@@ -222,6 +226,7 @@ export function EvaWorkspace({
                 />
                 <div>
                   <p>{turn.reply || "Thinking…"}</p>
+                  {apex && !turn.partial && turn.reply && <VoiceReply text={turn.reply} language={language}/> }
                   {!turn.partial && (
                     <button
                       type="button"
@@ -299,9 +304,10 @@ export function EvaWorkspace({
           void send(text.trim());
         }}
       >
+        {apex && <details className="coach-voice"><summary>Voice coaching · {language}</summary><label>Voice language <select className="tp-input" value={language} onChange={e=>setLanguage(e.target.value)}>{Object.entries({"en-IN":"English","hi-IN":"Hindi","ml-IN":"Malayalam","ta-IN":"Tamil","kn-IN":"Kannada","te-IN":"Telugu","bn-IN":"Bengali"}).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label><p>Tap the mic to dictate, check the text and send it. Ask EVA to quiz you aloud one question at a time. Your browser may process dictation online. Listen uses installed voices. Chat limits apply.</p></details>}
         {error && <p role="alert">{error}</p>}
         <div className="eva-message-bar">
-          <EvaInputTools
+          <EvaInputTools language={apex?language:undefined}
             disabled={!member || busy || !!buying}
             accept=".txt,text/plain"
             onError={setError}

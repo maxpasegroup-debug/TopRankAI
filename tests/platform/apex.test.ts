@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { apexReview, apexTopic } from "@/server/platform/apex";
+import { apexReview, apexTopic, dueRecallTopics } from "@/server/platform/apex";
 
 const paper = (topicBreakdown: unknown) => ({
   topicBreakdown, correctCount: 2, incorrectCount: 1, unansweredCount: 2, timeTakenSeconds: 90,
@@ -38,4 +38,17 @@ describe("EVA Apex exam coaching", () => {
     expect(apexTopic(allowed, priorities, 2, "Geometry")).toBeUndefined();
     expect(apexTopic(["Reading"], priorities, 0, "Geometry")).toBeUndefined();
   });
+});
+
+it("limits due recall to matching sections and suppresses superseded checks",()=>{
+  const due=dueRecallTopics([
+    {concept:"A",title:"Geometry",dueDay:null},
+    {concept:"A",title:"Geometry",dueDay:"2026-12-12"},
+    {concept:"B",title:"Ratios",dueDay:"2026-12-13"},
+    {concept:"C",title:"Vectors",dueDay:"2026-12-20"},
+  ],"2026-12-18");
+  expect(due).toEqual(["Ratios"]);
+  expect(apexTopic(["Algebra","Ratios"],[],0,"Algebra",due)).toBe("Ratios");
+  expect(apexTopic(["Algebra"],[],0,"Algebra",due)).toBe("Algebra");
+  expect(apexTopic(["Science"],[],0,undefined,due)).toBeUndefined();
 });

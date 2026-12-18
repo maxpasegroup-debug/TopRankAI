@@ -31,14 +31,14 @@ describe("student studio", () => {
   });
   it("shows the illustrated empty library to a Pro member", () => {
     const html = renderToStaticMarkup(createElement(AudioLibrary, { tracks: [] }));
-    expect(html).toContain("No recordings yet");
-    expect(html).toContain("when they’re published");
+    expect(html.match(/Coming soon/g)).toHaveLength(12);
+    expect(html).toContain("Audio quests");
     expect(html).not.toContain("credits");
     expect(html).not.toContain("<audio");
   });
   it("plays published recordings through the Pro-only route", () => {
     const tracks = [{ id: "focus-one", title: "Focus", topic: "Attention", language: "English", thumbnailUrl: null }];
-    const html = renderToStaticMarkup(createElement(AudioLibrary, { tracks }));
+    const html = renderToStaticMarkup(createElement(AudioLibrary, { tracks, category:"focus", playing:"focus-one" }));
     expect(html).toContain('src="/api/brain/audio/focus-one"');
   });
   it("keeps all workspace destinations and resolves earlier workspace links", () => {
