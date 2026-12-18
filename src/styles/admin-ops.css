@@ -332,7 +332,8 @@
 .tp-admin-workspace .tp-side-nav {
   flex: 1;
   min-height: 0;
-  overflow: visible;
+  overflow-y: auto;
+  scrollbar-width: none;
   align-content: start;
 }
 .tp-admin-workspace .tp-side-link {

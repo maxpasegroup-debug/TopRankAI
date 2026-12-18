@@ -16,6 +16,7 @@ const pages: { href: string; label: string; icon: IconName }[] = [
   { href: "/admin/feedback", label: "Feedback inbox", icon: "message" },
   { href: "/admin/subscriptions", label: "Subscriptions", icon: "layers" },
   { href: "/admin/finance", label: "Finance", icon: "wallet" },
+  { href: "/admin/eva-suggestions", label: "EVA Suggestions", icon: "spark" },
   { href: "/admin/ai", label: "AI usage", icon: "cpu" },
   { href: "/admin/assessments", label: "Assessments", icon: "target" },
   { href: "/admin/brain", label: "Brain Studio", icon: "play" },

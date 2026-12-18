@@ -48,6 +48,7 @@ type Call = {
   search?: boolean;
 };
 const shared = new Set([
+  "eva_site_review",
   "official_syllabus_lookup",
   "official_paper_format",
   "official_paper_format_review",

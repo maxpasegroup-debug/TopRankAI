@@ -1835,6 +1835,17 @@ model PushDelivery {
   @@index([dueAt])
 }
 
+/// Daily site-level trends only. No learner identifiers or individual histories.
+model EvaSiteReview {
+  day         String   @id
+  status      String   @default("QUEUED")
+  attempts    Int      @default(0)
+  updatedAt   DateTime @updatedAt
+  finishedAt  DateTime?
+  summary     Json?
+  suggestions Json?
+}
+
 model AssessmentPolicy {
   id String @id
   rules Json
