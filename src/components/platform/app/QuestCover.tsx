@@ -50,7 +50,7 @@ export function QuestCover({category,episode=0}:{episode?:number;category:typeof
   };
   const symbol=chapters[id][episode-1]??id;
   const shade=episode?audioCategories[(episode*5+audioCategories.indexOf(category))%audioCategories.length][3]:light;
-  return <svg aria-hidden="true" viewBox="0 0 300 130" preserveAspectRatio="xMidYMid slice" fill="none" strokeLinecap="round" strokeLinejoin="round">
+  return <svg width="100%" height={episode?"100%":undefined} aria-hidden="true" viewBox="0 0 300 130" preserveAspectRatio="xMidYMid slice" fill="none" strokeLinecap="round" strokeLinejoin="round">
     <defs><linearGradient id={grad} x1="0" y1="1" x2="1" y2="0" gradientTransform={"rotate("+episode*34+" .5 .5)"}><stop stopColor={ink}/><stop offset="1" stopColor={shade}/></linearGradient></defs>
     <path d="M0 0H300V130H0Z" fill={"url(#"+grad+")"}/>
     <circle cx={episode?188:150} cy="65" r="55" fill="white" opacity=".095"/>

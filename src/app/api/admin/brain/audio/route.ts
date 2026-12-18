@@ -68,10 +68,14 @@ export async function POST(req: Request) {
       { status: 400 },
     );
   const cover = data.get("thumbnail");
-  if (!(cover instanceof File) || !cover.size || cover.size > AVATAR_MAX_BYTES) return Response.json({message:"Choose a cover image up to 2 MB."},{status:400});
-  const coverBytes = new Uint8Array(await cover.arrayBuffer());
-  const type = detectImageType(coverBytes);
-  if (!type) return Response.json({message:"Use a JPEG, PNG or WebP cover."},{status:400});
+  let image: {bytes:Uint8Array;extension:string;contentType:string}|null=null;
+  if (cover instanceof File && cover.size) {
+    if (cover.size > AVATAR_MAX_BYTES) return Response.json({message:"Choose a cover image up to 2 MB."},{status:400});
+    const coverBytes = new Uint8Array(await cover.arrayBuffer());
+    const type = detectImageType(coverBytes);
+    if (!type) return Response.json({message:"Use a JPEG, PNG or WebP cover."},{status:400});
+    image = {bytes:coverBytes,extension:type.extension,contentType:type.mime};
+  }
   if (!storageStatus().configured)
     return Response.json(
       {
@@ -85,14 +89,13 @@ export async function POST(req: Request) {
     const object = { bytes, extension: media[0], contentType: media[1] };
     const stored = await uploadToR2({...object,folder:"brain-audio"});
     uploaded.push(stored);
-    const image = {bytes:coverBytes,extension:type.extension,contentType:type.mime};
-    const thumbnail = await uploadToR2({...image,folder:"brain-covers"});
-    uploaded.push(thumbnail);
+    const thumbnail = image ? await uploadToR2({...image,folder:"brain-covers"}) : null;
+    if (thumbnail) uploaded.push(thumbnail);
     await prisma.studioRecording.create({
       data: {
         ...input.data,
         url: stored.url,
-        thumbnailUrl: thumbnail.url,
+        thumbnailUrl: thumbnail?.url ?? null,
         published: data.get("published") === "on",
       },
     });

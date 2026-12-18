@@ -372,6 +372,23 @@
   }
 }
 
+.quest-media-fields {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));
+  gap:1rem;
+}
+.quest-media-fields > div {
+  display:grid;
+  align-content:start;
+  min-width:0;
+  gap:.85rem;
+}
+.quest-media-fields .ops-media[data-selected=true] {
+  flex-wrap:wrap;
+}
+.quest-media-fields .ops-media[data-selected=true] > * {
+  max-width:100%;
+}
 .ops-media {
   min-width: 0;
   display: grid;
