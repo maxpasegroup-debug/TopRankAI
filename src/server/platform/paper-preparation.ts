@@ -16,8 +16,10 @@ import { eligibleRepeat, exposureHistory, pruneExposureReferences } from "./ques
 import { examLevels } from "./scheduled-sitting";
 import { writeDailyBatch } from "@/server/ai/daily-questions";
 import { getCandidateExams, partForSlot, type CandidateExam } from "./candidate";
-import { scheduledInventory } from "./eva-inventory";
-import { getEnv } from "@/server/env";
+import { scheduledInventory, regionalLanguage } from "./eva-inventory";
+import { withPreparation } from "@/server/ai/job-spend";
+import { BudgetError } from "@/server/ai/eva-spend";
+import { economy } from "@/server/ai/eva-policy";
 import { bankFields, bankFingerprint } from "@/server/question/bank-check";
 import { recentExamReview } from "./apex-history";
 import { evaRevision, inventoryOnly, verifiedRollout } from "@/server/ai/eva-policy";
@@ -234,7 +236,7 @@ async function prepareBatch(job: PaperPreparation, lease: string) {
         ? await prisma.candidateExamTarget.findUnique({where:{id:job.targetId},select:{user:{select:{preferredLanguage:true}}}})
         : null;
       const preferred = profile?.user.preferredLanguage || "Malayalam";
-      const language = ({ta:"Tamil", tamil:"Tamil", kn:"Kannada", kannada:"Kannada"} as Record<string,string>)[preferred.toLowerCase()] ?? "Malayalam";
+      const language = regionalLanguage(preferred);
       const headings=["HISTORY","GEOGRAPHY","ECONOMICS","CIVICS","INDIAN CONSTITUTION","ARTS, SPORTS","COMPUTER SCIENCE","SCIENCE AND TECHNOLOGY","SIMPLE ARITHMETIC","GENERAL ENGLISH",language];
       const docs=await getSyllabusDocuments(exam.id,null,exam.code);
       const doc=docs.find(d=>/degree.level.*prelim/i.test(d.label));
@@ -369,11 +371,11 @@ async function prepareBatch(job: PaperPreparation, lease: string) {
         if(q.options.length) await tx.questionOption.createMany({data:q.options.map((text,i)=>({questionId:id,code:String.fromCharCode(65+i),text,order:i,isCorrect:q.choices.includes(i)}))});
         await tx.questionExam.create({data:{questionId:id,examId:job.examId,status:"PUBLISHED",active:true,marks,negativeMarks,category:section!.name}});
         // writeDailyBatch requires an independent, blind answer match before publication.
-        if(verifiedRollout() && !section!.sharedStem && !section!.response && !q.image){
+        if(verifiedRollout() && !q.image){
           const row=await tx.question.findUniqueOrThrow({where:{id},select:bankFields});
           const fingerprint=bankFingerprint(row);
           if(fingerprint) await tx.questionBankCheck.create({data:{questionId:id,fingerprint,
-            reviewer:getEnv().ANTHROPIC_REVIEW_MODEL,auditId:"publication/"+id,passed:true}});
+            reviewer:economy,auditId:"publication/"+id,passed:true}});
         }
         added++;
       }
@@ -404,13 +406,13 @@ async function claimWork(limit:number) {
 async function finishClaim(job:PaperPreparation) {
   const lease=job.lease;
   if(!lease) return;
-  try { await prepareBatch(job,lease); }
+  try { await withPreparation(job,()=>prepareBatch(job,lease)); }
   catch(error) {
     const failures=job.failures+1;
     const diagnostic=job.kind==="DIAGNOSTIC";
     const unavailable=error instanceof Error && error.message.startsWith("Verified syllabus");
-    const attempts=diagnostic?(unavailable?1:2):6;
-    const detail=diagnostic?job.detail:error instanceof Error && /^(Exam section|Verified syllabus|Question author:|Answer reviewer:|No questions|No unique|Figure provider HTTP)/.test(error.message) ? error.message : "Provider or storage temporarily unavailable";
+    const attempts=error instanceof BudgetError?1:diagnostic?(unavailable?1:2):6;
+    const detail=diagnostic?job.detail:error instanceof BudgetError?"Provider budget unavailable":error instanceof Error && /^(Exam section|Verified syllabus|Question author:|Answer reviewer:|No questions|No unique|Figure provider HTTP)/.test(error.message) ? error.message : "Provider or storage temporarily unavailable";
     await prisma.paperPreparation.updateMany({where:{id:job.id,lease},data:{lease:null,failures,detail,state:failures>=attempts?"failed":"pending",availableAt:new Date(Date.now()+Math.min(300,10*2**(failures-1))*1000)}});
     logger.warn({kind:job.kind,failures},"Scheduled exam preparation deferred");
   }

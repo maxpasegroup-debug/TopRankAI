@@ -233,6 +233,46 @@ try {
     (await prisma.aiSpend.findUniqueOrThrow({ where: { id: hold.id } })).actual,
     14000,
   );
+  const { reserveJob,withPreparation }=await import("../src/server/ai/job-spend");
+  const {authorModel}=await import("../src/server/ai/eva-policy");
+  const shared={operation:"generate_topic_notes",provider:"openai",model:authorModel,payload:"public",output:2000,requestKey:randomUUID()};
+  await assert.rejects(reserveJob({...shared,operation:"unknown"}));
+  await assert.rejects(reserveJob({...shared,operation:"daily_exam_questions"}));
+  const simultaneous=await Promise.allSettled([reserveJob(shared),reserveJob(shared)]);
+  assert.equal(simultaneous.filter(row=>row.status==="fulfilled").length,1);
+  const held=await prisma.aiSpend.findFirstOrThrow({where:{bucket:"shared"}});
+  assert.equal(held.userId,null);
+  await settleSpend(held,undefined,false);
+  const month=held.period;
+  const testReservation=await prisma.aiSpend.create({data:{
+    requestKey:randomUUID(),provider:"openai",model:authorModel,operation:"test",period:month,tier:"Platform",bucket:"shared",
+    reserved:500*MICRO-held.reserved*2,committed:500*MICRO-held.reserved*2,fx:100
+  }});
+  const race=await Promise.allSettled([reserveJob({...shared,requestKey:randomUUID()}),reserveJob({...shared,requestKey:randomUUID()})]);
+  assert.equal(race.filter(r=>r.status==="fulfilled").length,1);
+  assert.equal((await prisma.aiSpend.aggregate({where:{bucket:"shared"},_sum:{committed:true}}))._sum.committed,500*MICRO);
+  await prisma.aiSpend.delete({where:{id:testReservation.id}});
+  const exam=await prisma.exam.create({data:{code:randomUUID(),name:"Isolated test"}});
+  const target=await prisma.candidateExamTarget.create({data:{examId:exam.id,userId,targetYear:2027}});
+  const sitting=randomUUID();
+  const job=await prisma.paperPreparation.create({data:{id:randomUUID(),targetId:target.id,sittingKey:sitting,day:"2026-12-18",examId:exam.id,
+    part:"A",section:0,slot:0,kind:"SINGLE_CHOICE",batch:0,quantity:6,lease:randomUUID()}});
+  const prepare=()=>withPreparation(job,()=>reserveJob({...shared,operation:"daily_exam_questions",examId:exam.id}));
+  await assert.rejects(prepare());
+  const order=await prisma.activityCharge.create({data:{userId,examId:exam.id,operation:"prepare/"+sitting,paperState:"pending",
+    cost:10,paperDebit:{monthly:10,earned:0,purchased:0,cycle:cycle(await read()),day:job.day,slot:0,targetId:target.id}}});
+  const author=await prepare();
+  assert.equal(author.bucket,"training");
+  assert.equal(author.userId,userId);
+  await assert.rejects(prepare());
+  await settleSpend(author,{input:550,output:1530,cached:0},true);
+  const other=await withPreparation({...job,failures:1},()=>reserveJob({...shared,operation:"answer_review_openai",provider:"anthropic",model:economy,examId:exam.id}));
+  assert.equal(other.period,author.period);
+  await settleSpend(other,undefined,false);
+  await prisma.activityCharge.update({where:{userId_operation:{userId,operation:order.operation}},data:{paperState:"refunded"}});
+  await assert.rejects(withPreparation({...job,failures:2},()=>reserveJob({...shared,operation:"daily_exam_questions",examId:exam.id})));
+  assert.deepEqual((await read()).features,{monthlyCredits:100,extraCredits:2});
+  console.log("PASS shared cap races, duplicate reservation, cross-provider paper funding and cancelled order");
   const key = randomUUID();
   await prisma.activityCharge.create({
     data: {

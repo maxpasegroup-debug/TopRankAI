@@ -78,23 +78,7 @@ export type Meter = Scope & {
   output: number;
 };
 
-// Subscription credits, then referrals, then extras, exactly as chargeActivity.
-// An AI activity must fit a single verified funding source. Never combine two allowances to bypass a cap.
-async function funding(
-  tx: Prisma.TransactionClient,
-  userId: string,
-  sub: Subscription | null,
-  credits: number,
-) {
-  const wallet = balance(sub);
-  if (wallet.monthly >= credits) return { bucket: "training" as const, cap: 0 };
-  const earned = await rewardsWallet(userId, tx);
-  if (!wallet.monthly && earned.available >= credits)
-    return {
-      bucket: "referral" as const,
-      cap: earned.rows.reduce((n, r) => n + r.earned, 0),
-    };
-  if (!wallet.monthly && !earned.available && wallet.extra >= credits) {
+export async function purchasedAllowance(tx:Prisma.TransactionClient,userId:string){
     const purchases = await tx.billingCharge.findMany({
       where: { checkout: { userId, product: "TOPUP" } },
       select: {
@@ -115,6 +99,27 @@ async function funding(
           : 0),
       0,
     );
+    return funded;
+}
+
+// Subscription credits, then referrals, then extras, exactly as chargeActivity.
+// An AI activity must fit a single verified funding source. Never combine two allowances to bypass a cap.
+async function funding(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  sub: Subscription | null,
+  credits: number,
+) {
+  const wallet = balance(sub);
+  if (wallet.monthly >= credits) return { bucket: "training" as const, cap: 0 };
+  const earned = await rewardsWallet(userId, tx);
+  if (!wallet.monthly && earned.available >= credits)
+    return {
+      bucket: "referral" as const,
+      cap: earned.rows.reduce((n, r) => n + r.earned, 0),
+    };
+  if (!wallet.monthly && !earned.available && wallet.extra >= credits) {
+    const funded = await purchasedAllowance(tx,userId);
     if (funded >= credits) return { bucket: "topup" as const, cap: funded };
     if (sub?.loginBonusAt) return { bucket: "promotion" as const, cap: 10 };
   }
@@ -123,6 +128,7 @@ async function funding(
   );
 }
 export async function reserveSpend(call: Meter) {
+  if(call.provider!=="anthropic" || ![economy,advanced].includes(call.model)) throw new BudgetError("Unpriced route");
   return prisma.$transaction(async (tx) => {
     await lockAccount(tx, call.userId);
     const sub = await tx.subscription.findUnique({
@@ -226,6 +232,8 @@ export async function settleSpend(
   if (usage) {
     try {
       actual = tokenCost(hold.model, usage, hold.fx);
+      if (hold.operation === "official_syllabus_lookup" || hold.operation === "official_paper_format")
+        actual += 10000 * hold.fx;
     } catch {
       usage = undefined;
     }

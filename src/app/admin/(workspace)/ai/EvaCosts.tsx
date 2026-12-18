@@ -34,17 +34,43 @@ const money = (n: number) =>
     minimumFractionDigits: 2,
     maximumFractionDigits: 4,
   });
-const controls: Record<Exclude<keyof Policy, "routing">, string> = {
-  standardChat: "Standard chat ₹",
-  standardAssessment: "Standard assessments ₹",
-  standardTraining: "Standard training ₹",
-  standardLimit: "Standard AI replies",
-  proChat: "Pro chat ₹",
-  proAssessment: "Pro assessments ₹",
-  proTraining: "Pro training ₹",
-  proLimit: "Pro AI replies",
-  fx: "Budget exchange rate ₹ per USD",
-};
+import styles from "./Budget.module.css";
+const plans = ["standard", "pro"] as const;
+function BudgetFields({ policy }: { policy: Policy }) {
+  function field(key: Exclude<keyof Policy, "routing">, label: string) {
+    return <label key={key}>
+      <span>{label}</span>
+      <input type="number" name={key} required min={key === "fx" ? 100 : 0}
+        max={key === "fx" ? 250 : defaults[key]} defaultValue={policy[key]} />
+    </label>;
+  }
+  return <div className={styles.groups}>
+    {plans.map(plan => <fieldset key={plan}>
+      <legend>{plan === "standard" ? "Standard" : "Pro"}</legend>
+      <div className={styles.fields}>
+        {field(`${plan}Chat`, "Chat (₹)")}
+        {field(`${plan}Assessment`, "Assessments (₹)")}
+        {field(`${plan}Training`, "Training (₹)")}
+        {field(`${plan}Limit`, "AI replies")}
+      </div>
+    </fieldset>)}
+    <fieldset>
+      <legend>Platform</legend>
+      <div className={styles.fields}>
+        {field("shared", "Shared jobs (₹/month)")}
+        {field("fx", "Exchange rate (₹/USD)")}
+        <label className={styles.routing}>
+          <span>Model routing</span>
+          <select name="routing" defaultValue={policy.routing}>
+            <option value="economy">Economy only</option>
+            <option value="adaptive">Adaptive</option>
+            <option value="paused">Pause provider calls</option>
+          </select>
+        </label>
+      </div>
+    </fieldset>
+  </div>;
+}
 export async function EvaCosts({
   start,
   enabled,
@@ -127,19 +153,23 @@ export async function EvaCosts({
       _count: { _all: true },
     }),
   ]);
+  const shared = spend.filter(row => row.bucket === "shared").reduce((s,r) => s + (r._sum.committed ?? 0), 0) / MICRO;
+  const bank = spend.filter(row => row.bucket === "bank").reduce((s,r) => s + (r._sum.committed ?? 0), 0) / MICRO;
   const total = spend.reduce((s, r) => s + (r._sum.committed ?? 0), 0) / MICRO;
   const known = spend.reduce((s, r) => s + (r._sum.actual ?? 0), 0) / MICRO;
   const duration =
     Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 1) - +start;
-  const forecast = (total * duration) / Math.max(86400000, Date.now() - +start);
+  const forecast = bank + ((total-bank) * duration) / Math.max(86400000, Date.now() - +start);
   return (
     <section className="tp-card tp-card-pad tp-stack tp-gap-16">
       <h2>Independent question checks</h2>
       <p>{checks.find(c=>c.passed)?._count._all ?? 0} answers matched · {checks.find(c=>!c.passed)?._count._all ?? 0} held for review</p>
       <p>These counts include prior checks. Reuse requires an unchanged question and a matching exam format.</p>
       <h2>EVA spending · {verifiedRollout() ? "Chat, coaching and training" : enabled ? full ? "Pilot enabled" : "Chat and support only" : "Pilot off"}</h2>
-      {verifiedRollout() && <p>These limits cover chat, support, assessment coaching and paid EVA tasks. Paper and diagnostic generation, background jobs and bank checks are reported separately in metered usage.</p>}
+      {verifiedRollout() && <p>Shared jobs · {money(shared)} of {money(policy.shared)} this month (UTC) · {money(Math.max(0,policy.shared - shared))} remaining. Shared work covers catalogue checks, ranking and diagnostic questions.</p>}
       {!full && <p>Only study chat and AI support use these limits. Paper generation, assessments and other training still use their existing policies. The figures below exclude those provider costs.</p>}
+      {shared>=policy.shared*0.8 && <p role="status">{policy.shared===0?"Shared jobs are paused.":shared>=policy.shared?"Shared job budget reached.":"Shared jobs have used at least 80% of this month’s budget."}</p>}
+      {bank>0 && <p>One-time bank verification · {money(bank)} including unresolved calls. Counted once in the forecast.</p>}
       <p>
         Month to date · {money(known)} metered · {money(total - known)} awaiting
         reconciliation · {money(forecast)} forecast at this pace
@@ -269,38 +299,13 @@ export async function EvaCosts({
         </table>
       </div>
       {!users.length && <p>No student activity recorded this month.</p>}
-      <details>
+      <details className={styles.panel}>
         <summary>Budget limits and routing</summary>
         <form action={updateBudget} className="tp-stack tp-gap-16">
           <p>
-            Limits can be reduced or paused. Raising a limit beyond the approved
-            ceiling requires a policy review. Changes apply to new requests.
+            Monthly limits apply to new requests. Set a limit to zero to pause that category.
           </p>
-          <div className="tp-admin-grid">
-            {(Object.keys(controls) as (keyof typeof controls)[]).map((key) => (
-              <label key={key}>
-                {controls[key]}
-                <input
-                  name={key}
-                  type="number"
-                  required
-                  min={key === "fx" ? 100 : 0}
-                  max={key === "fx" ? 250 : defaults[key]}
-                  defaultValue={policy[key]}
-                />
-              </label>
-            ))}
-          </div>
-          <label>
-            Model routing{" "}
-            <select name="routing" defaultValue={policy.routing}>
-              <option value="economy">Haiku only</option>
-              <option value="adaptive">
-                Haiku + Sonnet for confirmed complex work
-              </option>
-              <option value="paused">Pause provider calls</option>
-            </select>
-          </label>
+          <BudgetFields policy={policy} />
           <button className="tp-btn">Save and record change</button>
         </form>
         <h3>Recent policy changes</h3>

@@ -31,12 +31,12 @@ export async function checkQuestionNovelty<T extends {text:string}>(questions: T
     length = 0;
   }
   for (const stem of new Set(references)) {
-    if (length + stem.length > 60000 && chunk.length) {
+    if (length + Buffer.byteLength(JSON.stringify(stem)) > 22000 && chunk.length) {
       await compare();
       if (!candidates.length) return candidates;
     }
     chunk.push(stem);
-    length += stem.length;
+    length += Buffer.byteLength(JSON.stringify(stem));
   }
   if (candidates.length) await compare();
   return candidates;

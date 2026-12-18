@@ -1,4 +1,5 @@
 import { approvedInventory } from "@/server/question/authoring";
+import type { CandidateExam } from "./candidate";
 import { verifiedRollout } from "@/server/ai/eva-policy";
 import { prisma } from "@/server/db";
 import type { LearningCheck, Prisma } from "@/generated/prisma/client";
@@ -78,12 +79,17 @@ export function eligibleQuestionFilter():Prisma.QuestionWhereInput {
   return {...base,AND:[{OR:[...AND[0].OR!,{sourceType:"AI_GENERATED",bankCheck:{passed:true}}]},...AND.slice(1)]};
 }
 
-export async function examCheckItems(tx: Prisma.TransactionClient, userId: string, examId:string, past: CheckItem[], focus:string, level="INTERMEDIATE", focusField: "subject" | "topic" = "topic", limit=5) {
+// Different disciplines under the same exam ID must never be sampled together.
+export function selectedCategories(target?: Pick<CandidateExam,"code"|"parts"> | null) {
+  if(!target || !["CUET","UGC_NET","ICAR_AIEEA_PG","ICAR_AICE_PHD"].includes(target.code))return undefined;
+  return {in:[...new Set(target.parts.flatMap(p=>p.sections.map(s=>s.name)))]};
+}
+export async function examCheckItems(tx: Prisma.TransactionClient, userId: string, examId:string, past: CheckItem[], focus:string, level="INTERMEDIATE", focusField: "subject" | "topic" = "topic", limit=5, target?:Pick<CandidateExam,"code"|"parts">|null) {
   const used = new Set(past.map(q => q.stem.trim().toLowerCase()));
   const rows = await tx.question.findMany({
     where:{...eligibleQuestionFilter(),id:{notIn:past.map(q=>q.id)},
       userAnswers:{none:{attempt:{userId}}},attempts:{none:{userId}},
-      exams:{some:{examId,active:true,status:"PUBLISHED"}},
+      exams:{some:{examId,active:true,status:"PUBLISHED",category:selectedCategories(target)}},
       ...(focus && focusField === "subject" ? {subject:{name:focus,active:true,status:"PUBLISHED"}} : focus ? {OR:[{topic:{title:focus}},{topicId:null,syllabusRef:focus},{topicId:null,chapter:{title:focus}},{topicId:null,chapterId:null,subject:{name:focus}}]} : {})},
     select:{id:true,sourceType:true,syllabusRef:true,text:true,explanation:true,difficulty:true,subject:{select:{name:true}},topic:{select:{title:true}},chapter:{select:{title:true}},
       options:{where:{active:true},orderBy:{order:"asc"},select:{text:true,isCorrect:true}}},

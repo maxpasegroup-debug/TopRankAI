@@ -10,10 +10,12 @@ export const meteredOperation = (operation: string) =>
   (verifiedRollout() && ["study_notes","study_plan","assessment_coaching","assessment_strategy"].includes(operation));
 export const MICRO = 1_000_000;
 export const economy = "claude-haiku-5-5";
+export const authorModel = "gpt-6-luna";
 export const advanced = "claude-sonnet-5-5";
 export const policyEvent = "EVA_BUDGET_POLICY";
 const cap = (max: number) => z.coerce.number().int().min(0).max(max);
 export const policySchema = z.object({
+  shared: cap(500).default(500),
   standardChat: cap(30),
   standardAssessment: cap(20),
   standardTraining: cap(100),
@@ -27,6 +29,7 @@ export const policySchema = z.object({
 });
 export type Policy = z.infer<typeof policySchema>;
 export const defaults: Policy = {
+  shared: 500,
   standardChat: 30,
   standardAssessment: 20,
   standardTraining: 100,
@@ -59,6 +62,7 @@ export type Tokens = {
 };
 // Input is inclusive of cache hits and cache creation. Prices in USD per million tokens.
 const rates: Record<string, readonly number[]> = {
+  [authorModel]: [0.1, 0.5, 0.01, 0.125],
   [economy]: [0.1, 0.5, 0.01, 0.125],
   [advanced]: [2, 10, 0.1, 2.5],
   "gpt-6.2-sol": [2, 10, 0.1, 2.5],
@@ -91,7 +95,7 @@ export function maximumCost(
 ) {
   // UTF-8 byte bound plus protocol / role overhead, even on a first cache write.
   const input = Buffer.byteLength(encoded) + 1024;
-  if (input > 48000 || output > 6000 || output < 1)
+  if (input > 48000 || output > (model===authorModel?12000:6000) || output < 1)
     throw new Error("Request outside metered envelope");
   return tokenCost(model, { input, output, cached: 0, written: input }, fx);
 }

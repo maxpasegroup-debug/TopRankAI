@@ -91,7 +91,7 @@ export async function prepare(db:Prisma.TransactionClient,state:Discovery,enqueu
     levels[tier].questions;
   const past=rows.flatMap(itemsOf);
   const field=last?.focusField==="subject" && last.focus===focus?"subject":"topic";
-  let items=await examCheckItems(db,userId,dream.exam.id,past,focus,dream.level,field,target*3);
+  let items=await examCheckItems(db,userId,dream.exam.id,past,focus,dream.level,field,target*3,dream.target);
   // Preserve a small common block on broad reassessments, never on fresh corrective work.
   const baseline=completed.filter(row=>!runOf(row)?.sample && ["initial","additional"].includes(kindOf(row))).at(-1);
   let anchors=items.slice(0,Math.min(5,target));
@@ -99,7 +99,7 @@ export async function prepare(db:Prisma.TransactionClient,state:Discovery,enqueu
     const ids=runOf(baseline)?.anchors??[];
     const common=itemsOf(baseline).filter(item=>ids.includes(item.id));
     if(common.length && items.length) {
-      const published=await examCheckItems(db,userId,dream.exam.id,[],"",dream.level,"topic",150);
+      const published=await examCheckItems(db,userId,dream.exam.id,[],"",dream.level,"topic",150,dream.target);
       const valid=common.flatMap(old=>published.filter(q=>q.id===old.id && q.stem===old.stem && q.key===old.key && q.options.join("\n")===old.options.join("\n")));
       anchors=valid.slice(0,Math.min(5,items.length));
       items=[...anchors,...items];

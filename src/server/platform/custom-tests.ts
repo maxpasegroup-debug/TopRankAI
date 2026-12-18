@@ -4,7 +4,7 @@ import { prisma } from "@/server/db";
 import { type CandidateExam } from "./candidate";
 import { addDays, formatDate, toNumber, todayDate } from "./utils";
 import { lockAccount, chargeActivity, balance, featureObject } from "./training-wallet";
-import { eligibleQuestionFilter } from "./learning-check";
+import { eligibleQuestionFilter, selectedCategories } from "./learning-check";
 import { approvedInventory } from "@/server/question/authoring";
 import { recentExamReview } from "./apex-history";
 import { practicePrices, type PracticeSize } from "@/shared/eva-training";
@@ -60,10 +60,11 @@ type PoolRow = {
   text: string;
 };
 
-export async function loadReviewedPool(examId: string, input?: Pick<CustomTestInput, "subjectIds" | "topicIds" | "difficulty">) {
+export async function loadReviewedPool(examId: string, input?: Pick<CustomTestInput, "subjectIds" | "topicIds" | "difficulty">, target?:CandidateExam) {
   const rows = await prisma.questionExam.findMany({
     where: {
       examId,
+      category:selectedCategories(target),
       status: "PUBLISHED",
       active: true,
       question: {
@@ -119,7 +120,7 @@ export async function loadReviewedPool(examId: string, input?: Pick<CustomTestIn
 }
 
 export async function getCustomTestOptions(userId: string, exam: CandidateExam): Promise<CustomTestOptions> {
-  const pool = await loadReviewedPool(exam.examId);
+  const pool = await loadReviewedPool(exam.examId,undefined,exam);
   const subjectMap = new Map<string, { id: string; name: string; count: number }>();
   const topicMap = new Map<string, { id: string; title: string; subject: string; count: number }>();
   const difficulties = { EASY: 0, MEDIUM: 0, HARD: 0 };
@@ -149,7 +150,7 @@ export async function createCustomTest(userId: string, exam: CandidateExam, inpu
   const usedToday = await prisma.dailyExam.count({
     where: { userId, examId: exam.examId, scheduledDate: today, slot: { gte: CUSTOM_SLOT_BASE } },
   });
-  let pool = await loadReviewedPool(exam.examId, input);
+  let pool = await loadReviewedPool(exam.examId, input,exam);
   if(offer?.topic) {
     const topic=fingerprint(offer.topic);
     pool=pool.filter(row=>[row.topicTitle,row.subjectName].some(name=>name && fingerprint(name)===topic));

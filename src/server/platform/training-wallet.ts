@@ -173,7 +173,9 @@ export async function settlePreparation(tx: Prisma.TransactionClient, userId: st
   if(typeof confirmed==="number"){
     if(state==="delivered"){
       if(!Number.isSafeInteger(confirmed) || confirmed<=0) throw new Error("Invalid confirmed price");
-      await chargeActivity(tx,userId,"exam/"+key,confirmed);
+      const funding=await chargeActivity(tx,userId,"exam/"+key,confirmed);
+      if(!funding)throw new Error("Missing bank paper debit");
+      await tx.activityCharge.update({where,data:{paperDebit:{...featureObject(receipt.paperDebit),...funding,cycle:funding.cycle??null}}});
     }
     await tx.activityCharge.update({where,data:{paperState:state}});
     return true;

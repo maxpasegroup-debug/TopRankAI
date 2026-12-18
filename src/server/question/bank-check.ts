@@ -21,7 +21,9 @@ export function bankFingerprint(q:BankItem) {
     !q.text.trim() || !s.active || s.status!=="PUBLISHED" || !e?.active || e.status!=="PUBLISHED" ||
     q.exams.length!==1 || !e.category?.trim() || !(Number(e.marks)>0) || !(Number(e.negativeMarks)>=0)) return null;
   const opts=q.options;
-  if(q.type==="NUMERICAL"){
+  if(q.type==="DRAWING"||q.type==="WRITTEN"){
+    if(opts.length||q.numericalAnswer||q.explanation.trim().length<60)return null;
+  }else if(q.type==="NUMERICAL"){
     if(opts.length || !q.numericalAnswer?.trim() || !Number.isFinite(Number(q.numericalAnswer)))return null;
   }else{
     if(!["SINGLE_CHOICE","MULTIPLE_CHOICE"].includes(q.type)||opts.length<2||opts.length>5||
@@ -36,7 +38,7 @@ export function bankFingerprint(q:BankItem) {
   ])).digest("hex");
 }
 export function agrees(q: BankItem, answer:{clear:boolean; choices:number[]; numeric:string|null}){
-  if(!answer.clear || !bankFingerprint(q)) return false;
+  if(q.type==="DRAWING"||q.type==="WRITTEN"||!answer.clear || !bankFingerprint(q)) return false;
   if(q.type==="NUMERICAL"){
     if(answer.choices.length || !answer.numeric || !/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(answer.numeric.trim())) return false;
     const v=Number(q.numericalAnswer);

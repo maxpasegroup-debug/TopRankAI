@@ -614,6 +614,7 @@ export async function ensureDailyExam(userId: string, exam: CandidateExam, slot 
         questionIds: plan.picks.map((item) => item.questionId),
         configSnapshot: {
           formatVersion: 2,
+          preparationKey: runKey,
           preparationPaid: await settlePreparation(tx,userId,runKey,dailyPaperCost(generated),"delivered"),
           ...plan.meta,
           ...(part.description ? {practiceNote:part.description} : {}),
@@ -787,7 +788,7 @@ export async function submitDailyExam(userId: string, attemptId: string, rawAnsw
     if (!lease.count) throw new StudyMessage("Your answers are being reviewed or have changed. Reload shortly.");
     try {
       await Promise.all(work.map(async ({id,...response})=>{
-        evaluations.set(id,await evaluateResponse({...response,userId,examId:attempt.examId}));
+        evaluations.set(id,await evaluateResponse({...response,userId,examId:attempt.examId,scoringKey:String(featureObject(attempt.dailyExam.configSnapshot).preparationKey??"")||undefined, requestKey:"evaluate/"+attemptId+"/"+id+"/"+started.getTime()}));
       }));
     } catch {
       await prisma.examAttempt.updateMany({where:{id:attemptId,reviewStartedAt:started},data:{reviewStartedAt:new Date(0)}});

@@ -9,6 +9,17 @@ import { reviewedPaperPrice } from "@/shared/eva-training";
 import { evaRevision, inventoryOnly } from "@/server/ai/eva-policy";
 import { dailyPaperCost } from "@/shared/activity-prices";
 
+export function regionalLanguage(preference?:string|null) {
+  switch(preference?.toLowerCase()){
+    case "ta": case "tamil": return "Tamil";
+    case "kn": case "kannada": return "Kannada";
+    default: return "Malayalam";
+  }
+}
+export function matchesLanguage(language:string, text:string, options:string[]){
+  const script=language==="Tamil"?/\p{Script=Tamil}/u:language==="Kannada"?/\p{Script=Kannada}/u:/\p{Script=Malayalam}/u;
+  return [text,...options].every(s=>script.test(s));
+}
 export const paperPrice = (n: number) =>
   evaRevision() ? reviewedPaperPrice(n) : dailyPaperCost(n);
 
@@ -59,7 +70,10 @@ export async function scheduledInventory(
         ". No credits were spent.",
     );
   for (const [index,section] of part.sections.entries()) {
-    if (section.sharedStem || section.response || !section.subjectCode || exam.code==="NATA" || (part.code==="DEGREE_PRELIM" && section.name==="Regional Language")) continue;
+    if (!section.subjectCode) continue;
+    const language=part.code==="DEGREE_PRELIM" && section.name==="Regional Language"
+      ? regionalLanguage((await tx.user.findUnique({where:{id:userId},select:{preferredLanguage:true}}))?.preferredLanguage)
+      : null;
     for (const [type, quota] of questionQuotas(section)) {
       if (!quota) continue;
       const rows = await tx.question.findMany({
@@ -125,7 +139,31 @@ export async function scheduledInventory(
         })
         .sort((a, b) => a.round - b.round);
       let count = 0;
+      // A paired numerical passage is indivisible. Never take a single orphan or mix passages.
+      if(section.sharedStem){
+        const pairs=new Map<string,typeof rows>();
+        for(const {r} of ranked){
+          const [passage,...rest]=r.text.split(/\r?\n\s*\r?\n/);
+          if(passage.length<25||!rest.join("").trim()||!r.numericalAnswer?.trim()||r.options.length||
+            !r.explanation?.trim()||!topic(r)||recent.has(r.id))continue;
+          const group=pairs.get(passage)??[];
+          group.push(r);
+          pairs.set(passage,group);
+        }
+        for(const group of pairs.values()){
+          if(group.length!==quota)continue;
+          const stems=group.map(q=>q.text.toLowerCase().replace(/[^\p{L}\p{N}]/gu,""));
+          if(new Set(stems).size!==quota||stems.some(s=>used.has(s)))continue;
+          stems.forEach(s=>used.add(s));
+          ids.push(...group.map(q=>q.id));
+          count=quota;
+          break;
+        }
+        counts.set(index+"/"+type,count);
+        continue;
+      }
       for (const { r } of ranked) {
+        if(language && (!matchesLanguage(language,r.text,r.options.map(o=>o.text))||r.syllabusRef!==language+" language"))continue;
         const stem = r.text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
         if (!stem || used.has(stem) || !r.explanation?.trim() || !topic(r))
           continue;
@@ -133,7 +171,8 @@ export async function scheduledInventory(
           continue;
         const correct = r.options.filter((o) => o.isCorrect).length;
         if (
-          type === "NUMERICAL"
+          section.response ? r.options.length!==0 || !!r.numericalAnswer || r.explanation.trim().length<60
+            : type === "NUMERICAL"
             ? !r.numericalAnswer?.trim()
             : r.options.length !== (section.options ?? 4) ||
               !correct ||
