@@ -17,23 +17,6 @@ import { formAction, formOf } from "./assessment";
 import type { Book, Data } from "./student";
 
 export async function extras(userId: string, book: Book, op: string, data: Data) {
-  if (op === "profile" || op === "editProfile") {
-    const select = {
-      name: true,
-      dailyStudyMinutes: true,
-      education: true,
-      preferredLanguage: true,
-      timezone: true,
-    };
-    if (op === "profile") return prisma.user.findUniqueOrThrow({ where: { id: userId }, select });
-    const fields = z
-      .object({
-        name: z.string().trim().min(2).max(80),
-        dailyStudyMinutes: z.number().int().min(15).max(720),
-      })
-      .parse(data);
-    return prisma.user.update({ where: { id: userId }, data: fields, select });
-  }
   if (op === "catalogue")
     return {
       options: book.options.map((e) => {

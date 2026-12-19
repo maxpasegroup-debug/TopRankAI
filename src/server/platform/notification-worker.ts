@@ -6,6 +6,7 @@ import { sittingKey } from "./scheduled-sitting";
 import { getPaperSchedule } from "./paper-schedule";
 import { ensureDailyExam, recordPaperReady } from "./daily-exam";
 import { pushKeys } from "./push-config";
+import { sendNativeAlert } from "../mobile/notifications";
 import { PREPARATION_MS } from "@/shared/daily-workload";
 import { todayDate } from "./utils";
 
@@ -42,11 +43,11 @@ type Delivery = { notificationId: string; endpoint: string; attempts: number };
 
 async function deliverPush() {
   const keys = pushKeys();
-  if (!keys) return;
   const jobs = await prisma.$queryRaw<Delivery[]>`
     UPDATE "PushDelivery" d SET "dueAt" = CURRENT_TIMESTAMP + interval '2 minutes', attempts = attempts + 1
     WHERE (d."notificationId",d.endpoint) IN
       (SELECT q."notificationId",q.endpoint FROM "PushDelivery" q WHERE q."dueAt" <= CURRENT_TIMESTAMP
+       AND (${Boolean(keys)} OR q.endpoint LIKE 'expo:%')
        ORDER BY q."dueAt" LIMIT 32 FOR UPDATE SKIP LOCKED)
     RETURNING d."notificationId", d.endpoint, d.attempts`;
   await Promise.all(jobs.map(async job => {
@@ -66,7 +67,8 @@ async function deliverPush() {
       if (!paper) { await discard(); return; }
     }
     try {
-      await sendNotification({ endpoint: job.endpoint, keys: { auth: row.device.auth, p256dh: row.device.p256dh } },
+      if (job.endpoint.startsWith("expo:")) await sendNativeAlert(job.endpoint, job.notificationId, ttl);
+      else if (keys) await sendNotification({ endpoint: job.endpoint, keys: { auth: row.device.auth, p256dh: row.device.p256dh } },
         JSON.stringify({ id: job.notificationId, title: row.notification.title, body: row.notification.body.slice(0, 300) }),
         { vapidDetails: { ...keys, subject: "mailto:hello@toprankai.online" }, TTL: ttl, timeout: 10000 });
       await discard();

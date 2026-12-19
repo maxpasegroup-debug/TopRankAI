@@ -5,6 +5,7 @@ import { prisma } from "@/server/db";
 import {
   requireAuth,
   SESSION_COOKIE,
+  studentToken,
   hashSessionToken,
 } from "@/server/auth/session";
 import { hashPassword, verifyPassword } from "@/server/auth/password";
@@ -14,7 +15,7 @@ import { readRecoveryConfig } from "@/server/auth/recovery";
 import { deliverPasswordNotices } from "@/server/auth/password-notices";
 export async function changeOwnPassword(_: string, form: FormData) {
   const user = await requireAuth();
-  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  const token = studentToken.getStore() ?? (await cookies()).get(SESSION_COOKIE)?.value;
   const parsed = newPasswordSchema.safeParse(form.get("password"));
   if (!parsed.success || parsed.data !== form.get("confirm"))
     return "Enter matching passwords between 8 and 72 characters.";

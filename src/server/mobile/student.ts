@@ -22,6 +22,8 @@ import { clearNotifications } from "../actions/list-removal";
 import { writeQuestionNote } from "../actions/question-notes";
 import { createHelpRequest, listHelpRequests } from "../help/service";
 import { extras } from "./extras";
+import { mobileProfile, changeMobilePassword, preferences } from "./profile";
+import { inbox, pushRegistration, reminders } from "./notifications";
 
 export type Data = Record<string, unknown>;
 export type Book = Awaited<ReturnType<typeof getDreamBook>>;
@@ -29,6 +31,10 @@ export const id = z.string().min(1).max(160);
 export async function handleStudent(user: AuthUser, data: Data, signal: AbortSignal) {
   const userId = user.id;
   const op = id.parse(data.op);
+  if (op === "inbox") return inbox(userId);
+  if (op === "push") return pushRegistration(userId, data);
+  if (op === "profile" || op === "editProfile") return mobileProfile(userId, op, data);
+  if (op === "changePassword") return changeMobilePassword(data);
   if (op === "clear") return { count: await clearNotifications({ mode: "all" }) };
   if (op === "support") return { requests: await listHelpRequests(user) };
   if (op === "requestHelp")
@@ -99,31 +105,17 @@ export async function handleStudent(user: AuthUser, data: Data, signal: AbortSig
   }
   if (op === "games" || op === "play" || op === "finish") return games(userId, op, data);
   const book = await getDreamBook(userId);
-  if (
-    [
-      "catalogue",
-      "saveDream",
-      "ranking",
-      "startRanking",
-      "submitRanking",
-      "profile",
-      "editProfile",
-    ].includes(op)
-  )
+  if (op === "reminders") return reminders(userId, book);
+  if (op === "preferences" || op === "savePreference") return preferences(userId, book, op, data);
+  if (["catalogue", "saveDream", "ranking", "startRanking", "submitRanking"].includes(op))
     return extras(userId, book, op, data);
   const active = book.active;
   const examId = active?.exam.id;
   if (op === "home") {
-    const [subscription, rewards, alerts, unread, attempts, rank, coach] = await Promise.all([
+    const [subscription, rewards, { alerts, unread }, attempts, rank, coach] = await Promise.all([
       prisma.subscription.findUnique({ where: { userId } }),
       rewardsWallet(userId),
-      prisma.notification.findMany({
-        where: { userId, dismissedAt: null },
-        select: { id: true, title: true, body: true, createdAt: true, readAt: true },
-        take: 40,
-        orderBy: { createdAt: "desc" },
-      }),
-      prisma.notification.count({ where: { userId, dismissedAt: null, readAt: null } }),
+      inbox(userId),
       examId
         ? prisma.examAttempt.findMany({
             where: { userId, examId, status: "SUBMITTED" },
@@ -150,6 +142,7 @@ export async function handleStudent(user: AuthUser, data: Data, signal: AbortSig
     const p = coach?.plan;
     return {
       name: user.name,
+      avatarUrl: user.avatarUrl,
       email: user.email,
       plan,
       expires: wallet.current ? subscription?.endsAt : null,
@@ -183,6 +176,7 @@ export async function handleStudent(user: AuthUser, data: Data, signal: AbortSig
         level: d.level,
         waiting: d.waitingForResult,
         examId: d.exam.id,
+        start: d.target?.dailyStartMinutes,
       })),
     };
   }

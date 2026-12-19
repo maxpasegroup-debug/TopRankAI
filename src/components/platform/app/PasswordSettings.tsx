@@ -1,5 +1,6 @@
 "use client";
 import { useActionState } from "react";
+import { PasswordInput } from "../auth/PasswordInput";
 import { changeOwnPassword } from "@/server/actions/change-password";
 export function PasswordSettings({ email }: { email: string }) {
   const [message, action, busy] = useActionState(changeOwnPassword, "");
@@ -9,10 +10,9 @@ export function PasswordSettings({ email }: { email: string }) {
       <form action={action} className="tp-stack tp-gap-14">
         <label className="tp-field">
           New password
-          <input
+          <PasswordInput
             className="tp-input"
             name="password"
-            type="password"
             autoComplete="new-password"
             minLength={8}
             maxLength={72}
@@ -21,10 +21,11 @@ export function PasswordSettings({ email }: { email: string }) {
         </label>
         <label className="tp-field">
           Confirm new password
-          <input
+          <PasswordInput
             className="tp-input"
             name="confirm"
-            type="password"
+            minLength={8}
+            maxLength={72}
             autoComplete="new-password"
             required
           />
