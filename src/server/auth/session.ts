@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
@@ -7,6 +8,8 @@ import { prisma } from "../db";
 import { canAccessRole, type Role } from "./roles";
 
 export const SESSION_COOKIE = "toprank_session";
+// Set only by the authenticated native route. Site requests continue to use cookies.
+export const studentToken = new AsyncLocalStorage<string>();
 export const SESSION_DURATION_MS = 1000 * 60 * 60 * 24 * 14;
 
 export type AuthUser = {
@@ -58,7 +61,8 @@ export async function revokeSession(token: string) {
 // session query per request, which matters when every query is a Neon round trip.
 export const getCurrentUser = cache(async (allowConsentOnly = false): Promise<AuthUser | null> => {
   const cookieStore = await cookies();
-  const token = cookieStore.get(SESSION_COOKIE)?.value;
+  const mobile = studentToken.getStore();
+  const token = mobile ?? cookieStore.get(SESSION_COOKIE)?.value;
 
   if (!token) {
     return null;
@@ -96,7 +100,7 @@ export const getCurrentUser = cache(async (allowConsentOnly = false): Promise<Au
     },
   });
 
-  if (!session) {
+  if (!session || (mobile && !["CANDIDATE", "STUDENT"].includes(session.user.role))) {
     return null;
   }
 
