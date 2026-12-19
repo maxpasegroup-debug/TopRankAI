@@ -10,7 +10,8 @@ import {
   rankingStartTime,
   weeklyBoard,
 } from "../platform/weekly-exam";
-import { openSunday, submitSunday } from "../actions/weekly-exam";
+import { readRankDraft, rankDraftSchema } from "../platform/ranking-draft";
+import { openSunday, saveSundayDraft, submitSunday } from "../actions/weekly-exam";
 import { saveDream } from "../actions/studio-dreams";
 import { StudyMessage } from "../platform/public-message";
 import { formAction, formOf } from "./assessment";
@@ -55,10 +56,12 @@ export async function extras(userId: string, book: Book, op: string, data: Data)
     return { ok: true };
   }
   const { latest: day, next } = sundayWindow();
+  if (op === "saveRanking") return saveSundayDraft(z.iso.date().parse(data.day), rankDraftSchema.parse(data));
   if (op === "submitRanking") {
     const result = await submitSunday(
       z.iso.date().parse(data.day),
       z.record(z.string(), z.string()).parse(data.answers),
+      z.number().int().min(0).default(0).parse(data.revision),
     );
     if (!result.ok) throw new StudyMessage(result.message);
     return { ok: true };
@@ -92,6 +95,8 @@ export async function extras(userId: string, book: Book, op: string, data: Data)
     available: !!paper,
     cost: activityPrices.exam,
     questions,
+    elapsed: start ? Math.max(0, Math.floor((Date.now() - +start) / 1000)) : 0,
+    draft: questions ? readRankDraft(entry?.rankingDraft, questions) : undefined,
     rank: board.rank,
     score: board.score,
     participants: board.participants,

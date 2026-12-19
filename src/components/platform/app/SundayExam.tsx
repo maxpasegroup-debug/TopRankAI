@@ -4,13 +4,16 @@ import { useEffect, useState, useTransition } from "react";
 import { EVA } from "@/components/eva/eva-companion";
 import { clearSubmission, rememberSubmission } from "./TimerNotice";
 import { GameClock } from "./GameClock";
-import { submitSunday } from "@/server/actions/weekly-exam";
+import { useRankingDraft, type RankDraft } from "@/shared/use-ranking-draft";
+import { saveSundayDraft, submitSunday } from "@/server/actions/weekly-exam";
 import type { WeeklyQuestion } from "@/shared/sunday-exam";
 export function SundayExam({
   day,
+  draft,
   questions,
   learnerId, started, serverNow, legacyDraft,
 }: {
+  draft?: RankDraft;
   learnerId: string;
   started: number;
   serverNow: number;
@@ -20,8 +23,7 @@ export function SundayExam({
 }) {
   const router = useRouter();
   const [reviewing, setReviewing] = useState(false);
-  const [index, setIndex] = useState(0),
-    [answers, setAnswers] = useState<Record<string, string>>({});
+  const { index, answers, change, saving, error, retry, flush } = useRankingDraft(draft, snapshot => saveSundayDraft(day, snapshot));
   const [message, setMessage] = useState(""),
     [busy, submit] = useTransition();
   const draftKey =
@@ -30,7 +32,7 @@ export function SundayExam({
   useEffect(() => {
     try {
       const raw = sessionStorage.getItem(draftKey);
-      if (raw) {
+      if (raw && !draft) {
         const draft = JSON.parse(raw);
         const restored = Object.fromEntries(
           questions.flatMap((q) =>
@@ -39,11 +41,9 @@ export function SundayExam({
               : [],
           ),
         );
-        setAnswers(restored);
-        if (Number.isInteger(draft.index)) {
-          const gap = questions.findIndex(q => !restored[q.id]);
-          setIndex(Math.max(0, Math.min(gap < 0 ? questions.length - 1 : gap, draft.index)));
-        }
+        const gap = questions.findIndex(q => !restored[q.id]);
+        const position = Number.isInteger(draft.index) ? Math.max(0, Math.min(gap < 0 ? questions.length - 1 : gap, draft.index)) : 0;
+        if (Object.keys(restored).length) change(position, restored);
       }
     } catch {
       /* The sitting can continue when browser storage is unavailable. */
@@ -60,7 +60,7 @@ export function SundayExam({
   }, [draftKey, loadedKey, index, answers]);
   const q = questions[index];
   function move(i: number) {
-    setIndex(i);
+    change(i, answers);
     setMessage("");
     document.getElementById("ranking-test")?.scrollIntoView({ behavior: "instant" });
   }
@@ -76,7 +76,9 @@ export function SundayExam({
     submit(async () => {
       rememberSubmission(key);
       try {
-        const result = await submitSunday(day, answers);
+        const revision = await flush();
+        if (revision === null) { clearSubmission(key); return; }
+        const result = await submitSunday(day, answers, revision);
         if (!result.ok) {
           clearSubmission(key);
           setMessage(result.message);
@@ -97,6 +99,11 @@ export function SundayExam({
         <b>{reviewing ? "Review submission" : `Question ${index + 1} of ${questions.length}`}</b>
         <GameClock start={started} serverNow={serverNow} />
       </div>
+      {error ? <div role="alert" className="ranking-alert">
+        <p>{error}</p>
+        <button type="button" className="tp-btn tp-btn-ghost" onClick={retry}>Retry sync</button>
+        <button type="button" className="tp-btn" onClick={() => window.location.reload()}>Reload saved test</button>
+      </div> : <small aria-live="polite">{saving ? "Saving…" : "Synced across devices · Timer keeps running"}</small>}
       {reviewing ? <div className="studio-stack ranking-review">
         <h2>Submit your Ranking Test?</h2>
         <p>{questions.length - unanswered.length} answered · {unanswered.length} unanswered</p>
@@ -104,23 +111,21 @@ export function SundayExam({
         {message && <p className="ranking-alert" role="alert">{message}</p>}
         <div className="ranking-controls">
           <button className="tp-btn tp-btn-ghost" disabled={busy} onClick={() => setReviewing(false)}>Back to questions</button>
-          <button className="tp-btn" disabled={busy} onClick={finish}>{busy ? "Submitting…" : "Submit Ranking Test"}</button>
+          <button className="tp-btn" disabled={busy || !!error} onClick={finish}>{busy ? "Submitting…" : "Submit Ranking Test"}</button>
         </div>
       </div> : <>
       <h3>{q.text}</h3>
       <div className="eva-choice-list">
         {q.choices.map(c => <button type="button" key={c.id} aria-pressed={answers[q.id] === c.id}
-          disabled={busy} onClick={() => { setAnswers({ ...answers, [q.id]: c.id }); setMessage(""); }}>
+          disabled={busy || !!error || loadedKey !== draftKey} onClick={() => { change(index, { ...answers, [q.id]: c.id }); setMessage(""); }}>
           {c.text}
         </button>)}
       </div>
       {message && <p className="ranking-alert" role="alert">{message}</p>}
       {answers[q.id] && <button type="button" className="ranking-clear" disabled={busy} onClick={() => {
-        setAnswers(current => {
-          const next = { ...current };
-          delete next[q.id];
-          return next;
-        });
+        const next = { ...answers };
+        delete next[q.id];
+        change(index, next);
       }}>Clear answer</button>}
       <div className="ranking-controls">
         {index > 0 && (

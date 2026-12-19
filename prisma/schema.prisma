@@ -1750,6 +1750,7 @@ model ActivityCharge {
   paperDebit Json?
   @@index([paperState])
   rankingStartedAt DateTime?
+  rankingDraft Json?
   gameDifficulty String?
   userId String
   operation String

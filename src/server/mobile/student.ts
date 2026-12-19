@@ -23,6 +23,7 @@ import { writeQuestionNote } from "../actions/question-notes";
 import { createHelpRequest, listHelpRequests } from "../help/service";
 import { extras } from "./extras";
 import { mobileProfile, changeMobilePassword, preferences } from "./profile";
+import { conversations, inProgress, threadKey } from "./sync";
 import { inbox, pushRegistration, reminders } from "./notifications";
 
 export type Data = Record<string, unknown>;
@@ -107,12 +108,23 @@ export async function handleStudent(user: AuthUser, data: Data, signal: AbortSig
   const book = await getDreamBook(userId);
   if (op === "reminders") return reminders(userId, book);
   if (op === "preferences" || op === "savePreference") return preferences(userId, book, op, data);
-  if (["catalogue", "saveDream", "ranking", "startRanking", "submitRanking"].includes(op))
+  if (["catalogue", "saveDream", "ranking", "startRanking", "saveRanking", "submitRanking"].includes(op))
     return extras(userId, book, op, data);
   const active = book.active;
   const examId = active?.exam.id;
+  if (op === "pastPapers") {
+    const page = z.number().int().min(0).max(10000).default(0).parse(data.page);
+    const rows = await prisma.examAttempt.findMany({
+      where: { userId, status: "SUBMITTED", examId: data.examId ? id.parse(data.examId) : undefined },
+      select: { dailyExamId: true, submittedAt: true, correctCount: true, incorrectCount: true,
+        dailyExam: {select: {title: true}}, exam: {select: {name: true, shortName: true}} },
+      orderBy: [{ submittedAt: "desc" }, {id: "desc"}],
+      take: 21, skip: page * 20,
+    });
+    return { rows: rows.slice(0, 20), more: rows.length > 20 };
+  }
   if (op === "home") {
-    const [subscription, rewards, { alerts, unread }, attempts, rank, coach] = await Promise.all([
+    const [subscription, rewards, { alerts, unread }, attempts, rank, coach, pending] = await Promise.all([
       prisma.subscription.findUnique({ where: { userId } }),
       rewardsWallet(userId),
       inbox(userId),
@@ -135,6 +147,7 @@ export async function handleStudent(user: AuthUser, data: Data, signal: AbortSig
         : [],
       dashboardRank(userId),
       getPlan(prisma, userId, book),
+      inProgress(userId, book),
     ]);
     const wallet = balance(subscription);
     const plan = wallet.current ? (subscription?.plan === "PRO_MONTHLY" ? "Pro" : "Standard") : "Free";
@@ -155,6 +168,11 @@ export async function handleStudent(user: AuthUser, data: Data, signal: AbortSig
       unread,
       rank: rank[0] ?? null,
       attempts,
+      resume: [
+        ...pending.filter(item => item.screen !== "rank" || !rank.length),
+        ...(p?.current && coach?.profile.history.some(h => h.concept === p.current?.key && !h.submittedAt)
+          ? [{screen:"coach", id: active?.code, title: p.current.topic, sub:"Resume coaching exercise"}] : []),
+      ],
       coaching: p
         ? {
             phase: p.phase,
@@ -170,6 +188,7 @@ export async function handleStudent(user: AuthUser, data: Data, signal: AbortSig
       timezone: book.timezone,
       dreams: book.dreams.map((d) => ({
         code: d.code,
+        category: d.exam.category,
         name: d.exam.shortName || d.exam.name,
         title: d.title,
         date: d.date,
@@ -189,15 +208,16 @@ export async function handleStudent(user: AuthUser, data: Data, signal: AbortSig
     });
     return { ok: true };
   }
-  if (op === "notes")
-    return {
-      notes: await prisma.learnerExamNote.findMany({
-        where: { userId, examId },
-        select: { id: true, topic: true, content: true, stem: true },
-        orderBy: { updatedAt: "desc" },
-        take: 60,
-      }),
-    };
+  if (op === "notes") {
+    const page = z.number().int().min(0).max(10000).default(0).parse(data.page);
+    const rows = await prisma.learnerExamNote.findMany({
+      where: { userId, examId: data.all === true ? undefined : examId },
+      select: { id: true, topic: true, content: true, stem: true, examName: true },
+      orderBy: [{ updatedAt: "desc" }, {id: "desc"}],
+      skip: page * 20, take: 21,
+    });
+    return {notes: rows.slice(0,20), more: rows.length > 20};
+  }
   if (op === "coach") {
     const state = await getPlan(prisma, userId, book);
     if (!state) throw new StudyMessage("Personal coaching needs an active plan and an exam.");
@@ -241,27 +261,14 @@ export async function handleStudent(user: AuthUser, data: Data, signal: AbortSig
     );
     return { ok: true };
   }
-  if (op === "messages") {
-    const messages = await prisma.activityCharge.findMany({
-      where: {
-        userId,
-        examId: examId ?? "general",
-        reply: { not: null },
-        prompt: { not: null },
-        threadId: null,
-      },
-      select: { prompt: true, reply: true },
-      orderBy: { createdAt: "desc" },
-      take: 35,
-    });
-    return { messages: messages.reverse() };
-  }
+  if (op === "messages") return conversations(userId, examId ?? "general", data);
   if (op === "chat") {
     if (!includedChat()) throw new StudyMessage("Chat is currently unavailable.");
     const question = z.string().trim().min(1).max(1000).parse(data.question);
+    const thread = threadKey.optional().parse(data.threadId);
     let reply = "";
     await conversation(
-      { userId, threadId: null, examId: id.parse(data.examId), requestId: randomUUID(), question },
+      { userId, threadId: thread && thread !== "history" ? thread : null, examId: id.parse(data.examId), requestId: randomUUID(), question },
       signal,
       (delta) => {
         reply += delta;

@@ -32,8 +32,18 @@ export function formOf(values: Data) {
   return form;
 }
 export async function assessment(userId: string, book: Book, op: string, data: Data) {
-  let state = await discover(prisma, userId, book, book.active?.code ?? GENERAL);
-  if (!state.active && state.scope !== GENERAL && state.brainDate && state.brainDate <= state.today)
+  const scopes = [GENERAL, ...book.dreams.map((d) => d.code)];
+  const requested = op === "assessment" ? data.resume : data.scope;
+  if (requested !== undefined && (typeof requested !== "string" || !scopes.includes(requested)))
+    throw new StudyMessage("Choose a saved dream or General skills.");
+  const pending = !requested && await prisma.learningCheck.findFirst({
+    where: { userId, submittedAt: null, scope: { in: scopes } },
+    select: { scope: true },
+    orderBy: [{ startedAt: "desc" }, { id: "desc" }],
+  });
+  const selected = typeof requested === "string" ? requested : pending ? pending.scope : undefined;
+  let state = await discover(prisma, userId, book, selected ?? book.active?.code ?? GENERAL);
+  if (!selected && !state.active && state.scope !== GENERAL && state.brainDate && state.brainDate <= state.today)
     state = await discover(prisma, userId, book, GENERAL);
   const { scope, tier, next, price, profile, active, today } = state;
   const personal = unanswered(tier, true, profile);

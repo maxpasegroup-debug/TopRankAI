@@ -17,6 +17,7 @@ import {
 import { SubmissionCelebration } from "@/components/platform/app/TimerNotice";
 import { ScheduleRefresh } from "@/components/platform/app/ScheduleRefresh";
 import { RANKING_SIZE, rankingStart, rankTime, sundayWindow, type MarkedWeeklyQuestion } from "@/shared/sunday-exam";
+import { readRankDraft } from "@/server/platform/ranking-draft";
 import { SundayExam } from "@/components/platform/app/SundayExam";
 export const metadata = { title: "My Rank" };
 export default async function Page({
@@ -42,7 +43,7 @@ export default async function Page({
         })
       : null;
   const change = board.rank && previousRank ? previousRank - board.rank : null;
-  const admission = await prisma.activityCharge.findFirst({ where: rankingAdmission(user.id, day), orderBy: { operation: "asc" }, select: { createdAt: true, operation: true, rankingStartedAt: true } });
+  const admission = await prisma.activityCharge.findFirst({ where: rankingAdmission(user.id, day), orderBy: { operation: "asc" }, select: { createdAt: true, operation: true, rankingStartedAt: true, rankingDraft: true } });
   const started = rankingStartTime(admission, day);
   const items = (paper?.questions ?? []) as unknown as MarkedWeeklyQuestion[];
   const rankNotes = board.rank ? await prisma.learnerExamNote.findMany({
@@ -61,7 +62,7 @@ export default async function Page({
     if (!started || !items.length) redirect("/app/rank#ranking-test");
     return <section id="ranking-test" className="studio-panel ranking-player">
       <header><Link className="game-back" href="/app/rank">Back to My Rank</Link><h1>Ranking Test</h1></header>
-      <SundayExam key={day} learnerId={user.id} day={day} legacyDraft={!admission?.rankingStartedAt} started={+started} serverNow={Date.now()} questions={items.map(({ id, text, choices }) => ({ id, text, choices }))} />
+      <SundayExam key={day} draft={readRankDraft(admission?.rankingDraft, items)} learnerId={user.id} day={day} legacyDraft={!admission?.rankingStartedAt} started={+started} serverNow={Date.now()} questions={items.map(({ id, text, choices }) => ({ id, text, choices }))} />
     </section>;
   }
   const results = (

@@ -72,6 +72,7 @@ export function DailyPlayer({
   const queue = useRef<Promise<boolean>>(Promise.resolve(true));
   const [saving, setSaving] = useState(false);
   const navigating = useRef(false);
+  const [syncing, setSyncing] = useState(false);
   const [saveError, setSaveError] = useState("");
   const [sectionTarget, setSectionTarget] = useState<number | null>(null);
   const enteredSections = useRef(new Set([paper[initialIndex]?.section, ...paper.filter(q => initialDraft.some(a => a.questionId === q.id && a.selected.length)).map(q => q.section)]));
@@ -317,12 +318,31 @@ export function DailyPlayer({
     return task;
   }
 
-  // Save the latest choice even if the learner closes the tab between questions.
-  const initialSnapshot = useRef(answers);
+  // Save choices immediately. Group keystrokes, and flush the text when switching apps.
+  const lastSnapshot = useRef(answers);
+  const syncId = useRef(0);
   useEffect(() => {
-    if (practiceOnly || !hydrated || navigating.current || submittedRef.current || answers === initialSnapshot.current) return;
-    const timer = window.setTimeout(() => { void persist(index, answers); }, block ? 50 : 400);
-    return () => window.clearTimeout(timer);
+    if (practiceOnly || !hydrated || navigating.current || submittedRef.current || answers === lastSnapshot.current) return;
+    const id = ++syncId.current;
+    setSyncing(true);
+    function sync() {
+      if (answers === lastSnapshot.current || submittedRef.current || navigating.current) return;
+      lastSnapshot.current = answers;
+      void persist(index, answers).finally(() => {
+        if (id === syncId.current) setSyncing(false);
+      });
+    }
+    if (!["WRITTEN", "NUMERICAL"].includes(paper[index]?.type)) {
+      sync();
+      return;
+    }
+    const timer = window.setTimeout(sync, 300);
+    const flush = () => { if (document.hidden) sync(); };
+    document.addEventListener("visibilitychange", flush);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", flush);
+    };
   }, [answers, index, hydrated, practiceOnly]);
 
   async function advance(target: number) {
@@ -333,7 +353,9 @@ export function DailyPlayer({
     const snapshot = { ...answers, [current.id]: { ...answers[current.id],
       timeSpentSeconds: Math.min(86400, answers[current.id].timeSpentSeconds + elapsed) } };
     const ok = await persist(target, snapshot);
+    setSyncing(false);
     if (ok) {
+      lastSnapshot.current = snapshot;
       setAnswers(snapshot);
       questionEnteredAt.current = Date.now();
       enteredSections.current.add(paper[target].section);
@@ -509,6 +531,7 @@ export function DailyPlayer({
           </div>
           <p className="tp-question-strip-meta">
             Question {index + 1} of {paper.length}
+            {!practiceOnly && <span aria-live="polite"> · {saveError ? "Not synced" : syncing || saving ? "Saving…" : "Saved"}</span>}
           </p>
         </div>
 

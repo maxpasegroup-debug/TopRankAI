@@ -2,7 +2,8 @@ import { z } from "zod";
 import { prisma } from "../db";
 import { languageCodes } from "@/shared/india";
 import { isDistrictOfState } from "@/shared/india-districts";
-import { checkIn, interview, profileOf } from "@/shared/discovery";
+import { checkIn, interview } from "@/shared/discovery";
+import { discover } from "../platform/discovery";
 import { updatePreferences } from "../actions/discovery";
 import { changeOwnPassword } from "../actions/change-password";
 import { GENERAL } from "../platform/learning-check";
@@ -122,11 +123,7 @@ export async function preferences(userId: string, book: Book, op: string, data: 
   if (typeof scope !== "string" || (scope !== GENERAL && !book.dreams.some((d) => d.code === scope)))
     throw new StudyMessage("Choose a saved dream.");
   const prompts = [...interview, ...(scope === GENERAL ? [] : checkIn)];
-  const record = await prisma.studentProfile.findUnique({
-    where: { userId },
-    select: { assessmentProfile: true },
-  });
-  const profile = profileOf(record?.assessmentProfile);
+  const { profile } = await discover(prisma, userId, book, scope);
   const items = prompts
     .filter(([key]) => key !== "score" || profile.exams[scope]?.answers.attempt !== "First attempt")
     .map(([key, label, ...options]) => ({
