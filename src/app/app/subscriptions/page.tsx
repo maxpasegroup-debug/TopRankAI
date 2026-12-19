@@ -1,7 +1,7 @@
 import { validPaperCount } from "@/shared/daily-workload";
 import { monthStart } from "@/server/platform/pro";
 import { WalletActivityDisclosure } from "@/components/platform/app/WalletActivityDisclosure";
-import { standardBundles, isTrainingPlan } from "@/shared/training-wallet";
+import { packs, standardBundles, isTrainingPlan } from "@/shared/training-wallet";
 import { checkoutOptions } from "@/server/platform/checkout-options";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -81,6 +81,8 @@ export default async function WalletPage({
   return (
     <div className="training-wallet">
       <TrainingWallet
+        accountEmail={user.email}
+        initialPack={wallet.current && !params.plan && !lookup ? packs.findIndex(p => String(p.credits) === params.pack) : undefined}
         summary={(
           <header className="wallet-summary">
             <div>

@@ -9,7 +9,7 @@ import { PasswordInput } from "@/components/platform/auth/PasswordInput";
 import { toast } from "@/components/platform/AppToaster";
 import { forgetRegistrationPassword, loginUser } from "@/server/actions/auth";
 
-export function LoginForm() {
+export function LoginForm({ wallet }: {wallet?: string}) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState("");
@@ -31,6 +31,11 @@ export function LoginForm() {
         }
         toast.success("Signed in.", { id: toastId });
         if (readRegistrationDraft()?.email.trim().toLowerCase() === email.toLowerCase()) clearRegistrationDraft();
+        if (wallet && result.redirectTo === "/app") {
+          // Load with the newly issued website cookie, even if a signed-out page was prefetched.
+          window.location.replace(wallet);
+          return;
+        }
         router.replace(result.redirectTo);
         router.refresh();
       } catch {

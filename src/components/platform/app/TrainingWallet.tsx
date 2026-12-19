@@ -31,6 +31,8 @@ type Props = {
   brainOffer?: boolean;
   reportOffer?: boolean;
   audioPublished: boolean;
+  accountEmail?: string;
+  initialPack?: number;
   initialPlan?: TrainingPlan;
   initialMonths?: BillingMonths;
   initialCredits?: number;
@@ -60,7 +62,7 @@ type Props = {
 
 export function TrainingWallet({
   current, expiry, audioPublished, summary, offer, brainOffer, reportOffer,
-  initialPlan, initialMonths = 1, initialCredits = 100, currentMonths, standardAllowance, renewalAt, endLabel,
+  accountEmail, initialPack = -1, initialPlan, initialMonths = 1, initialCredits = 100, currentMonths, standardAllowance, renewalAt, endLabel,
   schedule,
   mode,
   subscriptions,
@@ -70,7 +72,7 @@ export function TrainingWallet({
   const dialog = useRef<HTMLDialogElement>(null);
   const [months, setMonths] = useState<BillingMonths>(initialMonths);
   const [standardCredits, setStandardCredits] = useState(initialCredits);
-  const [pack, setPack] = useState(1);
+  const [pack, setPack] = useState(packs[initialPack] ? initialPack : 1);
   const isPro = current === "PRO_MONTHLY";
   const [counts, setCounts] = useState([1, 0, 0]);
   const [order, setOrder] = useState<(Selection & { id: string }) | null>(null);
@@ -135,11 +137,15 @@ export function TrainingWallet({
   }
   const initialReviewed = useRef(false);
   useEffect(() => {
-    if (initialPlan && !initialReviewed.current && mode !== "closed") {
+    if (initialReviewed.current || mode === "closed") return;
+    if (current && packs[initialPack] && !initialPlan) {
+      initialReviewed.current = true;
+      choose({ kind: "pack", counts: packs.map((_, i) => Number(i === initialPack)) });
+    } else if (initialPlan) {
       initialReviewed.current = true;
       choose({ kind: "plan", plan: initialPlan, months: initialMonths, credits: initialPlan === "STANDARD_MONTHLY" ? initialCredits : undefined });
     }
-  }, [initialPlan, mode, initialMonths, initialCredits, current, currentMonths, standardAllowance, renewalAt, scheduled]);
+  }, [initialPack, initialPlan, mode, initialMonths, initialCredits, current, currentMonths, standardAllowance, renewalAt, scheduled]);
   function confirm() {
     if (!order || busy || !agreed || mandateBlocked) return;
     start(async () => {
@@ -237,6 +243,7 @@ export function TrainingWallet({
             ? trainingPlans[order.plan].name + " membership"
             : "Credit top-up"}
         </h2>
+        {accountEmail && <p style={{overflowWrap:"anywhere"}}>Student account · {accountEmail}</p>}
         {review && (
           <>
             <p>

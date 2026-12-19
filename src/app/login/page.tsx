@@ -1,3 +1,4 @@
+import { walletAfterLogin } from "@/shared/wallet-handoff";
 import { AuthIntro } from "@/components/platform/auth/AuthIntro";
 import { redirect } from "next/navigation";
 import { SiteHeader } from "@/components/platform/SiteHeader";
@@ -11,11 +12,14 @@ export const metadata = {
   description: "Sign in to your TopRank AI preparation workspace.",
 };
 
-export default async function LoginPage() {
+export default async function LoginPage({searchParams}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const wallet = walletAfterLogin(await searchParams);
   const user = await getCurrentUser(true);
   if (user) {
     if (user.requiresLegalConsent || user.role === "PARENT") redirect("/account/consent");
-    redirect(user.role === "PLATFORM_ADMIN" ? "/admin" : "/app");
+    redirect(user.role === "PLATFORM_ADMIN" ? "/admin" : wallet ?? "/app");
   }
 
   return (
@@ -37,12 +41,12 @@ export default async function LoginPage() {
               Welcome back
             </h1>
             <p className="mt-1.5 text-[13px] leading-relaxed text-muted">
-              Open your study plan, daily papers and revision queue.
+              {wallet ? "Use the same student account as the app to continue to your wallet." : "Open your study plan, daily papers and revision queue."}
             </p>
           </div>
 
           <div className="px-4 pb-4 pt-4 sm:px-5">
-            <LoginForm />
+            <LoginForm wallet={wallet} />
           </div>
 
           <div className="border-t border-line bg-surface-2 px-4 py-3 sm:px-5">

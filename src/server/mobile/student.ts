@@ -23,6 +23,7 @@ import { writeQuestionNote } from "../actions/question-notes";
 import { createHelpRequest, listHelpRequests } from "../help/service";
 import { extras } from "./extras";
 import { mobileProfile, changeMobilePassword, preferences } from "./profile";
+import { mobilePlans } from "./plans";
 import { conversations, inProgress, threadKey } from "./sync";
 import { inbox, pushRegistration, reminders } from "./notifications";
 
@@ -32,6 +33,7 @@ export const id = z.string().min(1).max(160);
 export async function handleStudent(user: AuthUser, data: Data, signal: AbortSignal) {
   const userId = user.id;
   const op = id.parse(data.op);
+  if (op === "plans") return mobilePlans(userId);
   if (op === "inbox") return inbox(userId);
   if (op === "push") return pushRegistration(userId, data);
   if (op === "profile" || op === "editProfile") return mobileProfile(userId, op, data);
