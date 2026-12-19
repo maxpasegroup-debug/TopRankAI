@@ -6,6 +6,7 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/*": ["./syllabus/*/*.txt"],
     "/api/brain/demos/*": ["./private/game-demos/*"],
+    "/api/mobile": ["./private/game-demos/*"],
   },
   // These were previously set by `middleware.ts`. Next 16 ships the legacy
   // middleware entry as an unbundled Node module on Vercel, which fails on the
