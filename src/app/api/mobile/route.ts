@@ -11,6 +11,7 @@ import { readBoundedJson } from "@/server/api/json-body";
 import { readForm } from "@/server/api/bounded-form";
 import { uploadExamDrawing } from "@/server/actions/exam-drawing";
 import { GET as demo } from "@/app/api/brain/demos/[asset]/route";
+import { GET as questionFigure } from "@/app/api/questions/[id]/figure/route";
 import { loginSchema } from "@/server/auth/validation";
 import { verifyPassword } from "@/server/auth/password";
 import { publicMessage } from "@/server/platform/public-message";
@@ -35,6 +36,13 @@ export async function GET(request: Request) {
   const token = bearer(request);
   if (!token) return unauthorized();
   const params = new URL(request.url).searchParams;
+  const figure = params.get("figure");
+  if (figure) return studentToken.run(token, async () => {
+    const image = await questionFigure(request, { params: Promise.resolve({ id: figure }) });
+    image.headers.set("Cache-Control", "private, no-store");
+    image.headers.set("Vary", "Authorization");
+    return image;
+  });
   const asset = params.get("demo");
   if (asset) return studentToken.run(token, () => demo(request, { params: Promise.resolve({ asset }) }));
   const id = params.get("track");

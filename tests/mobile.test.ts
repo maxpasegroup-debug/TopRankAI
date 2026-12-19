@@ -9,6 +9,8 @@ vi.mock("@/server/db", () => ({
   prisma: {
     session: { findFirst: vi.fn(), create: vi.fn(), updateMany: vi.fn() },
     user: { findUnique: vi.fn() },
+    examAttempt: { findFirst: vi.fn() },
+    questionFigure: { findUnique: vi.fn() },
   },
 }));
 vi.mock("@/server/auth/request-security", () => ({
@@ -38,10 +40,28 @@ const call = (op: string, token = "", extra = {}) =>
   );
 describe("native student API", () => {
   it("rejects cookie-only requests to protected media", async () => {
-    for (const query of ["track=1", "demo=roost.mp4"]) {
+    for (const query of ["track=1", "demo=roost.mp4", "figure=q1"]) {
       const res = await GET(new Request("https://toprankai.online/api/mobile?" + query));
       expect(res.status).toBe(401);
     }
+  });
+  it("only serves diagrams from an authenticated learner's attempted paper", async () => {
+    const read = () => GET(new Request("https://toprankai.online/api/mobile?figure=q1",
+      { headers: { Authorization: "Bearer " + "a".repeat(43) } }));
+    vi.mocked(prisma.session.findFirst).mockResolvedValue({user: {id:"student", role:"STUDENT"}} as never);
+    vi.mocked(prisma.examAttempt.findFirst).mockResolvedValueOnce(null);
+    expect((await read()).status).toBe(404);
+    expect(prisma.questionFigure.findUnique).not.toHaveBeenCalled();
+    expect(prisma.examAttempt.findFirst).toHaveBeenCalledWith(expect.objectContaining({
+      where: {userId:"student", dailyExam:{questionIds:{has:"q1"}}}
+    }));
+    vi.mocked(prisma.examAttempt.findFirst).mockResolvedValueOnce({id:"own"} as never);
+    vi.mocked(prisma.questionFigure.findUnique).mockResolvedValueOnce({png:new Uint8Array([1,2,3])} as never);
+    const result = await read();
+    expect(result.headers.get("content-type")).toBe("image/png");
+    expect(result.headers.get("cache-control")).toContain("no-store");
+    expect(studentToken.getStore()).toBeUndefined();
+    vi.mocked(prisma.session.findFirst).mockReset();
   });
   it("never falls back to a website cookie", async () => {
     for (const token of ["", "bad"]) expect((await call("home", token)).status).toBe(401);
