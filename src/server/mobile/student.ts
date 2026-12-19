@@ -17,6 +17,7 @@ import { localDateKey } from "../platform/utils";
 import { StudyMessage } from "../platform/public-message";
 import { assessment, formAction, formOf } from "./assessment";
 import { training } from "./training";
+import { tools, studyTools } from "./study-tools";
 import { games } from "./games";
 import { clearNotifications } from "../actions/list-removal";
 import { writeQuestionNote } from "../actions/question-notes";
@@ -40,6 +41,10 @@ export async function handleStudent(user: AuthUser, data: Data, signal: AbortSig
   if (op === "changePassword") return changeMobilePassword(data);
   if (op === "clear") return { count: await clearNotifications({ mode: "all" }) };
   if (op === "support") return { requests: await listHelpRequests(user) };
+  if (op === "supportHistory" || op === "sendSupport") {
+    const { studentSupport } = await import("./support");
+    return studentSupport(user, op, data);
+  }
   if (op === "requestHelp")
     return createHelpRequest(user, {
       requestKey: randomUUID(),
@@ -71,7 +76,7 @@ export async function handleStudent(user: AuthUser, data: Data, signal: AbortSig
           seconds: true,
           topic: true,
           language: true,
-          sessions: { where: { userId }, select: { position: true, completedAt: true } },
+          sessions: { where: { userId }, select: { position: true, completedAt: true,lastPlayedAt:true } },
         },
         orderBy: { title: "asc" },
       }),
@@ -108,6 +113,7 @@ export async function handleStudent(user: AuthUser, data: Data, signal: AbortSig
   }
   if (op === "games" || op === "play" || op === "finish") return games(userId, op, data);
   const book = await getDreamBook(userId);
+  if (tools.includes(op)) return studyTools(userId,book,op,data);
   if (op === "reminders") return reminders(userId, book);
   if (op === "preferences" || op === "savePreference") return preferences(userId, book, op, data);
   if (["catalogue", "saveDream", "ranking", "startRanking", "saveRanking", "submitRanking"].includes(op))
@@ -126,7 +132,7 @@ export async function handleStudent(user: AuthUser, data: Data, signal: AbortSig
     return { rows: rows.slice(0, 20), more: rows.length > 20 };
   }
   if (op === "home") {
-    const [subscription, rewards, { alerts, unread }, attempts, rank, coach, pending] = await Promise.all([
+    const [subscription, rewards, { alerts, unread }, attempts, rank, coach, pending, marking] = await Promise.all([
       prisma.subscription.findUnique({ where: { userId } }),
       rewardsWallet(userId),
       inbox(userId),
@@ -150,12 +156,18 @@ export async function handleStudent(user: AuthUser, data: Data, signal: AbortSig
       dashboardRank(userId),
       getPlan(prisma, userId, book),
       inProgress(userId, book),
+      prisma.examAttempt.findMany({
+        where:{userId,status:"IN_PROGRESS",deadline:{gt:new Date(Date.now()-7*86400000)},
+          OR:[{deadline:{lte:new Date()}},{reviewStartedAt:{not:null}}]},
+        select:{dailyExamId:true,dailyExam:{select:{title:true}}},orderBy:{deadline:"desc"},take:5
+      }),
     ]);
     const wallet = balance(subscription);
     const plan = wallet.current ? (subscription?.plan === "PRO_MONTHLY" ? "Pro" : "Standard") : "Free";
     const features = featureObject(subscription?.features);
     const p = coach?.plan;
     return {
+      studyTools:true,
       name: user.name,
       avatarUrl: user.avatarUrl,
       email: user.email,
@@ -172,6 +184,9 @@ export async function handleStudent(user: AuthUser, data: Data, signal: AbortSig
       attempts,
       resume: [
         ...pending.filter(item => item.screen !== "rank" || !rank.length),
+        ...marking.filter(row=>!pending.some(p=>p.id===row.dailyExamId)).map(row=>({
+          screen:"paper",id:row.dailyExamId,title:row.dailyExam.title,sub:"Check marking status",
+        })),
         ...(p?.current && coach?.profile.history.some(h => h.concept === p.current?.key && !h.submittedAt)
           ? [{screen:"coach", id: active?.code, title: p.current.topic, sub:"Resume coaching exercise"}] : []),
       ],

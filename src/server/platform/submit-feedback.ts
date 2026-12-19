@@ -26,6 +26,12 @@ export async function submitFeedback(request: Request, support = false) {
   if (!request.headers.get("content-type")?.startsWith("multipart/form-data")) return fail("Use the feedback form to send a message.", 415);
   const form = await readForm(request, bodyLimit).catch(() => null);
   if (!form) return fail("The upload could not be read. Choose up to three images of 5 MB each.", 413);
+  return submitStudentFeedback(user, form, support);
+}
+
+// Call only after website origin/session checks or mobile bearer authentication.
+export async function submitStudentFeedback(user: NonNullable<Awaited<ReturnType<typeof getCurrentUser>>>, form: FormData, support: boolean) {
+  if (!canAccessRole(user.role, candidateRoles)) return fail("Sign in with a student account.", 403);
   const input = fields.safeParse(Object.fromEntries(["category", "requestKey", "message"].map(key => [key, form.get(key)])));
   const files = form.getAll("images");
   if (!input.success || files.length > maxFeedbackImages || files.some(file => !(file instanceof File)) ||

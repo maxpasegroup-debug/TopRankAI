@@ -17,42 +17,7 @@ import {
 import { type GameId, type Puzzle } from "@/shared/brain-games";
 import { MosaicBoard, LanternBoard } from "./TileBoards";
 import { SudokuBoard } from "./SudokuBoard";
-const tips: Partial<Record<GameId, string>> = {
-  climb: "Scan one ring of stars at a time, from the centre out.",
-  lanterns:
-    "Start with a line that needs every square lit. Use its intersection with the other lines to narrow your choices.",
-  bridge:
-    "Compare the first and last words. Change one of the two letters that differ, then check the clue.",
-  hunt: "Locate the first letter. Check its eight neighbours for the second letter before tracing a straight line.",
-  mosaic:
-    "Match an outer corner first. Look at the positions of the two blank sides before checking the symbols.",
-  knight:
-    "Trace one jump at a time. A square first reached on an earlier jump does not belong to a later step.",
-  outlier:
-    "Name the category shared by the other words before selecting the exception.",
-  mirror:
-    "Count how far the starting tile is from the fold. Move that same distance on the opposite side.",
-  cipher:
-    "Decode the first letter slowly. The same shift applies to the rest of the word.",
-  sprint:
-    "For the last card, take one away from the total, halve it, then add one.",
-  sudoku: "Select a square to see which numbers fit.",
-  sequence:
-    "Look at the gaps between neighbouring numbers. Compare how those gaps change.",
-  route:
-    "Tap the starting letter, then tap a neighbouring square for each direction.",
-  memory: "Make a short story linking the words in their original order.",
-  focus:
-    "Tap each matching tile to mark it. Sweep the meadow from left to right for both animals.",
-  logic: "Scale the equations until a symbol has matching coefficients, then subtract.",
-};
-const finishLabels: Partial<Record<GameId,string>> = {
-  climb: "Finish climb", sudoku: "Finish board", lanterns: "Check lanterns", bridge: "Check word", hunt: "Check trail",
-  mosaic: "Check mosaic", knight: "Check moves", outlier: "Check pick", mirror: "Check reflection",
-  cipher: "Decode word", sprint: "Finish sprint", sequence: "Check rhythm", route: "Check route",
-  memory: "Check recall", focus: "Check scan", logic: "Check balance",
-};
-const recallArt: Record<string,string> = {Pine:"🌲",Ink:"🖋️",Star:"⭐",Lake:"🏞️",Key:"🔑",Ruby:"💎",Moss:"🌿",Moon:"🌙",Pear:"🍐",Bell:"🔔"};
+import { tips, finishLabels, recallArt } from "@/shared/game-guidance";
 export { GameClock } from "./GameClock";
 export function DailyGame({
   game,

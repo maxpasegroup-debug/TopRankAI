@@ -73,8 +73,8 @@ export async function training(userId: string, book: Book, op: string, data: Dat
   const { state, dailyExam } = current;
   const title = dailyExam.title;
   if (current.state === "SUBMITTED") {
-    const { review, accuracyLine, scoreLine } = await getAttemptResult(userId, current.attemptId);
-    return { state, title, review, accuracyLine, scoreLine, attempt: current.attemptId };
+    const { review, accuracyLine, scoreLine, attempt } = await getAttemptResult(userId, current.attemptId);
+    return { state, title, review, accuracyLine, scoreLine, attempt: current.attemptId, feedback: attempt?.aiFeedback, elapsed: attempt?.timeTakenSeconds, negative: attempt?.negativeMarks };
   }
   if (current.state === "NOT_STARTED") {
     const cost =

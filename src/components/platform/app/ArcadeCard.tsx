@@ -11,24 +11,7 @@ import { startGame } from "@/server/actions/brain-games";
 import { startChallenge } from "@/server/actions/studio-brain";
 import { Icon } from "../Icon";
 
-const exhibits: Partial<Record<GameId, string[]>> = {
-  climb: ["1","✦","2","✦","3","✦"],
-  sudoku: [..."1·3434·22·4343·1"],
-  sequence: ["3", "7", "13", "?"],
-  route: ["🏝️","⛵","🏝️"],
-  memory: ["🔔", "🌲", "🍐", "?"],
-  focus: ["🦊","🐸","🐰","🦉","🐸","🐰","🦉","🦊","🐸"],
-  logic: ["☀", "☾"],
-  knight: [..."··✧·♞·····✧··✧··"],
-  outlier: ["Mint", "Sage", "Flute", "Dill"],
-  mirror: ["◢", "◣", "◥", "◤"],
-  cipher: ["M", "→", "P", "?"],
-  sprint: ["×", "÷", "+", "−"],
-  lanterns: [..."☀··☀☀·☀☀☀"],
-  bridge: ["COLD", "C?RD", "CARD"],
-  hunt: [..."WLKOMAIPHFVSTBQE"],
-  mosaic: ["◢", "◣", "◥", "◤"],
-};
+import { exhibits } from "@/shared/game-exhibits";
 const challenge = { id: "challenge", title: "Daily challenge", category: "Brain Studio",
   instructions: "Answer three short prompts. In a memory round, study the words for eight seconds, then choose the words you remember.",
 } as const;

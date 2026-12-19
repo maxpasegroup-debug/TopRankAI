@@ -4,7 +4,7 @@ import { prisma } from "@/server/db";
 import { getCandidateExams, partForSlot } from "./candidate";
 import { sittingKey } from "./scheduled-sitting";
 import { getPaperSchedule } from "./paper-schedule";
-import { ensureDailyExam, recordPaperReady } from "./daily-exam";
+import { ensureDailyExam, recordPaperReady, submitDailyExam } from "./daily-exam";
 import { pushKeys } from "./push-config";
 import { sendNativeAlert } from "../mobile/notifications";
 import { PREPARATION_MS } from "@/shared/daily-workload";
@@ -81,6 +81,26 @@ async function deliverPush() {
   }));
 }
 
+// A phone may be locked or offline at expiry. After a short grace period for the
+// open player, grade only server-saved answers. The shared submission service
+// locks scoring and handles concurrent requests. Failed provider reviews stay
+// frozen for an explicit retry, never an unbounded background retry loop.
+const deferred = new Map<string,number>();
+export async function closeExpiredPapers() {
+  const now=Date.now();
+  for(const [id,until] of deferred) if(until<=now)deferred.delete(id);
+  const rows=await prisma.examAttempt.findMany({
+    where:{status:"IN_PROGRESS",reviewStartedAt:null,user:{status:"ACTIVE"},
+      deadline:{gte:new Date(now-86400000),lte:new Date(now-15000)},
+      ...(deferred.size?{id:{notIn:Array.from(deferred.keys())}}:{})},
+    select:{id:true,userId:true},orderBy:{deadline:"asc"},take:12
+  });
+  for (const row of rows) {
+    try { await submitDailyExam(row.userId,row.id,[]); }
+    catch { deferred.set(row.id,Date.now()+600000); logger.warn("An expired paper needs another marking check."); }
+  }
+}
+
 let timers: NodeJS.Timeout[] | undefined;
 export function startNotificationDelivery() {
   if (timers) return;
@@ -95,5 +115,5 @@ export function startNotificationDelivery() {
     void run();
     return setInterval(run, interval).unref();
   }
-  timers = [schedule(prepareDuePapers, 10000), schedule(deliverPush, 10000)];
+  timers = [schedule(prepareDuePapers, 10000), schedule(deliverPush, 10000), schedule(closeExpiredPapers, 30000)];
 }
