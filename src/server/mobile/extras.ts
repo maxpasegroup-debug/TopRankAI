@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { prisma } from "../db";
 import { canonicalExamCode } from "@/shared/exam-directory";
+import { goalTitle } from "@/shared/studio-plan";
 import { requiredPapers, singlePaperChoice, choiceLabel } from "@/shared/paper-choices";
 import { activityPrices } from "@/shared/activity-prices";
 import { sundayWindow, type MarkedWeeklyQuestion } from "@/shared/sunday-exam";
@@ -27,6 +28,7 @@ export async function extras(userId: string, book: Book, op: string, data: Data)
           code,
           name: e.name,
           short: e.shortName,
+          suggestedGoal: goalTitle(e.category, e.shortName || e.name).slice(0, 120),
           required: requiredPapers(code, e.parts),
           single: singlePaperChoice(code),
           label: choiceLabel(code),
